@@ -3,9 +3,10 @@ import { isVariantActive } from "@/shared/utils/productVariantUtils";
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
 
 /**
- * Utilidades ligeras (0 dependencias pesadas) para editar bebidas (tamaño y sabor)
- * y platos (variantes, ingredientes removibles, notas y cambio de plato)
- * directamente dentro de `CartDrawer` sin abrir ningún modal externo.
+ * Utilidades ligeras (0 dependencias pesadas) para la experiencia UX/UI inline
+ * de bebidas (tamaño táctil proporcional + cambio de sabor con precio exacto)
+ * y de edición de platos (variantes, ingredientes con iconos, notas y comparador de platos)
+ * directamente dentro de `CartDrawer`.
  */
 
 export const OFFICIAL_CART_DRINK_IMAGES = {
@@ -27,6 +28,9 @@ export const CART_DRINK_SIZES = [
     shortLabel: "400 ml",
     label: "400 ml",
     tag: "Personal",
+    servings: "1 vaso",
+    iconSize: 14,
+    highlightBadge: null,
     defaultPostobonPrice: 4000,
     defaultPremiumPrice: 4500
   },
@@ -35,6 +39,9 @@ export const CART_DRINK_SIZES = [
     shortLabel: "1.5 L",
     label: "1.5 Litros",
     tag: "Familiar",
+    servings: "4–5 vasos",
+    iconSize: 17,
+    highlightBadge: "Popular",
     defaultPostobonPrice: 8500,
     defaultPremiumPrice: 9500
   },
@@ -42,7 +49,10 @@ export const CART_DRINK_SIZES = [
     id: "2.5L",
     shortLabel: "2.5 L",
     label: "2.5 Litros",
-    tag: "Mega",
+    tag: "Mega Familiar",
+    servings: "7–8 vasos",
+    iconSize: 20,
+    highlightBadge: "Mejor ahorro",
     defaultPostobonPrice: 12000,
     defaultPremiumPrice: 13500
   }
@@ -103,24 +113,45 @@ export function detectDrinkFlavorProfile(item) {
   const isOnly400ml = isWater || (flavor === "pepsi" && isDiet);
 
   let baseTitle = "";
+  let flavorBadge = "Bien fría";
+  let drinkGroup = "clasicas";
+
   if (flavor === "coca") {
     baseTitle = isDiet ? "Coca-Cola Sin Azúcar / Light" : "Coca-Cola Original";
+    flavorBadge = isDiet ? "0% Azúcar" : "Sabor Original";
+    drinkGroup = isDiet ? "sin_azucar_agua" : "clasicas";
   } else if (flavor === "pepsi") {
     baseTitle = isDiet ? "Pepsi Light / Black" : "Pepsi Regular";
+    flavorBadge = isDiet ? "0% Azúcar" : "Sabor Cola";
+    drinkGroup = isDiet ? "sin_azucar_agua" : "clasicas";
   } else if (flavor === "manzana") {
     baseTitle = "Gaseosa Manzana Postobón";
+    flavorBadge = "Postobón";
+    drinkGroup = "frutales";
   } else if (flavor === "colombiana") {
     baseTitle = "Gaseosa Colombiana Postobón";
+    flavorBadge = "La Nuestra";
+    drinkGroup = "frutales";
   } else if (flavor === "uva") {
     baseTitle = "Gaseosa Uva Postobón";
+    flavorBadge = "Postobón";
+    drinkGroup = "frutales";
   } else if (flavor === "naranja") {
     baseTitle = "Gaseosa Naranja Postobón";
+    flavorBadge = "Cítrica";
+    drinkGroup = "frutales";
   } else if (flavor === "sprite") {
     baseTitle = "Gaseosa Sprite";
+    flavorBadge = "Lima-Limón";
+    drinkGroup = "clasicas";
   } else if (flavor === "quatro") {
     baseTitle = "Gaseosa Quatro Toronja";
+    flavorBadge = "Toronja";
+    drinkGroup = "frutales";
   } else if (flavor === "agua") {
     baseTitle = "Agua Cristal sin Gas";
+    flavorBadge = "100% Pura";
+    drinkGroup = "sin_azucar_agua";
   } else {
     baseTitle =
       String(item?.nombre || "Bebida")
@@ -135,7 +166,9 @@ export function detectDrinkFlavorProfile(item) {
     isPostobon,
     isWater,
     isOnly400ml,
-    baseTitle
+    baseTitle,
+    flavorBadge,
+    drinkGroup
   };
 }
 
@@ -299,7 +332,12 @@ export function getCartDrinkSizeOptions(item, catalogProductos = []) {
 
     if (matchedVar && Number(matchedVar.precio) > 0) {
       resolvedPrice = Number(matchedVar.precio);
-    } else if (size.id === "400ml" && liveProd && Number(liveProd.precio) > 0 && Number(liveProd.precio) <= 7500) {
+    } else if (
+      size.id === "400ml" &&
+      liveProd &&
+      Number(liveProd.precio) > 0 &&
+      Number(liveProd.precio) <= 7500
+    ) {
       resolvedPrice = Number(liveProd.precio);
     }
 
@@ -320,24 +358,33 @@ export function getCartDrinkSizeOptions(item, catalogProductos = []) {
       shortLabel: size.shortLabel,
       label: size.label,
       tag: size.tag,
+      servings: size.servings,
+      iconSize: size.iconSize,
+      highlightBadge: size.highlightBadge,
       price: Math.round(resolvedPrice),
       idProducto: liveProd?.id || liveProd?.idProducto || mapped.idProducto,
       idVariante: finalVarId,
       stock,
       imagen,
+      baseTitle: profile.baseTitle,
       formattedName: `${profile.baseTitle} (${size.label})`
     };
   });
 }
 
-export function buildUpdatedDrinkCartItem(currentItem, targetSource, targetSizeId, catalogProductos = []) {
+export function buildUpdatedDrinkCartItem(
+  currentItem,
+  targetSource,
+  targetSizeId,
+  catalogProductos = []
+) {
   const options = getCartDrinkSizeOptions(targetSource || currentItem, catalogProductos);
   const chosen = options.find((o) => o.id === targetSizeId) || options[0];
 
   if (!chosen) {
-    // Caso bebida de tamaño único (ej. Agua Cristal o Pepsi Light 400ml)
     const profile = detectDrinkFlavorProfile(targetSource || currentItem);
-    const prodId = targetSource?.id || targetSource?.idProducto || currentItem?.idProducto || currentItem?.id;
+    const prodId =
+      targetSource?.id || targetSource?.idProducto || currentItem?.idProducto || currentItem?.id;
     const mapped = resolveDrinkDbMapping(profile, "400ml", prodId);
     const liveProd = (Array.isArray(catalogProductos) ? catalogProductos : []).find(
       (p) => String(p?.id || p?.idProducto) === String(mapped.idProducto)
@@ -396,16 +443,76 @@ export function buildUpdatedDrinkCartItem(currentItem, targetSource, targetSizeI
 }
 
 /**
+ * Construye las opciones de cambio de bebida calculando el precio y la botella exacta
+ * en el mismo tamaño que el cliente tiene seleccionado actualmente (`currentSizeId`).
+ */
+export function getAlternativeDrinksPreview(
+  currentItem,
+  activeDrinkCatalog = [],
+  currentSizeId = "400ml",
+  catalogProductos = []
+) {
+  const currentProfile = detectDrinkFlavorProfile(currentItem);
+  const currentProdId = Number(currentItem?.idProducto || currentItem?.id || 0);
+  const seenKeys = new Set([`${currentProfile.flavor}_${currentProfile.isDiet ? "diet" : "reg"}`]);
+  const results = [];
+
+  for (const drinkProd of activeDrinkCatalog) {
+    const dId = Number(drinkProd?.id || drinkProd?.idProducto || 0);
+    if (!dId) continue;
+    const prof = detectDrinkFlavorProfile(drinkProd);
+    const profKey =
+      prof.flavor === "other"
+        ? `id_${dId}`
+        : `${prof.flavor}_${prof.isDiet ? "diet" : "reg"}`;
+    if (seenKeys.has(profKey) || (dId === currentProdId && prof.flavor === currentProfile.flavor)) {
+      continue;
+    }
+    seenKeys.add(profKey);
+
+    const previewItem = buildUpdatedDrinkCartItem(
+      currentItem,
+      drinkProd,
+      currentSizeId,
+      catalogProductos
+    );
+    const effectiveSizeLabel = prof.isWater
+      ? "Botella personal"
+      : prof.isOnly400ml
+        ? "400 ml (único)"
+        : CART_DRINK_SIZES.find((s) => s.id === currentSizeId)?.shortLabel || "400 ml";
+
+    results.push({
+      key: profKey,
+      sourceProd: drinkProd,
+      baseTitle: prof.baseTitle,
+      flavorBadge: prof.flavorBadge,
+      isDiet: prof.isDiet,
+      drinkGroup: prof.drinkGroup,
+      effectiveSizeLabel,
+      price: Number(previewItem.precio || 0),
+      priceDiff: Number(previewItem.precio || 0) - Number(currentItem?.precio || 0),
+      imagen: previewItem.imagen
+    });
+  }
+
+  return results;
+}
+
+/**
  * Calcula el precio efectivo de un plato o variante respetando eventos activos en Colombia.
  */
 export function resolveCatalogDishPrice(prod, customVariantPrice = null) {
   if (!prod) return 0;
   const catalogBase = Number(prod.precio || 0);
-  const rawBase = customVariantPrice !== null && Number(customVariantPrice) > 0
-    ? Number(customVariantPrice)
-    : catalogBase;
+  const rawBase =
+    customVariantPrice !== null && Number(customVariantPrice) > 0
+      ? Number(customVariantPrice)
+      : catalogBase;
 
-  const evts = Array.isArray(prod.eventos) ? prod.eventos.filter((e) => isEventActiveInColombia(e)) : [];
+  const evts = Array.isArray(prod.eventos)
+    ? prod.eventos.filter((e) => isEventActiveInColombia(e))
+    : [];
   if (evts.length === 0) return Math.round(rawBase);
 
   const isCustomVariant = customVariantPrice !== null && Math.abs(rawBase - catalogBase) > 0.01;
@@ -440,7 +547,13 @@ export function getCartDishVariantOptions(prod) {
     if (!isVariantActive(v)) return false;
     const vn = String(v.nombre || "").toLowerCase().trim();
     if (!vn) return false;
-    if (vn === "original" || vn === "clasica" || vn === "clásica" || vn === "base" || vn === prodNameLower) {
+    if (
+      vn === "original" ||
+      vn === "clasica" ||
+      vn === "clásica" ||
+      vn === "base" ||
+      vn === prodNameLower
+    ) {
       return false;
     }
     return true;
@@ -448,12 +561,13 @@ export function getCartDishVariantOptions(prod) {
 
   if (activeVars.length === 0) return [];
 
-  const options = [
+  return [
     {
       key: "BASE",
       idVariante: prod.idVarianteBase || null,
       esVarianteBase: true,
-      nombre: "Clásica Original",
+      nombre: "Receta Clásica Original",
+      descripcion: "Preparación tradicional de la casa",
       precio: basePrice,
       imagen: prod.imagen || ""
     },
@@ -462,14 +576,12 @@ export function getCartDishVariantOptions(prod) {
       idVariante: v.idVariante || v.id,
       esVarianteBase: false,
       nombre: v.nombre,
-      descripcion: v.descripcion || "",
+      descripcion: v.descripcion || v.especificaciones || "Variante especial",
       especificaciones: v.especificaciones || "",
       precio: resolveCatalogDishPrice(prod, Number(v.precio || prod.precio || 0)),
       imagen: (typeof v.imagen === "string" && v.imagen.trim()) || prod.imagen || ""
     }))
   ];
-
-  return options;
 }
 
 /**
@@ -489,16 +601,15 @@ export function getCartDishRemovableIngredients(prod, ficha = null) {
 
   if (Array.isArray(detalles) && detalles.length > 0) {
     rawNames = detalles
-      .map((d) => d?.insumo?.nombre || d?.nombreInsumo || d?.nombre || (typeof d === "string" ? d : ""))
+      .map(
+        (d) => d?.insumo?.nombre || d?.nombreInsumo || d?.nombre || (typeof d === "string" ? d : "")
+      )
       .map((s) => String(s || "").trim())
       .filter(Boolean);
   } else if (Array.isArray(ficha?.ingredientes) && ficha.ingredientes.length > 0) {
     rawNames = ficha.ingredientes.map((s) => String(s || "").trim()).filter(Boolean);
   } else if (typeof prod.descripcion === "string" && prod.descripcion.trim()) {
-    // Separar por comas y conjunciones comunes limpiando gramajes/encabezados
-    const cleanedDesc = prod.descripcion
-      .replace(/^[^:]+:\s*/, "")
-      .replace(/\.$/, "");
+    const cleanedDesc = prod.descripcion.replace(/^[^:]+:\s*/, "").replace(/\.$/, "");
     rawNames = cleanedDesc
       .split(/,|(?:\s+y\s+)/i)
       .map((s) => s.trim())
