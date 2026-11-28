@@ -30,8 +30,7 @@ import { wompiService } from "@/features/ventas/servicios/wompiService";
 import { eventosService } from "@/features/ventas/servicios/eventosService";
 import { EventosCarousel } from "../componentes/EventosCarousel";
 import { BrandHeroBanner } from "../componentes/BrandHeroBanner";
-import { FoodIcon, FoodIconBadge, EventBadge, getEventBadgeConfig, stripEmojis } from "@/shared/components/ui/FoodIcon";
-import { parseEventoInsumos, formatEventoToppingsText } from "@/shared/utils/foodEmojiUtils";
+import { FoodIcon, FoodIconBadge, stripEmojis } from "@/shared/components/ui/FoodIcon";
 import { getProductVariantSummary, isVariantActive } from "@/shared/utils/productVariantUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { resolveValidAdicionImage } from "@/shared/utils/adicionUtils";
@@ -2977,11 +2976,6 @@ export function ClienteLanding() {
                     </div>
                   )}
 
-                {/* ═══ BADGE STREAMLINE DE ALTO IMPACTO (BURGER FEST / 2X1 / FLASH / DESCUENTO) ═══ */}
-                {activeEvent && !isAgotado && (
-                  <EventBadge event={activeEvent} product={producto} variant="card" />
-                )}
-
                 {/* Badge de Producto Agotado o Últimas Unidades */}
                 {isAgotado ? (
                   <div className="absolute inset-0 z-20 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-3">
@@ -3094,16 +3088,10 @@ export function ClienteLanding() {
                   <div className="flex flex-col">
                     {activeEvent ? (
                       <>
-                        <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                          <EventBadge event={activeEvent} product={producto} variant="pill" />
-                          {parseEventoInsumos(activeEvent).length > 0 && (
-                            <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 max-w-full truncate"
-                              title={`Incluye gratis: ${formatEventoToppingsText(activeEvent)}`}
-                            >
-                              + Gratis: {formatEventoToppingsText(activeEvent)}
-                            </span>
-                          )}
+                        <div className="mb-1.5">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700">
+                            Evento
+                          </span>
                         </div>
                         {(activeEvent.tipoEvento === "Promoción Precio" || activeEvent.tipoEvento === "Descuento" || activeEvent.nuevoPrecio || activeEvent.descuento) ? (
                           <div className="flex items-baseline gap-2 flex-wrap">
@@ -3147,11 +3135,6 @@ export function ClienteLanding() {
                       <>
                         <Ban className="w-4 h-4" />
                         <span>Agotado por el momento</span>
-                      </>
-                    ) : hasEvent ? (
-                      <>
-                        <Sparkles className="w-4 h-4 text-amber-200" />
-                        <span>Agregar</span>
                       </>
                     ) : (
                       <>

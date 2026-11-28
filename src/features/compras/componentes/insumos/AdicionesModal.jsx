@@ -20,6 +20,9 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
     nombre: "",
     idInsumo: "",
     precio: "",
+    porcionMinimaCantidad: "",
+    porcionMinimaUnidad: "gr",
+    estado: "Activo",
     descripcion: "",
     imagen: "",
   });
@@ -41,6 +44,9 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
       nombre: "",
       idInsumo: "",
       precio: "",
+      porcionMinimaCantidad: "",
+      porcionMinimaUnidad: "gr",
+      estado: "Activo",
       descripcion: "",
       imagen: "",
     });
@@ -106,12 +112,16 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
   const handleCreateNew = () => {
     setFileToUpload(null);
     setIsEditing(false);
-    const initialInsumoId = insumos && insumos.length > 0 ? insumos[0].id || insumos[0].idInsumo : "";
+    const initialInsumo = insumos && insumos.length > 0 ? insumos[0] : null;
+    const initialInsumoId = initialInsumo ? (initialInsumo.id || initialInsumo.idInsumo) : "";
     setFormData({
       id: null,
       nombre: "",
       idInsumo: initialInsumoId,
       precio: "",
+      porcionMinimaCantidad: initialInsumo?.porcionMinimaCantidad ?? "",
+      porcionMinimaUnidad: initialInsumo?.porcionMinimaUnidad || initialInsumo?.unidadMedida || "gr",
+      estado: "Activo",
       descripcion: "",
       imagen: "bacon",
     });
@@ -123,11 +133,15 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
   const handleEdit = (adicion) => {
     setFileToUpload(null);
     setIsEditing(true);
+    const isAct = !(adicion.estado === 0 || adicion.estado === "0" || String(adicion.estado || "").toLowerCase() === "inactivo");
     setFormData({
       id: adicion.idAdicion,
       nombre: adicion.nombre,
       idInsumo: adicion.idInsumo,
       precio: adicion.precio,
+      porcionMinimaCantidad: adicion.porcionMinimaCantidad ?? "",
+      porcionMinimaUnidad: adicion.porcionMinimaUnidad || adicion.unidadMedida || "gr",
+      estado: isAct ? "Activo" : "Inactivo",
       descripcion: adicion.descripcion || "",
       imagen: adicion.imagen || getAdditionEmoji(adicion.nombre, ""),
     });
@@ -225,7 +239,11 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
         ...formData,
         idInsumo: Number(formData.idInsumo),
         precio: Number(formData.precio),
-        estado: "Activo",
+        porcionMinimaCantidad: formData.porcionMinimaCantidad !== "" && formData.porcionMinimaCantidad !== null
+          ? Number(formData.porcionMinimaCantidad)
+          : null,
+        porcionMinimaUnidad: formData.porcionMinimaUnidad || null,
+        estado: formData.estado || "Activo",
         imagen: finalImageUrl || getAdditionEmoji(formData.nombre, "")
       };
 
@@ -395,6 +413,47 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
                       <span>{errors.precio}</span>
                     </p>
                   )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Porción por Adición y Unidad
+                  </label>
+                  <div className="flex gap-2">
+                    <NumberInput
+                      min="0"
+                      step={1}
+                      value={formData.porcionMinimaCantidad}
+                      onChange={(e) => setFormData({ ...formData, porcionMinimaCantidad: e.target.value })}
+                      className="flex-1 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-purple-500"
+                      placeholder="Ej. 30"
+                    />
+                    <select
+                      value={formData.porcionMinimaUnidad}
+                      onChange={(e) => setFormData({ ...formData, porcionMinimaUnidad: e.target.value })}
+                      className="w-28 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-purple-500"
+                    >
+                      <option value="gr">gr</option>
+                      <option value="ml">ml</option>
+                      <option value="und">und</option>
+                      <option value="kg">kg</option>
+                      <option value="lt">lt</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Estado en Menú y POS
+                  </label>
+                  <select
+                    value={formData.estado}
+                    onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
+                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option value="Activo">Activo (Disponible)</option>
+                    <option value="Inactivo">Inactivo (Oculto)</option>
+                  </select>
                 </div>
 
                 {/* Emoji / Imagen selector with visual preview */}

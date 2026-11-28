@@ -13,8 +13,11 @@ function findCartItemIndex(cart, productoId, varianteId, adicionIds, observacion
     if (it.productoId !== productoId) return false;
     if (Boolean(it.esVarianteBase) !== Boolean(esVarianteBase)) return false;
     if (it.varianteId !== varianteId) return false;
-    const existingAdIds = (it.adiciones || []).map((a) => a.id).sort().join(',');
-    const newAdIds = (adicionIds || []).slice().sort().join(',');
+    const existingAdIds = (it.adiciones || [])
+      .map((a) => (typeof a === "object" ? `${a.id || a.idAdicion}x${a.cantidad || 1}` : a))
+      .sort()
+      .join(",");
+    const newAdIds = (adicionIds || []).slice().sort().join(",");
     if (existingAdIds !== newAdIds) return false;
     const existingObs = String(it.observacion || "").trim().toLowerCase();
     const existingRemoved = Array.isArray(it.ingredientesRemovidos)
@@ -332,13 +335,38 @@ export function usePOS({ initialClienteId = null } = {}) {
     setCart((prev) => {
       const next = [...prev];
       const item = next[index];
-      const exists = (item.adiciones || []).some((a) => a.id === adicion.id);
+      if (!item) return prev;
+      const targetId = Number(adicion.idAdicion || adicion.id);
+      const exists = (item.adiciones || []).some((a) => Number(a.idAdicion || a.id) === targetId);
       if (exists) {
-        item.adiciones = (item.adiciones || []).filter((a) => a.id !== adicion.id);
+        item.adiciones = (item.adiciones || []).filter((a) => Number(a.idAdicion || a.id) !== targetId);
       } else {
-        item.adiciones = [...(item.adiciones || []), adicion];
+        item.adiciones = [
+          ...(item.adiciones || []),
+          {
+            idAdicion: targetId,
+            id: targetId,
+            nombre: adicion.nombre,
+            precio: Number(adicion.precio || 0),
+            cantidad: Number(adicion.cantidad || 1)
+          }
+        ];
       }
       next[index] = { ...item };
+      return next;
+    });
+  }
+
+  function updateCartItem(index, updatedItem) {
+    setCart((prev) => {
+      if (!prev[index]) return prev;
+      const next = [...prev];
+      const merged = { ...next[index], ...updatedItem };
+      const qty = Number(merged.cantidad) > 0 ? Number(merged.cantidad) : 1;
+      const isPromo = Boolean(merged.is2x1Promo);
+      merged.cantidad = qty;
+      merged.cantidadCocina = merged.cantidadCocina || (isPromo ? qty * 2 : qty);
+      next[index] = merged;
       return next;
     });
   }
@@ -487,6 +515,7 @@ export function usePOS({ initialClienteId = null } = {}) {
     setSearchTerm,
     cart,
     addProduct,
+    updateCartItem,
     increment,
     decrement,
     removeItem,

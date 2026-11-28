@@ -120,7 +120,7 @@ const HELP_MODULES = [
     summary: "Administración del personal, roles operativos y reglas de fechas según modalidad de contrato.",
     steps: [
       "Registra los datos de identificación (permitiendo homónimos), cargo/rol, turno, salario mensual y estado operativo (Activo, Incapacitado o Inactivo).",
-      "Selecciona el tipo de contrato: en Término Indefinido la fecha de finalización queda deshabilitada automáticamente; en Término Fijo es obligatoria y debe ser posterior a la fecha de inicio.",
+      "Selecciona el tipo de contrato: en Término Indefinido la fecha fin queda deshabilitada; en Término Fijo (máx. 3 años), Aprendizaje SENA (máx. 2 años) y Prestación de Servicios (máx. 3 años) es obligatoria; en Por Obra o Labor es opcional (máx. 3 años). La fecha de inicio admite hasta 30 días de anticipación.",
       "Exporta la nómina a Excel corporativo con fórmulas automáticas de sumatoria salarial."
     ],
     rules: [

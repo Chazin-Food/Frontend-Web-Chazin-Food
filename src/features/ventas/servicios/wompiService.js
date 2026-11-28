@@ -64,6 +64,13 @@ export const wompiService = {
   },
 
   /**
+   * Solicita al backend crear una intención de pago Wompi para saldo adicional pendiente
+   */
+  async crearIntencionAdicional(ventaId) {
+    return await apiClient.post(`/wompi/intencion-adicional/${ventaId}`, {});
+  },
+
+  /**
    * Consulta en el backend el estado verificado de una transacción Wompi
    */
   async verificarTransaccion(idTransaccion) {

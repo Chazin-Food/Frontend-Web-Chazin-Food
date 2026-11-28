@@ -33,6 +33,9 @@ import { ventasService } from "../servicios/ventasService";
 
 const VentasReportesView = lazy(() => import("../componentes/gestion/VentasReportesView").then((m) => ({ default: m.VentasReportesView })));
 const VentaDetalleModal = lazy(() => import("../componentes/gestion/VentaDetalleModal").then((m) => ({ default: m.VentaDetalleModal })));
+const AgregarProductosPedidoModal = lazy(() =>
+  import("../componentes/gestion/AgregarProductosPedidoModal").then((m) => ({ default: m.AgregarProductosPedidoModal }))
+);
 
 export function GestionVentas() {
   const navigate = useNavigate();
@@ -91,6 +94,7 @@ export function GestionVentas() {
 
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [selectedVentaDetail, setSelectedVentaDetail] = useState(null);
+  const [ventaParaAgregarProductos, setVentaParaAgregarProductos] = useState(null);
 
   const isCompletedSale = (v) => {
     const st = String(v?.estado || "").toLowerCase();
@@ -718,6 +722,7 @@ export function GestionVentas() {
               <VentasTable
                 ventas={filteredVentas}
                 onViewDetail={handleViewDetail}
+                onAgregarProductos={canEdit ? (v) => setVentaParaAgregarProductos(v) : null}
                 onUpdateEstado={canEdit ? updateEstado : null}
                 canEdit={canEdit}
                 currentPage={currentPage}
@@ -746,6 +751,20 @@ export function GestionVentas() {
               refetch();
             }}
             canEdit={canEdit}
+          />
+        </Suspense>
+      )}
+
+      {!!ventaParaAgregarProductos && (
+        <Suspense fallback={null}>
+          <AgregarProductosPedidoModal
+            isOpen={!!ventaParaAgregarProductos}
+            onClose={() => setVentaParaAgregarProductos(null)}
+            venta={ventaParaAgregarProductos}
+            onProductosAgregados={(updated) => {
+              if (updated) replaceVentaInState(updated);
+              refetch();
+            }}
           />
         </Suspense>
       )}

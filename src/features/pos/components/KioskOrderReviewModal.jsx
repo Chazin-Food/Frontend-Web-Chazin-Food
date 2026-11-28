@@ -1,7 +1,7 @@
 import React from "react";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X, Plus, Minus, Trash2, ArrowLeft, CheckCircle2, ShoppingBag } from "lucide-react";
+import { X, Plus, Minus, Trash2, ArrowLeft, CheckCircle2, ShoppingBag, Pencil } from "lucide-react";
 
 export default function KioskOrderReviewModal({
   isOpen,
@@ -12,6 +12,7 @@ export default function KioskOrderReviewModal({
   onIncrement,
   onDecrement,
   onRemoveItem,
+  onEditItem = null,
   subtotal = 0,
   descuento = 0,
   total = 0,
@@ -104,6 +105,17 @@ export default function KioskOrderReviewModal({
                         <p className="mt-1 text-xs text-amber-700 dark:text-amber-400 font-medium italic">
                           Nota: {item.observacion}
                         </p>
+                      )}
+
+                      {onEditItem && (
+                        <button
+                          type="button"
+                          onClick={() => onEditItem(idx)}
+                          className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/70 text-[11px] font-bold transition cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Editar toppings / personalización</span>
+                        </button>
                       )}
                     </div>
 

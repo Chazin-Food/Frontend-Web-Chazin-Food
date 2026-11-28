@@ -39,6 +39,7 @@ export default function PosVendedor() {
     setCategoriaActiva,
     cart,
     addProduct,
+    updateCartItem,
     increment,
     decrement,
     removeItem,
@@ -57,6 +58,7 @@ export default function PosVendedor() {
   // Product Customization Modal (FastFoodProductModal anterior con mise en place, adiciones, gaseosas y reseñas)
   const [customizingProduct, setCustomizingProduct] = useState(null);
   const [customizingFicha, setCustomizingFicha] = useState(null);
+  const [editingCartIndex, setEditingCartIndex] = useState(null);
   const [allAdiciones, setAllAdiciones] = useState([]);
   const [fichasCache, setFichasCache] = useState({});
 
@@ -211,7 +213,7 @@ export default function PosVendedor() {
   }) => {
     const resolvedIsBase = Boolean(esVarianteBase ?? producto.esVarianteBase);
     const displayName = producto.nombrePersonalizado || producto.nombre;
-    addProduct({
+    const normalizedItemPayload = {
       productoId: producto.idProducto || producto.id,
       varianteId: resolvedIsBase ? (producto.idVarianteBase || producto.idVariante || null) : (producto.idVariante || producto.id || producto.idProducto),
       esVarianteBase: resolvedIsBase,
@@ -237,7 +239,14 @@ export default function PosVendedor() {
       stock: producto.stock,
       is2x1Promo: Boolean(producto.is2x1Promo),
       cantidadCocina: producto.cantidadCocina || (producto.is2x1Promo ? (Number(cantidad) || 1) * 2 : (Number(cantidad) || 1))
-    });
+    };
+
+    const wasEditing = editingCartIndex !== null;
+    if (wasEditing) {
+      updateCartItem(editingCartIndex, normalizedItemPayload);
+    } else {
+      addProduct(normalizedItemPayload);
+    }
 
     let comboCfg = producto.configuracionCombo;
     if (typeof comboCfg === "string") {
@@ -269,12 +278,29 @@ export default function PosVendedor() {
       }
     }
 
+    setEditingCartIndex(null);
     setCustomizingProduct(null);
     setCustomizingFicha(null);
 
     // Bouncing animation on cart
     setIsCartBouncing(true);
     setTimeout(() => setIsCartBouncing(false), 600);
+    if (wasEditing) {
+      setIsReviewOpen(true);
+    }
+  };
+
+  const handleOpenEditCartItem = (idx) => {
+    const item = cart[idx];
+    if (!item) return;
+    const prod = (productos || []).find((p) => Number(p.id || p.idProducto) === Number(item.productoId));
+    if (!prod) {
+      warning("Producto no disponible", "Este producto ya no se encuentra activo en el catálogo.");
+      return;
+    }
+    setIsReviewOpen(false);
+    setEditingCartIndex(idx);
+    handleOpenCustomize(prod);
   };
 
   // Complete checkout via PosCheckoutModal (modal de pago anterior)
@@ -431,6 +457,7 @@ export default function PosVendedor() {
           <FastFoodProductModal
             isOpen={Boolean(customizingProduct)}
             onClose={() => {
+              setEditingCartIndex(null);
               setCustomizingProduct(null);
               setCustomizingFicha(null);
             }}
@@ -440,6 +467,18 @@ export default function PosVendedor() {
             fichasMap={fichasCache}
             allAdiciones={allAdiciones}
             allBebidas={allBebidas}
+            editingCartItem={
+              editingCartIndex !== null && cart[editingCartIndex]
+                ? {
+                    ...cart[editingCartIndex],
+                    cartItemId: `pos-${editingCartIndex}`,
+                    idProducto: cart[editingCartIndex].productoId,
+                    idVariante: cart[editingCartIndex].varianteId,
+                    observaciones: cart[editingCartIndex].observacion || "",
+                    observacion: cart[editingCartIndex].observacion || ""
+                  }
+                : null
+            }
             onConfirm={handleModalConfirm}
             mode="pos"
           />
@@ -458,6 +497,7 @@ export default function PosVendedor() {
             onIncrement={increment}
             onDecrement={decrement}
             onRemoveItem={removeItem}
+            onEditItem={handleOpenEditCartItem}
             subtotal={subtotal}
             descuento={descuento}
             total={total}

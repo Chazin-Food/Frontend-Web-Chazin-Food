@@ -81,22 +81,10 @@ export default function KioskProductCard({ producto, onSelect }) {
       }}
       className="group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 transition-all cursor-pointer select-none overflow-hidden min-h-[236px] sm:min-h-[300px] bg-white dark:bg-gray-900 border border-gray-200/90 dark:border-gray-800 hover:border-red-300 dark:hover:border-red-500/50 shadow-xs hover:shadow-lg"
     >
-      {/* Etiqueta/badge única de evento o promoción (sin pintar toda la tarjeta) */}
+      {/* Etiqueta única de evento (sin resaltado de color) */}
       {(activeEvent || is2x1Promo || discountPercent > 0) && (
-        <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-10 inline-flex items-center gap-1 max-w-[calc(100%-2.5rem)] px-2.5 py-1 rounded-full bg-amber-50/95 dark:bg-amber-950/90 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-700/70 font-bold text-[10px] sm:text-[11px] shadow-xs backdrop-blur-xs">
-          <Tag className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0 stroke-[2.2]" />
-          <span className="truncate">
-            {activeEvent
-              ? stripEmojis(activeEvent.nombre || activeEvent.nombreEvento || "Evento")
-              : is2x1Promo
-              ? "Promoción 2x1"
-              : `-${discountPercent}% OFF`}
-          </span>
-          {activeEvent && (discountPercent > 0 || is2x1Promo) && (
-            <span className="px-1.5 py-0.2 rounded-full bg-amber-600 text-white text-[9.5px] font-extrabold shrink-0">
-              {discountPercent > 0 ? `-${discountPercent}%` : "2X1"}
-            </span>
-          )}
+        <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-10 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/95 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 font-bold text-[10px] sm:text-[11px] shadow-2xs backdrop-blur-xs">
+          <span>Evento</span>
         </div>
       )}
 

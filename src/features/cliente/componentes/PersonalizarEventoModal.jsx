@@ -2256,6 +2256,9 @@ export function PersonalizarEventoModal({
                 ${grandTotal.toLocaleString("es-CO")}
               </span>
             </div>
+            <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5">
+              * El envío a domicilio se paga por aparte al domiciliario.
+            </span>
           </div>
 
           {/* Right: Primary CTA Button */}

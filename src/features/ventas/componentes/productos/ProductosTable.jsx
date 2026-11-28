@@ -16,7 +16,7 @@ import {
   Layers,
   Power
 } from "lucide-react";
-import { FoodIcon, EventBadge } from "@/shared/components/ui/FoodIcon";
+import { FoodIcon } from "@/shared/components/ui/FoodIcon";
 import { getProductVariantSummary, isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
@@ -254,7 +254,11 @@ export function ProductosTable({
                               {variantSummary.count} {variantSummary.count === 1 ? "variante" : "variantes"}
                             </span>
                           )}
-                          {activeEvt && <EventBadge event={activeEvt} product={p} variant="pill" className="text-[10px] py-0.5" />}
+                          {activeEvt && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700">
+                              Evento
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -298,9 +302,7 @@ export function ProductosTable({
                       type="button"
                       onClick={() => onCreateEvento && onCreateEvento(p, activeEvt || null)}
                       title={activeEvt ? "Editar Evento Activo" : "Crear Evento / Promoción"}
-                      className={`p-2 rounded-xl transition-colors cursor-pointer relative ${
-                        activeEvt ? "bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300" : "bg-orange-50 dark:bg-orange-900/20 text-orange-500"
-                      }`}
+                      className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                       <Zap className="w-4 h-4" />
                     </button>
@@ -424,7 +426,9 @@ export function ProductosTable({
                                   </span>
                                 )}
                                 {activeEvt && (
-                                  <EventBadge event={activeEvt} product={p} variant="pill" className="text-[10px] py-0.5" />
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700">
+                                    Evento
+                                  </span>
                                 )}
                               </div>
 
@@ -500,8 +504,7 @@ export function ProductosTable({
                             <span className="text-xs text-gray-400 line-through block font-normal">
                               ${Number(p.precio || 0).toLocaleString("es-CO")}
                             </span>
-                            <span className="font-extrabold text-orange-600 dark:text-orange-400 text-sm flex items-center gap-1">
-                              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                            <span className="font-extrabold text-gray-900 dark:text-gray-100 text-sm">
                               ${Number(activeEvt.nuevoPrecio).toLocaleString("es-CO")}
                             </span>
                           </div>
@@ -589,10 +592,9 @@ export function ProductosTable({
                               type="button"
                               onClick={() => onCreateEvento && onCreateEvento(p, activeEvt)}
                               title={`Editar Evento Activo: ${activeEvt.nombreEvento || activeEvt.nombre || "Evento"}`}
-                              className="p-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 dark:bg-orange-950/60 dark:hover:bg-orange-900/60 text-orange-700 dark:text-orange-300 border border-orange-300/80 dark:border-orange-800 transition-all shadow-2xs active:scale-95 cursor-pointer relative group"
+                              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
                             >
-                              <Zap className="w-4 h-4 fill-orange-500 dark:fill-orange-400 text-orange-600 drop-shadow-xs" />
-                              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-900 animate-pulse" title="Evento Activo y Vigente" />
+                              <Zap className="w-4 h-4" />
                             </button>
                           );
                         }
@@ -601,7 +603,7 @@ export function ProductosTable({
                             type="button"
                             onClick={() => onCreateEvento && onCreateEvento(p, null)}
                             title="Crear Evento / Promoción"
-                            className="p-1.5 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-900/20 text-orange-500 dark:text-orange-400 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 transition-colors cursor-pointer"
                           >
                             <Zap className="w-4 h-4" />
                           </button>

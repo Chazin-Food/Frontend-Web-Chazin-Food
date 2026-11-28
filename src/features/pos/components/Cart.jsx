@@ -1,11 +1,12 @@
 import React from "react";
-import { Minus, Plus, ShoppingCart, Trash2, X, ChefHat } from "lucide-react";
+import { Minus, Plus, ShoppingCart, Trash2, X, ChefHat, Pencil } from "lucide-react";
 
 export function Cart({
   cart,
   increment,
   decrement,
   setItemObservacion,
+  onEditItem = null,
   submitOrder,
   onOpenCheckout = null,
   loading,
@@ -145,7 +146,17 @@ export function Cart({
                   </div>
                 )}
 
-                <div className="mt-2">
+                <div className="mt-2 space-y-1.5">
+                  {onEditItem && (
+                    <button
+                      type="button"
+                      onClick={() => onEditItem(idx)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>Editar toppings / adiciones</span>
+                    </button>
+                  )}
                   <input
                     placeholder="Instrucción de cocina..."
                     className="w-full rounded-lg border border-[#e2e8f0] dark:border-gray-700 bg-[#f8fafc] dark:bg-gray-800 px-2.5 py-1 text-xs text-[#29384d] dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none transition focus:border-[#f05454]"

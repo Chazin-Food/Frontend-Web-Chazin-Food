@@ -1594,9 +1594,8 @@ export function CartDrawer({
                           visiblePersonalizaciones.length > 0) && (
                           <div className="flex flex-wrap gap-2 mt-3">
                             {isPromoEvent && (
-                              <span className="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#D9383A] dark:text-red-300 border border-red-200/70 dark:border-red-900/50 inline-flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                                <span>{item.eventoInfo?.nombre || "Promoción activa"}</span>
+                              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 inline-flex items-center">
+                                Evento
                               </span>
                             )}
 

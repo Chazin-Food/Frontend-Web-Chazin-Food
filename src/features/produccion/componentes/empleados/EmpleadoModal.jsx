@@ -31,6 +31,13 @@ import {
 } from "@/shared/utils/validationUtils";
 import { getColombiaDateISO, extractDateOnlyISO } from "@/shared/utils/dateUtils";
 import { AceptacionLegalCheckbox } from "@/shared/components/ui/PoliticaDatosModal";
+import {
+  isTerminoIndefinido,
+  getFechaInicioBounds,
+  getFechaFinBounds,
+  validateFechaInicioEmpleado,
+  validateFechaFinEmpleado
+} from "../../utils/empleadoDateValidation";
 
 const normalizeDate = (raw) => {
   if (!raw) return "";
@@ -149,22 +156,15 @@ export function EmpleadoModal({
     setAceptaPoliticaDatos(Boolean(empleado));
   }, [empleado, isOpen]);
 
-  const isTerminoIndefinido = (tipo) => {
-    const norm = String(tipo || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    return norm === "termino indefinido";
-  };
-
-  const isTerminoFijo = (tipo) => {
-    const norm = String(tipo || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    return norm === "termino fijo";
-  };
-
-  const getNextDayISO = (isoStr) => {
-    if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(String(isoStr))) return undefined;
-    const [y, m, d] = String(isoStr).split("-").map(Number);
-    const dt = new Date(Date.UTC(y, m - 1, d + 1));
-    return dt.toISOString().slice(0, 10);
-  };
+  const existingFechaInicio = empleado?.fechaInicio || empleado?.fechaContratacion || null;
+  const fechaInicioBounds = getFechaInicioBounds({
+    isEditing: Boolean(empleado),
+    existingFechaInicio
+  });
+  const fechaFinBounds = getFechaFinBounds({
+    tipoContrato: form.tipoContrato,
+    fechaInicio: form.fechaInicio
+  });
 
   // Validador individual de campo en tiempo real
   const validateField = (name, value, currentForm = form) => {
@@ -217,18 +217,17 @@ export function EmpleadoModal({
         break;
       }
       case "fechaInicio": {
-        const res = validateRequerido(value, "La fecha de inicio de contratación");
-        if (!res.isValid) errorMsg = res.error;
+        errorMsg = validateFechaInicioEmpleado(value, {
+          isEditing: Boolean(empleado),
+          existingFechaInicio
+        });
         break;
       }
       case "fechaFin": {
-        if (isTerminoIndefinido(currentForm.tipoContrato)) {
-          errorMsg = "";
-        } else if (isTerminoFijo(currentForm.tipoContrato) && !value) {
-          errorMsg = "La fecha de finalización es obligatoria para contratos a Término Fijo.";
-        } else if (value && currentForm.fechaInicio && value <= currentForm.fechaInicio) {
-          errorMsg = "La fecha de finalización debe ser posterior a la fecha de inicio.";
-        }
+        errorMsg = validateFechaFinEmpleado(value, {
+          tipoContrato: currentForm.tipoContrato,
+          fechaInicio: currentForm.fechaInicio
+        });
         break;
       }
       case "salario": {
@@ -273,8 +272,15 @@ export function EmpleadoModal({
     if (name === "tipoContrato") {
       if (isTerminoIndefinido(nextVal)) {
         setErrors((errs) => ({ ...errs, fechaFin: null }));
-      } else if (touched.fechaFin || updatedForm.fechaFin) {
-        validateField("fechaFin", updatedForm.fechaFin, updatedForm);
+      } else {
+        const finErr = validateFechaFinEmpleado(updatedForm.fechaFin, {
+          tipoContrato: nextVal,
+          fechaInicio: updatedForm.fechaInicio
+        });
+        setErrors((errs) => ({
+          ...errs,
+          fechaFin: touched.fechaFin || updatedForm.fechaFin ? (finErr || null) : null
+        }));
       }
     }
 
@@ -341,16 +347,15 @@ export function EmpleadoModal({
         const r = validateRequerido(val, "El turno u horario");
         if (!r.isValid) msg = r.error;
       } else if (f === "fechaInicio") {
-        const r = validateRequerido(val, "La fecha de inicio de contratación");
-        if (!r.isValid) msg = r.error;
+        msg = validateFechaInicioEmpleado(val, {
+          isEditing: Boolean(empleado),
+          existingFechaInicio
+        });
       } else if (f === "fechaFin") {
-        if (isTerminoIndefinido(form.tipoContrato)) {
-          msg = "";
-        } else if (isTerminoFijo(form.tipoContrato) && !val) {
-          msg = "La fecha de finalización es obligatoria para contratos a Término Fijo.";
-        } else if (val && form.fechaInicio && val <= form.fechaInicio) {
-          msg = "La fecha de finalización debe ser posterior a la fecha de inicio.";
-        }
+        msg = validateFechaFinEmpleado(val, {
+          tipoContrato: form.tipoContrato,
+          fechaInicio: form.fechaInicio
+        });
       } else if (f === "salario" && val && String(val).trim()) {
         const r = validateNumeroPositivo(val, "salario", { min: 0, allowZero: true, isCurrency: true });
         if (!r.isValid) msg = r.error;
@@ -774,15 +779,22 @@ export function EmpleadoModal({
               {/* 3. FECHAS DE CONTRATACIÓN: INICIO Y FIN */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 shadow-2xs">
                 <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Fecha de Inicio <span className="text-red-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <label className="block text-[11px] font-semibold text-gray-700 dark:text-gray-300">
+                      Fecha de Inicio <span className="text-red-500">*</span>
+                    </label>
+                    <span className="text-[10px] font-medium text-gray-400">
+                      (Máx. {fechaInicioBounds.max})
+                    </span>
+                  </div>
                   <div className="relative">
                     <Calendar className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400 pointer-events-none" />
                     <input
                       type="date"
                       name="fechaInicio"
                       value={form.fechaInicio}
+                      min={fechaInicioBounds.min}
+                      max={fechaInicioBounds.max}
                       onChange={handleChange}
                       onBlur={handleBlur}
                       className={`w-full pl-8 pr-2.5 py-1.5 rounded-xl border text-xs outline-none dark:bg-gray-750 dark:text-white ${
@@ -792,6 +804,9 @@ export function EmpleadoModal({
                       }`}
                     />
                   </div>
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    Rango permitido: {fechaInicioBounds.min} a {fechaInicioBounds.max} (máx. 30 días de anticipación).
+                  </p>
                   {errors.fechaInicio && touched.fechaInicio && (
                     <p className="text-[10px] text-red-500 mt-1 flex items-center gap-0.5">
                       <AlertCircle className="w-3 h-3 shrink-0" />
@@ -804,14 +819,18 @@ export function EmpleadoModal({
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <label className="block text-[11px] font-semibold text-gray-700 dark:text-gray-300">
                       Fecha de Finalización{" "}
-                      {isTerminoFijo(form.tipoContrato) && <span className="text-red-500">*</span>}
+                      {fechaFinBounds.required && <span className="text-red-500">*</span>}
                     </label>
-                    <span className={`text-[10px] font-medium ${isTerminoIndefinido(form.tipoContrato) ? "text-amber-600 dark:text-amber-400" : isTerminoFijo(form.tipoContrato) ? "text-red-500" : "text-gray-400"}`}>
-                      {isTerminoIndefinido(form.tipoContrato)
-                        ? "(No aplica en Indefinido)"
-                        : isTerminoFijo(form.tipoContrato)
-                        ? "(Obligatorio)"
-                        : "(Opcional)"}
+                    <span
+                      className={`text-[10px] font-medium ${
+                        fechaFinBounds.disabled
+                          ? "text-amber-600 dark:text-amber-400"
+                          : fechaFinBounds.required
+                          ? "text-red-500"
+                          : "text-gray-400"
+                      }`}
+                    >
+                      {fechaFinBounds.rule.badge}
                     </span>
                   </div>
                   <div className="relative">
@@ -819,14 +838,15 @@ export function EmpleadoModal({
                     <input
                       type="date"
                       name="fechaFin"
-                      value={isTerminoIndefinido(form.tipoContrato) ? "" : form.fechaFin}
-                      disabled={isTerminoIndefinido(form.tipoContrato)}
-                      min={!isTerminoIndefinido(form.tipoContrato) ? getNextDayISO(form.fechaInicio) : undefined}
+                      value={fechaFinBounds.disabled ? "" : form.fechaFin}
+                      disabled={fechaFinBounds.disabled}
+                      min={fechaFinBounds.min}
+                      max={fechaFinBounds.max}
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="dd/mm/aaaa"
                       className={`w-full pl-8 pr-2.5 py-1.5 rounded-xl border text-xs outline-none ${
-                        isTerminoIndefinido(form.tipoContrato)
+                        fechaFinBounds.disabled
                           ? "bg-gray-100 dark:bg-gray-800/80 text-gray-400 dark:text-gray-500 border-gray-200 dark:border-gray-700 cursor-not-allowed"
                           : errors.fechaFin && touched.fechaFin
                           ? "border-red-500 dark:bg-gray-750 dark:text-white"
@@ -834,12 +854,10 @@ export function EmpleadoModal({
                       }`}
                     />
                   </div>
-                  {isTerminoIndefinido(form.tipoContrato) && (
-                    <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 italic">
-                      En contratos a Término Indefinido no aplica fecha de finalización. Cambia el tipo de contrato si necesitas definir una fecha de cierre.
-                    </p>
-                  )}
-                  {!isTerminoIndefinido(form.tipoContrato) && errors.fechaFin && touched.fechaFin && (
+                  <p className={`text-[10px] mt-1 ${fechaFinBounds.disabled ? "text-amber-600 dark:text-amber-400 italic" : "text-gray-400"}`}>
+                    {fechaFinBounds.rule.hint}
+                  </p>
+                  {!fechaFinBounds.disabled && errors.fechaFin && touched.fechaFin && (
                     <p className="text-[10px] text-red-500 mt-1 flex items-center gap-0.5 font-medium">
                       <AlertCircle className="w-3 h-3 shrink-0" />
                       {errors.fechaFin}

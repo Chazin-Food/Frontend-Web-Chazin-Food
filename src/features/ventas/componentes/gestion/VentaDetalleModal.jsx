@@ -145,8 +145,25 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
   const [tiempoActualizadoMsg, setTiempoActualizadoMsg] = useState(false);
   const [tiempoValidationTouched, setTiempoValidationTouched] = useState(false);
   const [agregarProductosOpen, setAgregarProductosOpen] = useState(false);
+  const [metodoPagoAdic, setMetodoPagoAdic] = useState("Efectivo");
+  const [registrandoPagoAdic, setRegistrandoPagoAdic] = useState(false);
 
   const editablePreCocina = useMemo(() => isPedidoEditablePreCocina(venta), [venta]);
+
+  const handleRegistrarPagoAdicional = async () => {
+    const ventaId = venta?.id || venta?.idVenta;
+    if (!ventaId) return;
+    setRegistrandoPagoAdic(true);
+    try {
+      const res = await ventasService.registrarPagoAdicional(ventaId, { metodoPago: metodoPagoAdic });
+      const updated = res?.venta || res;
+      if (updated && onVentaUpdated) onVentaUpdated(updated);
+    } catch (e) {
+      console.error("Error registrando pago adicional:", e);
+    } finally {
+      setRegistrandoPagoAdic(false);
+    }
+  };
 
   const tiempoValidation = useMemo(() => validateTiempoEstimado(tiempoEstimado), [tiempoEstimado]);
 
@@ -381,6 +398,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
           <div class="row"><span>Subtotal:</span><span>$${escapeHtml(subtotal.toLocaleString("es-CO"))}</span></div>
           ${descuentoMonto > 0 ? `<div class="row"><span>Descuento (${escapeHtml(descuentoPorcentaje)}%):</span><span>-$${escapeHtml(descuentoMonto.toLocaleString("es-CO"))}</span></div>` : ""}
           <div class="row"><span>IVA (19% inc.):</span><span>$${escapeHtml(iva.toLocaleString("es-CO"))}</span></div>
+          ${String(tipoEntrega || "").toLowerCase().includes("domicilio") ? `<div class="row"><span>Domicilio:</span><span>Se paga por aparte</span></div>` : ""}
           
           <div class="double-divider"></div>
           <div class="row" style="font-size: 13px;">
@@ -1029,12 +1047,42 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
               </span>
             </div>
 
+            {String(tipoEntrega || "").toLowerCase().includes("domicilio") && (
+              <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 rounded-xl px-3 py-1.5">
+                Domicilio: El costo de envío se paga por aparte al domiciliario al entregar el pedido.
+              </div>
+            )}
+
             {Number(venta.saldoPendienteAdicional || obsMeta.saldoPendienteAdicional || 0) > 0 && (
-              <div className="pt-2 border-t border-amber-200/80 dark:border-amber-800/60 flex items-center justify-between text-xs font-bold text-amber-700 dark:text-amber-300">
-                <span>Saldo adicional por productos agregados</span>
-                <span>
-                  +${Number(venta.saldoPendienteAdicional || obsMeta.saldoPendienteAdicional || 0).toLocaleString("es-CO")} COP
-                </span>
+              <div className="pt-2.5 border-t border-amber-200/80 dark:border-amber-800/60 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-amber-700 dark:text-amber-300">
+                  <span>Saldo adicional por productos agregados</span>
+                  <span>
+                    +${Number(venta.saldoPendienteAdicional || obsMeta.saldoPendienteAdicional || 0).toLocaleString("es-CO")} COP
+                  </span>
+                </div>
+                {canEdit && String(venta.estadoEntrega || "").toUpperCase() !== "CANCELADO" && (
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <select
+                      value={metodoPagoAdic}
+                      onChange={(e) => setMetodoPagoAdic(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-gray-900 border border-amber-300 dark:border-amber-700 text-xs font-semibold text-gray-800 dark:text-gray-100 cursor-pointer outline-none"
+                    >
+                      <option value="Efectivo">Efectivo</option>
+                      <option value="Transferencia">Transferencia</option>
+                      <option value="Tarjeta">Tarjeta</option>
+                      <option value="Nequi">Nequi / Daviplata</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={registrandoPagoAdic}
+                      onClick={handleRegistrarPagoAdicional}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer shadow-2xs"
+                    >
+                      {registrandoPagoAdic ? "Registrando..." : "Registrar pago adicional"}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>

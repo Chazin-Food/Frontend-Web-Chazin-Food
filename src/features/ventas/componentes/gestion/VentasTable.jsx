@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Eye, TrendingUp, Calendar, Clock, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Globe, Store } from "lucide-react";
+import { Eye, Plus, TrendingUp, Calendar, Clock, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Globe, Store } from "lucide-react";
 import { formatNombreCompleto } from "@/shared/utils/validationUtils";
 import { FidelidadBadge } from "@/shared/components/ui/FidelidadBadge";
 import FoodIcon from "@/shared/components/ui/FoodIcon";
 import { resolveHybridDeliveryEstimate, formatColombiaTime } from "@/features/produccion/utils/tiempoProduccionUtils";
+import { isPedidoEditablePreCocina } from "./AgregarProductosPedidoModal";
 
 function formatDateSafe(dateVal, fallback = "Hoy") {
   if (!dateVal) return fallback;
@@ -25,6 +26,7 @@ function formatTimeSafe(dateVal, fallbackHorario = "12:30 PM") {
 export function VentasTable({
   ventas = [],
   onViewDetail,
+  onAgregarProductos,
   onUpdateEstado,
   canEdit = true,
   currentPage: controlledPage,
@@ -355,6 +357,17 @@ export function VentasTable({
                   {/* Acciones */}
                   <td className="px-2 py-2.5 align-middle text-right">
                     <div className="inline-flex items-center justify-end gap-1 flex-wrap">
+                      {canEdit && onAgregarProductos && isPedidoEditablePreCocina(v) && (
+                        <button
+                          type="button"
+                          onClick={() => onAgregarProductos(v)}
+                          title="Agregar productos antes de pasar a cocina"
+                          className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-red-700 dark:text-red-300 border border-red-200/80 dark:border-red-800/60 transition-colors cursor-pointer inline-flex items-center gap-1 font-semibold text-xs"
+                        >
+                          <Plus className="w-3.5 h-3.5 shrink-0" />
+                          <span className="hidden xl:inline">Agregar</span>
+                        </button>
+                      )}
                       <button
                         onClick={() => onViewDetail && onViewDetail(v)}
                         title="Ver Detalle de la Venta"

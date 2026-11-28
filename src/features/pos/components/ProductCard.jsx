@@ -126,31 +126,8 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
 
   return (
     <article
-      className={`group rounded-[24px] bg-white dark:bg-gray-900 transition-all flex flex-col justify-between h-full overflow-hidden relative ${
-        activeEvent
-          ? "border-2 border-orange-500/80 dark:border-orange-500/90 ring-2 ring-orange-400/25 shadow-md shadow-orange-500/15 dark:shadow-none"
-          : "border border-gray-200/90 dark:border-gray-800 shadow-xs hover:shadow-md"
-      }`}
+      className="group rounded-[24px] bg-white dark:bg-gray-900 border border-gray-200/90 dark:border-gray-800 shadow-xs hover:shadow-md transition-all flex flex-col justify-between h-full overflow-hidden relative"
     >
-      {/* ═══ FAST FOOD EVENT HEADER BANNER ═══ */}
-      {activeEvent && (
-        <div
-          onClick={handleOpenCustomize}
-          className="bg-gradient-to-r from-[#D9383A] via-[#E03E3E] to-amber-600 text-white font-black text-[10px] uppercase tracking-wider py-1.5 px-3 flex items-center justify-between shadow-xs z-10 shrink-0 cursor-pointer hover:opacity-95 transition-opacity select-none border-b border-orange-500/30"
-          title={`Evento: ${activeEvent.nombre}. Clic para personalizar.`}
-        >
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Sparkles className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-            <span className="truncate">{activeEvent.nombre}</span>
-          </div>
-          <span className="bg-white/15 backdrop-blur-xs text-white text-[9px] font-black px-2 py-0.5 rounded-full shrink-0 flex items-center gap-1 border border-white/20">
-            <Clock className="w-2.5 h-2.5 text-amber-200" />
-            {activeEvent.discountPercent > 0
-              ? `-${activeEvent.discountPercent}% OFF`
-              : activeEvent.tipo || "Evento"}
-          </span>
-        </div>
-      )}
 
       {/* ── Spacious Product Image Space (Clickable to customize) ── */}
       <div
@@ -187,11 +164,10 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
           </span>
         </div>
 
-        {/* Active Event badge on image */}
+        {/* Single neutral Event tag without color highlight */}
         {activeEvent && (
-          <span className="absolute top-2.5 left-2.5 bg-gradient-to-r from-amber-500 to-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-md border border-white/20 z-10">
-            <Flame className="w-2.5 h-2.5 text-amber-200 fill-amber-200" />
-            <span>{activeEvent.discountPercent > 0 ? `-${activeEvent.discountPercent}%` : "Evento"}</span>
+          <span className="absolute top-2.5 left-2.5 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xs text-gray-800 dark:text-gray-100 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-gray-200 dark:border-gray-700 shadow-2xs z-10">
+            Evento
           </span>
         )}
 
@@ -214,15 +190,6 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
       {/* ── Card Body ── */}
       <div className="p-3.5 sm:p-4 flex flex-col justify-between flex-1 text-center transition-colors">
         <div className="flex flex-col items-center">
-          {/* Active event subtitle badge */}
-          {activeEvent && (
-            <div className="mb-1">
-              <span className="inline-flex items-center gap-1 text-[9.5px] font-black text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/60">
-                <Sparkles className="w-2.5 h-2.5" />
-                <span className="truncate max-w-[170px]">{activeEvent.nombre}</span>
-              </span>
-            </div>
-          )}
 
           {/* Title (clickable to customize) */}
           <div
@@ -281,9 +248,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
 
               {/* Main Effective Price */}
               <div className="mt-1 flex items-baseline">
-                <span className={`text-base sm:text-[17px] font-black tracking-tight leading-none ${
-                  activeEvent ? "text-amber-600 dark:text-amber-400" : "text-[#f05454] dark:text-red-400"
-                }`}>
+                <span className="text-base sm:text-[17px] font-black tracking-tight leading-none text-[#f05454] dark:text-red-400">
                   ${Number(effectiveBasePrice).toLocaleString("es-CO")}
                 </span>
               </div>
@@ -313,12 +278,8 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
             <button
               type="button"
               onClick={handleAdd}
-              className={`inline-flex items-center justify-center gap-1 rounded-xl py-2.5 px-2 text-[11px] font-black text-white shadow-xs transition-all cursor-pointer active:scale-95 ${
-                activeEvent
-                  ? "bg-gradient-to-r from-orange-600 via-amber-600 to-red-600 hover:from-orange-700 hover:via-amber-700 hover:to-red-700 shadow-orange-500/25"
-                  : "bg-[#f05454] hover:bg-[#d94444]"
-              }`}
-              title={activeEvent ? `Agregar con precio promocional de ${activeEvent.nombre}` : "Agregar al carrito"}
+              className="inline-flex items-center justify-center gap-1 rounded-xl py-2.5 px-2 text-[11px] font-black text-white shadow-xs transition-all cursor-pointer active:scale-95 bg-[#f05454] hover:bg-[#d94444]"
+              title={activeEvent ? `Agregar con precio de ${activeEvent.nombre}` : "Agregar al carrito"}
             >
               <Plus className="h-3.5 w-3.5 stroke-[3]" />
               <span>Agregar</span>

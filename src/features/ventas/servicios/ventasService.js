@@ -60,6 +60,10 @@ export const ventasService = {
 
   agregarProductosVenta: async (id, payload) => {
     return await apiClient.post(`/ventas/${id}/productos`, payload);
+  },
+
+  registrarPagoAdicional: async (id, payload = {}) => {
+    return await apiClient.post(`/ventas/${id}/pago-adicional`, payload);
   }
 };
 

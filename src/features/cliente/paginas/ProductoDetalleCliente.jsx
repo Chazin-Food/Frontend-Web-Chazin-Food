@@ -508,9 +508,8 @@ export function ProductoDetalleCliente() {
                             />
                           ) : null}
                           {hasRecPromo && (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#D9383A] text-white text-[10px] font-black uppercase tracking-wide shadow-sm inline-flex items-center gap-1">
-                              <Sparkles className="w-2.5 h-2.5" />
-                              <span>Oferta</span>
+                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/95 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 text-[10px] font-bold shadow-2xs">
+                              Evento
                             </span>
                           )}
                         </div>

@@ -10,13 +10,16 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
-  UtensilsCrossed
+  UtensilsCrossed,
+  CreditCard
 } from "lucide-react";
 import { productosService } from "../../servicios/productosService";
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
 import { ventasService } from "../../servicios/ventasService";
+import { wompiService } from "../../servicios/wompiService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
+import { getDisplayProductVariants } from "@/shared/utils/productVariantUtils";
 
 export function isPedidoEditablePreCocina(venta) {
   if (!venta) return false;
@@ -60,13 +63,20 @@ export function isPedidoEditablePreCocina(venta) {
   return true;
 }
 
-export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProductosAgregados }) {
+export function AgregarProductosPedidoModal({
+  isOpen,
+  onClose,
+  venta,
+  onProductosAgregados,
+  allowWompiPay = false
+}) {
   const notify = useNotifications();
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [productosCatalogo, setProductosCatalogo] = useState([]);
   const [adicionesCatalogo, setAdicionesCatalogo] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [toppingSearch, setToppingSearch] = useState("");
   const [selectedItems, setSelectedItems] = useState([]);
   const [expandedItemKey, setExpandedItemKey] = useState(null);
 
@@ -74,6 +84,7 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
     if (!isOpen) return;
     setSelectedItems([]);
     setSearchTerm("");
+    setToppingSearch("");
     setExpandedItemKey(null);
 
     let cancelled = false;
@@ -129,9 +140,11 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
   const handleAddProduct = (prod) => {
     const prodId = Number(prod.idProducto || prod.id);
     const maxStock = Number(prod.stockDisponible ?? prod.stock ?? 99);
+    const variantesDisponibles = getDisplayProductVariants(prod);
+    const basePrice = Number(prod.precio || 0);
     setSelectedItems((prev) => {
       const existingIdx = prev.findIndex(
-        (it) => it.idProducto === prodId && it.adiciones.length === 0 && !it.observaciones
+        (it) => it.idProducto === prodId && !it.idVariante && it.adiciones.length === 0 && !it.observaciones
       );
       if (existingIdx !== -1) {
         const curQty = prev[existingIdx].cantidad;
@@ -147,8 +160,12 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
         {
           key,
           idProducto: prodId,
+          idVariante: null,
+          varianteNombre: null,
+          variantesDisponibles,
+          precioBaseUnitario: basePrice,
           nombre: prod.nombre,
-          precioUnitario: Number(prod.precio || 0),
+          precioUnitario: basePrice,
           stock: maxStock,
           imagen: prod.imagen || "",
           cantidad: 1,
@@ -157,6 +174,32 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
         }
       ];
     });
+  };
+
+  const handleChangeVariante = (itemKey, varianteIdRaw) => {
+    setSelectedItems((prev) =>
+      prev.map((it) => {
+        if (it.key !== itemKey) return it;
+        if (!varianteIdRaw) {
+          return {
+            ...it,
+            idVariante: null,
+            varianteNombre: null,
+            precioUnitario: it.precioBaseUnitario
+          };
+        }
+        const found = (it.variantesDisponibles || []).find(
+          (v) => String(v.idVariante || v.id) === String(varianteIdRaw)
+        );
+        if (!found) return it;
+        return {
+          ...it,
+          idVariante: Number(found.idVariante || found.id),
+          varianteNombre: found.nombre,
+          precioUnitario: Number(found.precio || it.precioBaseUnitario)
+        };
+      })
+    );
   };
 
   const handleUpdateQty = (key, delta) => {
@@ -195,9 +238,48 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
                   idAdicion: adId,
                   nombre: adicion.nombre,
                   precio: Number(adicion.precio || 0),
+                  maxPorPlato: Number(adicion.maxPorPlato || 4),
                   cantidad: 1
                 }
               ]
+        };
+      })
+    );
+  };
+
+  const handleChangeAdicionQty = (itemKey, adicion, delta) => {
+    const adId = Number(adicion.idAdicion || adicion.id || adicion.idInsumo);
+    const maxCap = Math.min(Number(adicion.maxPorPlato || 4), Number(adicion.stock) > 0 ? Number(adicion.stock) : 4);
+    setSelectedItems((prev) =>
+      prev.map((it) => {
+        if (it.key !== itemKey) return it;
+        const current = it.adiciones.find((a) => Number(a.idAdicion) === adId);
+        if (!current) {
+          if (delta <= 0) return it;
+          return {
+            ...it,
+            adiciones: [
+              ...it.adiciones,
+              {
+                idAdicion: adId,
+                nombre: adicion.nombre,
+                precio: Number(adicion.precio || 0),
+                maxPorPlato: maxCap,
+                cantidad: 1
+              }
+            ]
+          };
+        }
+        const nextQty = Number(current.cantidad || 1) + delta;
+        if (nextQty <= 0) {
+          return { ...it, adiciones: it.adiciones.filter((a) => Number(a.idAdicion) !== adId) };
+        }
+        const boundedQty = Math.min(maxCap, nextQty);
+        return {
+          ...it,
+          adiciones: it.adiciones.map((a) =>
+            Number(a.idAdicion) === adId ? { ...a, cantidad: boundedQty } : a
+          )
         };
       })
     );
@@ -226,9 +308,16 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
   const estimatedNewTotal = currentTotal + addedNetTotal;
   const isAlreadyPaid =
     String(venta?.estadoPago || "").toLowerCase() === "pagado" ||
+    String(venta?.estadoAprobacion || "").toUpperCase() === "APROBADO" ||
     String(venta?.origen || "").toUpperCase() === "ONLINE";
 
-  const handleConfirm = async () => {
+  const filteredToppings = useMemo(() => {
+    const q = toppingSearch.trim().toLowerCase();
+    if (!q) return adicionesCatalogo;
+    return adicionesCatalogo.filter((a) => String(a.nombre || "").toLowerCase().includes(q));
+  }, [adicionesCatalogo, toppingSearch]);
+
+  const handleConfirm = async (payWithWompi = false) => {
     if (selectedItems.length === 0) {
       notify.warning("Sin productos", "Agrega al menos un producto para continuar.");
       return;
@@ -241,8 +330,11 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
       const payload = {
         productos: selectedItems.map((it) => ({
           idProducto: it.idProducto,
-          esVarianteBase: true,
-          nombre: it.nombre,
+          idVariante: it.idVariante || null,
+          varianteId: it.idVariante || null,
+          esVarianteBase: !it.idVariante,
+          varianteNombre: it.varianteNombre || null,
+          nombre: it.varianteNombre ? `${it.nombre} (${it.varianteNombre})` : it.nombre,
           cantidad: it.cantidad,
           observaciones: it.observaciones || "",
           adiciones: (it.adiciones || []).map((a) => ({
@@ -253,11 +345,56 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
         }))
       };
       const res = await ventasService.agregarProductosVenta(ventaId, payload);
-      const updatedVenta = res?.venta || res;
-      notify.success(
-        "Productos agregados al pedido",
-        `Se añadieron ${selectedItems.reduce((s, i) => s + i.cantidad, 0)} unidad(es) al pedido ${venta.numeroVenta || venta.codigoPedido || `#${ventaId}`}.`
-      );
+      let updatedVenta = res?.venta || res;
+
+      if (payWithWompi && allowWompiPay && addedNetTotal > 0) {
+        try {
+          const intencion = await wompiService.crearIntencionAdicional(ventaId);
+          const txResult = await wompiService.abrirWidget({
+            referencia: intencion.referencia,
+            montoEnCentavos: intencion.montoEnCentavos,
+            moneda: intencion.moneda || "COP",
+            firma: intencion.firma,
+            publicKey: intencion.publicKey
+          });
+          if (txResult && txResult.id) {
+            const verif = await wompiService.verificarTransaccion(txResult.id);
+            if (verif?.aprobado) {
+              notify.success(
+                "¡Adición agregada y pagada!",
+                `Se añadieron los productos y se aprobó el pago adicional de $${addedNetTotal.toLocaleString("es-CO")} COP.`
+              );
+              onProductosAgregados?.(updatedVenta);
+              onClose();
+              return;
+            }
+            if (verif?.estado === "PENDING") {
+              notify.warning(
+                "Productos agregados · Pago en proceso",
+                "Tu banco está validando el pago adicional. Puedes verificar el estado en Mis Pedidos."
+              );
+              onProductosAgregados?.(updatedVenta);
+              onClose();
+              return;
+            }
+          }
+          notify.warning(
+            "Productos agregados · Saldo pendiente",
+            `Tus productos fueron añadidos. Puedes pagar el adicional ($${addedNetTotal.toLocaleString("es-CO")} COP) luego desde Mis Pedidos.`
+          );
+        } catch (wompiErr) {
+          notify.warning(
+            "Productos agregados · Pago adicional pendiente",
+            wompiErr?.message || "Puedes completar el pago adicional desde tu perfil en Mis Pedidos."
+          );
+        }
+      } else {
+        notify.success(
+          "Productos agregados al pedido",
+          `Se añadieron ${selectedItems.reduce((s, i) => s + i.cantidad, 0)} unidad(es) al pedido ${venta.numeroVenta || venta.codigoPedido || `#${ventaId}`}.`
+        );
+      }
+
       onProductosAgregados?.(updatedVenta);
       onClose();
     } catch (err) {
@@ -408,7 +545,10 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
             ) : (
               <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
                 {selectedItems.map((it) => {
-                  const addsSum = (it.adiciones || []).reduce((s, a) => s + Number(a.precio || 0), 0);
+                  const addsSum = (it.adiciones || []).reduce(
+                    (s, a) => s + Number(a.precio || 0) * Number(a.cantidad || 1),
+                    0
+                  );
                   const lineTotal = (it.precioUnitario + addsSum) * it.cantidad;
                   const isExpanded = expandedItemKey === it.key;
 
@@ -420,7 +560,7 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <p className="font-bold text-xs text-gray-900 dark:text-gray-100 truncate">
-                            {it.nombre}
+                            {it.nombre}{it.varianteNombre ? ` (${it.varianteNombre})` : ""}
                           </p>
                           <p className="text-[11px] font-extrabold text-red-600 dark:text-red-400">
                             ${lineTotal.toLocaleString("es-CO")} COP
@@ -453,6 +593,25 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
                         </div>
                       </div>
 
+                      {Array.isArray(it.variantesDisponibles) && it.variantesDisponibles.length > 0 && (
+                        <div>
+                          <select
+                            value={it.idVariante ? String(it.idVariante) : ""}
+                            onChange={(e) => handleChangeVariante(it.key, e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[11px] font-semibold text-gray-800 dark:text-gray-100 outline-none focus:border-red-400 cursor-pointer"
+                          >
+                            <option value="">
+                              Presentación estándar (${it.precioBaseUnitario.toLocaleString("es-CO")})
+                            </option>
+                            {it.variantesDisponibles.map((v) => (
+                              <option key={v.idVariante || v.id} value={String(v.idVariante || v.id)}>
+                                {v.nombre} (${Number(v.precio || it.precioBaseUnitario).toLocaleString("es-CO")})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
                       {it.adiciones.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {it.adiciones.map((a) => (
@@ -460,7 +619,7 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
                               key={a.idAdicion}
                               className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300"
                             >
-                              + {a.nombre} (${a.precio.toLocaleString("es-CO")})
+                              + {Number(a.cantidad || 1) > 1 ? `${a.cantidad}x ` : ""}{a.nombre} (${(Number(a.precio || 0) * Number(a.cantidad || 1)).toLocaleString("es-CO")})
                             </span>
                           ))}
                         </div>
@@ -478,26 +637,64 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
                       {isExpanded && (
                         <div className="pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2">
                           {adicionesCatalogo.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {adicionesCatalogo.slice(0, 12).map((ad) => {
-                                const adId = Number(ad.idAdicion || ad.id || ad.idInsumo);
-                                const active = it.adiciones.some((x) => Number(x.idAdicion) === adId);
-                                return (
-                                  <button
-                                    key={adId}
-                                    type="button"
-                                    onClick={() => handleToggleAdicion(it.key, ad)}
-                                    className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
-                                      active
-                                        ? "bg-purple-600 text-white border-purple-600"
-                                        : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-purple-400"
-                                    }`}
-                                  >
-                                    {active ? "✓ " : "+ "}
-                                    {ad.nombre} (+${Number(ad.precio || 0).toLocaleString("es-CO")})
-                                  </button>
-                                );
-                              })}
+                            <div className="space-y-1.5">
+                              {adicionesCatalogo.length > 6 && (
+                                <input
+                                  type="text"
+                                  value={toppingSearch}
+                                  onChange={(e) => setToppingSearch(e.target.value)}
+                                  placeholder="Filtrar toppings..."
+                                  className="w-full px-2.5 py-1 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[11px] text-gray-800 dark:text-gray-100 outline-none focus:border-purple-400"
+                                />
+                              )}
+                              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-0.5">
+                                {filteredToppings.map((ad) => {
+                                  const adId = Number(ad.idAdicion || ad.id || ad.idInsumo);
+                                  const selObj = it.adiciones.find((x) => Number(x.idAdicion) === adId);
+                                  const active = Boolean(selObj);
+                                  const adQty = Number(selObj?.cantidad || 0);
+                                  return (
+                                    <div
+                                      key={adId}
+                                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold border transition ${
+                                        active
+                                          ? "bg-purple-600 text-white border-purple-600"
+                                          : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700"
+                                      }`}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleAdicion(it.key, ad)}
+                                        className="cursor-pointer text-left"
+                                      >
+                                        {active ? "✓ " : "+ "}
+                                        {ad.nombre} (+${Number(ad.precio || 0).toLocaleString("es-CO")})
+                                      </button>
+                                      {active && (
+                                        <div className="inline-flex items-center gap-0.5 ml-1 pl-1 border-l border-purple-400/50">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleChangeAdicionQty(it.key, ad, -1)}
+                                            className="w-4 h-4 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
+                                            title="Menos"
+                                          >
+                                            -
+                                          </button>
+                                          <span className="px-0.5 text-[10px]">{adQty}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleChangeAdicionQty(it.key, ad, 1)}
+                                            className="w-4 h-4 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
+                                            title="Más"
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             </div>
                           )}
                           <input
@@ -547,7 +744,7 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex items-center justify-end gap-2.5 shrink-0">
+        <div className="px-5 py-3.5 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             disabled={submitting}
@@ -559,16 +756,41 @@ export function AgregarProductosPedidoModal({ isOpen, onClose, venta, onProducto
           <button
             type="button"
             disabled={submitting || selectedItems.length === 0}
-            onClick={handleConfirm}
-            className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs transition cursor-pointer"
+            onClick={() => handleConfirm(false)}
+            className={`px-4 py-2 rounded-xl disabled:opacity-50 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
+              allowWompiPay && isAlreadyPaid && addedNetTotal > 0
+                ? "bg-red-50 hover:bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800"
+                : "bg-red-600 hover:bg-red-700 text-white shadow-xs"
+            }`}
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <CheckCircle2 className="w-4 h-4" />
             )}
-            <span>{submitting ? "Agregando..." : "Agregar al pedido"}</span>
+            <span>
+              {submitting
+                ? "Procesando..."
+                : allowWompiPay && isAlreadyPaid && addedNetTotal > 0
+                ? "Agregar (pagar después)"
+                : "Agregar al pedido"}
+            </span>
           </button>
+          {allowWompiPay && isAlreadyPaid && addedNetTotal > 0 && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => handleConfirm(true)}
+              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs transition cursor-pointer"
+            >
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <CreditCard className="w-4 h-4" />
+              )}
+              <span>Agregar y Pagar (${addedNetTotal.toLocaleString("es-CO")})</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
