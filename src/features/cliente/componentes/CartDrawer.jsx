@@ -150,10 +150,9 @@ function composeFoodItemNotes(removedList = [], customNote = "", preservedDrinkO
 
 /**
  * Carrito de Compras Amplio Split-Panel ("Tu Carrito") de Chazin Food.
- * Identidad estable por línea (`uiLineId`) para evitar desmontajes de DOM durante la edición:
- *  - Modo directo ("Las X unidades" / 1 unidad): aplicación en tiempo real instantánea sin perder foco ni estado.
- *  - Modo separación ("Separar 1 diferente"): borrador acumulativo que permite combinar variante + ingredientes + notas
- *    y crear la unidad separada en un solo paso limpio.
+ *  - Separación real garantizada (`splitUnitId`) para que una unidad separada nunca se vuelva a fusionar.
+ *  - En modo "Separar 1 diferente" permite elegir Receta + Adiciones/Toppings exclusivos + Cambiar plato + Notas chef
+ *    antes de crear la unidad separada, o separar directamente desde Toppings en 1 clic.
  */
 export function CartDrawer({
   isOpen,
@@ -185,11 +184,13 @@ export function CartDrawer({
 }) {
   const [editingCartToppingsLineId, setEditingCartToppingsLineId] = useState(null);
   const [editingCartDishLineId, setEditingCartDishLineId] = useState(null);
-  const [activeDishEditTab, setActiveDishEditTab] = useState("receta"); // "receta" | "cambiar_plato" | "notas"
+  const [activeDishEditTab, setActiveDishEditTab] = useState("receta"); // "receta" | "adiciones_split" | "cambiar_plato" | "notas"
   const [activeDrinkFlavorFilter, setActiveDrinkFlavorFilter] = useState("todas");
   const [drinkSplitByLineId, setDrinkSplitByLineId] = useState({});
-  // Estado dedicado cuando el usuario activa "Separar 1 diferente" en un plato con cantidad > 1
+  // Borrador dedicado para configurar una unidad separada con su propia receta, adiciones y notas
   const [splitDishDraft, setSplitDishDraft] = useState(null);
+  const [splitToppingSearch, setSplitToppingSearch] = useState("");
+  const [splitToppingCat, setSplitToppingCat] = useState("todos");
   const [dishCategoryFilter, setDishCategoryFilter] = useState("misma");
   const [dishSwitchSearch, setDishSwitchSearch] = useState("");
   const [kitchenNoteDrafts, setKitchenNoteDrafts] = useState({});
@@ -203,7 +204,7 @@ export function CartDrawer({
 
   useEffect(() => {
     if (!inlineFeedback) return;
-    const timer = setTimeout(() => setInlineFeedback(null), 2800);
+    const timer = setTimeout(() => setInlineFeedback(null), 3200);
     return () => clearTimeout(timer);
   }, [inlineFeedback]);
 
@@ -265,7 +266,7 @@ export function CartDrawer({
         behavior: "smooth",
         block: "nearest"
       });
-    }, 65);
+    }, 75);
   };
 
   return (
@@ -301,7 +302,7 @@ export function CartDrawer({
               </div>
               <p className="text-xs text-slate-500 dark:text-gray-400 hidden sm:block mt-0.5">
                 {totalUnits > 0
-                  ? "Ajusta presentaciones, personaliza tus platos o agrega toppings al instante sin salir del carrito"
+                  ? "Ajusta presentaciones, separa unidades individuales o personaliza toppings sin salir del carrito"
                   : "Tu orden artesanal comienza aquí"}
               </p>
             </div>
@@ -400,7 +401,6 @@ export function CartDrawer({
                ══════════════════════════════════════════════════════════════════ */}
             <div className="flex-1 lg:col-span-7 xl:col-span-8 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 scrollbar-thin">
               {cart.map((item, index) => {
-                // `lineKey` permanece estable incluso cuando cambian variantes, ingredientes, notas o toppings
                 const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${index}`;
                 const prodId = item.idProducto || item.id;
                 const prodStock = Number(item.stock !== undefined ? item.stock : 0);
@@ -467,7 +467,6 @@ export function CartDrawer({
                     ? getCartDishVariantOptions(liveCatalogProd, item)
                     : [];
 
-                // Variante actualmente efectiva (del borrador si está en "Separar 1", o del ítem real)
                 const effectiveVariantOpt = isSplitFoodMode
                   ? dishVariantOptions.find((v) => v.key === splitDishDraft.variantKey) ||
                     dishVariantOptions[0] ||
@@ -492,6 +491,20 @@ export function CartDrawer({
                 const effectiveRemovedIngredients = isSplitFoodMode
                   ? splitDishDraft.removedIngredients
                   : currentRemovedIngredients;
+
+                const splitDraftAdds = isSplitFoodMode
+                  ? Array.isArray(splitDishDraft.adiciones)
+                    ? splitDishDraft.adiciones
+                    : []
+                  : [];
+                const splitAdditionsUnit = splitDraftAdds.reduce(
+                  (sum, a) => sum + (Number(a.precio) || 0) * (Number(a.cantidad) || 1),
+                  0
+                );
+                const splitToppingsUnitsCount = splitDraftAdds.reduce(
+                  (sum, a) => sum + (Number(a.cantidad) || 1),
+                  0
+                );
 
                 const activeCustomNote = extractCustomNoteText(item);
                 const effectiveNoteValue = isSplitFoodMode
@@ -574,6 +587,22 @@ export function CartDrawer({
                   return res;
                 };
 
+                // Separación inmediata desde el estudio de Toppings para editar adiciones de 1 sola unidad
+                const handleQuickSplitForToppings = () => {
+                  if (!replaceCartItem || Number(item.cantidad || 1) <= 1) return;
+                  const res = applyCartReplacement(
+                    { ...item },
+                    true,
+                    "Unidad separada lista: elige aquí sus toppings exclusivos"
+                  );
+                  if (res?.uiLineId) {
+                    setEditingCartDishLineId(null);
+                    setSplitDishDraft(null);
+                    setEditingCartToppingsLineId(res.uiLineId);
+                    scrollCardIntoView(res.uiLineId);
+                  }
+                };
+
                 // ── Acciones de Bebidas Inline ──
                 const handleSelectDrinkSizeInline = (opt) => {
                   if (!opt) return;
@@ -614,11 +643,12 @@ export function CartDrawer({
                   }
                 };
 
-                // ── Acciones de Edición de Plato (Directas en modo normal / Acumulativas en modo "Separar 1") ──
+                // ── Acciones de Edición de Plato ──
                 const buildFoodPayloadFromParams = ({
                   varOpt,
                   removedList,
-                  noteText
+                  noteText,
+                  customAdiciones = null
                 }) => {
                   const chosenVar = varOpt || effectiveVariantOpt;
                   const preservedDrinkObs = extractPreservedComboDrinkObs(item);
@@ -655,7 +685,14 @@ export function CartDrawer({
                     precio: nextPrice,
                     precioOriginal:
                       catalogRawBase > nextPrice ? catalogRawBase : undefined,
-                    imagen: (chosenVar?.imagen && String(chosenVar.imagen).trim()) || liveCatalogProd?.imagen || item.imagen,
+                    imagen:
+                      (chosenVar?.imagen && String(chosenVar.imagen).trim()) ||
+                      liveCatalogProd?.imagen ||
+                      item.imagen,
+                    adiciones:
+                      customAdiciones !== null
+                        ? sanitizeDishAdicionesList(customAdiciones, item)
+                        : currentAdds,
                     ingredientesRemovidos: removedList,
                     personalizaciones,
                     observaciones,
@@ -668,10 +705,13 @@ export function CartDrawer({
                     dishVariantOptions.find((v) => isCartVariantOptionActive(item, v)) ||
                     dishVariantOptions[0] ||
                     null;
+                  setSplitToppingSearch("");
+                  setSplitToppingCat("todos");
                   setSplitDishDraft({
                     lineKey,
                     variantKey: curVar ? curVar.key : "BASE",
                     removedIngredients: [...currentRemovedIngredients],
+                    adiciones: currentAdds.map((a) => ({ ...a })),
                     customNote:
                       kitchenNoteDrafts[lineKey] !== undefined
                         ? kitchenNoteDrafts[lineKey]
@@ -681,6 +721,9 @@ export function CartDrawer({
 
                 const deactivateSplitFoodMode = () => {
                   setSplitDishDraft(null);
+                  if (activeDishEditTab === "adiciones_split") {
+                    setActiveDishEditTab("receta");
+                  }
                 };
 
                 const handleSelectFoodVariantInline = (varOpt) => {
@@ -791,7 +834,112 @@ export function CartDrawer({
                   );
                 };
 
-                const handleCommitSplitFoodDraft = () => {
+                // Stock y límites para adiciones exclusivas dentro de "Separar 1 diferente"
+                const getSplitToppingStockInfo = (ad) => {
+                  const adId = Number(ad?.idAdicion || ad?.id || ad?.idInsumo);
+                  const noCtrl =
+                    ad?.controlarStock === false ||
+                    String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]");
+                  const totalPortions = noCtrl ? 99 : resolveAdicionMaxPortions(ad);
+                  const usedInOtherLines = noCtrl
+                    ? 0
+                    : getAdicionQuantityInCart(cart, adId, item.cartItemId);
+                  const keptOriginalUnits = Math.max(1, Number(item.cantidad || 2) - 1);
+                  const oldAdInOriginal = currentAdds.find(
+                    (x) => Number(x.idAdicion || x.id) === adId
+                  );
+                  const usedByRemainingOriginal = noCtrl
+                    ? 0
+                    : keptOriginalUnits * Number(oldAdInOriginal?.cantidad || 0);
+                  const availableForSplitUnit = noCtrl
+                    ? 99
+                    : Math.max(0, totalPortions - usedInOtherLines - usedByRemainingOriginal);
+                  const limitInfo = computeEffectiveAdicionMaxPerDish({
+                    adicion: ad,
+                    producto: item,
+                    stockMaxPerDish: availableForSplitUnit,
+                    currentAdditions: splitDraftAdds
+                  });
+                  return {
+                    ...limitInfo,
+                    stockMaxPerDish: availableForSplitUnit,
+                    availableBeforeThisLine: availableForSplitUnit,
+                    noCtrl
+                  };
+                };
+
+                const handleToggleSplitDraftTopping = (ad) => {
+                  if (!isSplitFoodMode) return;
+                  setToppingLimitHint("");
+                  const adId = Number(ad.idAdicion || ad.id || ad.idInsumo);
+                  const exists = splitDraftAdds.some(
+                    (x) => Number(x.idAdicion || x.id) === adId
+                  );
+                  if (!exists) {
+                    const {
+                      maxPerDish,
+                      dishTotalCap: cap,
+                      noCtrl,
+                      stockMaxPerDish,
+                      limitReason
+                    } = getSplitToppingStockInfo(ad);
+                    if (maxPerDish <= 0) {
+                      if (limitReason === "dish_total") {
+                        setToppingLimitHint(
+                          `Máximo ${cap} porciones de adiciones en total por plato.`
+                        );
+                      } else if (!noCtrl && stockMaxPerDish <= 0) {
+                        onStockLimitError?.(ad.nombre, 0);
+                      }
+                      return;
+                    }
+                  }
+                  const nextAdds = exists
+                    ? splitDraftAdds.filter((x) => Number(x.idAdicion || x.id) !== adId)
+                    : [
+                        ...splitDraftAdds,
+                        {
+                          idAdicion: adId,
+                          nombre: ad.nombre,
+                          precio: Number(ad.precio || 0),
+                          cantidad: 1,
+                          unidadMedida: ad.unidadMedida,
+                          porcionMinimaCantidad: ad.porcionMinimaCantidad,
+                          porcionMinimaUnidad: ad.porcionMinimaUnidad,
+                          imagen: resolveValidAdicionImage(ad)
+                        }
+                      ];
+                  setSplitDishDraft((prev) => ({
+                    ...prev,
+                    adiciones: sanitizeDishAdicionesList(nextAdds, item)
+                  }));
+                };
+
+                const handleSetSplitDraftToppingQty = (ad, exactQty) => {
+                  if (!isSplitFoodMode) return;
+                  setToppingLimitHint("");
+                  const adId = Number(ad.idAdicion || ad.id || ad.idInsumo);
+                  const cleanQty = Math.floor(Number(exactQty) || 0);
+                  if (cleanQty <= 0) {
+                    setSplitDishDraft((prev) => ({
+                      ...prev,
+                      adiciones: splitDraftAdds.filter(
+                        (x) => Number(x.idAdicion || x.id) !== adId
+                      )
+                    }));
+                    return;
+                  }
+                  const { maxPerDish } = getSplitToppingStockInfo(ad);
+                  const clamped = Math.min(Math.max(1, maxPerDish), cleanQty);
+                  setSplitDishDraft((prev) => ({
+                    ...prev,
+                    adiciones: splitDraftAdds.map((x) =>
+                      Number(x.idAdicion || x.id) === adId ? { ...x, cantidad: clamped } : x
+                    )
+                  }));
+                };
+
+                const handleCommitSplitFoodDraft = (openToppingsAfter = false) => {
                   if (!isSplitFoodMode) return;
                   const chosenVar =
                     dishVariantOptions.find((v) => v.key === splitDishDraft.variantKey) ||
@@ -800,16 +948,21 @@ export function CartDrawer({
                   const splitPayload = buildFoodPayloadFromParams({
                     varOpt: chosenVar,
                     removedList: splitDishDraft.removedIngredients,
-                    noteText: String(splitDishDraft.customNote || "").trim()
+                    noteText: String(splitDishDraft.customNote || "").trim(),
+                    customAdiciones: splitDraftAdds
                   });
                   const res = applyCartReplacement(
                     splitPayload,
                     true,
-                    "1 unidad personalizada separada en tu carrito"
+                    "1 unidad separada creada correctamente en tu carrito"
                   );
-                  if (res) {
+                  if (res?.uiLineId) {
                     setSplitDishDraft(null);
                     setEditingCartDishLineId(null);
+                    if (openToppingsAfter && foodAdiciones.length > 0) {
+                      setEditingCartToppingsLineId(res.uiLineId);
+                    }
+                    scrollCardIntoView(res.uiLineId);
                   }
                 };
 
@@ -820,7 +973,8 @@ export function CartDrawer({
                   const nextStock = Number(
                     nextProd.stock !== undefined ? nextProd.stock : nextProd.stockActual ?? 99
                   );
-                  const compatibleAdds = sanitizeDishAdicionesList(currentAdds, nextProd);
+                  const sourceAdds = isSplitFoodMode ? splitDraftAdds : currentAdds;
+                  const compatibleAdds = sanitizeDishAdicionesList(sourceAdds, nextProd);
                   const customNote = String(effectiveNoteValue || "").trim();
                   const { personalizaciones, observaciones } = composeFoodItemNotes(
                     [],
@@ -869,7 +1023,6 @@ export function CartDrawer({
                 };
 
                 const handleCloseDishStudio = () => {
-                  // Si escribió texto en notas en modo directo y no pulsó Enter, guardarlo automáticamente al cerrar
                   if (
                     !isSplitFoodMode &&
                     kitchenNoteDrafts[lineKey] !== undefined &&
@@ -960,12 +1113,7 @@ export function CartDrawer({
                           return pCatName === dishCategoryFilter;
                         });
 
-                        // Si en la misma categoría no hay otros platos activos, mostrar automáticamente todo el menú
-                        if (
-                          filtered.length === 0 &&
-                          dishCategoryFilter === "misma" &&
-                          !q
-                        ) {
+                        if (filtered.length === 0 && dishCategoryFilter === "misma" && !q) {
                           return activeFoodCatalog.filter(
                             (p) => String(p.id || p.idProducto) !== String(prodId)
                           );
@@ -974,17 +1122,18 @@ export function CartDrawer({
                       })()
                     : [];
 
-                const categoryCounts = isEditingThisItem
-                  ? foodAdiciones.reduce(
-                      (acc, ad) => {
-                        const c = classifyToppingCategory(ad);
-                        acc[c] = (acc[c] || 0) + 1;
-                        acc.todos += 1;
-                        return acc;
-                      },
-                      { todos: 0, proteinas_quesos: 0, salsas: 0, acompanamientos: 0 }
-                    )
-                  : { todos: 0, proteinas_quesos: 0, salsas: 0, acompanamientos: 0 };
+                const categoryCounts =
+                  isEditingThisItem || (isSplitFoodMode && activeDishEditTab === "adiciones_split")
+                    ? foodAdiciones.reduce(
+                        (acc, ad) => {
+                          const c = classifyToppingCategory(ad);
+                          acc[c] = (acc[c] || 0) + 1;
+                          acc.todos += 1;
+                          return acc;
+                        },
+                        { todos: 0, proteinas_quesos: 0, salsas: 0, acompanamientos: 0 }
+                      )
+                    : { todos: 0, proteinas_quesos: 0, salsas: 0, acompanamientos: 0 };
 
                 const contextualRecommendedToppings = isEditingThisItem
                   ? (() => {
@@ -1032,6 +1181,20 @@ export function CartDrawer({
                       return matchesCat && matchesQuery;
                     })
                   : [];
+
+                const normalizedSplitQuery = splitToppingSearch.trim().toLowerCase();
+                const visibleSplitToppings =
+                  isSplitFoodMode && activeDishEditTab === "adiciones_split"
+                    ? foodAdiciones.filter((ad) => {
+                        const matchesCat =
+                          splitToppingCat === "todos" ||
+                          classifyToppingCategory(ad) === splitToppingCat;
+                        const matchesQuery =
+                          !normalizedSplitQuery ||
+                          String(ad.nombre || "").toLowerCase().includes(normalizedSplitQuery);
+                        return matchesCat && matchesQuery;
+                      })
+                    : [];
 
                 const applyUpdatedAdiciones = (nextAdds) => {
                   return updateItemAdiciones?.(item.uiLineId || item.cartItemId, nextAdds);
@@ -1177,7 +1340,7 @@ export function CartDrawer({
                   isItemDrink && drinkProfile?.baseTitle ? drinkProfile.baseTitle : item.nombre;
 
                 const splitPreviewPrice = isSplitFoodMode
-                  ? Number(effectiveVariantOpt?.precio || baseItemPrice) + additionsUnit
+                  ? Number(effectiveVariantOpt?.precio || baseItemPrice) + splitAdditionsUnit
                   : unitPriceWithAdds;
 
                 return (
@@ -1225,6 +1388,12 @@ export function CartDrawer({
                               <h3 className="font-black text-base sm:text-lg text-slate-900 dark:text-white leading-snug break-words">
                                 {cardDisplayTitle}
                               </h3>
+                              {Boolean(item.splitUnitId) && (
+                                <span className="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-white dark:bg-gray-800 dark:text-gray-200 inline-flex items-center gap-1">
+                                  <Split className="w-2.5 h-2.5" />
+                                  <span>Unidad separada</span>
+                                </span>
+                              )}
                               {isItemDrink && drinkProfile?.flavorBadge && (
                                 <span
                                   className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full border ${
@@ -1411,7 +1580,7 @@ export function CartDrawer({
                           </div>
                         )}
 
-                        {/* Chips espaciosos de extras activos, variante y exclusiones (con botón x directo para restaurar ingredientes) */}
+                        {/* Chips espaciosos de extras activos, variante y exclusiones */}
                         {(isPromoEvent ||
                           (!isItemDrink &&
                             !item.esVarianteBase &&
@@ -1649,7 +1818,7 @@ export function CartDrawer({
                               );
                             })()}
 
-                            {/* Botón inline para Bebidas: Cambiar sabor/bebida conservando el tamaño */}
+                            {/* Botón inline para Bebidas: Cambiar sabor/bebida */}
                             {isItemDrink && replaceCartItem && activeDrinkCatalog.length > 1 && (
                               <button
                                 type="button"
@@ -1713,7 +1882,7 @@ export function CartDrawer({
                                     ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
                                     : "bg-white hover:bg-slate-50 dark:bg-gray-800 dark:hover:bg-gray-750 text-slate-800 dark:text-gray-100 border border-slate-200/90 dark:border-gray-700 hover:border-[#D9383A]/45 shadow-2xs"
                                 }`}
-                                title="Cambiar por otra hamburguesa/plato, ajustar ingredientes o agregar notas de cocina"
+                                title="Cambiar por otra hamburguesa/plato, separar unidades o ajustar receta"
                               >
                                 {isEditingDishInline ? (
                                   <>
@@ -1896,7 +2065,7 @@ export function CartDrawer({
                     )}
 
                     {/* ══════════════════════════════════════════════════════════════════════
-                        ESTUDIO GASTRONÓMICO MODULAR "EDITAR PLATO" (3 PESTAÑAS UX LIMPIAS)
+                        ESTUDIO GASTRONÓMICO MODULAR "EDITAR PLATO" (CON PESTAÑA ADICIONES AL SEPARAR)
                        ══════════════════════════════════════════════════════════════════════ */}
                     {!isItemDrink && isEditingDishInline && (
                       <div className="border-t border-slate-200/80 dark:border-gray-800 bg-slate-50/95 dark:bg-gray-800/40 p-4 sm:p-6 space-y-4 animate-in fade-in duration-150">
@@ -1913,7 +2082,7 @@ export function CartDrawer({
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
                               {isSplitFoodMode
-                                ? "Elige la receta o el nuevo plato para esta unidad y confirma abajo"
+                                ? "Personaliza su receta, sus propias adiciones o cámbiala de plato y confirma abajo"
                                 : "Cada cambio actualiza tu plato y el total al instante"}
                             </p>
                           </div>
@@ -1947,11 +2116,15 @@ export function CartDrawer({
                           )}
                         </div>
 
-                        {/* Barra de Pestañas Segmentadas de Altura Uniforme */}
+                        {/* Barra de Pestañas Segmentadas (incluye "Adiciones" exclusivas cuando está en "Separar 1 diferente") */}
                         <div
                           role="tablist"
                           aria-label="Opciones de edición del plato"
-                          className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-200/70 dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700/80"
+                          className={`grid ${
+                            isSplitFoodMode && foodAdiciones.length > 0
+                              ? "grid-cols-2 sm:grid-cols-4"
+                              : "grid-cols-3"
+                          } gap-1.5 p-1 rounded-2xl bg-slate-200/70 dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700/80`}
                         >
                           <button
                             type="button"
@@ -1979,6 +2152,28 @@ export function CartDrawer({
                               </span>
                             )}
                           </button>
+
+                          {isSplitFoodMode && foodAdiciones.length > 0 && (
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={activeDishEditTab === "adiciones_split"}
+                              onClick={() => setActiveDishEditTab("adiciones_split")}
+                              className={`h-10 px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                                activeDishEditTab === "adiciones_split"
+                                  ? "bg-white dark:bg-gray-800 text-slate-900 dark:text-white shadow-xs"
+                                  : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
+                              }`}
+                            >
+                              <Flame className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
+                              <span className="truncate">Adiciones</span>
+                              {splitToppingsUnitsCount > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black leading-none shrink-0">
+                                  {splitToppingsUnitsCount}
+                                </span>
+                              )}
+                            </button>
+                          )}
 
                           {!isPromoEvent ? (
                             <button
@@ -2181,18 +2376,184 @@ export function CartDrawer({
                           </div>
                         )}
 
+                        {/* ── PESTAÑA EXCLUSIVA AL SEPARAR: ADICIONES PARA LA UNIDAD SEPARADA ── */}
+                        {activeDishEditTab === "adiciones_split" && isSplitFoodMode && (
+                          <div className="space-y-3.5">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-black text-slate-900 dark:text-white">
+                                  Adiciones exclusivas de esta unidad separada
+                                </span>
+                                <span className="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 tabular-nums">
+                                  {splitToppingsUnitsCount}/{dishTotalCap} máx.
+                                </span>
+                                {splitAdditionsUnit > 0 && (
+                                  <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                    +{formatCOP(splitAdditionsUnit)}
+                                  </span>
+                                )}
+                              </div>
+
+                              {splitDraftAdds.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSplitDishDraft((prev) => ({
+                                      ...prev,
+                                      adiciones: []
+                                    }))
+                                  }
+                                  className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 hover:underline cursor-pointer"
+                                >
+                                  Dejar sin adiciones
+                                </button>
+                              )}
+                            </div>
+
+                            {toppingLimitHint && (
+                              <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                                {toppingLimitHint}
+                              </div>
+                            )}
+
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                              <div className="relative sm:w-56 shrink-0">
+                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  type="text"
+                                  value={splitToppingSearch}
+                                  onChange={(e) => setSplitToppingSearch(e.target.value)}
+                                  placeholder="Buscar adición o salsa..."
+                                  className="w-full pl-8 pr-8 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-[#D9383A]"
+                                />
+                              </div>
+
+                              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+                                {TOPPING_CATEGORY_TABS.map((tab) => {
+                                  const count = categoryCounts[tab.id] || 0;
+                                  if (tab.id !== "todos" && count === 0) return null;
+                                  const isTabActive = splitToppingCat === tab.id;
+                                  return (
+                                    <button
+                                      key={tab.id}
+                                      type="button"
+                                      onClick={() => setSplitToppingCat(tab.id)}
+                                      className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                                        isTabActive
+                                          ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
+                                          : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-600 dark:text-gray-300"
+                                      }`}
+                                    >
+                                      {tab.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-68 overflow-y-auto pr-0.5 scrollbar-thin">
+                              {visibleSplitToppings.map((ad) => {
+                                const adId = Number(ad.idAdicion || ad.id || ad.idInsumo);
+                                const selectedEntry = splitDraftAdds.find(
+                                  (x) => Number(x.idAdicion || x.id) === adId
+                                );
+                                const isSelected = Boolean(selectedEntry);
+                                const selectedQty = Number(selectedEntry?.cantidad || 1);
+                                const unitMeta = resolveAdicionUnitMeta(ad, selectedQty, item);
+                                const {
+                                  maxPerDish,
+                                  culinaryMax,
+                                  dishTotalCap: itemCap,
+                                  stockMaxPerDish,
+                                  noCtrl,
+                                  limitReason
+                                } = getSplitToppingStockInfo(ad);
+                                const isSoldOut = !noCtrl && stockMaxPerDish <= 0 && !isSelected;
+
+                                return (
+                                  <div
+                                    key={adId}
+                                    onClick={() =>
+                                      !isSelected && !isSoldOut && handleToggleSplitDraftTopping(ad)
+                                    }
+                                    className={`p-3 rounded-2xl border flex flex-col justify-between gap-2 transition-all select-none ${
+                                      isSelected
+                                        ? "bg-white dark:bg-gray-900 border-[#D9383A] ring-1 ring-[#D9383A]/20 shadow-xs"
+                                        : isSoldOut
+                                          ? "bg-white/60 dark:bg-gray-900/50 border-slate-200/70 opacity-60"
+                                          : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 hover:border-slate-300 cursor-pointer"
+                                    }`}
+                                  >
+                                    <div className="flex items-start gap-2.5 min-w-0">
+                                      <AdicionAvatar adicion={ad} size="sm" />
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-xs font-bold text-slate-900 dark:text-gray-100 leading-snug line-clamp-2">
+                                          {ad.nombre}
+                                        </p>
+                                        <span className="text-[10.5px] font-semibold text-slate-500 dark:text-gray-400">
+                                          {unitMeta.badge} · Máx. {culinaryMax}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-gray-800">
+                                      <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
+                                        +{formatCOP(ad.precio)}
+                                      </span>
+
+                                      {isSelected ? (
+                                        <QuantityStepperInput
+                                          value={selectedQty}
+                                          min={1}
+                                          max={Math.max(1, maxPerDish)}
+                                          allowZeroRemove={true}
+                                          ariaLabel={`porción de ${ad.nombre}`}
+                                          onChange={(val) =>
+                                            handleSetSplitDraftToppingQty(ad, val)
+                                          }
+                                          onRemove={() => handleToggleSplitDraftTopping(ad)}
+                                          onMaxReached={() => {
+                                            if (limitReason === "dish_total") {
+                                              setToppingLimitHint(
+                                                `Alcanzaste el máximo de ${itemCap} adiciones en esta unidad.`
+                                              );
+                                            } else {
+                                              setToppingLimitHint(
+                                                `Máximo ${culinaryMax} de "${ad.nombre}" por plato.`
+                                              );
+                                            }
+                                          }}
+                                        />
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          disabled={isSoldOut}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleToggleSplitDraftTopping(ad);
+                                          }}
+                                          className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-[#D9383A] hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 transition cursor-pointer inline-flex items-center gap-1"
+                                        >
+                                          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                          <span>{isSoldOut ? "Agotado" : "Agregar"}</span>
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
                         {/* ── PESTAÑA 2: CAMBIAR POR OTRA HAMBURGUESA O PLATO (COMPARADOR EN VIVO) ── */}
                         {activeDishEditTab === "cambiar_plato" && !isPromoEvent && (
                           <div className="space-y-3">
-                            {currentAdds.length > 0 && (
+                            {(isSplitFoodMode ? splitDraftAdds : currentAdds).length > 0 && (
                               <div className="px-3.5 py-2 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-200 font-semibold">
                                 <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                 <span>
-                                  Tus {totalToppingsUnits}{" "}
-                                  {totalToppingsUnits === 1
-                                    ? "adición elegida se conservará"
-                                    : "adiciones elegidas se conservarán"}{" "}
-                                  automáticamente en el nuevo plato.
+                                  Las adiciones elegidas se conservarán automáticamente en el nuevo plato.
                                 </span>
                               </div>
                             )}
@@ -2443,16 +2804,29 @@ export function CartDrawer({
                               >
                                 Cancelar separación
                               </button>
-                              <button
-                                type="button"
-                                onClick={handleCommitSplitFoodDraft}
-                                className="px-4 py-2.5 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition shadow-sm inline-flex items-center gap-1.5"
-                              >
-                                <Split className="w-3.5 h-3.5" />
-                                <span>
-                                  Crear 1 unidad separada · {formatCOP(splitPreviewPrice)}
-                                </span>
-                              </button>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {activeDishEditTab !== "adiciones_split" &&
+                                  foodAdiciones.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setActiveDishEditTab("adiciones_split")}
+                                      className="px-3.5 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 hover:border-[#D9383A]/50 text-xs font-extrabold text-slate-800 dark:text-gray-200 cursor-pointer transition inline-flex items-center gap-1.5"
+                                    >
+                                      <Flame className="w-3.5 h-3.5 text-[#D9383A]" />
+                                      <span>Personalizar sus adiciones</span>
+                                    </button>
+                                  )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleCommitSplitFoodDraft(false)}
+                                  className="px-4 py-2.5 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition shadow-sm inline-flex items-center gap-1.5"
+                                >
+                                  <Split className="w-3.5 h-3.5" />
+                                  <span>
+                                    Crear 1 unidad separada · {formatCOP(splitPreviewPrice)}
+                                  </span>
+                                </button>
+                              </div>
                             </>
                           ) : (
                             <>
@@ -2473,7 +2847,7 @@ export function CartDrawer({
                       </div>
                     )}
 
-                    {/* ── ESTUDIO AMPLIO DE TOPPINGS (HASTA 2 COLUMNAS EN ESCRITORIO) ── */}
+                    {/* ── ESTUDIO AMPLIO DE TOPPINGS (CON OPCIÓN DE SEPARAR 1 UNIDAD SI CANTIDAD > 1) ── */}
                     {isEditingThisItem && (
                       <div className="border-t border-slate-100 dark:border-gray-800 bg-slate-50/90 dark:bg-gray-800/35 p-4 sm:p-6 space-y-4 animate-in fade-in duration-150">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2502,6 +2876,27 @@ export function CartDrawer({
                             </button>
                           )}
                         </div>
+
+                        {/* Atajo directo si cantidad > 1 para separar 1 unidad y ponerle adiciones distintas */}
+                        {Number(item.cantidad || 1) > 1 && replaceCartItem && (
+                          <div className="p-3 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/85 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <p className="text-xs text-slate-600 dark:text-gray-300 font-medium">
+                              Estás aplicando toppings a las{" "}
+                              <strong className="text-slate-900 dark:text-white">
+                                {item.cantidad} unidades
+                              </strong>{" "}
+                              de esta línea.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={handleQuickSplitForToppings}
+                              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-[#D9383A] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
+                            >
+                              <Split className="w-3.5 h-3.5" />
+                              <span>Separar 1 unidad para sus propios toppings</span>
+                            </button>
+                          </div>
+                        )}
 
                         {toppingLimitHint && (
                           <div className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200 font-semibold">
@@ -2817,8 +3212,6 @@ export function CartDrawer({
 
             {/* ══════════════════════════════════════════════════════════════════
                 COLUMNA DERECHA (LG: 4 COLS): COMPLEMENTOS + RESUMEN + PAGO
-                En pantallas < lg se compacta a una barra ágil mientras un estudio
-                de edición está abierto para dar +150px de altura al plato activo.
                ══════════════════════════════════════════════════════════════════ */}
             <div className="shrink-0 lg:col-span-5 xl:col-span-4 bg-white dark:bg-gray-900 border-t lg:border-t-0 lg:border-l border-slate-200/85 dark:border-gray-800 flex flex-col justify-between lg:overflow-y-auto scrollbar-thin">
               {/* 1. Upselling de Bebidas / Acompañamientos */}
@@ -2909,7 +3302,9 @@ export function CartDrawer({
               {/* 2. Resumen del Pedido + Domicilio Transparente + CTA Principal */}
               <div
                 className={`px-5 sm:px-6 ${
-                  isAnyStudioOpen ? "py-3 lg:py-6 space-y-2.5 lg:space-y-4" : "py-4 lg:py-6 space-y-4"
+                  isAnyStudioOpen
+                    ? "py-3 lg:py-6 space-y-2.5 lg:space-y-4"
+                    : "py-4 lg:py-6 space-y-4"
                 } mt-auto bg-white dark:bg-gray-900`}
               >
                 <div className="space-y-2.5">

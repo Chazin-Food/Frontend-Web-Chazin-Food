@@ -34,11 +34,17 @@ function findBestLiveEventMatch(prodEvents = [], liveBasePrice, prodId, liveCata
   return bestMatch;
 }
 
-function resolveLiveEventPrice(basePrice, evt, prodId, prodBasePrice = null) {
+function resolveLiveEventPrice(basePrice, evt, prodId, prodBasePrice = null, allow2x1 = false) {
   if (!evt || !(Number(basePrice) > 0)) return null;
   const base = Number(basePrice);
   const catalogBase = Number(prodBasePrice || 0);
   const isCustomPricedVariant = catalogBase > 0 && Math.abs(base - catalogBase) > 0.01;
+
+  const rawEvtText = `${evt.tipoEvento || ""} ${evt.tipo || ""} ${evt.nombreEvento || evt.nombre || ""}`
+    .toLowerCase();
+  const is2x1Event = rawEvtText.includes("2x1") || rawEvtText.includes("paga 1");
+  // Los eventos 2x1 solo aplican cuando el ítem del carrito fue agregado desde la promoción 2x1
+  if (is2x1Event && !allow2x1) return null;
 
   let asociacion = null;
   if (evt.productosAsociados) {
@@ -52,8 +58,10 @@ function resolveLiveEventPrice(basePrice, evt, prodId, prodBasePrice = null) {
     } catch (_) {}
   }
 
+  const hasExplicitTarget =
+    (evt.idProducto !== undefined && evt.idProducto !== null) || Boolean(evt.productosAsociados);
   const isPrimaryProduct = String(evt.idProducto) === String(prodId);
-  if (!asociacion && !isPrimaryProduct) return null;
+  if (hasExplicitTarget && !asociacion && !isPrimaryProduct) return null;
 
   const descuento = Number(asociacion?.descuento ?? evt.descuento ?? 0);
   const nuevoPrecio = asociacion
@@ -61,17 +69,17 @@ function resolveLiveEventPrice(basePrice, evt, prodId, prodBasePrice = null) {
     : Number(evt.nuevoPrecio || 0);
 
   if (isCustomPricedVariant) {
-    if (Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
-      return Math.max(0, Math.round(base * (1 - descuento / 100)));
-    }
     if (Number.isFinite(nuevoPrecio) && nuevoPrecio > 0 && catalogBase > 0 && nuevoPrecio < catalogBase) {
       return Math.max(0, Math.round(base - (catalogBase - nuevoPrecio)));
+    }
+    if (!is2x1Event && Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
+      return Math.max(0, Math.round(base * (1 - descuento / 100)));
     }
     return null;
   }
 
   if (Number.isFinite(nuevoPrecio) && nuevoPrecio > 0) return Math.round(nuevoPrecio);
-  if (Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
+  if (!is2x1Event && Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
     return Math.max(0, Math.round(base * (1 - descuento / 100)));
   }
   return null;
@@ -98,7 +106,8 @@ export function generateCartItemId(item) {
     ? `__sin[${[...item.ingredientesRemovidos].sort().join(",").toLowerCase()}]`
     : '';
   const obsKey = (item.observaciones || item.instrucciones || item.observacion || "").trim().toLowerCase();
-  return `${prodId}${varKey}${saborKey}__evt[${evtKey}]__ads[${adicionesKey}]${removedKey}__obs[${obsKey}]`;
+  const splitKey = item.splitUnitId ? `__sep[${item.splitUnitId}]` : '';
+  return `${prodId}${varKey}${saborKey}__evt[${evtKey}]__ads[${adicionesKey}]${removedKey}__obs[${obsKey}]${splitKey}`;
 }
 
 export function CartProvider({ children }) {
@@ -402,9 +411,13 @@ export function CartProvider({ children }) {
     }
 
     const assignedUiLineId = shouldSplit ? ensureCartUiLineId(null) : oldUiLineId;
+    const assignedSplitUnitId = shouldSplit
+      ? newItem.splitUnitId || `sep_${Date.now()}_${++uiLineCounter}`
+      : oldItem.splitUnitId || newItem.splitUnitId || undefined;
     const normalizedNew = {
       ...newItem,
       uiLineId: assignedUiLineId,
+      ...(assignedSplitUnitId ? { splitUnitId: assignedSplitUnitId } : {}),
       adiciones: Array.isArray(newItem.adiciones)
         ? sanitizeDishAdicionesList(newItem.adiciones, newItem)
         : [],
@@ -576,7 +589,8 @@ export function CartProvider({ children }) {
             liveBasePrice,
             matchedEvent,
             prodId,
-            liveCatalogProdBase
+            liveCatalogProdBase,
+            Boolean(item.is2x1Promo || item.esPromocionEvento)
           );
         }
       } else {

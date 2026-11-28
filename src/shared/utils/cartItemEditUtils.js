@@ -511,6 +511,12 @@ export function getAlternativeDrinksPreview(
 function evaluateSingleEventDishPrice(rawBase, evt, prodId, catalogBase, isCustomVariant) {
   if (!evt || !(rawBase > 0)) return null;
 
+  const rawEvtText = `${evt.tipoEvento || ""} ${evt.tipo || ""} ${evt.nombreEvento || evt.nombre || ""}`
+    .toLowerCase();
+  const is2x1Event = rawEvtText.includes("2x1") || rawEvtText.includes("paga 1");
+  // Las promos 2x1 solo aplican al pedir el combo 2x1, nunca parten al 50% el precio de una unidad individual
+  if (is2x1Event) return null;
+
   let asociacion = null;
   if (evt.productosAsociados) {
     try {
@@ -525,6 +531,11 @@ function evaluateSingleEventDishPrice(rawBase, evt, prodId, catalogBase, isCusto
     } catch (_) {}
   }
 
+  const hasExplicitTarget =
+    (evt.idProducto !== undefined && evt.idProducto !== null) || Boolean(evt.productosAsociados);
+  const isPrimaryProduct = String(evt.idProducto) === String(prodId);
+  if (hasExplicitTarget && !asociacion && !isPrimaryProduct) return null;
+
   const descuento = Number(
     asociacion?.descuento ??
       evt.descuento ??
@@ -537,9 +548,6 @@ function evaluateSingleEventDishPrice(rawBase, evt, prodId, catalogBase, isCusto
     : Number(evt.nuevoPrecio || 0);
 
   if (isCustomVariant) {
-    if (Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
-      return Math.max(0, Math.round(rawBase * (1 - descuento / 100)));
-    }
     if (
       Number.isFinite(nuevoPrecio) &&
       nuevoPrecio > 0 &&
@@ -548,17 +556,19 @@ function evaluateSingleEventDishPrice(rawBase, evt, prodId, catalogBase, isCusto
     ) {
       return Math.max(0, Math.round(rawBase - (catalogBase - nuevoPrecio)));
     }
+    if (Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
+      return Math.max(0, Math.round(rawBase * (1 - descuento / 100)));
+    }
     return null;
   }
 
-  const candidates = [];
   if (Number.isFinite(nuevoPrecio) && nuevoPrecio > 0) {
-    candidates.push(Math.round(nuevoPrecio));
+    return Math.round(nuevoPrecio);
   }
   if (Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
-    candidates.push(Math.max(0, Math.round(rawBase * (1 - descuento / 100))));
+    return Math.max(0, Math.round(rawBase * (1 - descuento / 100)));
   }
-  return candidates.length > 0 ? Math.min(...candidates) : null;
+  return null;
 }
 
 /**
