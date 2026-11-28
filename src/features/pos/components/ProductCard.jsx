@@ -3,7 +3,8 @@ import { Plus, Sliders, Sparkles, Flame, Layers, Clock } from "lucide-react";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
 import { getProductVariantSummary } from "@/shared/utils/productVariantUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
-import { FoodIcon, FoodIconBadge } from "@/shared/components/ui/FoodIcon";
+import { FoodIcon, FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
+import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
 import { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 
 export function ProductCard({ producto, onAdd, onCustomize }) {
@@ -126,8 +127,13 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
 
   return (
     <article
-      className="group rounded-[24px] bg-white dark:bg-gray-900 border border-gray-200/90 dark:border-gray-800 shadow-xs hover:shadow-md transition-all flex flex-col justify-between h-full overflow-hidden relative"
+      className={`group rounded-[24px] bg-white dark:bg-gray-900 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between h-full overflow-hidden relative ${
+        activeEvent ? EVENT_UI_THEME.cardFrame : "border-gray-200/90 dark:border-gray-800"
+      }`}
     >
+      {activeEvent && (
+        <div className={`h-1 w-full shrink-0 ${EVENT_UI_THEME.topAccentStripe}`} />
+      )}
 
       {/* ── Spacious Product Image Space (Clickable to customize) ── */}
       <div
@@ -164,11 +170,9 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
           </span>
         </div>
 
-        {/* Single neutral Event tag without color highlight */}
+        {/* Etiqueta unificada institucional de Evento */}
         {activeEvent && (
-          <span className="absolute top-2.5 left-2.5 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xs text-gray-800 dark:text-gray-100 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-gray-200 dark:border-gray-700 shadow-2xs z-10">
-            Evento
-          </span>
+          <EventoTag size="xs" className="absolute top-2.5 left-2.5 z-10" />
         )}
 
         {/* Additions count badge */}

@@ -30,7 +30,8 @@ import { wompiService } from "@/features/ventas/servicios/wompiService";
 import { eventosService } from "@/features/ventas/servicios/eventosService";
 import { EventosCarousel } from "../componentes/EventosCarousel";
 import { BrandHeroBanner } from "../componentes/BrandHeroBanner";
-import { FoodIcon, FoodIconBadge, stripEmojis } from "@/shared/components/ui/FoodIcon";
+import { FoodIcon, FoodIconBadge, EventoTag, stripEmojis } from "@/shared/components/ui/FoodIcon";
+import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
 import { getProductVariantSummary, isVariantActive } from "@/shared/utils/productVariantUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { resolveValidAdicionImage } from "@/shared/utils/adicionUtils";
@@ -2479,11 +2480,11 @@ export function ClienteLanding() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     selectedCategoria === "eventos"
-                      ? "bg-[#D9383A] text-white shadow-2xs"
-                      : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
+                      ? "bg-[#881337] text-white shadow-2xs"
+                      : "text-[#881337] dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                   }`}
                 >
-                  <Sparkles className={`w-3.5 h-3.5 ${selectedCategoria === "eventos" ? "text-amber-200" : "text-[#D9383A]"}`} />
+                  <Sparkles className={`w-3.5 h-3.5 ${selectedCategoria === "eventos" ? "text-rose-200" : "text-[#9F1239] dark:text-rose-400"}`} />
                   <span>Eventos</span>
                 </button>
               )}
@@ -2802,26 +2803,26 @@ export function ClienteLanding() {
                 style={{ scrollSnapAlign: "start" }}
                 className={`shrink-0 w-32 sm:w-36 p-3.5 rounded-2xl transition-all flex flex-col items-center justify-center text-center gap-2 cursor-pointer relative overflow-hidden border ${
                   selectedCategoria === "eventos"
-                    ? "bg-[#D9383A] text-white border-[#D9383A] shadow-md shadow-[#D9383A]/20 scale-[1.02] font-bold"
-                    : "bg-white dark:bg-gray-900 dark:text-gray-200 border-[#D9383A]/35 dark:border-red-500/40 hover:bg-red-50/40 dark:hover:bg-red-950/20 shadow-2xs"
+                    ? "bg-[#881337] text-white border-[#881337] shadow-md shadow-[#881337]/25 scale-[1.02] font-bold"
+                    : "bg-white dark:bg-gray-900 dark:text-gray-200 border-[#9F1239]/40 dark:border-rose-500/45 hover:bg-rose-50/50 dark:hover:bg-rose-950/25 shadow-2xs"
                 }`}
               >
                 <div aria-hidden="true" className={`absolute top-1.5 right-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tighter ${
                   selectedCategoria === "eventos"
-                    ? "bg-black/20 text-white"
-                    : "bg-[#D9383A] text-white"
+                    ? "bg-black/25 text-white"
+                    : "bg-[#881337] text-white"
                 }`}>
-                  {eventProductsCount} DROP
+                  {eventProductsCount} EVENTOS
                 </div>
                 <div className={`flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-2xl transition-all ${
                   selectedCategoria === "eventos"
                     ? "bg-white/15 text-white"
-                    : "bg-red-50 dark:bg-red-950/50 text-[#D9383A] dark:text-red-300 border border-red-200/70 dark:border-red-900/40"
+                    : "bg-rose-50 dark:bg-rose-950/55 text-[#881337] dark:text-rose-200 border border-[#9F1239]/25 dark:border-rose-800/50"
                 }`}>
                   <Flame size={26} strokeWidth={2} />
                 </div>
-                <p className={`text-xs font-black truncate w-full ${selectedCategoria === "eventos" ? "text-white" : "text-[#D9383A] dark:text-red-300"}`}>
-                  Edición Evento
+                <p className={`text-xs font-black truncate w-full ${selectedCategoria === "eventos" ? "text-white" : "text-[#881337] dark:text-rose-200"}`}>
+                  Eventos
                 </p>
               </button>
             )}
@@ -2926,14 +2927,23 @@ export function ClienteLanding() {
                   setModalInitialTab("personalizar");
                   handleProductClick(producto, "personalizar");
                 }}
-                className={`bg-white dark:bg-gray-900 cv-auto rounded-3xl shadow-2xs hover:shadow-xl transition-all overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-1 duration-300 relative ${
+                className={`bg-white dark:bg-gray-900 cv-auto rounded-3xl shadow-2xs hover:shadow-xl transition-all overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-1 duration-300 relative border ${
                   isAgotado
-                    ? "border border-slate-300 dark:border-gray-700 opacity-85"
-                    : "border border-slate-200/85 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700"
+                    ? "border-slate-300 dark:border-gray-700 opacity-85"
+                    : hasEvent
+                      ? EVENT_UI_THEME.cardFrame
+                      : "border-slate-200/85 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700"
                 }`}
               >
-                {/* ═══ ESCENARIO GOURMET AMBIENTAL (Eventos resaltados únicamente con etiqueta/badge) ═══ */}
+                {/* Franja institucional superior para diferenciar productos en Evento */}
+                {hasEvent && !isAgotado && (
+                  <div className={`h-1 w-full shrink-0 ${EVENT_UI_THEME.topAccentStripe}`} />
+                )}
+                {/* ═══ ESCENARIO GOURMET AMBIENTAL (Eventos diferenciados con marco y etiqueta única institucional) ═══ */}
                 <div className="relative h-48 sm:h-52 w-full bg-slate-950 flex items-center justify-center overflow-hidden border-b border-slate-100 dark:border-gray-800/80">
+                  {hasEvent && (
+                    <EventoTag size="xs" className="absolute top-2.5 left-2.5 z-20" />
+                  )}
                   {/* Capa 1: Glow ambiental sutil */}
                   {hasRealImage ? (
                     <>
@@ -3088,10 +3098,8 @@ export function ClienteLanding() {
                   <div className="flex flex-col">
                     {activeEvent ? (
                       <>
-                        <div className="mb-1.5">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700">
-                            Evento
-                          </span>
+                        <div className="mb-1.5 flex items-center gap-1.5">
+                          <EventoTag variant="soft" size="xs" />
                         </div>
                         {(activeEvent.tipoEvento === "Promoción Precio" || activeEvent.tipoEvento === "Descuento" || activeEvent.nuevoPrecio || activeEvent.descuento) ? (
                           <div className="flex items-baseline gap-2 flex-wrap">
@@ -3236,7 +3244,10 @@ export function ClienteLanding() {
             onAddComplemento={handleAddComplemento}
             onProceedToCheckout={handleAbrirCheckout}
             onStockLimitError={(itemName, maxStock) =>
-              error("Límite de stock", `Solo hay ${maxStock} unidades disponibles de ${itemName}.`)
+              error(
+                "Cantidad no disponible",
+                `No es posible pedir esa cantidad porque solo hay ${maxStock} unidad(es) disponibles de ${itemName}.`
+              )
             }
             getAdicionImage={getAdicionImage}
             isDrinkProduct={isDrinkProduct}
@@ -3812,11 +3823,12 @@ export function ClienteLanding() {
               }
               const res = addToCart(itemsToBatch);
               if (res && res.success === false) {
-                error("Stock insuficiente", res.message || "No hay suficiente stock disponible para este producto.");
-                return;
+                error("Cantidad no disponible", res.message || "No hay la cantidad requerida disponible para este producto.");
+                return res;
               }
               const drinksNotice = selectedDrinks.length > 0 ? ` y ${selectedDrinks.length} bebida(s)` : "";
               success("¡Agregado al carrito!", `${item.nombre}${drinksNotice} se agregó correctamente.`);
+              return res;
             }}
             getProductQuantityInCart={getProductQuantityInCart}
           />

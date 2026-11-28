@@ -15,6 +15,8 @@ import { resolveValidAdicionImage } from "@/shared/utils/adicionUtils";
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
 import { ChazinLoader } from "@/shared/components/ui/ChazinLoader";
 import { HelpTooltip } from "@/shared/components/ui/HelpTooltip";
+import { EventoTag } from "@/shared/components/ui/FoodIcon";
+import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
 import FastFoodProductModal, { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 import { ClienteFooter } from "../componentes/ClienteFooter";
 
@@ -70,7 +72,6 @@ export function ProductoDetalleCliente() {
       setLoading(true);
     }
 
-    const needsProdFromApi = !initialCandidate;
     const needsFichaFromApi = !cachedFichaForTarget;
     const needsProductosList = productosList.length === 0 || allBebidas.length === 0;
     const needsAdicionesList = allAdiciones.length === 0;
@@ -79,7 +80,7 @@ export function ProductoDetalleCliente() {
     const loadData = async () => {
       try {
         const [prodRes, fichaRes, allProdsRes, adicsRes, eventosRes, ratingRes] = await Promise.all([
-          needsProdFromApi ? productosService.getProductoById(prodId).catch(() => null) : Promise.resolve(initialCandidate),
+          productosService.getProductoById(prodId).catch(() => initialCandidate || null),
           needsFichaFromApi ? fichasTecnicasService.getFichaByProducto(prodId).catch(() => null) : Promise.resolve(cachedFichaForTarget),
           needsProductosList ? productosService.getProductos().catch(() => []) : Promise.resolve(productosList),
           needsAdicionesList ? adicionesService.getAdiciones().catch(() => []) : Promise.resolve(allAdiciones),
@@ -491,7 +492,11 @@ export function ProductoDetalleCliente() {
                             }
                           })
                         }
-                        className="group text-left bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/80 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700 shadow-2xs hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
+                        className={`group text-left bg-white dark:bg-gray-900 rounded-2xl border shadow-2xs hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col cursor-pointer ${
+                          hasRecPromo
+                            ? EVENT_UI_THEME.cardFrame
+                            : "border-slate-200/80 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700"
+                        }`}
                       >
                         <div className="relative aspect-[16/11] w-full bg-slate-100 dark:bg-gray-800/80 overflow-hidden flex items-center justify-center">
                           {optImg ? (
@@ -508,9 +513,10 @@ export function ProductoDetalleCliente() {
                             />
                           ) : null}
                           {hasRecPromo && (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/95 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 text-[10px] font-bold shadow-2xs">
-                              Evento
-                            </span>
+                            <>
+                              <div className={`absolute top-0 inset-x-0 h-1 z-10 ${EVENT_UI_THEME.topAccentStripe}`} />
+                              <EventoTag size="xs" className="absolute top-2.5 left-2.5 z-10" />
+                            </>
                           )}
                         </div>
 

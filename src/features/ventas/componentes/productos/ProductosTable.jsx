@@ -16,7 +16,7 @@ import {
   Layers,
   Power
 } from "lucide-react";
-import { FoodIcon } from "@/shared/components/ui/FoodIcon";
+import { FoodIcon, EventoTag } from "@/shared/components/ui/FoodIcon";
 import { getProductVariantSummary, isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
@@ -255,9 +255,7 @@ export function ProductosTable({
                             </span>
                           )}
                           {activeEvt && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700">
-                              Evento
-                            </span>
+                            <EventoTag size="xs" />
                           )}
                         </div>
                       )}
@@ -302,7 +300,11 @@ export function ProductosTable({
                       type="button"
                       onClick={() => onCreateEvento && onCreateEvento(p, activeEvt || null)}
                       title={activeEvt ? "Editar Evento Activo" : "Crear Evento / Promoción"}
-                      className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
+                      className={`p-2 rounded-xl transition-colors cursor-pointer ${
+                        activeEvt
+                          ? "bg-rose-50 dark:bg-rose-950/50 text-[#881337] dark:text-rose-300 border border-[#9F1239]/25"
+                          : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                      }`}
                     >
                       <Zap className="w-4 h-4" />
                     </button>
@@ -426,9 +428,7 @@ export function ProductosTable({
                                   </span>
                                 )}
                                 {activeEvt && (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700">
-                                    Evento
-                                  </span>
+                                  <EventoTag size="xs" />
                                 )}
                               </div>
 
@@ -592,7 +592,7 @@ export function ProductosTable({
                               type="button"
                               onClick={() => onCreateEvento && onCreateEvento(p, activeEvt)}
                               title={`Editar Evento Activo: ${activeEvt.nombreEvento || activeEvt.nombre || "Evento"}`}
-                              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-[#881337] dark:text-rose-300 transition-colors cursor-pointer"
                             >
                               <Zap className="w-4 h-4" />
                             </button>

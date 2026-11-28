@@ -48,7 +48,7 @@ import logoImg from "@/shared/assets/logo_optimized.webp";
 import { produccionService } from "@/features/produccion/servicios/produccionService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
 import { getAdditionEmoji } from "@/shared/utils/foodEmojiUtils";
-import { FoodIcon, FoodIconBadge } from "@/shared/components/ui/FoodIcon";
+import { FoodIcon, FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
 import LoadingSpinner, { ChazinLoader } from "@/shared/components/ui/LoadingSpinner";
 import { HistorialComandasLista } from "../componentes/HistorialComandasLista";
 import { TotalizadorCocina } from "../componentes/TotalizadorCocina";
@@ -1449,9 +1449,7 @@ export function CocineroDashboard() {
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold text-gray-500 dark:text-gray-400">
                                 {prod.esVarianteDeEvento && (
-                                  <span className="px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold">
-                                    Evento
-                                  </span>
+                                  <EventoTag size="xs" />
                                 )}
                                 {adCount > 0 && <span>+{adCount} adic.</span>}
                                 {hasNote && <span>· Nota</span>}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  EVENT_UI_THEME,
   parseEventoInsumos,
   formatEventoToppingsText,
   isToppingEvento,
@@ -54,4 +55,11 @@ test('formatEventoToppingsText and isToppingEvento format and detect courtesy to
   assert.equal(isToppingEvento(evt), true);
   assert.equal(isToppingEvento({ tipoEvento: 'Descuento', insumosAsociados: [] }), false);
   assert.equal(formatTipoEvento('Añadir Insumos'), 'Topping Extra');
+});
+
+test('EVENT_UI_THEME keeps unified brand crimson tokens with no orange/amber classes', () => {
+  const allTokens = Object.values(EVENT_UI_THEME).join(' ');
+  assert.match(allTokens, /#881337/);
+  assert.match(allTokens, /#9F1239/);
+  assert.doesNotMatch(allTokens, /\b(orange|amber|yellow)-/);
 });

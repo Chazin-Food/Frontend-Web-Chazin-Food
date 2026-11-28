@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { matchesSmartSearch, formatStatusTokens, extractKitchenSearchTokens } from "@/shared/utils/searchUtils";
 import { resolveOrderTimings } from "@/features/produccion/utils/tiempoProduccionUtils";
+import { EventoTag } from "@/shared/components/ui/FoodIcon";
 import {
   Search,
   Calendar,
@@ -523,10 +524,10 @@ export function HistorialComandasLista({
                                         </span>
                                       )}
                                       {it.esVarianteDeEvento && (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[9.5px] font-bold">
-                                          <Sparkles className="w-2.5 h-2.5" />
-                                          {it.eventoOrigenNombre ? `Evento: ${it.eventoOrigenNombre}` : "Evento"}
-                                        </span>
+                                        <EventoTag
+                                          size="xs"
+                                          label={it.eventoOrigenNombre ? `Evento: ${it.eventoOrigenNombre}` : "Evento"}
+                                        />
                                       )}
                                     </div>
                                     {onVerReceta && (

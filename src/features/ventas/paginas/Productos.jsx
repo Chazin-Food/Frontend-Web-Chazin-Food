@@ -6,6 +6,7 @@ import { useProductos } from "../hooks/useProductos";
 import { ProductosTable } from "../componentes/productos/ProductosTable";
 import { eventosService } from "../servicios/eventosService";
 import { ChazinLoader } from "@/shared/components/ui/ChazinLoader";
+import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
 
 const PapeleraProductosView = lazy(() => import("../componentes/productos/PapeleraProductosView").then((m) => ({ default: m.PapeleraProductosView })));
 const ProductoModal = lazy(() => import("../componentes/productos/ProductoModal").then((m) => ({ default: m.ProductoModal })));
@@ -253,14 +254,14 @@ export function Productos() {
         </div>
 
         {/* Card 4: Eventos Activos */}
-        <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-orange-200/80 dark:border-orange-900/40 shadow-sm shadow-orange-500/5 min-w-0">
-          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-orange-50 dark:bg-orange-950/40 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4 sm:w-6 sm:h-6 text-orange-500 dark:text-orange-400" />
+        <div className={`flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border shadow-sm min-w-0 ${EVENT_UI_THEME.cardFrame}`}>
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-rose-50 dark:bg-rose-950/50 flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4 sm:w-6 sm:h-6 text-[#881337] dark:text-rose-300" />
           </div>
           <div className="min-w-0">
             <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Con Evento</p>
             <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">{stats.eventosActivos}</p>
-            <p className="text-[11px] sm:text-xs text-orange-600 dark:text-orange-400 font-bold truncate">promociones</p>
+            <p className="text-[11px] sm:text-xs text-[#881337] dark:text-rose-300 font-bold truncate">promociones</p>
           </div>
         </div>
       </div>
@@ -363,9 +364,9 @@ export function Productos() {
                 {/* Eventos Button */}
                 <button
                   onClick={() => setEventosModalOpen(true)}
-                  className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-600 hover:via-amber-600 hover:to-orange-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-orange-500/25 ring-2 ring-orange-400/30 transition-all active:scale-95 cursor-pointer shrink-0"
+                  className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 bg-gradient-to-r from-[#881337] via-[#9F1239] to-[#D9383A] hover:from-[#70102D] hover:to-[#B91C1C] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-[#881337]/25 ring-2 ring-[#9F1239]/30 transition-all active:scale-95 cursor-pointer shrink-0"
                 >
-                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-100 shrink-0" />
+                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-rose-100 shrink-0" />
                   <span>Eventos</span>
                 </button>
 

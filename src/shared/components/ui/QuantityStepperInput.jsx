@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Plus, Minus } from "lucide-react";
 import { FoodIcon } from "@/shared/components/ui/FoodIcon";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
@@ -75,12 +75,26 @@ export function QuantityStepperInput({
 
   const [draft, setDraft] = useState(String(safeVal));
   const [isFocused, setIsFocused] = useState(false);
+  const [limitFlash, setLimitFlash] = useState(false);
+  const flashTimerRef = useRef(null);
 
   useEffect(() => {
     if (!isFocused) {
       setDraft(String(safeVal));
     }
   }, [safeVal, isFocused]);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
+
+  const flashLimit = () => {
+    setLimitFlash(true);
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = setTimeout(() => setLimitFlash(false), 900);
+  };
 
   const stopBubble = (e) => {
     e.stopPropagation();
@@ -100,7 +114,8 @@ export function QuantityStepperInput({
     }
 
     if (num > safeMax) {
-      onMaxReached?.(safeMax);
+      flashLimit();
+      onMaxReached?.(safeMax, num);
       setDraft(String(safeMax));
       if (safeMax !== safeVal) onChange?.(safeMax);
       return;
@@ -126,7 +141,8 @@ export function QuantityStepperInput({
     }
 
     if (parsed > safeMax) {
-      onMaxReached?.(safeMax);
+      flashLimit();
+      onMaxReached?.(safeMax, parsed);
       setDraft(String(safeMax));
       if (safeMax !== safeVal) onChange?.(safeMax);
       return;
@@ -163,7 +179,10 @@ export function QuantityStepperInput({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       if (safeVal < safeMax) commitNumericValue(safeVal + 1);
-      else onMaxReached?.(safeMax);
+      else {
+        flashLimit();
+        onMaxReached?.(safeMax, safeVal + 1);
+      }
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       commitNumericValue(safeVal - 1);
@@ -179,7 +198,8 @@ export function QuantityStepperInput({
   const handleIncrement = (e) => {
     e.stopPropagation();
     if (safeVal >= safeMax) {
-      onMaxReached?.(safeMax);
+      flashLimit();
+      onMaxReached?.(safeMax, safeVal + 1);
       return;
     }
     commitNumericValue(safeVal + 1);
@@ -201,7 +221,11 @@ export function QuantityStepperInput({
   return (
     <div
       onClick={stopBubble}
-      className={`inline-flex items-center gap-1 bg-slate-100 dark:bg-gray-800 p-1 rounded-xl border border-slate-200/85 dark:border-gray-700 shrink-0 ${className}`}
+      className={`inline-flex items-center gap-1 p-1 rounded-xl border shrink-0 transition-all ${
+        limitFlash
+          ? "bg-red-50 dark:bg-red-950/45 border-red-400 dark:border-red-500 ring-2 ring-red-400/35"
+          : "bg-slate-100 dark:bg-gray-800 border-slate-200/85 dark:border-gray-700"
+      } ${className}`}
     >
       <button
         type="button"
@@ -218,6 +242,8 @@ export function QuantityStepperInput({
         inputMode="numeric"
         pattern="[0-9]*"
         aria-label={ariaLabel}
+        aria-invalid={limitFlash}
+        title={`Cantidad disponible hasta ${safeMax}`}
         value={isFocused ? draft : String(safeVal)}
         onFocus={(e) => {
           e.stopPropagation();
@@ -235,9 +261,14 @@ export function QuantityStepperInput({
       <button
         type="button"
         onClick={handleIncrement}
-        disabled={plusDisabled}
+        aria-disabled={plusDisabled}
         aria-label={`Aumentar ${ariaLabel}`}
-        className={`${btnCls} bg-white dark:bg-gray-700 text-slate-800 dark:text-gray-100 hover:bg-red-50 hover:text-[#D9383A] dark:hover:bg-gray-600 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition cursor-pointer active:scale-95 shadow-2xs`}
+        title={plusDisabled ? `Cantidad máxima disponible: ${safeMax}` : `Aumentar ${ariaLabel}`}
+        className={`${btnCls} flex items-center justify-center transition shadow-2xs ${
+          plusDisabled
+            ? "bg-white/70 dark:bg-gray-700/60 text-slate-400 dark:text-gray-400 opacity-55 hover:bg-amber-50 hover:text-amber-700 dark:hover:bg-amber-950/50 dark:hover:text-amber-300 cursor-not-allowed"
+            : "bg-white dark:bg-gray-700 text-slate-800 dark:text-gray-100 hover:bg-red-50 hover:text-[#D9383A] dark:hover:bg-gray-600 cursor-pointer active:scale-95"
+        }`}
       >
         <Plus className={iconCls} />
       </button>

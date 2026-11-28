@@ -20,7 +20,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { parseKitchenOrderNotes } from "@/shared/utils/orderUtils";
-import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
+import { FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
 import { imprimirComanda } from "../utils/comandaUtils";
 import { resolveOrderTimings } from "../utils/tiempoProduccionUtils";
 
@@ -387,12 +387,10 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
                             </span>
                           )}
                           {prod.esVarianteDeEvento && (
-                            <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-black bg-amber-100 text-amber-800 border border-amber-200">
-                              <Sparkles className="w-2.5 h-2.5" /> Evento
-                            </span>
+                            <EventoTag size="xs" />
                           )}
                           {(prod.isPromo2x1 || prod.nombre?.includes("2x1") || itemObs?.includes("2x1")) && (
-                            <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 to-rose-600 text-white shadow-2xs">
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#881337] text-white border border-rose-300/35 shadow-2xs">
                               <Tag className="w-3 h-3 stroke-[2.5]" /><span>2x1 (Preparar {qty})</span>
                             </span>
                           )}

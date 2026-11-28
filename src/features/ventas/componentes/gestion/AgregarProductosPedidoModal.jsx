@@ -143,15 +143,20 @@ export function AgregarProductosPedidoModal({
     const variantesDisponibles = getDisplayProductVariants(prod);
     const basePrice = Number(prod.precio || 0);
     setSelectedItems((prev) => {
+      const totalUsedForProd = prev
+        .filter((it) => Number(it.idProducto) === prodId)
+        .reduce((sum, it) => sum + Number(it.cantidad || 0), 0);
+      if (totalUsedForProd >= maxStock) {
+        notify.warning(
+          "Cantidad no disponible",
+          `No es posible pedir más unidades porque solo hay ${maxStock} disponible(s) de ${prod.nombre}.`
+        );
+        return prev;
+      }
       const existingIdx = prev.findIndex(
         (it) => it.idProducto === prodId && !it.idVariante && it.adiciones.length === 0 && !it.observaciones
       );
       if (existingIdx !== -1) {
-        const curQty = prev[existingIdx].cantidad;
-        if (curQty >= maxStock) {
-          notify.warning("Stock máximo", `Solo hay ${maxStock} unidad(es) disponibles de ${prod.nombre}.`);
-          return prev;
-        }
         return prev.map((it, i) => (i === existingIdx ? { ...it, cantidad: it.cantidad + 1 } : it));
       }
       const key = `${prodId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -203,19 +208,26 @@ export function AgregarProductosPedidoModal({
   };
 
   const handleUpdateQty = (key, delta) => {
-    setSelectedItems((prev) =>
-      prev
-        .map((it) => {
-          if (it.key !== key) return it;
-          const next = it.cantidad + delta;
-          if (next > it.stock) {
-            notify.warning("Stock máximo", `Solo hay ${it.stock} unidad(es) disponibles de ${it.nombre}.`);
-            return it;
-          }
-          return { ...it, cantidad: next };
-        })
-        .filter((it) => it.cantidad > 0)
-    );
+    setSelectedItems((prev) => {
+      const target = prev.find((it) => it.key === key);
+      if (!target) return prev;
+      const nextQty = Number(target.cantidad || 1) + delta;
+      if (delta > 0) {
+        const otherProdQty = prev
+          .filter((it) => it.key !== key && Number(it.idProducto) === Number(target.idProducto))
+          .reduce((sum, it) => sum + Number(it.cantidad || 0), 0);
+        if (otherProdQty + nextQty > target.stock) {
+          notify.warning(
+            "Cantidad no disponible",
+            `No es posible pedir más unidades porque solo hay ${target.stock} disponible(s) de ${target.nombre}.`
+          );
+          return prev;
+        }
+      }
+      return prev
+        .map((it) => (it.key === key ? { ...it, cantidad: nextQty } : it))
+        .filter((it) => it.cantidad > 0);
+    });
   };
 
   const handleRemoveItem = (key) => {

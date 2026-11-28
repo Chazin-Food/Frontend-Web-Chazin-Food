@@ -37,18 +37,18 @@ import {
 import { useNotifications } from "@/shared/hooks/useNotifications";
 
 const TIPO_EVENTO_OPTIONS = [
-  { value: "2x1 / Combo Especial", icon: StreamlineDoubleBurger, defaultIcon: "2x1", label: "Promoción 2x1", badge: "2X1", desc: "Lleva 2 unidades al precio de 1", color: "from-rose-500 to-red-600" },
-  { value: "Descuento", icon: StreamlineDiscountTicket, defaultIcon: "discount", label: "Descuento %", badge: "% OFF", desc: "Rebaja porcentual sobre el precio de carta", color: "from-emerald-500 to-teal-600" },
-  { value: "Promoción Precio", icon: StreamlineTag, defaultIcon: "tag", label: "Precio Especial", badge: "OFERTA", desc: "Precio promocional fijo y rebajado", color: "from-amber-500 to-orange-600" },
-  { value: "Añadir Insumos", icon: IconBaconStrip, defaultIcon: "bacon", label: "Topping Extra", badge: "GRATIS", desc: "Topping o ingrediente de cortesía sin costo", color: "from-purple-500 to-indigo-600" },
-  { value: "Edición Especial", icon: StreamlineCrown, defaultIcon: "crown", label: "Edición Especial", badge: "FESTIVAL", desc: "Campaña gastronómica o temporada exclusiva", color: "from-orange-500 to-amber-600" },
-  { value: "Hora Feliz / Oferta Relámpago", icon: IconLightningBolt, defaultIcon: "flash", label: "Oferta Relámpago", badge: "FLASH", desc: "Promoción express por tiempo limitado", color: "from-yellow-500 to-amber-600" }
+  { value: "2x1 / Combo Especial", icon: StreamlineDoubleBurger, defaultIcon: "2x1", label: "Promoción 2x1", badge: "2X1", desc: "Lleva 2 unidades al precio de 1", color: "from-[#881337] to-[#9F1239]" },
+  { value: "Descuento", icon: StreamlineDiscountTicket, defaultIcon: "discount", label: "Descuento %", badge: "% OFF", desc: "Rebaja porcentual sobre el precio de carta", color: "from-emerald-600 to-teal-700" },
+  { value: "Promoción Precio", icon: StreamlineTag, defaultIcon: "tag", label: "Precio Especial", badge: "OFERTA", desc: "Precio promocional fijo y rebajado", color: "from-[#9F1239] to-[#D9383A]" },
+  { value: "Añadir Insumos", icon: IconBaconStrip, defaultIcon: "bacon", label: "Topping Extra", badge: "GRATIS", desc: "Topping o ingrediente de cortesía sin costo", color: "from-purple-600 to-indigo-700" },
+  { value: "Edición Especial", icon: StreamlineCrown, defaultIcon: "crown", label: "Edición Especial", badge: "FESTIVAL", desc: "Campaña gastronómica o temporada exclusiva", color: "from-[#0F172A] to-[#881337]" },
+  { value: "Hora Feliz / Oferta Relámpago", icon: IconLightningBolt, defaultIcon: "flash", label: "Oferta Relámpago", badge: "FLASH", desc: "Promoción express por tiempo limitado", color: "from-[#B91C1C] to-[#881337]" }
 ];
 
 const PROD_EVENT_TYPES = [
-  { value: "EDICION_LIMITADA", label: "Edición Limitada", icon: StreamlineFlame, defaultIcon: "fire", desc: "Platillo festivalero exclusivo y conmemorativo", activeCls: "border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/40" },
-  { value: "COMBO_ESPECIAL", label: "Combo Festivo", icon: StreamlineGiftBox, defaultIcon: "gift", desc: "Platillo principal + acompañamiento + bebida", activeCls: "border-orange-500 bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200 ring-2 ring-orange-400/40" },
-  { value: "PROMOCION_2X1", label: "Promoción 2x1", icon: StreamlineDoubleBurger, defaultIcon: "2x1", desc: "Lleva 2 unidades pagando el precio de 1", activeCls: "border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 ring-2 ring-rose-400/40" },
+  { value: "EDICION_LIMITADA", label: "Edición Limitada", icon: StreamlineFlame, defaultIcon: "fire", desc: "Platillo festivalero exclusivo y conmemorativo", activeCls: "border-[#9F1239] bg-rose-50 dark:bg-rose-950/45 text-[#881337] dark:text-rose-200 ring-2 ring-[#9F1239]/35" },
+  { value: "COMBO_ESPECIAL", label: "Combo Festivo", icon: StreamlineGiftBox, defaultIcon: "gift", desc: "Platillo principal + acompañamiento + bebida", activeCls: "border-[#881337] bg-rose-50 dark:bg-rose-950/45 text-[#881337] dark:text-rose-200 ring-2 ring-[#881337]/35" },
+  { value: "PROMOCION_2X1", label: "Promoción 2x1", icon: StreamlineDoubleBurger, defaultIcon: "2x1", desc: "Lleva 2 unidades pagando el precio de 1", activeCls: "border-rose-600 bg-rose-50 dark:bg-rose-950/45 text-rose-900 dark:text-rose-200 ring-2 ring-rose-500/35" },
   { value: "DESCUENTO", label: "Precio Rebajado", icon: StreamlineDiscountTicket, defaultIcon: "discount", desc: "Descuento directo sobre su precio de carta", activeCls: "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-400/40" }
 ];
 
@@ -1163,10 +1163,10 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
       <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-5xl w-full shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-800 flex flex-col max-h-[92dvh] transition-all">
 
         {/* ═══ 1. HEADER DE IMPACTO VISUAL ═══ */}
-        <div className="bg-linear-to-r from-orange-600 via-amber-600 to-red-600 p-4 sm:p-5 text-white flex items-center justify-between shrink-0 shadow-md">
+        <div className="bg-linear-to-r from-[#0F172A] via-[#881337] to-[#9F1239] p-4 sm:p-5 text-white flex items-center justify-between shrink-0 shadow-md">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center border border-white/25 shadow-inner">
-              <Sparkles className="w-6 h-6 text-amber-200" />
+              <Sparkles className="w-6 h-6 text-rose-200" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -1183,7 +1183,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                   {modoCrearProducto ? "Producto Nuevo" : "Productos Existentes"}
                 </span>
               </div>
-              <p className="text-xs text-amber-100 font-medium mt-1">
+              <p className="text-xs text-rose-100 font-medium mt-1">
                 {modoCrearProducto
                   ? "Crea un producto exclusivo con su receta culinaria para festivales o ediciones especiales."
                   : "Aplica descuentos, 2x1 o beneficios a platillos ya existentes en tu menú."}
@@ -1209,11 +1209,11 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                 onClick={() => { setModoCrearProducto(false); setActiveStep(1); }}
                 className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
                   !modoCrearProducto
-                    ? "border-orange-500 bg-white dark:bg-gray-900 shadow-md ring-2 ring-orange-400/30 text-orange-950 dark:text-orange-200"
+                    ? "border-rose-500 bg-white dark:bg-gray-900 shadow-md ring-2 ring-rose-400/30 text-rose-950 dark:text-rose-200"
                     : "border-gray-200 dark:border-gray-800 bg-gray-100/60 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-800"
                 }`}
               >
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${!modoCrearProducto ? "bg-orange-500 text-white" : "bg-gray-200 dark:bg-gray-700 text-gray-500"}`}>
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${!modoCrearProducto ? "bg-rose-500 text-white" : "bg-gray-200 dark:bg-gray-700 text-gray-500"}`}>
                   <Tag className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1227,11 +1227,11 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                 onClick={() => { setModoCrearProducto(true); setActiveStep(1); }}
                 className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
                   modoCrearProducto
-                    ? "border-amber-500 bg-white dark:bg-gray-900 shadow-md ring-2 ring-amber-400/30 text-amber-950 dark:text-amber-200"
+                    ? "border-rose-500 bg-white dark:bg-gray-900 shadow-md ring-2 ring-rose-400/30 text-rose-950 dark:text-rose-200"
                     : "border-gray-200 dark:border-gray-800 bg-gray-100/60 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-800"
                 }`}
               >
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${modoCrearProducto ? "bg-amber-500 text-white" : "bg-gray-200 dark:bg-gray-700 text-gray-500"}`}>
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${modoCrearProducto ? "bg-rose-500 text-white" : "bg-gray-200 dark:bg-gray-700 text-gray-500"}`}>
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1267,7 +1267,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     onClick={() => setActiveStep(st.num)}
                     className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition-all cursor-pointer text-xs font-black ${
                       isCurrent
-                        ? "bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 ring-1 ring-orange-500/40"
+                        ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/40"
                         : isPast
                         ? "text-emerald-700 dark:text-emerald-400 hover:bg-gray-50 dark:hover:bg-gray-800"
                         : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
@@ -1275,7 +1275,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                   >
                     <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black ${
                       isCurrent
-                        ? "bg-orange-600 text-white shadow-xs"
+                        ? "bg-rose-600 text-white shadow-xs"
                         : isPast
                         ? "bg-emerald-600 text-white"
                         : "bg-gray-200 dark:bg-gray-700 text-gray-500"
@@ -1308,7 +1308,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white dark:bg-gray-850 p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700/80">
                     <div>
                       <h3 className="text-sm font-black uppercase tracking-wider text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                        <Utensils className="w-4 h-4 text-orange-600" />
+                        <Utensils className="w-4 h-4 text-rose-600" />
                         <span>Paso 1: Selecciona el o los Productos del Evento *</span>
                       </h3>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -1324,7 +1324,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                             key={cat}
                             type="button"
                             onClick={() => handleSelectAllInCategoria(cat)}
-                            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 transition-colors cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition-colors cursor-pointer"
                           >
                             + {cat}
                           </button>
@@ -1341,7 +1341,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                         value={productoSearch}
                         onChange={(e) => setProductoSearch(e.target.value)}
                         placeholder="Buscar producto por nombre o categoría para agregarlo..."
-                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-orange-500 shadow-xs"
+                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-rose-500 shadow-xs"
                       />
                       {showProductoDropdown && (
                         <div className="absolute z-20 left-0 right-0 mt-1.5 bg-white dark:bg-gray-850 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl overflow-hidden max-h-60 overflow-y-auto">
@@ -1350,7 +1350,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               key={p.id || p.idProducto}
                               type="button"
                               onClick={() => handleSelectProducto(p)}
-                              className="w-full px-4 py-2.5 text-left text-xs hover:bg-orange-50 dark:hover:bg-gray-750 flex items-center justify-between border-b border-gray-100 dark:border-gray-800 last:border-0 cursor-pointer"
+                              className="w-full px-4 py-2.5 text-left text-xs hover:bg-rose-50 dark:hover:bg-gray-750 flex items-center justify-between border-b border-gray-100 dark:border-gray-800 last:border-0 cursor-pointer"
                             >
                               <div className="flex items-center gap-3">
                                 {p.imagen ? (
@@ -1364,7 +1364,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   <p className="font-bold text-gray-900 dark:text-gray-100">{p.nombre}</p>
                                   <span className="text-[10px] text-gray-400 font-medium">{p.categoria?.nombre || p.categoriaNombre || (typeof p.categoria === "string" ? p.categoria : "") || "Producto"}</span>
                                   {Array.isArray(p.variantes) && p.variantes.length > 0 && (
-                                    <span className="text-[9.5px] text-orange-600 dark:text-orange-400 font-medium block">
+                                    <span className="text-[9.5px] text-rose-600 dark:text-rose-400 font-medium block">
                                       {p.variantes.length} variantes ({p.variantes.map(v => v.nombre).slice(0, 3).join(", ")}{p.variantes.length > 3 ? "..." : ""})
                                     </span>
                                   )}
@@ -1393,15 +1393,15 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                       {productosSeleccionados.map((item, idx) => (
                         <div
                           key={item.id || idx}
-                          className="p-3.5 bg-white dark:bg-gray-850 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 flex items-center justify-between gap-3 shadow-xs hover:border-orange-300 transition-all"
+                          className="p-3.5 bg-white dark:bg-gray-850 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 flex items-center justify-between gap-3 shadow-xs hover:border-rose-300 transition-all"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {item.imagen ? (
                               <img src={item.imagen} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0 shadow-xs" />
                             ) : (
-                              <div className="w-11 h-11 rounded-xl bg-orange-50 dark:bg-orange-950/40 flex items-center justify-center text-orange-600 shrink-0">
+                              <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center text-rose-600 shrink-0">
                                 {String(item?.categoria || item?.nombre || '').toLowerCase().includes('bebida') || String(item?.nombre || '').toLowerCase().includes('pola') ? (
-                                  <CupSoda className="w-5 h-5 text-amber-500" />
+                                  <CupSoda className="w-5 h-5 text-rose-500" />
                                 ) : (
                                   <Utensils className="w-5 h-5" />
                                 )}
@@ -1410,7 +1410,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                             <div className="min-w-0">
                               <p className="text-xs font-black text-gray-900 dark:text-gray-100 truncate">{item.nombre}</p>
                               <span className="text-[10px] font-bold text-gray-400 uppercase">{item.categoria?.nombre || item.categoriaNombre || (typeof item.categoria === "string" ? item.categoria : "") || "Producto"}</span>
-                              <p className="text-xs font-black text-orange-600 dark:text-orange-400 mt-0.5">
+                              <p className="text-xs font-black text-rose-600 dark:text-rose-400 mt-0.5">
                                 Precio carta: ${Number(item.precioBase || item.precio || 0).toLocaleString("es-CO")}
                               </p>
                             </div>
@@ -1463,7 +1463,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                             }}
                             className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between select-none ${
                               isSel
-                                ? "border-orange-500 bg-orange-50/40 dark:bg-gray-800 shadow-md ring-2 ring-orange-400/40 text-orange-950 dark:text-orange-200"
+                                ? "border-rose-500 bg-rose-50/40 dark:bg-gray-800 shadow-md ring-2 ring-rose-400/40 text-rose-950 dark:text-rose-200"
                                 : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/70 hover:border-gray-300 text-gray-700 dark:text-gray-300"
                             }`}
                           >
@@ -1477,7 +1477,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                     Crea Variante
                                   </span>
                                 )}
-                                {isSel && <CheckCircle2 className="w-4 h-4 text-orange-600 dark:text-orange-400" />}
+                                {isSel && <CheckCircle2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
                               </div>
                             </div>
                             <span className="text-xs font-black">{opt.label}</span>
@@ -1509,7 +1509,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     {/* Título y Descripción */}
                     <div className="bg-white dark:bg-gray-850 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 space-y-3.5 shadow-xs">
                       <h3 className="text-xs font-black uppercase tracking-wider text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-orange-600" />
+                        <Sparkles className="w-4 h-4 text-rose-600" />
                         <span>Paso 3: Especificaciones de la Campaña y Variante</span>
                       </h3>
                       <div>
@@ -1521,7 +1521,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           value={nombreEvento}
                           onChange={(e) => setNombreEvento(e.target.value)}
                           placeholder="Ej. Edición Especial Doble Tocineta, Festival Burger..."
-                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-orange-500"
+                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-rose-500"
                         />
                       </div>
 
@@ -1534,7 +1534,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           value={descripcion}
                           onChange={(e) => setDescripcion(e.target.value)}
                           placeholder="Describe los ingredientes especiales, condiciones o notas para cliente y cocina..."
-                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:ring-2 focus:ring-rose-500"
                         />
                       </div>
                     </div>
@@ -1559,7 +1559,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               value={descuento}
                               onChange={(e) => setDescuento(e.target.value)}
                               placeholder="Ej. 15"
-                              className="w-28 px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-orange-500"
+                              className="w-28 px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-rose-500"
                             />
                             <span className="text-sm font-black text-gray-500">% de descuento</span>
                           </div>
@@ -1596,7 +1596,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               value={nuevoPrecio}
                               onChange={(e) => setNuevoPrecio(e.target.value)}
                               placeholder="Ej. 18.000"
-                              className="w-full pl-8 pr-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-orange-500"
+                              className="w-full pl-8 pr-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-rose-500"
                             />
                           </div>
                         </div>
@@ -1615,7 +1615,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   value={nuevoPrecio}
                                   onChange={(e) => setNuevoPrecio(e.target.value)}
                                   placeholder="Ej. 24000"
-                                  className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black text-amber-600 focus:ring-2 focus:ring-orange-500"
+                                  className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black text-rose-600 focus:ring-2 focus:ring-rose-500"
                                 />
                               </div>
                               <div className="flex flex-col justify-end">
@@ -1629,7 +1629,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   value={descuento}
                                   onChange={(e) => setDescuento(e.target.value)}
                                   placeholder="Ej. 15"
-                                  className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-orange-500"
+                                  className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-rose-500"
                                 />
                               </div>
                             </div>
@@ -1652,7 +1652,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                 value={insumoSearch}
                                 onChange={(e) => setInsumoSearch(e.target.value)}
                                 placeholder="Buscar insumo o topping extra (ej. Tocineta, Queso Cheddar, Jalapeños)..."
-                                className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-orange-500"
+                                className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-rose-500"
                               />
                               {showInsumoDropdown && (
                                 <div className="absolute z-20 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl overflow-hidden max-h-48 overflow-y-auto">
@@ -1677,7 +1677,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                         setInsumoSearch("");
                                         setShowInsumoDropdown(false);
                                       }}
-                                      className="w-full px-4 py-2 text-left text-xs hover:bg-orange-50 dark:hover:bg-gray-700 flex items-center justify-between cursor-pointer"
+                                      className="w-full px-4 py-2 text-left text-xs hover:bg-rose-50 dark:hover:bg-gray-700 flex items-center justify-between cursor-pointer"
                                     >
                                       <span className="font-bold text-gray-800 dark:text-gray-200">{ins.nombre}</span>
                                       <span className="text-[10px] text-gray-400">Stock: {ins.stock || 0} {ins.unidadMedida}</span>
@@ -1740,7 +1740,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                 value={nuevoPrecio}
                                 onChange={(e) => setNuevoPrecio(e.target.value)}
                                 placeholder="Ej. 17500"
-                                className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black text-red-600 focus:ring-2 focus:ring-orange-500"
+                                className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black text-red-600 focus:ring-2 focus:ring-rose-500"
                               />
                             </div>
                             <div className="flex flex-col justify-end">
@@ -1754,7 +1754,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                 value={descuento}
                                 onChange={(e) => setDescuento(e.target.value)}
                                 placeholder="Ej. 25"
-                                className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-orange-500"
+                                className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-rose-500"
                               />
                             </div>
                           </div>
@@ -1773,7 +1773,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                             <div>
                               <h4 className="text-xs font-black uppercase tracking-wider text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
                                 <span>Variante generada en Producto</span>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-100 text-rose-800 border border-rose-200 inline-flex items-center gap-1">
                                   <Sparkles className="w-2.5 h-2.5" /> Hecha por evento
                                 </span>
                               </h4>
@@ -1887,7 +1887,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                       <button
                                         type="button"
                                         onClick={() => restoreVariantBaseInsumos(pid)}
-                                        className="text-[10px] font-bold text-orange-600 hover:underline flex items-center gap-1 cursor-pointer"
+                                        className="text-[10px] font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
                                       >
                                         <RotateCcw className="w-3 h-3" /> Restaurar base
                                       </button>
@@ -2042,7 +2042,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     <div className="bg-white dark:bg-gray-850 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 space-y-3.5 shadow-xs">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                          <ImageIcon className="w-4 h-4 text-orange-600" />
+                          <ImageIcon className="w-4 h-4 text-rose-600" />
                           <span>Banner Promocional de la Campaña</span>
                         </label>
                         <span className="text-[10px] text-gray-400 font-bold">Panorámico (carrusel & catálogo)</span>
@@ -2066,7 +2066,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
                               disabled={uploadingImage}
-                              className="px-4 py-2 bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                              className="px-4 py-2 bg-linear-to-r from-[#881337] to-[#9F1239] hover:from-[#70102D] hover:to-[#881337] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
                             >
                               {uploadingImage ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
                               <span>{uploadingImage ? "Subiendo a Cloudinary..." : imagePreviewUrl || eventoImagen ? "Cambiar Imagen desde PC" : "Subir Banner desde PC"}</span>
@@ -2083,7 +2083,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                             <button
                               type="button"
                               onClick={() => setShowManualUrl(p => !p)}
-                              className="text-xs text-orange-600 hover:underline font-semibold ml-auto cursor-pointer"
+                              className="text-xs text-rose-600 hover:underline font-semibold ml-auto cursor-pointer"
                             >
                               {showManualUrl ? "Ocultar URL manual" : "O ingresar URL..."}
                             </button>
@@ -2106,7 +2106,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     <div className="bg-white dark:bg-gray-850 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 space-y-4 shadow-xs">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                          <div className={`p-2 rounded-xl ${isTemporal ? "bg-orange-100 dark:bg-orange-950/40 text-orange-600" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>
+                          <div className={`p-2 rounded-xl ${isTemporal ? "bg-rose-100 dark:bg-rose-950/40 text-rose-600" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>
                             <CalendarClock className="w-5 h-5" />
                           </div>
                           <div>
@@ -2126,7 +2126,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                             onChange={(e) => setIsTemporal(e.target.checked)}
                             className="sr-only peer"
                           />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
+                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-600"></div>
                         </label>
                       </div>
 
@@ -2140,7 +2140,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               type="date"
                               value={fechaInicio}
                               onChange={(e) => setFechaInicio(e.target.value)}
-                              className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-orange-500"
+                              className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500"
                             />
                           </div>
 
@@ -2152,13 +2152,13 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               type="date"
                               value={fechaFin}
                               onChange={(e) => setFechaFin(e.target.value)}
-                              className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-orange-500"
+                              className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500"
                             />
                           </div>
 
                           {diasVigenciaCampaña !== null && (
-                            <div className="sm:col-span-2 p-2.5 bg-orange-50 dark:bg-orange-950/30 rounded-xl border border-orange-200 dark:border-orange-800 text-xs font-bold text-orange-900 dark:text-orange-200 flex items-center gap-2">
-                              <Calendar className="w-4 h-4 text-orange-600" />
+                            <div className="sm:col-span-2 p-2.5 bg-rose-50 dark:bg-rose-950/30 rounded-xl border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-900 dark:text-rose-200 flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-rose-600" />
                               <span>Duración calculada: <strong>{diasVigenciaCampaña} días</strong> (del {fechaInicio} al {fechaFin}).</span>
                             </div>
                           )}
@@ -2171,7 +2171,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                   <div className="lg:col-span-5 space-y-4">
                     <div className="bg-white dark:bg-linear-to-br dark:from-gray-900 dark:to-gray-950 p-5 rounded-3xl text-gray-900 dark:text-white shadow-xl border border-gray-200 dark:border-gray-800 sticky top-2 space-y-3.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Vista Previa & Resumen Final</span>
                         </span>
@@ -2196,7 +2196,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           )}
                         </div>
                         <div className="p-3.5 space-y-1.5 text-xs">
-                          <p className="font-black text-orange-600 dark:text-orange-400 uppercase">{nombreEvento || "Título de la Campaña"}</p>
+                          <p className="font-black text-rose-600 dark:text-rose-400 uppercase">{nombreEvento || "Título de la Campaña"}</p>
                           <p className="font-bold text-gray-900 dark:text-white truncate">
                             {productosSeleccionados.map(p => p.nombre).join(", ") || "Platillos seleccionados"}
                           </p>
@@ -2246,7 +2246,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               {isTemporal ? `${diasVigenciaCampaña || 0} días (${fechaInicio} a ${fechaFin})` : "Permanente"}
                             </p>
                           </div>
-                          <CalendarClock className="w-4 h-4 text-amber-500" />
+                          <CalendarClock className="w-4 h-4 text-rose-500" />
                         </div>
                       </div>
                     </div>
@@ -2306,7 +2306,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   <Icon size={14} stroke={2} />
                                   <span>{t.label}</span>
                                 </span>
-                                {isSel && <CheckCircle2 className="w-4 h-4 text-orange-600" />}
+                                {isSel && <CheckCircle2 className="w-4 h-4 text-rose-600" />}
                               </div>
                               <p className="text-[10px] text-gray-500 line-clamp-2">{t.desc}</p>
                             </button>
@@ -2316,11 +2316,11 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
 
                       {/* Banner Explicativo Dinámico según Formato */}
                       {prodTipoEvento === "COMBO_ESPECIAL" && (
-                        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2.5">
-                          <StreamlineDoubleBurger className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-2.5">
+                          <StreamlineDoubleBurger className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                           <div>
-                            <p className="text-xs font-black text-amber-900 dark:text-amber-200">Formato Combo Festivo Activo</p>
-                            <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 leading-relaxed">
+                            <p className="text-xs font-black text-rose-900 dark:text-rose-200">Formato Combo Festivo Activo</p>
+                            <p className="text-[11px] text-rose-800/80 dark:text-rose-300/80 leading-relaxed">
                               Este platillo se registrará en la categoría <strong>Combos</strong>. Abajo podrás seleccionar las bebidas acompañantes y armar el paquete gastronómico completo.
                             </p>
                           </div>
@@ -2352,11 +2352,11 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                       )}
 
                       {prodTipoEvento === "EDICION_LIMITADA" && (
-                        <div className="p-3.5 rounded-2xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 flex items-start gap-2.5">
-                          <Crown className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
+                        <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-2.5">
+                          <Crown className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                           <div>
-                            <p className="text-xs font-black text-orange-900 dark:text-orange-200">Platillo Conmemorativo de Festival</p>
-                            <p className="text-[11px] text-orange-800/80 dark:text-orange-300/80 leading-relaxed">
+                            <p className="text-xs font-black text-rose-900 dark:text-rose-200">Platillo Conmemorativo de Festival</p>
+                            <p className="text-[11px] text-rose-800/80 dark:text-rose-300/80 leading-relaxed">
                               Receta de autor creada para el festival conmemorativo (Burger Fest, Salchipapa Fest, etc.). Se publicará con su sello de Edición Especial.
                             </p>
                           </div>
@@ -2375,7 +2375,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           value={nombreEvento}
                           onChange={(e) => setNombreEvento(e.target.value)}
                           placeholder="Ej. Burger Fest 2026, Festival de Temporada..."
-                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-orange-500"
+                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-rose-500"
                         />
                       </div>
 
@@ -2389,7 +2389,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                             value={prodNombre}
                             onChange={(e) => setProdNombre(e.target.value)}
                             placeholder="Ej. Hamburguesa Fest Trufada..."
-                            className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-orange-500"
+                            className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-rose-500"
                           />
                         </div>
 
@@ -2400,7 +2400,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           <select
                             value={prodCategoria}
                             onChange={(e) => setProdCategoria(Number(e.target.value))}
-                            className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-orange-500"
+                            className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-rose-500"
                           >
                             {categoriasBD.filter(c => c.idCategoriaProducto !== 0).map(cat => (
                               <option key={cat.idCategoriaProducto || cat.id} value={cat.idCategoriaProducto || cat.id}>
@@ -2430,7 +2430,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                 }
                               }}
                               placeholder={prodTipoEvento === "COMBO_ESPECIAL" ? "Ej. 38.000" : "Ej. 28.000"}
-                              className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-orange-500"
+                              className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black focus:ring-2 focus:ring-rose-500"
                             />
                           </div>
 
@@ -2448,7 +2448,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               value={prodPrecioEvento}
                               onChange={(e) => setProdPrecioEvento(e.target.value)}
                               placeholder={prodTipoEvento === "COMBO_ESPECIAL" ? "Ej. 34.000" : prodTipoEvento === "2X1" ? "Ej. 20.000" : "Ej. 22.000"}
-                              className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black text-red-600 focus:ring-2 focus:ring-orange-500"
+                              className="w-full h-11 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-black text-red-600 focus:ring-2 focus:ring-rose-500"
                             />
                           </div>
                         </div>
@@ -2477,9 +2477,9 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
 
                         {/* Cálculo dinámico en tiempo real */}
                         {prodPrecioRegular && prodPrecioEvento && (
-                          <div className="p-2.5 rounded-xl bg-orange-50/70 dark:bg-gray-800 border border-orange-200/80 dark:border-gray-700 flex items-center justify-between text-xs">
+                          <div className="p-2.5 rounded-xl bg-rose-50/70 dark:bg-gray-800 border border-rose-200/80 dark:border-gray-700 flex items-center justify-between text-xs">
                             {prodTipoEvento === "2X1" ? (
-                              <span className="font-bold text-orange-950 dark:text-orange-200">
+                              <span className="font-bold text-rose-950 dark:text-rose-200">
                                 🔥 <strong>Lleva 2 por ${Number(prodPrecioEvento).toLocaleString("es-CO")} COP</strong> (Valor equiv. por unidad: ${Math.round(Number(prodPrecioEvento) / 2).toLocaleString("es-CO")} COP)
                               </span>
                             ) : (
@@ -2501,32 +2501,32 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
 
                       {/* Configuración Dinámica y Elegible de Bebidas si es COMBO_ESPECIAL */}
                       {prodTipoEvento === "COMBO_ESPECIAL" && (
-                        <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/90 dark:border-amber-800/60 space-y-3.5 shadow-2xs">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-200/60 dark:border-amber-800/40 pb-2.5">
-                            <span className="text-xs font-black text-amber-950 dark:text-amber-200 flex items-center gap-2">
-                              <Sparkles className="w-4 h-4 text-amber-600" />
+                        <div className="p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/90 dark:border-rose-800/60 space-y-3.5 shadow-2xs">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-rose-200/60 dark:border-rose-800/40 pb-2.5">
+                            <span className="text-xs font-black text-rose-950 dark:text-rose-200 flex items-center gap-2">
+                              <Sparkles className="w-4 h-4 text-rose-600" />
                               <span>Bebidas Incluidas en el Combo Festivo</span>
                             </span>
                             <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">¿Cuántas bebidas incluye?</span>
-                              <div className="flex items-center gap-1 bg-white dark:bg-gray-800 rounded-xl border border-amber-300 dark:border-amber-700 p-0.5 shadow-2xs">
+                              <span className="text-[11px] font-bold text-rose-800 dark:text-rose-300">¿Cuántas bebidas incluye?</span>
+                              <div className="flex items-center gap-1 bg-white dark:bg-gray-800 rounded-xl border border-rose-300 dark:border-rose-700 p-0.5 shadow-2xs">
                                 <button
                                   type="button"
                                   onClick={() => setConfigCombo(c => ({ ...c, cantidadBebidas: Math.max(1, (c.cantidadBebidas || 1) - 1) }))}
-                                  className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-200 font-black cursor-pointer"
+                                  className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-900 dark:text-rose-200 font-black cursor-pointer"
                                 >
                                   -
                                 </button>
-                                <span className="px-2 text-xs font-black text-amber-950 dark:text-amber-100">{configCombo.cantidadBebidas || 1}</span>
+                                <span className="px-2 text-xs font-black text-rose-950 dark:text-rose-100">{configCombo.cantidadBebidas || 1}</span>
                                 <button
                                   type="button"
                                   onClick={() => setConfigCombo(c => ({ ...c, cantidadBebidas: (c.cantidadBebidas || 1) + 1 }))}
-                                  className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-200 font-black cursor-pointer"
+                                  className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-900 dark:text-rose-200 font-black cursor-pointer"
                                 >
                                   +
                                 </button>
                               </div>
-                              <span className="text-xs font-bold text-amber-900 dark:text-amber-300">
+                              <span className="text-xs font-bold text-rose-900 dark:text-rose-300">
                                 {configCombo.cantidadBebidas === 1 ? "bebida" : "bebidas"}
                               </span>
                             </div>
@@ -2546,7 +2546,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                 }}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
                                   comboModoBebidas === "todas"
-                                    ? "bg-amber-600 text-white shadow-2xs"
+                                    ? "bg-rose-600 text-white shadow-2xs"
                                     : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
                                 }`}
                               >
@@ -2562,7 +2562,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                 }}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
                                   comboModoBebidas === "especificas"
-                                    ? "bg-amber-600 text-white shadow-2xs"
+                                    ? "bg-rose-600 text-white shadow-2xs"
                                     : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
                                 }`}
                               >
@@ -2597,15 +2597,15 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   }}
                                   className={`p-2 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                                     isPermitida
-                                      ? "bg-white dark:bg-gray-800 border-amber-500 shadow-2xs ring-1 ring-amber-400/40 text-gray-900 dark:text-gray-100"
+                                      ? "bg-white dark:bg-gray-800 border-rose-500 shadow-2xs ring-1 ring-rose-400/40 text-gray-900 dark:text-gray-100"
                                       : "bg-gray-100/60 dark:bg-gray-900/60 border-gray-200 dark:border-gray-800 opacity-55 text-gray-500"
                                   }`}
                                 >
                                   <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="w-5 h-5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-700 flex items-center justify-center text-[10px] shrink-0">🥤</span>
+                                    <span className="w-5 h-5 rounded-md bg-rose-100 dark:bg-rose-900/50 text-rose-700 flex items-center justify-center text-[10px] shrink-0">🥤</span>
                                     <span className="text-[11px] font-bold truncate leading-tight">{b.nombre}</span>
                                   </div>
-                                  {isPermitida && <Check className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                                  {isPermitida && <Check className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
                                 </button>
                               );
                             })}
@@ -2622,7 +2622,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           value={prodDescripcion}
                           onChange={(e) => setProdDescripcion(e.target.value)}
                           placeholder="Describe la experiencia de sabor, ingredientes exclusivos y presentación..."
-                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:ring-2 focus:ring-rose-500"
                         />
                       </div>
                     </div>
@@ -2633,7 +2633,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     <div className="bg-white dark:bg-gray-850 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 space-y-3.5 shadow-xs">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                          <ImageIcon className="w-4 h-4 text-orange-600" />
+                          <ImageIcon className="w-4 h-4 text-rose-600" />
                           <span>Fotografía del Platillo</span>
                         </label>
                         <span className="text-[10px] text-gray-400 font-bold">1:1 o 16:9</span>
@@ -2661,7 +2661,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           disabled={uploadingImage}
-                          className="flex-1 py-2.5 bg-linear-to-r from-orange-600 to-amber-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                          className="flex-1 py-2.5 bg-linear-to-r from-[#881337] to-[#9F1239] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
                         >
                           <UploadCloud className="w-4 h-4" />
                           <span>{imagePreviewUrl || prodImagen ? "Cambiar Foto desde PC" : "Subir Foto desde PC"}</span>
@@ -2704,15 +2704,15 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     /* ── ARMADOR DE COMBO (AGRUPACIÓN VIRTUAL DE PRODUCTOS EXISTENTES) ── */
                     <div className="space-y-4">
                       {/* Banner Pedagógico de Regla de Negocio */}
-                      <div className="bg-amber-50 dark:bg-amber-950/40 p-4 sm:p-5 rounded-2xl border border-amber-200 dark:border-amber-900/60 flex items-start gap-3 shadow-xs">
-                        <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <div className="bg-rose-50 dark:bg-rose-950/40 p-4 sm:p-5 rounded-2xl border border-rose-200 dark:border-rose-900/60 flex items-start gap-3 shadow-xs">
+                        <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-xs">
                           <StreamlineDoubleBurger className="w-5 h-5 text-white" />
                         </div>
                         <div className="space-y-1">
-                          <h4 className="text-xs font-black uppercase tracking-wider text-amber-950 dark:text-amber-200">
+                          <h4 className="text-xs font-black uppercase tracking-wider text-rose-950 dark:text-rose-200">
                             Agrupación Virtual de Productos Existentes
                           </h4>
-                          <p className="text-xs text-amber-900/80 dark:text-amber-300/80 leading-relaxed">
+                          <p className="text-xs text-rose-900/80 dark:text-rose-300/80 leading-relaxed">
                             El combo funciona como una <strong>agrupación virtual</strong> que vincula artículos que <strong>ya existen en tu catálogo</strong> (ej. Hamburguesas, Papas, Entradas). No requiere crear una receta de insumos crudos: cuando un comensal lo compra, el sistema descuenta automáticamente cada producto individual de tu inventario.
                           </p>
                         </div>
@@ -2723,14 +2723,14 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div>
                             <label className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                              <Search className="w-4 h-4 text-orange-600" />
+                              <Search className="w-4 h-4 text-rose-600" />
                               <span>Seleccionar Productos para el Combo</span>
                             </label>
                             <p className="text-[11px] text-gray-500">
                               Busca y agrega los platillos que componen este paquete gastronómico
                             </p>
                           </div>
-                          <span className="text-xs font-black text-amber-700 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/60 px-3 py-1 rounded-xl">
+                          <span className="text-xs font-black text-rose-700 dark:text-rose-300 bg-rose-100/70 dark:bg-rose-950/60 px-3 py-1 rounded-xl">
                             {configCombo.productosAsociados?.length || 0} productos vinculados
                           </span>
                         </div>
@@ -2744,7 +2744,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               value={comboSearch}
                               onChange={(e) => setComboSearch(e.target.value)}
                               placeholder="Buscar por nombre (ej. Hamburguesa Clásica, Papas Francesas...)"
-                              className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-orange-500"
+                              className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500"
                             />
                             {comboSearch && (
                               <button
@@ -2766,7 +2766,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   onClick={() => setFiltroCatCombo(cat)}
                                   className={`px-3 py-1 rounded-xl text-[11px] font-bold capitalize transition shrink-0 cursor-pointer ${
                                     filtroCatCombo === cat
-                                      ? "bg-orange-600 text-white shadow-xs"
+                                      ? "bg-rose-600 text-white shadow-xs"
                                       : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 border border-gray-200 dark:border-gray-700"
                                   }`}
                                 >
@@ -2795,12 +2795,12 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   onClick={() => agregarProductoACombo(prod)}
                                   className={`p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-2.5 select-none ${
                                     itemEnCombo
-                                      ? "bg-amber-50/80 dark:bg-amber-950/40 border-amber-500 ring-1 ring-amber-400/40 shadow-xs"
-                                      : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700/80 hover:border-orange-300 hover:bg-orange-50/30 dark:hover:bg-gray-800"
+                                      ? "bg-rose-50/80 dark:bg-rose-950/40 border-rose-500 ring-1 ring-rose-400/40 shadow-xs"
+                                      : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700/80 hover:border-rose-300 hover:bg-rose-50/30 dark:hover:bg-gray-800"
                                   }`}
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-9 h-9 rounded-xl bg-orange-100/70 dark:bg-orange-950/50 flex items-center justify-center shrink-0 overflow-hidden border border-orange-200/50 dark:border-orange-800/40">
+                                    <div className="w-9 h-9 rounded-xl bg-rose-100/70 dark:bg-rose-950/50 flex items-center justify-center shrink-0 overflow-hidden border border-rose-200/50 dark:border-rose-800/40">
                                       {prod.imagen && (prod.imagen.startsWith("http") || prod.imagen.startsWith("/")) ? (
                                         <img src={prod.imagen} alt={prod.nombre} className="w-full h-full object-cover" />
                                       ) : (
@@ -2819,7 +2819,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
 
                                   <div className="flex items-center gap-1.5 shrink-0">
                                     {itemEnCombo ? (
-                                      <span className="text-[10px] font-black text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/60 px-2 py-0.5 rounded-lg">
+                                      <span className="text-[10px] font-black text-rose-800 dark:text-rose-200 bg-rose-100 dark:bg-rose-900/60 px-2 py-0.5 rounded-lg">
                                         {itemEnCombo.cantidad} en combo
                                       </span>
                                     ) : null}
@@ -2829,7 +2829,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                         e.stopPropagation();
                                         agregarProductoACombo(prod);
                                       }}
-                                      className="p-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl transition cursor-pointer shadow-xs"
+                                      className="p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition cursor-pointer shadow-xs"
                                       title="Agregar al combo"
                                     >
                                       <Plus className="w-3.5 h-3.5" />
@@ -2846,7 +2846,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                       <div className="bg-white dark:bg-gray-850 p-4 sm:p-5 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 space-y-3.5 shadow-xs">
                         <div className="flex items-center justify-between">
                           <h4 className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                            <Layers className="w-4 h-4 text-orange-600" />
+                            <Layers className="w-4 h-4 text-rose-600" />
                             <span>Composición del Combo ({configCombo.productosAsociados?.length || 0} artículos)</span>
                           </h4>
                           <span className="text-[11px] text-gray-500">
@@ -2865,7 +2865,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                     className="flex items-center justify-between gap-2.5 p-3 bg-gray-50/80 dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 text-xs shadow-2xs"
                                   >
                                     <div className="flex items-center gap-2.5 min-w-0">
-                                      <div className="w-9 h-9 rounded-xl bg-orange-100/70 dark:bg-orange-950/40 flex items-center justify-center shrink-0 overflow-hidden border border-orange-200/50 dark:border-orange-800/40">
+                                      <div className="w-9 h-9 rounded-xl bg-rose-100/70 dark:bg-rose-950/40 flex items-center justify-center shrink-0 overflow-hidden border border-rose-200/50 dark:border-rose-800/40">
                                         {item.imagen && (item.imagen.startsWith("http") || item.imagen.startsWith("/")) ? (
                                           <img src={item.imagen} alt={item.nombre} className="w-full h-full object-cover" />
                                         ) : (
@@ -2879,7 +2879,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                         <div className="flex items-center gap-1 text-[10.5px] text-gray-500">
                                           <span>${Number(item.precio || 0).toLocaleString("es-CO")} c/u</span>
                                           <span>=</span>
-                                          <span className="font-black text-amber-700 dark:text-amber-400 font-mono">
+                                          <span className="font-black text-rose-700 dark:text-rose-400 font-mono">
                                             ${itemSubtotal.toLocaleString("es-CO")}
                                           </span>
                                         </div>
@@ -2921,13 +2921,13 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                             </div>
 
                             {/* Comparación Económica de la Agrupación */}
-                            <div className="p-4 bg-linear-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-xs">
+                            <div className="p-4 bg-linear-to-r from-rose-50 to-red-50 dark:from-rose-950/45 dark:to-red-950/40 border border-rose-200 dark:border-rose-800/60 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-xs">
                               <div>
                                 <p className="font-bold text-gray-700 dark:text-gray-300">
                                   Valor por separado: <span className="font-mono text-gray-900 dark:text-gray-100 font-black">${subtotalProductosCombo.toLocaleString("es-CO")} COP</span>
                                 </p>
                                 <p className="text-[11px] text-gray-500">
-                                  Precio fijado del combo: <span className="font-black text-amber-700 dark:text-amber-300">${Number(prodPrecioEvento || prodPrecioRegular || 0).toLocaleString("es-CO")} COP</span>
+                                  Precio fijado del combo: <span className="font-black text-rose-700 dark:text-rose-300">${Number(prodPrecioEvento || prodPrecioRegular || 0).toLocaleString("es-CO")} COP</span>
                                 </p>
                               </div>
 
@@ -2959,13 +2959,13 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                   ) : (
                     /* ── FICHA TÉCNICA CLÁSICA (PLATILLO INDIVIDUAL NUEVO) ── */
                     <>
-                      <div className="bg-amber-50 dark:bg-amber-950/30 p-4 rounded-2xl border border-amber-200 dark:border-amber-900/40 flex items-start gap-3">
-                        <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="bg-rose-50 dark:bg-rose-950/30 p-4 rounded-2xl border border-rose-200 dark:border-rose-900/40 flex items-start gap-3">
+                        <ShieldCheck className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                         <div>
-                          <h4 className="text-xs font-black uppercase tracking-wider text-amber-950 dark:text-amber-200">
+                          <h4 className="text-xs font-black uppercase tracking-wider text-rose-950 dark:text-rose-200">
                             Ficha Técnica & Receta Obligatoria
                           </h4>
-                          <p className="text-xs text-amber-900/80 dark:text-amber-300/80 leading-relaxed mt-0.5">
+                          <p className="text-xs text-rose-900/80 dark:text-rose-300/80 leading-relaxed mt-0.5">
                             Al tratarse de un platillo gastronómico nuevo para el evento, es requisito registrar su receta con ingredientes, cantidades y pasos de preparación para el control automático de stock en inventario y comandas en cocina.
                           </p>
                         </div>
@@ -2999,7 +2999,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                       <div className="flex items-center justify-between">
                         <div>
                           <label className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                            <Tag className="w-4 h-4 text-orange-600" />
+                            <Tag className="w-4 h-4 text-rose-600" />
                             <span>Variantes o Presentaciones (Opcional)</span>
                           </label>
                           <p className="text-[11px] text-gray-500">Opciones alternativas (ej. Sabor BBQ, Picante, Tamaño Familiar)</p>
@@ -3007,7 +3007,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                         <button
                           type="button"
                           onClick={() => setProdVariantes(p => [...p, { nombre: "", precio: prodPrecioEvento || prodPrecioRegular || "" }])}
-                          className="px-3 py-1.5 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 rounded-xl text-xs font-black hover:bg-orange-100 cursor-pointer"
+                          className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-black hover:bg-rose-100 cursor-pointer"
                         >
                           + Agregar Variante
                         </button>
@@ -3047,10 +3047,10 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                         <div>
                           <div className="flex items-center gap-2">
                             <label className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                              <Layers className="w-4 h-4 text-orange-600" />
+                              <Layers className="w-4 h-4 text-rose-600" />
                               <span>Adiciones Disponibles para el Platillo</span>
                             </label>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300">
                               {adicionesSeleccionadas.length} de {todasAdiciones.length}
                             </span>
                           </div>
@@ -3068,7 +3068,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                 setAdicionesSeleccionadas(todasAdiciones.map(a => ({ idAdicion: a.idAdicion || a.id, nombre: a.nombre, precio: Number(a.precio || 0) })));
                               }
                             }}
-                            className="px-2.5 py-1 rounded-lg text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 transition cursor-pointer border border-orange-200 dark:border-orange-800"
+                            className="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 transition cursor-pointer border border-rose-200 dark:border-rose-800"
                           >
                             {adicionesSeleccionadas.length === todasAdiciones.length ? "Limpiar todas" : "Seleccionar todas"}
                           </button>
@@ -3083,7 +3083,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           value={adicionSearch}
                           onChange={(e) => setAdicionSearch(e.target.value)}
                           placeholder="Buscar adición (ej. tocineta, cheddar, papas, salsa)..."
-                          className="w-full pl-8 pr-3 py-1.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                          className="w-full pl-8 pr-3 py-1.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:ring-2 focus:ring-rose-500"
                         />
                       </div>
 
@@ -3112,12 +3112,12 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   }}
                                   className={`p-3 rounded-2xl text-left border transition-all cursor-pointer flex items-center justify-between gap-3 select-none ${
                                     isSel
-                                      ? "bg-orange-50/90 dark:bg-orange-950/40 border-orange-500 shadow-xs ring-1 ring-orange-500/40 text-orange-950 dark:text-orange-100"
+                                      ? "bg-rose-50/90 dark:bg-rose-950/40 border-rose-500 shadow-xs ring-1 ring-rose-500/40 text-rose-950 dark:text-rose-100"
                                       : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700/80 hover:border-gray-300 hover:bg-gray-50/60 dark:hover:bg-gray-800/40 text-gray-700 dark:text-gray-300 shadow-2xs"
                                   }`}
                                 >
                                   <div className="flex items-center gap-3 min-w-0">
-                                    <span className="w-9 h-9 rounded-xl bg-orange-100/80 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0 border border-orange-200/60 dark:border-orange-800/40 overflow-hidden shadow-2xs">
+                                    <span className="w-9 h-9 rounded-xl bg-rose-100/80 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-200/60 dark:border-rose-800/40 overflow-hidden shadow-2xs">
                                       {ad.imagen && (ad.imagen.startsWith("http") || ad.imagen.startsWith("/")) ? (
                                         <img src={ad.imagen} alt={ad.nombre} className="w-full h-full object-cover" />
                                       ) : (
@@ -3135,11 +3135,11 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                                   </div>
                                   <div className="shrink-0 pl-1">
                                     {isSel ? (
-                                      <div className="w-5 h-5 rounded-full bg-orange-600 text-white flex items-center justify-center shadow-xs">
+                                      <div className="w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-xs">
                                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                                       </div>
                                     ) : (
-                                      <div className="w-5 h-5 rounded-full border-2 border-gray-300 dark:border-gray-600 hover:border-orange-400 transition" />
+                                      <div className="w-5 h-5 rounded-full border-2 border-gray-300 dark:border-gray-600 hover:border-rose-400 transition" />
                                     )}
                                   </div>
                                 </button>
@@ -3154,7 +3154,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                   <div className="lg:col-span-5 space-y-4">
                     <div className="bg-white dark:bg-gray-850 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 space-y-4 shadow-xs">
                       <p className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                        <CalendarClock className="w-4 h-4 text-orange-600" />
+                        <CalendarClock className="w-4 h-4 text-rose-600" />
                         <span>Fechas de la Edición Especial</span>
                       </p>
 
@@ -3182,7 +3182,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                       {/* Switch Destacado en Menú */}
                       <label className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 cursor-pointer">
                         <div className="flex items-center gap-2">
-                          <Crown className="w-4 h-4 text-amber-500" />
+                          <Crown className="w-4 h-4 text-rose-500" />
                           <div>
                             <p className="text-xs font-bold">Destacado en Menú</p>
                             <p className="text-[10px] text-gray-400">Mostrar badge de festival</p>
@@ -3192,7 +3192,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           type="checkbox"
                           checked={prodDestacadoWeb}
                           onChange={(e) => setProdDestacadoWeb(e.target.checked)}
-                          className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500 cursor-pointer"
+                          className="w-4 h-4 text-rose-600 rounded focus:ring-rose-500 cursor-pointer"
                         />
                       </label>
                     </div>
@@ -3200,15 +3200,15 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     {/* Resumen del Platillo (Adaptativo a Modo Claro y Modo Oscuro) */}
                     <div className="bg-white dark:bg-linear-to-br dark:from-gray-900 dark:to-gray-950 p-4 sm:p-5 rounded-3xl text-gray-900 dark:text-white shadow-xl border border-gray-200 dark:border-gray-800 space-y-3">
                       <div className="flex items-center justify-between">
-                        <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Resumen del Platillo</p>
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50">
+                        <p className="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">Resumen del Platillo</p>
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50">
                           {prodTipoEvento === "COMBO_ESPECIAL" ? "Combo" : prodTipoEvento === "2X1" ? "2x1" : prodTipoEvento === "DESCUENTO" ? "Rebajado" : "Especial"}
                         </span>
                       </div>
                       <p className="text-base font-black text-gray-900 dark:text-white truncate">{prodNombre || "Nombre del platillo"}</p>
                       <div className="flex items-center justify-between text-xs pt-2 border-t border-gray-100 dark:border-white/10">
                         <span className="text-gray-500 dark:text-gray-400">Precio Festival:</span>
-                        <span className="text-base font-black text-amber-600 dark:text-amber-300">
+                        <span className="text-base font-black text-rose-600 dark:text-rose-300">
                           ${prodPrecioEvento ? Number(prodPrecioEvento).toLocaleString("es-CO") : "0"} COP
                         </span>
                       </div>
@@ -3257,7 +3257,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="px-5 py-2.5 rounded-xl text-xs font-black bg-orange-600 hover:bg-orange-700 text-white flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-orange-600/20 active:scale-98"
+                className="px-5 py-2.5 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-[#881337]/20 active:scale-98"
               >
                 <span>Siguiente Paso</span>
                 <ChevronRight className="w-4 h-4" />
@@ -3269,7 +3269,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                 type="button"
                 onClick={handleSubmit}
                 disabled={saving || uploadingImage}
-                className="px-6 py-2.5 rounded-xl text-xs font-black bg-linear-to-r from-orange-600 via-amber-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-orange-600/25 disabled:opacity-50 active:scale-98"
+                className="px-6 py-2.5 rounded-xl text-xs font-black bg-linear-to-r from-[#881337] via-[#9F1239] to-[#D9383A] hover:from-[#70102D] hover:to-[#B91C1C] text-white flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-[#881337]/25 disabled:opacity-50 active:scale-98"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 <span>

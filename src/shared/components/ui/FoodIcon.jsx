@@ -39,6 +39,7 @@ import {
 } from "@tabler/icons-react";
 import { ChazinEmblem } from "./ChazinEmblem";
 import { parseEventoInsumos } from "@/shared/utils/foodEmojiUtils";
+import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
 
 /**
  * Emblema oficial Chazin Food (Iconografía institucional)
@@ -1276,14 +1277,14 @@ export function getEventBadgeConfig(event, product = null) {
   const combined = `${rawIcon} ${rawType} ${rawName}`;
   const cleanName = stripEmojis(event.nombreEvento || event.nombre || "");
 
-  // Paleta Chazin Crimson coherente con ProductoDetalleCliente y CartDrawer (cero fatiga visual)
-  const orangeBadgeStyle = {
-    gradient: "from-[#D9383A] to-[#B91C1C]",
-    border: "border-white/20",
-    glow: "shadow-md shadow-black/25",
+  // Paleta unificada de Eventos Chazin Food: Vinotinto Carmesí (#881337 / #9F1239, sin naranjado)
+  const eventBrandStyle = {
+    gradient: "from-[#881337] to-[#9F1239]",
+    border: "border-rose-300/35",
+    glow: "shadow-md shadow-[#881337]/25",
     textColor: "text-white",
-    pillBg: "bg-red-50 dark:bg-red-950/50 text-[#D9383A] dark:text-red-300 border-red-200/80 dark:border-red-900/50 font-extrabold",
-    accentColor: "#D9383A"
+    pillBg: EVENT_UI_THEME.pillSoft + " font-extrabold",
+    accentColor: "#9F1239"
   };
 
   // 1. PROMOCIÓN 2X1 (Evento 1: Jueves 2x1)
@@ -1299,7 +1300,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: "fire",
       label: "PROMO 2X1",
       fullLabel: cleanName || "Jueves 2x1 de Burger Artesanal",
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1314,7 +1315,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: "party",
       label: badgeLabel,
       fullLabel: cleanName || (pct > 0 ? `Super Fin de Semana (${pct}% OFF)` : "Super Fin de Semana"),
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1326,7 +1327,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: "couple_heart",
       label: "COMBO PAREJA",
       fullLabel: cleanName || "Combo Pareja Festivo",
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1338,7 +1339,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: "crown",
       label: "BURGER FEST",
       fullLabel: cleanName || "Chazin Burger Fest 2026",
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1356,7 +1357,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: "lightning_bolt",
       label: "PROMO FLASH",
       fullLabel: cleanName || "Promo Relámpago: Pollo Crispy Gourmet",
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1368,7 +1369,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: "explosion",
       label: "-20% OFF",
       fullLabel: cleanName || "20% OFF en Doble Carne & Tocineta",
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1385,7 +1386,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: "bacon",
       label: "+ TOPPING GRATIS",
       fullLabel: cleanName || "Festival de Toppings: Perro Suizo",
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1397,7 +1398,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: "serving_cloche",
       label: "EDICIÓN ESPECIAL",
       fullLabel: cleanName || "Chazin Burger Fest 2026 - Edición Limitada",
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1410,7 +1411,7 @@ export function getEventBadgeConfig(event, product = null) {
       iconSlug: matchedFood.slug,
       label: matchedFood.label.toUpperCase(),
       fullLabel: cleanName || matchedFood.label,
-      ...orangeBadgeStyle
+      ...eventBrandStyle
     };
   }
 
@@ -1421,7 +1422,7 @@ export function getEventBadgeConfig(event, product = null) {
     iconSlug: "party",
     label: "OFERTA EXCLUSIVA",
     fullLabel: cleanName || "Oferta Especial",
-    ...orangeBadgeStyle
+    ...eventBrandStyle
   };
 }
 
@@ -1469,6 +1470,35 @@ export function EventBadge({
       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r ${gradient} ${textColor} border ${border} ${glow} ${className}`}
     >
       <Icon size={15} stroke={2} className="shrink-0" />
+      <span>{label}</span>
+    </span>
+  );
+}
+
+/**
+ * Etiqueta unificada para distinguir productos de Evento del catálogo regular
+ * manteniendo el mismo color institucional de eventos (#881337 / #9F1239) en todo el sistema.
+ */
+export function EventoTag({
+  label = "Evento",
+  variant = "solid", // "solid" | "soft"
+  size = "sm", // "xs" | "sm" | "md"
+  className = ""
+}) {
+  const sizeCls =
+    size === "xs"
+      ? "px-2 py-0.5 text-[10px] gap-1"
+      : size === "md"
+        ? "px-3 py-1 text-[11px] gap-1.5"
+        : "px-2.5 py-0.5 text-[10.5px] gap-1";
+  const toneCls = variant === "soft" ? EVENT_UI_THEME.pillSoft : EVENT_UI_THEME.pillSolid;
+  const iconPx = size === "md" ? 13 : 11;
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-full font-extrabold tracking-wide uppercase select-none shrink-0 ${sizeCls} ${toneCls} ${className}`}
+    >
+      <StreamlineCalendarCheck size={iconPx} stroke={2.2} className="shrink-0" />
       <span>{label}</span>
     </span>
   );

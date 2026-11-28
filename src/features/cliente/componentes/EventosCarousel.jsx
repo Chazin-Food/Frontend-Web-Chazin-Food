@@ -30,16 +30,16 @@ import { stripEmojis, formatTipoEvento, parseEventoInsumos, formatEventoToppings
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { calculateCountdown, isEventActiveInColombia } from "@/shared/utils/dateUtils";
 
-// Paleta institucional unificada Chazin Food: Deep Navy-Slate (#0F172A) + Chazin Crimson (#D9383A) + Emerald Ahorro
+// Paleta institucional unificada de Eventos Chazin Food: Deep Navy-Slate (#0F172A) + Vinotinto Carmesí (#881337 / #9F1239) + Rojo Chazin (#D9383A) (sin naranja)
 const UNIFIED_EVENT_THEME = {
-  bg: "from-[#0F172A] via-[#151F32] to-[#0B1120]",
-  glow: "rgba(15, 23, 42, 0.16)",
-  border: "border-slate-700/60",
-  badgeBg: "bg-[#D9383A] text-white shadow-sm",
-  accent: "text-amber-300",
-  btnGrad: "from-[#D9383A] to-[#B91C1C] hover:from-[#C92F31] hover:to-[#991B1B] text-white shadow-lg shadow-[#D9383A]/25",
+  bg: "from-[#0F172A] via-[#1C1222] to-[#0B1120]",
+  glow: "rgba(159, 18, 57, 0.22)",
+  border: "border-[#9F1239]/40",
+  badgeBg: "bg-gradient-to-r from-[#881337] to-[#9F1239] text-white border border-rose-300/35 shadow-sm",
+  accent: "text-rose-200",
+  btnGrad: "from-[#881337] via-[#9F1239] to-[#D9383A] hover:from-[#70102D] hover:to-[#B91C1C] text-white shadow-lg shadow-[#881337]/30",
   pillBg: "bg-white/10 border-white/15 text-slate-200",
-  heroGradient: "from-[#0F172A] via-[#1E293B] to-[#0F172A]",
+  heroGradient: "from-[#0F172A] via-[#1E1424] to-[#0F172A]",
   heroSubtext: "text-slate-300"
 };
 
@@ -476,8 +476,8 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 min-h-[52px]">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="w-11 h-11 rounded-2xl bg-slate-900 dark:bg-[#D9383A] text-white flex items-center justify-center shadow-sm">
-              <Flame className="w-5 h-5 text-[#D9383A] dark:text-white" />
+            <div className="w-11 h-11 rounded-2xl bg-[#881337] text-white flex items-center justify-center shadow-sm border border-rose-300/30">
+              <Flame className="w-5 h-5 text-rose-100" />
             </div>
             <span className="absolute -top-1 -right-1 flex h-3 w-3">
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-white dark:border-gray-900"></span>
@@ -487,10 +487,10 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                Experiencias & Ofertas Exclusivas
+                Eventos & Promociones Especiales
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-wide uppercase bg-red-50 dark:bg-red-950/60 text-[#D9383A] dark:text-red-300 border border-red-200/80 dark:border-red-900/50">
-                En Vivo
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-wide uppercase bg-[#881337] text-white border border-rose-300/35">
+                Evento En Vivo
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-gray-400 font-medium">
@@ -516,7 +516,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
               <div
                 className={`h-full transition-all ${
                   isCurrent
-                    ? "bg-[#D9383A] w-full"
+                    ? "bg-[#9F1239] w-full"
                     : isPast
                     ? "bg-slate-400 dark:bg-gray-600 w-full"
                     : "w-0"
@@ -607,7 +607,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
 
                       {/* Tiempo de Preparación Detallado */}
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-900/80 text-slate-100 border border-slate-700/70 shrink-0">
-                        <Clock className="w-3.5 h-3.5 text-amber-400" />
+                        <Clock className="w-3.5 h-3.5 text-rose-300" />
                         <span>Preparación artesanal: {evt.tiempoPrep || "12 - 15 min"}</span>
                       </span>
 
@@ -618,13 +618,13 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                           <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border shadow-sm shrink-0 ${
                             evtTimeLeft.expirado
                               ? "bg-rose-950/90 text-rose-300 border-rose-500/40"
-                              : "bg-slate-950/85 text-amber-300 border-amber-400/35"
+                              : "bg-[#881337]/75 text-rose-100 border-rose-300/35"
                           }`}>
-                            <Clock className={`w-3.5 h-3.5 ${evtTimeLeft.expirado ? "text-rose-400" : "text-amber-400 animate-pulse"}`} />
+                            <Clock className={`w-3.5 h-3.5 ${evtTimeLeft.expirado ? "text-rose-400" : "text-rose-200 animate-pulse"}`} />
                             <span className="text-[10.5px] font-bold text-slate-200">
                               {evtTimeLeft.expirado ? "Estado:" : "Disponible:"}
                             </span>
-                            <span className={`font-mono font-black ${evtTimeLeft.expirado ? "text-rose-300" : "text-amber-300"}`}>
+                            <span className={`font-mono font-black ${evtTimeLeft.expirado ? "text-rose-300" : "text-white"}`}>
                               {evtTimeLeft.expirado
                                 ? "¡Finalizado!"
                                 : `${String(evtTimeLeft.dias).padStart(2, "0")}d : ${String(evtTimeLeft.horas).padStart(2, "0")}h : ${String(evtTimeLeft.minutos).padStart(2, "0")}m : ${String(evtTimeLeft.segundos).padStart(2, "0")}s`}
@@ -652,15 +652,15 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                     {/* Información y detalles */}
                     <div className="lg:col-span-7 space-y-3.5 text-left">
                       <div>
-                        <div className={`inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest ${theme.accent} mb-2 px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700/80 shadow-xs`}>
+                        <div className={`inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest ${theme.accent} mb-2 px-3 py-1 rounded-full bg-[#881337]/80 border border-rose-300/30 shadow-xs`}>
                           {evt.TagIcon && (
                             <evt.TagIcon size={14} className="shrink-0" />
                           )}
-                          <span>{evt.customTag || theme.tagText || theme.tag}</span>
+                          <span>Evento · {evt.customTag || theme.tagText || theme.tag}</span>
                         </div>
                         <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight flex items-center gap-2.5 flex-wrap">
                           {evt.TitleIcon && (
-                            <evt.TitleIcon size={28} className="shrink-0 text-amber-400" />
+                            <evt.TitleIcon size={28} className="shrink-0 text-rose-300" />
                           )}
                           <span>{stripEmojis(evt.nombreEvento || evt.nombre)}</span>
                         </h3>
@@ -756,8 +756,8 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                           />
 
                           <div className="absolute bottom-3 left-3 right-3 bg-slate-950/90 px-3 py-1.5 rounded-xl border border-white/15 flex items-center justify-between text-xs">
-                            <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">
-                              <ChefHat className="w-3.5 h-3.5" /> Receta Chazin
+                            <span className="text-[11px] font-bold text-rose-200 flex items-center gap-1">
+                              <ChefHat className="w-3.5 h-3.5 text-rose-300" /> Receta Chazin
                             </span>
                             <span className="text-[10px] text-slate-300">{evt.calorias || "~700 kcal"}</span>
                           </div>
@@ -771,7 +771,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                     <button
                       type="button"
                       onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
-                      className="text-xs font-bold text-amber-300 hover:text-white transition inline-flex items-center gap-1.5 cursor-pointer"
+                      className="text-xs font-bold text-rose-200 hover:text-white transition inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <span>Personalizar y agregar al carrito</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -866,12 +866,12 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
               }}
               className={`shrink-0 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
                 isSelected
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-md"
-                  : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-300 border-slate-200/85 dark:border-gray-800 hover:bg-slate-50 dark:hover:bg-gray-800 hover:border-slate-300 dark:hover:border-gray-700 shadow-2xs"
+                  ? "bg-[#881337] text-white border-[#881337] shadow-md shadow-[#881337]/25"
+                  : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-300 border-[#9F1239]/25 dark:border-rose-800/40 hover:bg-rose-50/50 dark:hover:bg-rose-950/30 shadow-2xs"
               }`}
             >
               {BadgeIcon ? (
-                <BadgeIcon size={16} stroke={2} className={isSelected ? "text-amber-400 dark:text-[#D9383A]" : "text-slate-500 dark:text-gray-400"} />
+                <BadgeIcon size={16} stroke={2} className={isSelected ? "text-rose-200" : "text-[#881337] dark:text-rose-300"} />
               ) : (
                 <FoodIcon name={evt.icono || "burger"} size={16} />
               )}
@@ -880,8 +880,8 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                 <span
                   className={`text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 ${
                     isSelected
-                      ? "bg-[#D9383A] text-white font-black"
-                      : "bg-red-50 dark:bg-red-950/60 text-[#D9383A] dark:text-red-300 border border-red-200/80 dark:border-red-900/50 font-extrabold"
+                      ? "bg-white text-[#881337] font-black"
+                      : "bg-rose-50 dark:bg-rose-950/60 text-[#881337] dark:text-rose-200 border border-[#9F1239]/30 dark:border-rose-800/50 font-extrabold"
                   }`}
                 >
                   -{evt.descuento}%

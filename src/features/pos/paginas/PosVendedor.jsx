@@ -23,6 +23,7 @@ import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
+import { buildStockLimitMessage } from "@/shared/utils/stockLimitUtils";
 export default function PosVendedor() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -49,7 +50,18 @@ export default function PosVendedor() {
     total,
     submitOrder,
     loading
-  } = usePOS();
+  } = usePOS({
+    onStockLimit: ({ nombre, maxAllowed, attempted, is2x1Promo }) =>
+      warning(
+        "Cantidad no disponible",
+        buildStockLimitMessage({
+          productName: nombre,
+          attemptedQty: attempted,
+          maxOrderableQty: maxAllowed,
+          is2x1Promo
+        })
+      )
+  });
 
   // Kiosk State: Inicia directamente en "catalog" (sección de crear venta)
   const [kioskStep, setKioskStep] = useState("catalog");
@@ -245,7 +257,8 @@ export default function PosVendedor() {
     if (wasEditing) {
       updateCartItem(editingCartIndex, normalizedItemPayload);
     } else {
-      addProduct(normalizedItemPayload);
+      const addRes = addProduct(normalizedItemPayload);
+      if (addRes && addRes.success === false) return;
     }
 
     let comboCfg = producto.configuracionCombo;

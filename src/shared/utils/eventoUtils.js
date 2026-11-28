@@ -1,6 +1,18 @@
 /**
- * Helpers puros para normalizar y formatear tipos y toppings de eventos.
+ * Helpers puros y tokens de diseño unificados para eventos en Chazin Food.
+ * Paleta oficial de Eventos: Vinotinto / Carmesí Chazin (#881337 / #9F1239) sobre acentos #D9383A y #0F172A (sin naranja).
  */
+export const EVENT_UI_THEME = {
+  solidBg: "bg-[#881337] hover:bg-[#9F1239] text-white",
+  gradient: "bg-gradient-to-r from-[#881337] via-[#9F1239] to-[#D9383A] text-white",
+  pillSolid: "bg-[#881337] text-white border border-rose-300/35 shadow-sm",
+  pillSoft: "bg-rose-50 dark:bg-rose-950/55 text-[#881337] dark:text-rose-200 border border-[#9F1239]/30 dark:border-rose-700/60",
+  cardFrame: "border-[#9F1239]/45 ring-1 ring-[#9F1239]/15 dark:border-rose-500/50 hover:border-[#881337] dark:hover:border-rose-400",
+  topAccentStripe: "bg-gradient-to-r from-[#0F172A] via-[#881337] to-[#D9383A]",
+  iconBox: "bg-gradient-to-br from-[#881337] to-[#9F1239] text-white",
+  panelBox: "bg-rose-50/75 dark:bg-rose-950/35 border-[#9F1239]/25 dark:border-rose-800/55",
+  accentText: "text-[#881337] dark:text-rose-300"
+};
 
 export const formatTipoEvento = (tipo) => {
   if (!tipo) return "Evento Activo";

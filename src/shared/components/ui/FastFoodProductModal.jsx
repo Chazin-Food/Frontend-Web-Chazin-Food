@@ -34,6 +34,7 @@ import { isVariantActive, isVariantFromEvent } from "@/shared/utils/productVaria
 import { classifyVariantCategory, classifyVariantIngredientStatus, summarizeVariantExtras, buildVariantChangesSummary } from "@/features/ventas/utils/variantFichaUtils";
 import ProductVariantInspector from "@/shared/components/ui/ProductVariantInspector";
 import QuantityStepperInput, { AdicionAvatar } from "@/shared/components/ui/QuantityStepperInput";
+import { is2x1PromoEvent, getOrderableStockLimit, buildStockLimitMessage } from "@/shared/utils/stockLimitUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import {
   resolveAdicionUnitMeta,
@@ -45,7 +46,8 @@ import {
   resolveDishTotalAdicionesCap,
   computeEffectiveAdicionMaxPerDish
 } from "@/shared/utils/adicionUtils";
-import { FoodIcon, FoodIconBadge, EventoToppingsCard } from "@/shared/components/ui/FoodIcon";
+import { FoodIcon, FoodIconBadge, EventoToppingsCard, EventoTag } from "@/shared/components/ui/FoodIcon";
+import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
 import { apiClient } from "@/shared/api/apiClient";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
@@ -756,6 +758,8 @@ export function FastFoodProductModal({
     return initialTab || "personalizar";
   });
   const [quantity, setQuantity] = useState(1);
+  const [stockLimitAlert, setStockLimitAlert] = useState(null);
+  const stockAlertTimerRef = useRef(null);
   const [splitSingleUnit, setSplitSingleUnit] = useState(false);
   const [showAllSwitchCategories, setShowAllSwitchCategories] = useState(false);
   const [removedIngredients, setRemovedIngredients] = useState([]);
@@ -1768,6 +1772,7 @@ export function FastFoodProductModal({
       setReviewCommentTouched(false);
       setMyReview(null);
       setShowFullDesc(false);
+      setStockLimitAlert(null);
       fetchReviews();
     }
   }, [producto?.id, producto?.idProducto, isOpen, fetchReviews, initialTab, editingCartItem?.cartItemId]);
@@ -1846,6 +1851,8 @@ export function FastFoodProductModal({
           }
     };
   })();
+
+  const is2x1Promo = is2x1PromoEvent(eventInfo);
 
   const resolveFoodVariantPrice = useCallback((vObj) => {
     const prodBase = Number(producto?.precio || 0);
@@ -1968,12 +1975,13 @@ export function FastFoodProductModal({
   const cartCtx = useCart?.() || {};
   const cartItems = mode === "pos" ? [] : (cartCtx.cart || []);
   const editingExcludeCartId = editingCartItem && !splitSingleUnit ? editingCartItem.cartItemId : null;
-  const editingSameProdCredit =
+  const editingSameProdQty =
     editingCartItem &&
     !splitSingleUnit &&
     String(editingCartItem.idProducto || editingCartItem.id) === String(producto?.id || producto?.idProducto)
       ? Number(editingCartItem.cantidad || 0)
       : 0;
+  const editingSameProdCredit = editingCartItem?.is2x1Promo ? editingSameProdQty * 2 : editingSameProdQty;
   const stockMaxRaw = Number(
     producto?.stock !== undefined
       ? producto.stock
@@ -1985,8 +1993,57 @@ export function FastFoodProductModal({
     mode === "pos"
       ? 0
       : Math.max(0, Number(cartCtx.getProductQuantityInCart?.(producto?.id || producto?.idProducto) || 0) - editingSameProdCredit);
-  const stockMax = Math.max(0, Math.floor(stockMaxRaw) - inCartMainQty);
+  const stockMax = getOrderableStockLimit({
+    rawStock: stockMaxRaw,
+    reservedKitchenUnits: inCartMainQty,
+    is2x1Promo
+  });
+  const isModalSoldOut =
+    stockMax <= 0 ||
+    Boolean(producto?.agotado) ||
+    producto?.estado === "Inactivo" ||
+    producto?.estado === 0;
   const liveRemainingMainStock = Math.max(0, stockMax - (stockMax > 0 ? quantity : 0));
+
+  useEffect(() => {
+    return () => {
+      if (stockAlertTimerRef.current) clearTimeout(stockAlertTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (stockMax > 0 && quantity > stockMax) {
+      setQuantity(stockMax);
+    }
+  }, [stockMax, quantity]);
+
+  const triggerMainStockAlert = useCallback(
+    (attemptedQty = null, limitQty = stockMax) => {
+      const msg = buildStockLimitMessage({
+        productName: producto?.nombre || "este producto",
+        attemptedQty,
+        maxOrderableQty: limitQty ?? stockMax,
+        is2x1Promo
+      });
+      setStockLimitAlert(msg);
+      if (stockAlertTimerRef.current) clearTimeout(stockAlertTimerRef.current);
+      stockAlertTimerRef.current = setTimeout(() => setStockLimitAlert(null), 6000);
+      warning("Cantidad no disponible", msg);
+    },
+    [stockMax, producto?.nombre, is2x1Promo, warning]
+  );
+
+  const handleMainQuantityChange = (val) => {
+    if (val <= stockMax) {
+      setQuantity(val);
+      if (stockLimitAlert && val < stockMax) {
+        setStockLimitAlert(null);
+      }
+      return;
+    }
+    triggerMainStockAlert(val, stockMax);
+    if (stockMax > 0) setQuantity(stockMax);
+  };
 
   // Ajustar automáticamente adiciones seleccionadas si superan el stock o el límite gastronómico por plato
   useEffect(() => {
@@ -2390,11 +2447,14 @@ export function FastFoodProductModal({
 
   // Confirmar y agregar
   const handleConfirm = () => {
-    if (stockMax <= 0 || producto?.agotado || producto?.estado === "Inactivo" || producto?.estado === 0) {
-      warning(
-        "Producto agotado por el momento",
-        `Lo sentimos, "${producto?.nombre || "este producto"}" está agotado en este momento y no se encuentra disponible.`
-      );
+    if (isModalSoldOut) {
+      triggerMainStockAlert(quantity, 0);
+      return;
+    }
+
+    if (quantity > stockMax) {
+      triggerMainStockAlert(quantity, stockMax);
+      setQuantity(Math.max(1, stockMax));
       return;
     }
 
@@ -2568,17 +2628,6 @@ export function FastFoodProductModal({
       ? displayDrinkTitle 
       : (formulaTitle && formulaTitle !== cleanBaseName ? `${cleanBaseName} (${formulaTitle})` : (drinkHasSizes ? `${cleanBaseName} (${selectedSizeObj.label})` : cleanBaseName));
 
-    // Detección de promo 2x1 ("Paga 1 y lleva 2")
-    const is2x1Promo = Boolean(
-      eventInfo && (
-        eventInfo.tipo === "PROMOCION_2X1" ||
-        eventInfo.tipoEvento === "PROMOCION_2X1" ||
-        String(eventInfo.nombre || "").toLowerCase().includes("2x1") ||
-        String(eventInfo.descripcion || "").toLowerCase().includes("lleva 2") ||
-        String(eventInfo.descripcion || "").toLowerCase().includes("paga 1")
-      )
-    );
-
     const kitchenPrepQty = is2x1Promo ? quantity * 2 : quantity;
     if (is2x1Promo && !customName.toLowerCase().includes("2x1") && !customName.toLowerCase().includes("lleva 2")) {
       customName = `${customName} (Promo 2x1 - Paga 1 Lleva 2)`;
@@ -2678,6 +2727,16 @@ export function FastFoodProductModal({
 
   // Early-return guard AFTER all hooks (React rules of hooks)
   if (!isOpen || !producto) return null;
+
+  const mainStockAlertBanner = stockLimitAlert ? (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-xl border border-red-200 dark:border-red-800/70 bg-red-50 dark:bg-red-950/45 px-3 py-2 text-[11.5px] font-bold text-red-700 dark:text-red-300 shadow-2xs animate-in fade-in duration-150"
+    >
+      <AlertCircle className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0 mt-0.5" />
+      <span className="leading-snug">{stockLimitAlert}</span>
+    </div>
+  ) : null;
 
   const modalHeroAndTabs = (
     <>
@@ -2895,21 +2954,21 @@ export function FastFoodProductModal({
             </div>
           )}
 
-          {/* ═══ BENEFICIOS EXCLUSIVOS DEL EVENTO (FESTIVAL DROP HIGHLIGHT) ═══ */}
+          {/* ═══ BENEFICIOS EXCLUSIVOS DEL EVENTO (UNIFICADO CHAZIN) ═══ */}
           {eventInfo && (
-            <div className="mx-4 sm:mx-6 mt-1 mb-3.5 p-4 rounded-2xl bg-gradient-to-br from-amber-50/90 via-orange-50/40 to-red-50/30 dark:from-amber-950/40 dark:via-orange-950/30 dark:to-red-950/20 border border-amber-200/90 dark:border-amber-700/60 shadow-xs">
+            <div className={`mx-4 sm:mx-6 mt-1 mb-3.5 p-4 rounded-2xl border shadow-xs ${EVENT_UI_THEME.panelBox}`}>
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shrink-0">
-                    <Sparkles className="w-5 h-5 text-amber-100" />
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-md shrink-0 ${EVENT_UI_THEME.iconBox}`}>
+                    <Sparkles className="w-5 h-5 text-rose-100" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="font-extrabold text-sm sm:text-base text-gray-900 dark:text-gray-100 truncate">
                         {eventInfo.nombre}
                       </h4>
-                      <span className="text-[10px] font-black bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 px-2.5 py-0.5 rounded-full border border-amber-300 dark:border-amber-700/60 shrink-0">
-                        {eventInfo.tipo === "Descuento"
+                      <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full shrink-0 ${EVENT_UI_THEME.pillSolid}`}>
+                        Evento · {eventInfo.tipo === "Descuento"
                           ? "DESCUENTO"
                           : eventInfo.tipo === "Promoción Precio"
                           ? "PRECIO ESPECIAL"
@@ -2919,7 +2978,7 @@ export function FastFoodProductModal({
                           ? "COMBO AHORRO"
                           : eventInfo.tipo === "PROMOCION_2X1"
                           ? "PROMO 2X1"
-                          : "FESTIVAL DROP"}
+                          : "ESPECIAL"}
                       </span>
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 mt-0.5">
@@ -2932,7 +2991,7 @@ export function FastFoodProductModal({
               </div>
 
               {/* Grid simétrico y perfectamente balanceado en altura */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 pt-3 border-t border-amber-200/70 dark:border-amber-800/50">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 pt-3 border-t border-[#9F1239]/20 dark:border-rose-800/50">
                 {(() => {
                   const eventToppings = parseEventoInsumos(eventInfo);
                   const isToppingType =
@@ -2942,8 +3001,8 @@ export function FastFoodProductModal({
 
                   if (isToppingType) {
                     return (
-                      <div className="p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-purple-200/90 dark:border-purple-900/50 sm:col-span-2 flex flex-col justify-center text-center shadow-2xs">
-                        <p className="text-[10px] sm:text-[11px] text-purple-700 dark:text-purple-300 font-bold uppercase tracking-wider mb-0.5">
+                      <div className="p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#9F1239]/25 dark:border-rose-900/50 sm:col-span-2 flex flex-col justify-center text-center shadow-2xs">
+                        <p className="text-[10px] sm:text-[11px] text-[#881337] dark:text-rose-300 font-bold uppercase tracking-wider mb-0.5">
                           Toppings Incluidos Sin Costo
                         </p>
                         <p className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400 break-words">
@@ -2957,26 +3016,26 @@ export function FastFoodProductModal({
 
                   return (
                     <>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-amber-100/90 dark:border-amber-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#9F1239]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
                         <p className="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 font-semibold mb-0.5">Ahorro Directo</p>
                         <p className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
                           {eventInfo.savings > 0 ? `$${eventInfo.savings.toLocaleString('es-CO')} (-${eventInfo.discountPercent}%)` : `${eventInfo.discountPercent}% OFF`}
                         </p>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-amber-100/90 dark:border-amber-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#9F1239]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
                         <p className="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 font-semibold mb-0.5">
                           {eventToppings.length > 0 ? "Topping Extra" : "Receta Exclusiva"}
                         </p>
-                        <p className="text-xs sm:text-sm font-black text-purple-700 dark:text-purple-300 truncate">
+                        <p className="text-xs sm:text-sm font-black text-[#881337] dark:text-rose-200 truncate">
                           {eventToppings.length > 0 ? formatEventoToppingsText(eventToppings) : "100% Gourmet"}
                         </p>
                       </div>
                     </>
                   );
                 })()}
-                <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-amber-100/90 dark:border-amber-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#9F1239]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
                   <p className="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 font-semibold mb-0.5">Disponibilidad</p>
-                  <p className={`text-xs sm:text-sm font-black ${eventInfo.vigencia?.urgente ? 'text-rose-600 dark:text-rose-400 animate-pulse' : 'text-orange-700 dark:text-orange-300'}`}>
+                  <p className={`text-xs sm:text-sm font-black ${eventInfo.vigencia?.urgente ? 'text-rose-600 dark:text-rose-400 animate-pulse' : 'text-[#881337] dark:text-rose-300'}`}>
                     {eventInfo.vigencia?.label || (eventInfo.formattedDate || "Limitada")}
                   </p>
                   {eventInfo.formattedDate && eventInfo.vigencia?.diasRestantes > 0 && (
@@ -4672,7 +4731,7 @@ export function FastFoodProductModal({
       ? Math.round((savingsAmount / originalPrice) * 100)
       : (eventInfo?.discountPercent || 0);
     const eventToppingsList = eventInfo ? parseEventoInsumos(eventInfo) : [];
-    const isSoldOut = stockMax <= 0 || Boolean(producto?.agotado);
+    const isSoldOut = isModalSoldOut;
 
     const scrollToConfigurator = (targetTab) => {
       setActiveTab(targetTab);
@@ -4775,10 +4834,7 @@ export function FastFoodProductModal({
                 </span>
 
                 {promoBadgeLabel && (
-                  <span className="px-2.5 py-1 rounded-full bg-[#D9383A] text-white text-[10.5px] font-black uppercase tracking-wide shadow-lg inline-flex items-center gap-1 shrink-0">
-                    <Sparkles className="w-3 h-3 shrink-0" />
-                    <span>{promoBadgeLabel}</span>
-                  </span>
+                  <EventoTag label={`Evento · ${promoBadgeLabel}`} size="sm" />
                 )}
               </div>
 
@@ -4836,9 +4892,9 @@ export function FastFoodProductModal({
 
             {/* 3. Tarjeta de Evento Activo integrada bajo la foto (ahorra espacio vertical en el centro) */}
             {eventInfo && (
-              <div className="rounded-2xl bg-white dark:bg-gray-900 border border-[#D9383A]/20 dark:border-red-900/40 p-3.5 shadow-2xs space-y-2">
+              <div className={`rounded-2xl border p-3.5 shadow-2xs space-y-2 ${EVENT_UI_THEME.panelBox}`}>
                 <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#D9383A] text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs mt-0.5 ${EVENT_UI_THEME.iconBox}`}>
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -4846,9 +4902,7 @@ export function FastFoodProductModal({
                       <h2 className="font-extrabold text-xs text-slate-900 dark:text-white truncate" title={eventInfo.nombre}>
                         {eventInfo.nombre}
                       </h2>
-                      <span className="text-[9.5px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#D9383A]/10 dark:bg-red-950/70 text-[#D9383A] dark:text-red-300 shrink-0">
-                        Activa
-                      </span>
+                      <EventoTag label="Evento" size="xs" />
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5 line-clamp-2 leading-snug">
                       {eventInfo.descripcion && !/^(test|prueba|asdf)$/i.test(eventInfo.descripcion.trim())
@@ -5099,44 +5153,52 @@ export function FastFoodProductModal({
             {kitchenNotesBlock}
 
             {/* Dock intermedio solo para tablets (sm..lg); en XL+ el pago vive en la Columna 3 sin tapar nada */}
-            <div className="hidden sm:flex xl:hidden bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700/90 rounded-2xl p-3.5 shadow-sm items-center justify-between gap-4">
-              <QuantityStepperInput
-                value={quantity}
-                min={1}
-                max={Math.max(1, stockMax)}
-                size="md"
-                ariaLabel={`cantidad de ${producto.nombre}`}
-                onChange={(val) => setQuantity(val)}
-                onMaxReached={(limit) =>
-                  warning("Límite de stock", `Solo hay ${limit} unidades disponibles de "${producto.nombre}".`)
-                }
-              />
+            <div className="hidden sm:flex xl:hidden flex-col bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700/90 rounded-2xl p-3.5 shadow-sm gap-2.5">
+              {mainStockAlertBanner}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <QuantityStepperInput
+                    value={quantity}
+                    min={1}
+                    max={Math.max(1, stockMax)}
+                    size="md"
+                    ariaLabel={`cantidad de ${producto.nombre}`}
+                    onChange={handleMainQuantityChange}
+                    onMaxReached={(limit, attempted) => triggerMainStockAlert(attempted, limit)}
+                  />
+                  {!isSoldOut && (
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-gray-400 tabular-nums">
+                      Máx. {stockMax} disp. ({liveRemainingMainStock} rest.)
+                    </span>
+                  )}
+                </div>
 
-              <div className="flex flex-col text-right ml-auto">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-gray-400">
-                  Total estimado
-                </span>
-                <span className="text-xl font-black text-slate-900 dark:text-white leading-tight tabular-nums">
-                  ${grandTotal.toLocaleString("es-CO")}
-                </span>
+                <div className="flex flex-col text-right ml-auto">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-gray-400">
+                    Total estimado
+                  </span>
+                  <span className="text-xl font-black text-slate-900 dark:text-white leading-tight tabular-nums">
+                    ${grandTotal.toLocaleString("es-CO")}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleConfirm}
+                  className={`px-6 py-3.5 rounded-xl text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] shrink-0 ${
+                    isSoldOut
+                      ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed"
+                      : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/25"
+                  }`}
+                >
+                  <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
+                  <span>
+                    {isSoldOut
+                      ? "Agotado"
+                      : `Agregar al Carrito · $${grandTotal.toLocaleString("es-CO")}`}
+                  </span>
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={handleConfirm}
-                className={`px-6 py-3.5 rounded-xl text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] shrink-0 ${
-                  isSoldOut
-                    ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed"
-                    : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/25"
-                }`}
-              >
-                <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
-                <span>
-                  {isSoldOut
-                    ? "Agotado"
-                    : `Agregar al Carrito · $${grandTotal.toLocaleString("es-CO")}`}
-                </span>
-              </button>
             </div>
           </div>
 
@@ -5270,9 +5332,13 @@ export function FastFoodProductModal({
                     <span className="text-xs font-bold text-slate-700 dark:text-gray-300 block">
                       Cantidad
                     </span>
-                    {!isSoldOut && (
+                    {!isSoldOut ? (
                       <span className="text-[10.5px] font-semibold text-slate-400 dark:text-gray-500 tabular-nums">
-                        {liveRemainingMainStock} disp. restantes
+                        Máx. {stockMax} disp. · {liveRemainingMainStock} rest.
+                      </span>
+                    ) : (
+                      <span className="text-[10.5px] font-bold text-rose-600 dark:text-rose-400">
+                        Sin unidades disponibles
                       </span>
                     )}
                   </div>
@@ -5282,12 +5348,12 @@ export function FastFoodProductModal({
                     max={Math.max(1, stockMax)}
                     size="sm"
                     ariaLabel={`cantidad de ${producto.nombre}`}
-                    onChange={(val) => setQuantity(val)}
-                    onMaxReached={(limit) =>
-                      warning("Límite de stock", `Solo hay ${limit} unidades disponibles de "${producto.nombre}".`)
-                    }
+                    onChange={handleMainQuantityChange}
+                    onMaxReached={(limit, attempted) => triggerMainStockAlert(attempted, limit)}
                   />
                 </div>
+
+                {mainStockAlertBanner}
 
                 <button
                   type="button"
@@ -5316,33 +5382,34 @@ export function FastFoodProductModal({
         </div>
 
         {/* Barra Inferior Fija Nativa (Móvil) */}
-        <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-gray-800 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(15,23,42,0.14)] flex items-center gap-3">
-          <QuantityStepperInput
-            value={quantity}
-            min={1}
-            max={Math.max(1, stockMax)}
-            size="sm"
-            ariaLabel={`cantidad de ${producto.nombre}`}
-            onChange={(val) => setQuantity(val)}
-            onMaxReached={(limit) =>
-              warning("Límite de stock", `Solo hay ${limit} unidades disponibles de "${producto.nombre}".`)
-            }
-          />
+        <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-gray-800 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(15,23,42,0.14)] flex flex-col gap-2">
+          {mainStockAlertBanner}
+          <div className="flex items-center gap-3">
+            <QuantityStepperInput
+              value={quantity}
+              min={1}
+              max={Math.max(1, stockMax)}
+              size="sm"
+              ariaLabel={`cantidad de ${producto.nombre}`}
+              onChange={handleMainQuantityChange}
+              onMaxReached={(limit, attempted) => triggerMainStockAlert(attempted, limit)}
+            />
 
-          <button
-            type="button"
-            onClick={handleConfirm}
-            className={`flex-1 py-3.5 px-4 rounded-xl text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] ${
-              isSoldOut
-                ? "bg-slate-400 dark:bg-gray-700"
-                : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/25"
-            }`}
-          >
-            <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />
-            <span className="truncate">
-              {isSoldOut ? "Agotado" : `${editingCartItem ? "Guardar" : "Agregar"} · $${grandTotal.toLocaleString("es-CO")}`}
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={handleConfirm}
+              className={`flex-1 py-3.5 px-4 rounded-xl text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] ${
+                isSoldOut
+                  ? "bg-slate-400 dark:bg-gray-700"
+                  : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/25"
+              }`}
+            >
+              <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />
+              <span className="truncate">
+                {isSoldOut ? "Agotado" : `${editingCartItem ? "Guardar" : "Agregar"} · $${grandTotal.toLocaleString("es-CO")}`}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -5368,74 +5435,82 @@ export function FastFoodProductModal({
         {kitchenNotesBlock}
       </div>
 
-      <div className="p-3.5 sm:p-4 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3 z-30">
-        <div className="flex items-center justify-between w-full sm:w-auto gap-3">
-          <QuantityStepperInput
-            value={quantity}
-            min={1}
-            max={Math.max(1, stockMax)}
-            size="md"
-            ariaLabel={`cantidad de ${producto.nombre}`}
-            onChange={(val) => setQuantity(val)}
-            onMaxReached={(limit) =>
-              warning("Límite de stock", `Solo hay ${limit} unidades disponibles de "${producto.nombre}".`)
-            }
-          />
+      <div className="p-3.5 sm:p-4 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 shadow-2xl flex flex-col gap-2.5 z-30">
+        {mainStockAlertBanner}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center justify-between w-full sm:w-auto gap-3">
+            <div className="flex items-center gap-2.5">
+              <QuantityStepperInput
+                value={quantity}
+                min={1}
+                max={Math.max(1, stockMax)}
+                size="md"
+                ariaLabel={`cantidad de ${producto.nombre}`}
+                onChange={handleMainQuantityChange}
+                onMaxReached={(limit, attempted) => triggerMainStockAlert(attempted, limit)}
+              />
+              {!isModalSoldOut && (
+                <span className="hidden md:inline-block text-[11px] font-semibold text-gray-500 dark:text-gray-400 tabular-nums">
+                  {stockMax} disp.
+                </span>
+              )}
+            </div>
 
-          <div className="sm:hidden text-right">
-            <span className="text-[10px] text-gray-400 uppercase font-black tracking-wider block">
-              Total a pagar
-            </span>
-            <span className="text-lg font-black text-[#D9383A] dark:text-red-400">
-              ${grandTotal.toLocaleString("es-CO")}
-            </span>
-          </div>
-        </div>
-
-        <div className="hidden sm:flex flex-col text-right">
-          {drinkHasSizes ? (
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 dark:text-gray-400 justify-end">
-              <span className="text-[#D9383A] dark:text-red-400 font-black">
-                {isDrink ? displayDrinkTitle : `${producto.nombre.replace(/\s*400\s*ml/gi, "").trim()} • ${selectedSizeObj.label}`}
+            <div className="sm:hidden text-right">
+              <span className="text-[10px] text-gray-400 uppercase font-black tracking-wider block">
+                Total a pagar
+              </span>
+              <span className="text-lg font-black text-[#D9383A] dark:text-red-400">
+                ${grandTotal.toLocaleString("es-CO")}
               </span>
             </div>
-          ) : isDrink ? (
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 dark:text-gray-400 justify-end">
-              <span className="text-[#D9383A] dark:text-red-400 font-black">
-                {displayDrinkTitle}
+          </div>
+
+          <div className="hidden sm:flex flex-col text-right">
+            {drinkHasSizes ? (
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 dark:text-gray-400 justify-end">
+                <span className="text-[#D9383A] dark:text-red-400 font-black">
+                  {isDrink ? displayDrinkTitle : `${producto.nombre.replace(/\s*400\s*ml/gi, "").trim()} • ${selectedSizeObj.label}`}
+                </span>
+              </div>
+            ) : isDrink ? (
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 dark:text-gray-400 justify-end">
+                <span className="text-[#D9383A] dark:text-red-400 font-black">
+                  {displayDrinkTitle}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-gray-500 dark:text-gray-400 justify-end">
+                <span>Base: ${basePrice.toLocaleString("es-CO")}</span>
+                {additionsUnitPrice > 0 && <span>+ Extras: ${additionsUnitPrice.toLocaleString("es-CO")}</span>}
+                {drinksTotal > 0 && <span>+ Bebidas: ${drinksTotal.toLocaleString("es-CO")}</span>}
+              </div>
+            )}
+            <div className="flex items-baseline gap-1 justify-end">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total:</span>
+              <span className="text-xl font-black text-[#D9383A] dark:text-red-400 leading-none">
+                ${grandTotal.toLocaleString("es-CO")}
               </span>
             </div>
-          ) : (
-            <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-gray-500 dark:text-gray-400 justify-end">
-              <span>Base: ${basePrice.toLocaleString("es-CO")}</span>
-              {additionsUnitPrice > 0 && <span>+ Extras: ${additionsUnitPrice.toLocaleString("es-CO")}</span>}
-              {drinksTotal > 0 && <span>+ Bebidas: ${drinksTotal.toLocaleString("es-CO")}</span>}
-            </div>
-          )}
-          <div className="flex items-baseline gap-1 justify-end">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total:</span>
-            <span className="text-xl font-black text-[#D9383A] dark:text-red-400 leading-none">
-              ${grandTotal.toLocaleString("es-CO")}
-            </span>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={handleConfirm}
-          className={`w-full sm:w-auto px-6 py-3.5 rounded-2xl text-white font-bold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] shrink-0 ${
-            stockMax <= 0 || producto?.agotado
-              ? "bg-gray-500 hover:bg-gray-600 dark:bg-gray-700"
-              : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/20"
-          }`}
-        >
-          <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
-          <span>
-            {stockMax <= 0 || producto?.agotado
-              ? "Agotado por el momento"
-              : `${editingCartItem ? "Guardar Cambios" : mode === "pos" ? "Agregar al Pedido" : "Agregar al Carrito"} • $${grandTotal.toLocaleString("es-CO")}`}
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={handleConfirm}
+            className={`w-full sm:w-auto px-6 py-3.5 rounded-2xl text-white font-bold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] shrink-0 ${
+              isModalSoldOut
+                ? "bg-gray-500 hover:bg-gray-600 dark:bg-gray-700"
+                : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/20"
+            }`}
+          >
+            <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
+            <span>
+              {isModalSoldOut
+                ? "Agotado por el momento"
+                : `${editingCartItem ? "Guardar Cambios" : mode === "pos" ? "Agregar al Pedido" : "Agregar al Carrito"} • $${grandTotal.toLocaleString("es-CO")}`}
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   );

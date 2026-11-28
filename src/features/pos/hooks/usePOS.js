@@ -3,6 +3,7 @@ import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { posService } from "../servicios/posService";
 import { subscribeCatalogUpdates } from "@/shared/utils/secureStorage";
 import { isVariantActive } from "@/shared/utils/productVariantUtils";
+import { getLineKitchenUnits, getOrderableStockLimit } from "@/shared/utils/stockLimitUtils";
 
 function findCartItemIndex(cart, productoId, varianteId, adicionIds, observacion = "", ingredientesRemovidos = [], esVarianteBase = false) {
   const normObs = String(observacion || "").trim().toLowerCase();
@@ -27,7 +28,7 @@ function findCartItemIndex(cart, productoId, varianteId, adicionIds, observacion
   });
 }
 
-export function usePOS({ initialClienteId = null } = {}) {
+export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
   const { user } = useAuth();
   const authenticatedUserId = user?.idUsuario ?? user?.id ?? null;
 
@@ -36,6 +37,13 @@ export function usePOS({ initialClienteId = null } = {}) {
   const [categoriaActiva, setCategoriaActiva] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [cart, setCart] = useState([]);
+  const cartRef = useRef([]);
+  const onStockLimitRef = useRef(onStockLimit);
+  onStockLimitRef.current = onStockLimit;
+
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
   const [clienteId, setClienteId] = useState(initialClienteId);
   const [observacionOrden, setObservacionOrden] = useState("");
   const [loading, setLoading] = useState(false);
@@ -147,15 +155,17 @@ export function usePOS({ initialClienteId = null } = {}) {
 
         const used = usedQty.get(pid) || 0;
         const avail = Math.max(0, liveStock - used);
-        if (avail <= 0) {
+        const isPromoLine = Boolean(it.is2x1Promo);
+        const maxOrdenable = isPromoLine ? Math.floor(avail / 2) : avail;
+        if (maxOrdenable <= 0) {
           changed = true;
           continue;
         }
-        const nextQty = Math.min(Number(it.cantidad || 1), avail);
-        usedQty.set(pid, used + nextQty);
+        const nextQty = Math.min(Number(it.cantidad || 1), maxOrdenable);
+        const nextCocina = isPromoLine ? nextQty * 2 : nextQty;
+        usedQty.set(pid, used + nextCocina);
 
         const nextNombre = liveProd.nombre || it.nombre;
-        const nextCocina = it.is2x1Promo ? nextQty * 2 : nextQty;
         if (
           nextNombre !== it.nombre ||
           Number(livePrice) !== Number(it.precio) ||
@@ -213,21 +223,48 @@ export function usePOS({ initialClienteId = null } = {}) {
     is2x1Promo = false,
     cantidadCocina = null
   }) {
-    setCart((prev) => {
-      const prodMeta = (productos || []).find((p) => (p.id || p.idProducto) === productoId);
-      const prodStock = Number(stock !== null ? stock : (prodMeta?.stock !== undefined ? prodMeta.stock : (prodMeta?.stockActual !== undefined ? prodMeta.stockActual : 0)));
+    const currentCart = cartRef.current || cart;
+    const prodMeta = (productos || []).find((p) => (p.id || p.idProducto) === productoId);
+    const prodStock = Number(stock !== null ? stock : (prodMeta?.stock !== undefined ? prodMeta.stock : (prodMeta?.stockActual !== undefined ? prodMeta.stockActual : 0)));
+    const totalUnitsInCart = currentCart
+      .filter((it) => it.productoId === productoId)
+      .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
 
+    const qtyToAdd = Number(cantidad) > 0 ? Number(cantidad) : 1;
+    const kitchenUnitsToAdd = is2x1Promo ? qtyToAdd * 2 : qtyToAdd;
+
+    if (totalUnitsInCart + kitchenUnitsToAdd > prodStock) {
+      const maxAllowed = getOrderableStockLimit({
+        rawStock: prodStock,
+        reservedKitchenUnits: totalUnitsInCart,
+        is2x1Promo
+      });
+      onStockLimitRef.current?.({
+        nombre: nombre || prodMeta?.nombre || "este producto",
+        stock: prodStock,
+        maxAllowed,
+        attempted: qtyToAdd,
+        is2x1Promo: Boolean(is2x1Promo)
+      });
+      return {
+        success: false,
+        maxAllowed,
+        message: `No es posible pedir esa cantidad porque solo hay ${maxAllowed} disponible(s).`
+      };
+    }
+
+    setCart((prev) => {
       const totalInCart = prev
         .filter((it) => it.productoId === productoId)
-        .reduce((sum, it) => sum + (it.cantidad || 1), 0);
+        .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
 
-      const qtyToAdd = Number(cantidad) > 0 ? Number(cantidad) : 1;
-      if (totalInCart + qtyToAdd > prodStock) {
+      if (totalInCart + kitchenUnitsToAdd > prodStock) {
         return prev;
       }
 
       const adicionIds = (adiciones || []).map((a) => (typeof a === "object" ? `${a.id || a.idAdicion}x${a.cantidad || 1}` : a)).slice();
       const idx = findCartItemIndex(prev, productoId, varianteId, adicionIds, observacion, ingredientesRemovidos, esVarianteBase);
+      let next;
       if (idx >= 0) {
         const newCart = [...prev];
         const newQty = (newCart[idx].cantidad || 0) + qtyToAdd;
@@ -238,35 +275,62 @@ export function usePOS({ initialClienteId = null } = {}) {
           cantidadCocina: isPromo ? newQty * 2 : newQty,
           is2x1Promo: isPromo
         };
-        return newCart;
+        next = newCart;
+      } else {
+        next = [
+          ...prev,
+          {
+            productoId,
+            varianteId,
+            esVarianteBase: Boolean(esVarianteBase),
+            varianteNombre: esVarianteBase ? null : (varianteNombre || null),
+            varianteDescripcion: esVarianteBase ? null : (varianteDescripcion || null),
+            varianteEspecificaciones: esVarianteBase ? null : (varianteEspecificaciones || null),
+            varianteCambios: (!esVarianteBase && Array.isArray(varianteCambios)) ? varianteCambios : [],
+            esVarianteDeEvento: Boolean(!esVarianteBase && esVarianteDeEvento),
+            nombre,
+            precio,
+            adiciones,
+            cantidad: qtyToAdd,
+            cantidadCocina: cantidadCocina || (is2x1Promo ? qtyToAdd * 2 : qtyToAdd),
+            is2x1Promo: Boolean(is2x1Promo),
+            observacion,
+            ingredientesRemovidos: Array.isArray(ingredientesRemovidos) ? ingredientesRemovidos : [],
+            personalizaciones: personalizaciones || {},
+            stock: prodStock
+          }
+        ];
       }
-      return [
-        ...prev,
-        {
-          productoId,
-          varianteId,
-          esVarianteBase: Boolean(esVarianteBase),
-          varianteNombre: esVarianteBase ? null : (varianteNombre || null),
-          varianteDescripcion: esVarianteBase ? null : (varianteDescripcion || null),
-          varianteEspecificaciones: esVarianteBase ? null : (varianteEspecificaciones || null),
-          varianteCambios: (!esVarianteBase && Array.isArray(varianteCambios)) ? varianteCambios : [],
-          esVarianteDeEvento: Boolean(!esVarianteBase && esVarianteDeEvento),
-          nombre,
-          precio,
-          adiciones,
-          cantidad: qtyToAdd,
-          cantidadCocina: cantidadCocina || (is2x1Promo ? qtyToAdd * 2 : qtyToAdd),
-          is2x1Promo: Boolean(is2x1Promo),
-          observacion,
-          ingredientesRemovidos: Array.isArray(ingredientesRemovidos) ? ingredientesRemovidos : [],
-          personalizaciones: personalizaciones || {},
-          stock: prodStock
-        }
-      ];
+      cartRef.current = next;
+      return next;
     });
+    return { success: true };
   }
 
   function increment(index) {
+    const currentCart = cartRef.current || cart;
+    const preTarget = currentCart[index];
+    if (!preTarget) return { success: false };
+
+    const preProdMeta = (productos || []).find((p) => (p.id || p.idProducto) === preTarget.productoId);
+    const preStock = Number(preTarget.stock !== undefined ? preTarget.stock : (preProdMeta?.stock !== undefined ? preProdMeta.stock : 0));
+    const preUnits = currentCart
+      .filter((it) => it.productoId === preTarget.productoId)
+      .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+    const preDeltaUnits = preTarget.is2x1Promo ? 2 : 1;
+
+    if (preUnits + preDeltaUnits > preStock) {
+      const maxAllowed = preTarget.cantidad || 1;
+      onStockLimitRef.current?.({
+        nombre: preTarget.nombre,
+        stock: preStock,
+        maxAllowed,
+        attempted: maxAllowed + 1,
+        is2x1Promo: Boolean(preTarget.is2x1Promo)
+      });
+      return { success: false };
+    }
+
     setCart((prev) => {
       if (!prev[index]) return prev;
       const target = prev[index];
@@ -275,9 +339,10 @@ export function usePOS({ initialClienteId = null } = {}) {
 
       const totalInCart = prev
         .filter((it) => it.productoId === target.productoId)
-        .reduce((sum, it) => sum + (it.cantidad || 1), 0);
+        .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+      const deltaUnits = target.is2x1Promo ? 2 : 1;
 
-      if (totalInCart + 1 > prodStock) {
+      if (totalInCart + deltaUnits > prodStock) {
         return prev;
       }
 
@@ -289,8 +354,10 @@ export function usePOS({ initialClienteId = null } = {}) {
         cantidad: newQty,
         cantidadCocina: isPromo ? newQty * 2 : newQty
       };
+      cartRef.current = next;
       return next;
     });
+    return { success: true };
   }
 
   function removeItem(index) {

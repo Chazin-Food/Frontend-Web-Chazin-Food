@@ -23,9 +23,10 @@ import {
   FileText,
   Split
 } from "lucide-react";
-import { FoodIcon, FoodIconBadge } from "@/shared/components/ui/FoodIcon";
+import { FoodIcon, FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
 import QuantityStepperInput, { AdicionAvatar } from "@/shared/components/ui/QuantityStepperInput";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
+import { getOrderableStockLimit } from "@/shared/utils/stockLimitUtils";
 import {
   resolveAdicionUnitMeta,
   resolveAdicionMaxPortions,
@@ -1594,9 +1595,7 @@ export function CartDrawer({
                           visiblePersonalizaciones.length > 0) && (
                           <div className="flex flex-wrap gap-2 mt-3">
                             {isPromoEvent && (
-                              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 inline-flex items-center">
-                                Evento
-                              </span>
+                              <EventoTag size="xs" />
                             )}
 
                             {!isItemDrink &&
@@ -1764,18 +1763,33 @@ export function CartDrawer({
                         <div className="flex items-center justify-between gap-3 mt-4 pt-3 border-t border-slate-100 dark:border-gray-800/80">
                           <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
                             {(() => {
-                              const otherLinesQty = Math.max(
+                              const is2x1Line = Boolean(item.is2x1Promo);
+                              const lineKitchenUnits = is2x1Line
+                                ? Number(item.cantidad || 1) * 2
+                                : Number(item.cantidad || 1);
+                              const otherLinesUnits = Math.max(
                                 0,
-                                totalInCartForProd - Number(item.cantidad || 1)
+                                totalInCartForProd - lineKitchenUnits
                               );
                               const maxLineStock =
                                 prodStock > 0
-                                  ? Math.max(1, Math.floor(prodStock) - otherLinesQty)
+                                  ? Math.max(
+                                      1,
+                                      getOrderableStockLimit({
+                                        rawStock: prodStock,
+                                        reservedKitchenUnits: otherLinesUnits,
+                                        is2x1Promo: is2x1Line
+                                      })
+                                    )
                                   : 99;
-                              const liveRemainingProd = Math.max(
-                                0,
-                                Math.floor(prodStock) - totalInCartForProd
-                              );
+                              const liveRemainingProd =
+                                prodStock > 0
+                                  ? getOrderableStockLimit({
+                                      rawStock: prodStock,
+                                      reservedKitchenUnits: totalInCartForProd,
+                                      is2x1Promo: is2x1Line
+                                    })
+                                  : 0;
                               return (
                                 <>
                                   <QuantityStepperInput
@@ -1787,18 +1801,22 @@ export function CartDrawer({
                                     ariaLabel={`cantidad de ${item.nombre}`}
                                     onChange={(nextVal) => {
                                       const delta = nextVal - Number(item.cantidad || 1);
-                                      if (delta !== 0)
-                                        updateQuantity?.(
+                                      if (delta !== 0) {
+                                        const res = updateQuantity?.(
                                           item.uiLineId || item.cartItemId || item.id,
                                           delta
                                         );
+                                        if (res && res.success === false) {
+                                          onStockLimitError?.(item.nombre, maxLineStock);
+                                        }
+                                      }
                                     }}
                                     onRemove={() =>
                                       removeFromCart?.(
                                         item.uiLineId || item.cartItemId || item.id
                                       )
                                     }
-                                    onMaxReached={() => onStockLimitError?.(item.nombre, prodStock)}
+                                    onMaxReached={() => onStockLimitError?.(item.nombre, maxLineStock)}
                                   />
                                   {prodStock > 0 && (
                                     <span

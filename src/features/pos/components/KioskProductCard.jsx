@@ -4,6 +4,8 @@ import { motion } from "motion/react";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
 import { getProductVariantSummary } from "@/shared/utils/productVariantUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
+import { EventoTag } from "@/shared/components/ui/FoodIcon";
+import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
 
 export default function KioskProductCard({ producto, onSelect }) {
   if (!producto) return null;
@@ -67,6 +69,8 @@ export default function KioskProductCard({ producto, onSelect }) {
     });
   };
 
+  const hasEventHighlight = Boolean(activeEvent || is2x1Promo || discountPercent > 0);
+
   return (
     <motion.article
       whileHover={{ y: -4, transition: { duration: 0.2 } }}
@@ -79,13 +83,19 @@ export default function KioskProductCard({ producto, onSelect }) {
           handleCardClick();
         }
       }}
-      className="group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 transition-all cursor-pointer select-none overflow-hidden min-h-[236px] sm:min-h-[300px] bg-white dark:bg-gray-900 border border-gray-200/90 dark:border-gray-800 hover:border-red-300 dark:hover:border-red-500/50 shadow-xs hover:shadow-lg"
+      className={`group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 transition-all cursor-pointer select-none overflow-hidden min-h-[236px] sm:min-h-[300px] bg-white dark:bg-gray-900 border shadow-xs hover:shadow-lg ${
+        hasEventHighlight && !isAgotado
+          ? EVENT_UI_THEME.cardFrame
+          : "border-gray-200/90 dark:border-gray-800 hover:border-red-300 dark:hover:border-red-500/50"
+      }`}
     >
-      {/* Etiqueta única de evento (sin resaltado de color) */}
-      {(activeEvent || is2x1Promo || discountPercent > 0) && (
-        <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-10 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/95 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 font-bold text-[10px] sm:text-[11px] shadow-2xs backdrop-blur-xs">
-          <span>Evento</span>
-        </div>
+      {hasEventHighlight && !isAgotado && (
+        <div className={`absolute top-0 inset-x-0 h-1 ${EVENT_UI_THEME.topAccentStripe}`} />
+      )}
+
+      {/* Etiqueta institucional unificada de Evento */}
+      {hasEventHighlight && (
+        <EventoTag size="xs" className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-10" />
       )}
 
       {/* Big Appetizing Photo */}

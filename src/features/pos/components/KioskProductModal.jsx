@@ -101,9 +101,9 @@ export default function KioskProductModal({
                 {producto.nombre}
               </Dialog.Title>
               {is2x1Promo && (
-                <span className="mt-1 inline-flex items-center gap-1.5 bg-amber-400 text-amber-950 font-black text-xs px-3 py-1 rounded-full uppercase">
-                  <Flame className="w-3.5 h-3.5 fill-amber-950" />
-                  ¡Promoción 2x1 en Cocina!
+                <span className="mt-1 inline-flex items-center gap-1.5 bg-[#881337] text-white font-black text-xs px-3 py-1 rounded-full uppercase border border-rose-300/35">
+                  <Flame className="w-3.5 h-3.5 text-rose-200" />
+                  Evento · ¡Promoción 2x1 en Cocina!
                 </span>
               )}
             </div>
@@ -121,7 +121,7 @@ export default function KioskProductModal({
           {/* Body: Scrollable area */}
           <div className="my-4 flex-1 overflow-y-auto overflow-x-hidden pr-1 no-scrollbar space-y-6">
             {/* Image + short description */}
-            <div className="flex flex-col sm:flex-row items-center gap-4 bg-amber-50/50 p-4 rounded-2xl border border-amber-200/60">
+            <div className="flex flex-col sm:flex-row items-center gap-4 bg-rose-50/50 p-4 rounded-2xl border border-[#9F1239]/25">
               <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white overflow-hidden shrink-0 shadow-md border border-gray-200 flex items-center justify-center">
                 {producto.imagen ? (
                   <img
@@ -130,7 +130,7 @@ export default function KioskProductModal({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <Sparkles className="w-10 h-10 text-amber-400" />
+                  <Sparkles className="w-10 h-10 text-[#881337]" />
                 )}
               </div>
               <div className="flex-1 text-center sm:text-left">
