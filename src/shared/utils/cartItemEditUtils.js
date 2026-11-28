@@ -1,11 +1,16 @@
-import { isEssentialIngredient } from "@/shared/utils/ingredientUtils";
-import { isVariantActive } from "@/shared/utils/productVariantUtils";
-import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
+import { isEssentialIngredient } from "./ingredientUtils.js";
+import {
+  isVariantActive,
+  getDisplayProductVariants,
+  isVariantFromEvent,
+  isDummyOrBaseVariant
+} from "./productVariantUtils.js";
+import { isEventActiveInColombia } from "./dateUtils.js";
 
 /**
  * Utilidades ligeras (0 dependencias pesadas) para la experiencia UX/UI inline
  * de bebidas (tamaño táctil proporcional + cambio de sabor con precio exacto)
- * y de edición de platos (variantes, ingredientes con iconos, notas y comparador de platos)
+ * y de edición de platos (variantes reales, ingredientes con iconos, notas y comparador de platos)
  * directamente dentro de `CartDrawer`.
  */
 
@@ -500,66 +505,198 @@ export function getAlternativeDrinksPreview(
 }
 
 /**
- * Calcula el precio efectivo de un plato o variante respetando eventos activos en Colombia.
+ * Evalúa el precio promocional de un evento individual para un producto/variante
+ * con la misma regla exacta de `CartContext` y `FastFoodProductModal`.
  */
-export function resolveCatalogDishPrice(prod, customVariantPrice = null) {
+function evaluateSingleEventDishPrice(rawBase, evt, prodId, catalogBase, isCustomVariant) {
+  if (!evt || !(rawBase > 0)) return null;
+
+  let asociacion = null;
+  if (evt.productosAsociados) {
+    try {
+      const list =
+        typeof evt.productosAsociados === "string"
+          ? JSON.parse(evt.productosAsociados)
+          : evt.productosAsociados;
+      if (Array.isArray(list)) {
+        asociacion =
+          list.find((a) => String(a?.idProducto || a?.id) === String(prodId)) || null;
+      }
+    } catch (_) {}
+  }
+
+  const descuento = Number(
+    asociacion?.descuento ??
+      evt.descuento ??
+      evt.descuentoPorcentaje ??
+      evt.porcentajeDescuento ??
+      0
+  );
+  const nuevoPrecio = asociacion
+    ? Number(asociacion.precioPromocional || asociacion.nuevoPrecio || 0)
+    : Number(evt.nuevoPrecio || 0);
+
+  if (isCustomVariant) {
+    if (Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
+      return Math.max(0, Math.round(rawBase * (1 - descuento / 100)));
+    }
+    if (
+      Number.isFinite(nuevoPrecio) &&
+      nuevoPrecio > 0 &&
+      catalogBase > 0 &&
+      nuevoPrecio < catalogBase
+    ) {
+      return Math.max(0, Math.round(rawBase - (catalogBase - nuevoPrecio)));
+    }
+    return null;
+  }
+
+  const candidates = [];
+  if (Number.isFinite(nuevoPrecio) && nuevoPrecio > 0) {
+    candidates.push(Math.round(nuevoPrecio));
+  }
+  if (Number.isFinite(descuento) && descuento > 0 && descuento < 100) {
+    candidates.push(Math.max(0, Math.round(rawBase * (1 - descuento / 100))));
+  }
+  return candidates.length > 0 ? Math.min(...candidates) : null;
+}
+
+/**
+ * Calcula el precio efectivo real de un plato o variante eligiendo la mejor oferta activa
+ * en horario Colombia (100% consistente con `FastFoodProductModal` y `CartContext`).
+ */
+export function resolveCatalogDishPrice(prod, variantOrPrice = null) {
   if (!prod) return 0;
+  const prodId = prod.id || prod.idProducto;
   const catalogBase = Number(prod.precio || 0);
+
+  const isVariantObject = variantOrPrice && typeof variantOrPrice === "object";
+  const customVariantPrice = isVariantObject
+    ? Number(variantOrPrice.precio || 0)
+    : variantOrPrice !== null && Number(variantOrPrice) > 0
+      ? Number(variantOrPrice)
+      : null;
+
+  const isCustomNonBase = isVariantObject
+    ? Boolean(
+        !variantOrPrice.esOriginal &&
+          !variantOrPrice.esVarianteBase &&
+          !isDummyOrBaseVariant(variantOrPrice.nombre, prod.nombre)
+      )
+    : customVariantPrice !== null && Math.abs(customVariantPrice - catalogBase) > 0.01;
+
+  // Las variantes creadas desde un evento ya tienen su precio definitivo guardado en BD
+  if (
+    isVariantObject &&
+    isCustomNonBase &&
+    isVariantFromEvent(variantOrPrice) &&
+    Number(variantOrPrice.precio) > 0
+  ) {
+    return Math.round(Number(variantOrPrice.precio));
+  }
+
   const rawBase =
-    customVariantPrice !== null && Number(customVariantPrice) > 0
-      ? Number(customVariantPrice)
-      : catalogBase;
+    customVariantPrice !== null && customVariantPrice > 0 ? customVariantPrice : catalogBase;
+
+  let bestPrice = Math.round(rawBase);
+
+  if (!isCustomNonBase && prod.precioPromo !== undefined && Number(prod.precioPromo) > 0) {
+    bestPrice = Math.min(bestPrice, Math.round(Number(prod.precioPromo)));
+  }
 
   const evts = Array.isArray(prod.eventos)
     ? prod.eventos.filter((e) => isEventActiveInColombia(e))
     : [];
-  if (evts.length === 0) return Math.round(rawBase);
 
-  const isCustomVariant = customVariantPrice !== null && Math.abs(rawBase - catalogBase) > 0.01;
-  const evtPrecio = evts.find(
-    (e) =>
-      (e.tipoEvento === "Promoción Precio" || e.tipo === "Promoción Precio") &&
-      Number(e.nuevoPrecio) > 0
-  );
-  const evtDesc = evts.find((e) => Number(e.descuento) > 0 && Number(e.descuento) < 100);
+  for (const evt of evts) {
+    const candidate = evaluateSingleEventDishPrice(
+      rawBase,
+      evt,
+      prodId,
+      catalogBase,
+      isCustomNonBase && Math.abs(rawBase - catalogBase) > 0.01
+    );
+    if (candidate !== null && candidate > 0 && candidate < bestPrice) {
+      bestPrice = candidate;
+    }
+  }
 
-  if (!isCustomVariant && evtPrecio) {
-    return Math.round(Number(evtPrecio.nuevoPrecio));
-  }
-  if (evtDesc) {
-    return Math.max(0, Math.round(rawBase * (1 - Number(evtDesc.descuento) / 100)));
-  }
-  if (isCustomVariant && evtPrecio && catalogBase > Number(evtPrecio.nuevoPrecio)) {
-    return Math.max(0, Math.round(rawBase - (catalogBase - Number(evtPrecio.nuevoPrecio))));
-  }
-  return Math.round(rawBase);
+  return bestPrice;
 }
 
 /**
- * Obtiene las opciones de variante seleccionables para un plato de comida dentro del carrito.
+ * Formatea el título limpio del plato en el carrito según si usa la receta base o una variante.
  */
-export function getCartDishVariantOptions(prod) {
-  if (!prod) return [];
-  const basePrice = resolveCatalogDishPrice(prod, null);
-  const prodNameLower = String(prod.nombre || "").toLowerCase().trim();
+export function formatDishCartNameWithVariant(catalogProdName, currentItemName, varOpt = null) {
+  let cleanBase = String(catalogProdName || "").trim();
+  if (!cleanBase) {
+    cleanBase = String(currentItemName || "Plato")
+      .replace(/\s*\([^)]+\)\s*$/, "")
+      .trim();
+  }
+  if (!varOpt || varOpt.esVarianteBase) {
+    return cleanBase;
+  }
+  const vName = String(varOpt.nombre || "").trim();
+  if (!vName || cleanBase.toLowerCase().includes(vName.toLowerCase())) {
+    return cleanBase;
+  }
+  return `${cleanBase} (${vName})`;
+}
 
-  const activeVars = (Array.isArray(prod.variantes) ? prod.variantes : []).filter((v) => {
-    if (!isVariantActive(v)) return false;
-    const vn = String(v.nombre || "").toLowerCase().trim();
-    if (!vn) return false;
-    if (
-      vn === "original" ||
-      vn === "clasica" ||
-      vn === "clásica" ||
-      vn === "base" ||
-      vn === prodNameLower
-    ) {
-      return false;
-    }
+/**
+ * Determina de forma inequívoca si una opción de variante es la que tiene activa el ítem del carrito.
+ */
+export function isCartVariantOptionActive(item, vOpt) {
+  if (!item || !vOpt) return false;
+  const prodId = String(item.idProducto || item.id || "");
+  const varId = String(item.idVariante || "");
+  const varName = String(item.varianteNombre || "").trim().toLowerCase();
+
+  const itemIsBase = Boolean(
+    item.esVarianteBase ||
+      (!varName && (!varId || varId === prodId || varId === "BASE"))
+  );
+
+  if (vOpt.esVarianteBase) {
+    return itemIsBase;
+  }
+  if (itemIsBase) return false;
+
+  if (varId && vOpt.idVariante && varId === String(vOpt.idVariante)) {
     return true;
-  });
+  }
+  if (varName && vOpt.nombre && varName === String(vOpt.nombre).trim().toLowerCase()) {
+    return true;
+  }
+  return false;
+}
 
-  if (activeVars.length === 0) return [];
+/**
+ * Obtiene las opciones de variante reales y limpias para un plato de comida dentro del carrito.
+ */
+export function getCartDishVariantOptions(prod, currentItem = null) {
+  if (!prod) return [];
+  const validDisplayVars = getDisplayProductVariants(prod);
+  if (validDisplayVars.length === 0) return [];
+
+  let basePrice = resolveCatalogDishPrice(prod, null);
+  // Si el ítem actual ya está en la variante base de este mismo producto con un precio promocional menor, respetarlo
+  const sameProduct =
+    currentItem &&
+    String(currentItem.idProducto || currentItem.id) === String(prod.id || prod.idProducto);
+  const currentIsBase =
+    sameProduct &&
+    Boolean(
+      currentItem.esVarianteBase ||
+        (!currentItem.varianteNombre &&
+          (!currentItem.idVariante ||
+            String(currentItem.idVariante) === String(prod.id || prod.idProducto) ||
+            String(currentItem.idVariante) === "BASE"))
+    );
+  if (currentIsBase && Number(currentItem.precio) > 0 && Number(currentItem.precio) < basePrice) {
+    basePrice = Math.round(Number(currentItem.precio));
+  }
 
   return [
     {
@@ -568,52 +705,146 @@ export function getCartDishVariantOptions(prod) {
       esVarianteBase: true,
       nombre: "Receta Clásica Original",
       descripcion: "Preparación tradicional de la casa",
+      especificaciones: "",
+      creadaPorEvento: false,
+      fichaTecnica: null,
+      insumosModificados: [],
       precio: basePrice,
       imagen: prod.imagen || ""
     },
-    ...activeVars.map((v) => ({
+    ...validDisplayVars.map((v) => ({
       key: String(v.idVariante || v.id || v.nombre),
       idVariante: v.idVariante || v.id,
       esVarianteBase: false,
       nombre: v.nombre,
       descripcion: v.descripcion || v.especificaciones || "Variante especial",
-      especificaciones: v.especificaciones || "",
-      precio: resolveCatalogDishPrice(prod, Number(v.precio || prod.precio || 0)),
+      especificaciones: v.fichaTecnica?.especificaciones || v.especificaciones || "",
+      creadaPorEvento: Boolean(v.creadaPorEvento || isVariantFromEvent(v)),
+      fichaTecnica: v.fichaTecnica || null,
+      insumosModificados: Array.isArray(v.insumosModificados) ? v.insumosModificados : [],
+      precio: resolveCatalogDishPrice(prod, v),
       imagen: (typeof v.imagen === "string" && v.imagen.trim()) || prod.imagen || ""
     }))
   ];
 }
 
+function capitalizeIngredientLabel(raw) {
+  const clean = String(raw || "").trim();
+  if (!clean) return "";
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+function isBeverageOrPlaceholderInsumo(name) {
+  const n = String(name || "").toLowerCase().trim();
+  if (!n) return true;
+  if (/^insumo\s*#\d+$/i.test(n)) return true;
+  return (
+    n.includes("gaseosa") ||
+    n.includes("bebida") ||
+    n.includes("refresco") ||
+    n.includes("postob") ||
+    n.includes("coca") ||
+    n.includes("pepsi") ||
+    n.includes("sprite") ||
+    n.includes("quatro") ||
+    n.includes("agua cristal") ||
+    n.includes("jugo")
+  );
+}
+
 /**
- * Extrae la lista limpia de ingredientes opcionales (removibles) de la ficha técnica o descripción del plato.
+ * Extrae la lista limpia de ingredientes opcionales (removibles) combinando:
+ * 1) Ficha técnica de la variante activa o deltas (`insumosModificados`),
+ * 2) Ficha técnica del producto (`detalles` / `ingredientes`), y
+ * 3) Respaldo garantizado desde `prod.descripcion` si la ficha aún no tiene detalles nombrados.
  */
-export function getCartDishRemovableIngredients(prod, ficha = null) {
+export function getCartDishRemovableIngredients(prod, ficha = null, activeVariantOpt = null) {
   if (!prod) return [];
+
+  const varFichaDetalles =
+    Array.isArray(activeVariantOpt?.fichaTecnica?.detalles) &&
+    activeVariantOpt.fichaTecnica.detalles.length > 0
+      ? activeVariantOpt.fichaTecnica.detalles
+      : null;
+
+  let detalles = varFichaDetalles
+    ? [...varFichaDetalles]
+    : Array.isArray(ficha?.detallesFichaTecnica) && ficha.detallesFichaTecnica.length > 0
+      ? [...ficha.detallesFichaTecnica]
+      : Array.isArray(ficha?.detalles) && ficha.detalles.length > 0
+        ? [...ficha.detalles]
+        : Array.isArray(ficha?.insumos) && ficha.insumos.length > 0
+          ? [...ficha.insumos]
+          : Array.isArray(prod?.fichaTecnica?.detalles) && prod.fichaTecnica.detalles.length > 0
+            ? [...prod.fichaTecnica.detalles]
+            : [];
+
+  const varDeltas =
+    !varFichaDetalles && Array.isArray(activeVariantOpt?.insumosModificados)
+      ? activeVariantOpt.insumosModificados
+      : [];
+
+  if (varDeltas.length > 0) {
+    for (const delta of varDeltas) {
+      const accion = String(delta?.tipoAccion || "AGREGAR").toUpperCase();
+      if (accion === "AGREGAR") {
+        if (delta?.insumo?.nombre) {
+          detalles.push({ idInsumo: delta.idInsumo, nombre: delta.insumo.nombre, insumo: delta.insumo });
+        }
+      } else if (accion === "REEMPLAZAR") {
+        if (delta?.idInsumoReemplazado) {
+          detalles = detalles.filter(
+            (d) => Number(d?.idInsumo || d?.insumo?.idInsumo) !== Number(delta.idInsumoReemplazado)
+          );
+        }
+        if (delta?.insumo?.nombre) {
+          detalles.push({ idInsumo: delta.idInsumo, nombre: delta.insumo.nombre, insumo: delta.insumo });
+        }
+      } else if (accion === "QUITAR") {
+        detalles = detalles.filter(
+          (d) => Number(d?.idInsumo || d?.insumo?.idInsumo) !== Number(delta.idInsumo)
+        );
+      }
+    }
+  }
+
   let rawNames = [];
 
-  const detalles =
-    ficha?.detallesFichaTecnica ||
-    ficha?.detalles ||
-    ficha?.insumos ||
-    prod?.fichaTecnica?.detallesFichaTecnica ||
-    prod?.fichaTecnica?.insumos ||
-    [];
-
-  if (Array.isArray(detalles) && detalles.length > 0) {
+  if (detalles.length > 0) {
     rawNames = detalles
       .map(
         (d) => d?.insumo?.nombre || d?.nombreInsumo || d?.nombre || (typeof d === "string" ? d : "")
       )
       .map((s) => String(s || "").trim())
-      .filter(Boolean);
-  } else if (Array.isArray(ficha?.ingredientes) && ficha.ingredientes.length > 0) {
-    rawNames = ficha.ingredientes.map((s) => String(s || "").trim()).filter(Boolean);
-  } else if (typeof prod.descripcion === "string" && prod.descripcion.trim()) {
-    const cleanedDesc = prod.descripcion.replace(/^[^:]+:\s*/, "").replace(/\.$/, "");
-    rawNames = cleanedDesc
-      .split(/,|(?:\s+y\s+)/i)
+      .filter((s) => s && !isBeverageOrPlaceholderInsumo(s));
+  }
+
+  if (rawNames.length === 0 && Array.isArray(ficha?.ingredientes) && ficha.ingredientes.length > 0) {
+    rawNames = ficha.ingredientes
+      .map((s) => String(s || "").trim())
+      .filter((s) => s && !isBeverageOrPlaceholderInsumo(s));
+  }
+
+  // Respaldo inmediato y garantizado desde la descripción gastronómica del plato
+  if (rawNames.length === 0 && typeof prod.descripcion === "string" && prod.descripcion.trim()) {
+    const cleanedDesc = prod.descripcion
+      .replace(/^[^:]{3,35}:\s*/, "")
+      .replace(/\s*\(ahorras[^)]*\)/gi, "")
+      .replace(/\s+a\s+un\s+precio\b.*$/i, "")
+      .replace(/\.$/, "");
+
+    // Si hay varias frases separadas por punto (ej. "Creada para Burger Fest 2026. 180g de carne..."), usar la frase de ingredientes
+    const sentences = cleanedDesc
+      .split(/\.\s+/)
       .map((s) => s.trim())
-      .filter((s) => s.length >= 3 && s.length <= 42);
+      .filter(Boolean);
+    const bestSentence =
+      sentences.find((s) => s.includes(",")) || sentences[sentences.length - 1] || cleanedDesc;
+
+    rawNames = bestSentence
+      .split(/,|(?:\s+y\s+)|(?:\s*\+\s*)/i)
+      .map((s) => capitalizeIngredientLabel(s))
+      .filter((s) => s.length >= 3 && s.length <= 46 && !isBeverageOrPlaceholderInsumo(s));
   }
 
   const seen = new Set();

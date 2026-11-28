@@ -43,6 +43,8 @@ import {
   buildUpdatedDrinkCartItem,
   getAlternativeDrinksPreview,
   getCartDishVariantOptions,
+  isCartVariantOptionActive,
+  formatDishCartNameWithVariant,
   getCartDishRemovableIngredients,
   resolveCatalogDishPrice
 } from "@/shared/utils/cartItemEditUtils";
@@ -148,11 +150,10 @@ function composeFoodItemNotes(removedList = [], customNote = "", preservedDrinkO
 
 /**
  * Carrito de Compras Amplio Split-Panel ("Tu Carrito") de Chazin Food.
- * UX/UI Gastronómico Senior:
- *  - Bebidas: Selector táctil proporcional de tamaño (400 ml / 1.5 L / 2.5 L) con guía de vasos,
- *    división opcional de unidades y cambio de sabor con precio exacto en el tamaño actual.
- *  - Platos: Estudio modular inline por pestañas ("Cambiar plato", "Receta e ingredientes",
- *    "Notas de cocina") con comparador de precios en vivo, preservación de toppings y cero modales antiguos.
+ * Identidad estable por línea (`uiLineId`) para evitar desmontajes de DOM durante la edición:
+ *  - Modo directo ("Las X unidades" / 1 unidad): aplicación en tiempo real instantánea sin perder foco ni estado.
+ *  - Modo separación ("Separar 1 diferente"): borrador acumulativo que permite combinar variante + ingredientes + notas
+ *    y crear la unidad separada en un solo paso limpio.
  */
 export function CartDrawer({
   isOpen,
@@ -182,15 +183,17 @@ export function CartDrawer({
   complementosRef,
   onScrollComplementos
 }) {
-  const [editingCartToppingsKey, setEditingCartToppingsKey] = useState(null);
-  const [editingCartDishKey, setEditingCartDishKey] = useState(null);
+  const [editingCartToppingsLineId, setEditingCartToppingsLineId] = useState(null);
+  const [editingCartDishLineId, setEditingCartDishLineId] = useState(null);
   const [activeDishEditTab, setActiveDishEditTab] = useState("receta"); // "receta" | "cambiar_plato" | "notas"
   const [activeDrinkFlavorFilter, setActiveDrinkFlavorFilter] = useState("todas");
-  const [splitSingleByKey, setSplitSingleByKey] = useState({});
+  const [drinkSplitByLineId, setDrinkSplitByLineId] = useState({});
+  // Estado dedicado cuando el usuario activa "Separar 1 diferente" en un plato con cantidad > 1
+  const [splitDishDraft, setSplitDishDraft] = useState(null);
   const [dishCategoryFilter, setDishCategoryFilter] = useState("misma");
   const [dishSwitchSearch, setDishSwitchSearch] = useState("");
   const [kitchenNoteDrafts, setKitchenNoteDrafts] = useState({});
-  const [inlineFeedback, setInlineFeedback] = useState(null); // { key, message }
+  const [inlineFeedback, setInlineFeedback] = useState(null); // { lineId, message }
   const [toppingSearch, setToppingSearch] = useState("");
   const [activeToppingCat, setActiveToppingCat] = useState("todos");
   const [confirmClearCart, setConfirmClearCart] = useState(false);
@@ -200,7 +203,7 @@ export function CartDrawer({
 
   useEffect(() => {
     if (!inlineFeedback) return;
-    const timer = setTimeout(() => setInlineFeedback(null), 2600);
+    const timer = setTimeout(() => setInlineFeedback(null), 2800);
     return () => clearTimeout(timer);
   }, [inlineFeedback]);
 
@@ -242,9 +245,12 @@ export function CartDrawer({
 
   if (!isOpen) return null;
 
+  const isAnyStudioOpen = Boolean(editingCartToppingsLineId || editingCartDishLineId);
+
   const handleCloseDrawer = () => {
-    setEditingCartToppingsKey(null);
-    setEditingCartDishKey(null);
+    setEditingCartToppingsLineId(null);
+    setEditingCartDishLineId(null);
+    setSplitDishDraft(null);
     setDishSwitchSearch("");
     setToppingSearch("");
     setActiveToppingCat("todos");
@@ -253,13 +259,13 @@ export function CartDrawer({
     onClose?.();
   };
 
-  const scrollCardIntoView = (key) => {
+  const scrollCardIntoView = (lineId) => {
     setTimeout(() => {
-      itemRefs.current[key]?.scrollIntoView({
+      itemRefs.current[lineId]?.scrollIntoView({
         behavior: "smooth",
         block: "nearest"
       });
-    }, 60);
+    }, 65);
   };
 
   return (
@@ -277,9 +283,9 @@ export function CartDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         {/* ═══ 1. ENCABEZADO AMPLIO Y RESPIRABLE ═══ */}
-        <header className="px-5 sm:px-7 lg:px-8 py-4 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-4 shrink-0">
+        <header className="px-5 sm:px-7 lg:px-8 py-3.5 sm:py-4 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-[#D9383A]/10 dark:bg-red-950/60 text-[#D9383A] dark:text-red-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#D9383A]/10 dark:bg-red-950/60 text-[#D9383A] dark:text-red-400 flex items-center justify-center shrink-0">
               <ShoppingCart className="w-5 h-5 stroke-[2.25]" />
             </div>
             <div className="min-w-0">
@@ -324,8 +330,9 @@ export function CartDrawer({
                     onClick={() => {
                       clearCart?.();
                       setConfirmClearCart(false);
-                      setEditingCartToppingsKey(null);
-                      setEditingCartDishKey(null);
+                      setEditingCartToppingsLineId(null);
+                      setEditingCartDishLineId(null);
+                      setSplitDishDraft(null);
                       setUndoToppingsSnapshot(null);
                     }}
                     className="px-2.5 py-1 rounded-lg bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition"
@@ -391,9 +398,10 @@ export function CartDrawer({
             {/* ══════════════════════════════════════════════════════════════════
                 COLUMNA IZQUIERDA (LG: 8 COLS): LIENZO AMPLIO DE PLATOS Y TOPPINGS
                ══════════════════════════════════════════════════════════════════ */}
-            <div className="flex-1 lg:col-span-7 xl:col-span-8 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-4 scrollbar-thin">
+            <div className="flex-1 lg:col-span-7 xl:col-span-8 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 scrollbar-thin">
               {cart.map((item, index) => {
-                const itemKey = item.cartItemId || `${item.id}-${index}`;
+                // `lineKey` permanece estable incluso cuando cambian variantes, ingredientes, notas o toppings
+                const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${index}`;
                 const prodId = item.idProducto || item.id;
                 const prodStock = Number(item.stock !== undefined ? item.stock : 0);
                 const totalInCartForProd =
@@ -426,10 +434,21 @@ export function CartDrawer({
                 );
 
                 const isEditingThisItem =
-                  editingCartToppingsKey === itemKey && !isItemDrink && foodAdiciones.length > 0;
-                const isEditingDishInline = editingCartDishKey === itemKey;
-                const shouldSplitSingle =
-                  Number(item.cantidad || 1) > 1 && Boolean(splitSingleByKey[itemKey]);
+                  editingCartToppingsLineId === lineKey &&
+                  !isItemDrink &&
+                  foodAdiciones.length > 0;
+                const isEditingDishInline = editingCartDishLineId === lineKey;
+
+                const shouldSplitDrink =
+                  isItemDrink &&
+                  Number(item.cantidad || 1) > 1 &&
+                  Boolean(drinkSplitByLineId[lineKey]);
+
+                const isSplitFoodMode =
+                  !isItemDrink &&
+                  isEditingDishInline &&
+                  Number(item.cantidad || 1) > 1 &&
+                  splitDishDraft?.lineKey === lineKey;
 
                 const liveCatalogProd =
                   (Array.isArray(productosCatalogo)
@@ -445,17 +464,47 @@ export function CartDrawer({
 
                 const dishVariantOptions =
                   !isItemDrink && !isPromoEvent
-                    ? getCartDishVariantOptions(liveCatalogProd)
+                    ? getCartDishVariantOptions(liveCatalogProd, item)
                     : [];
+
+                // Variante actualmente efectiva (del borrador si está en "Separar 1", o del ítem real)
+                const effectiveVariantOpt = isSplitFoodMode
+                  ? dishVariantOptions.find((v) => v.key === splitDishDraft.variantKey) ||
+                    dishVariantOptions[0] ||
+                    null
+                  : dishVariantOptions.find((v) => isCartVariantOptionActive(item, v)) ||
+                    dishVariantOptions[0] ||
+                    null;
+
                 const dishRemovableIngredients = !isItemDrink
-                  ? getCartDishRemovableIngredients(liveCatalogProd, itemFicha)
+                  ? getCartDishRemovableIngredients(
+                      liveCatalogProd,
+                      itemFicha,
+                      effectiveVariantOpt && !effectiveVariantOpt.esVarianteBase
+                        ? effectiveVariantOpt
+                        : null
+                    )
                   : [];
+
                 const currentRemovedIngredients = Array.isArray(item.ingredientesRemovidos)
                   ? item.ingredientesRemovidos
                   : [];
+                const effectiveRemovedIngredients = isSplitFoodMode
+                  ? splitDishDraft.removedIngredients
+                  : currentRemovedIngredients;
+
                 const activeCustomNote = extractCustomNoteText(item);
+                const effectiveNoteValue = isSplitFoodMode
+                  ? splitDishDraft.customNote
+                  : kitchenNoteDrafts[lineKey] !== undefined
+                    ? kitchenNoteDrafts[lineKey]
+                    : activeCustomNote;
+
                 const hasCustomVariantActive = Boolean(
-                  !isItemDrink && !item.esVarianteBase && item.varianteNombre
+                  !isItemDrink &&
+                    !item.esVarianteBase &&
+                    item.varianteNombre &&
+                    String(item.idVariante || "") !== "BASE"
                 );
                 const activeDishEditsCount =
                   currentRemovedIngredients.length +
@@ -488,13 +537,13 @@ export function CartDrawer({
 
                 const applyCartReplacement = (
                   nextItemPayload,
-                  forceSplit = shouldSplitSingle,
+                  forceSplit = false,
                   feedbackText = ""
                 ) => {
                   if (!replaceCartItem) return null;
                   const effectiveQty = forceSplit ? 1 : Math.max(1, Number(item.cantidad || 1));
                   const res = replaceCartItem(
-                    item.cartItemId,
+                    item.uiLineId || item.cartItemId,
                     {
                       ...nextItemPayload,
                       cantidad: effectiveQty
@@ -508,39 +557,39 @@ export function CartDrawer({
                     );
                     return null;
                   }
-                  const targetFeedbackKey = res?.cartItemId || itemKey;
+                  const targetUiLineId = res?.uiLineId || lineKey;
                   if (feedbackText) {
                     setInlineFeedback({
-                      key: forceSplit ? itemKey : targetFeedbackKey,
+                      lineId: targetUiLineId,
                       message: feedbackText
                     });
                   }
-                  if (res?.cartItemId) {
-                    if (isEditingDishInline && !forceSplit) {
-                      setEditingCartDishKey(res.cartItemId);
-                    }
-                    if (isEditingThisItem && !forceSplit) {
-                      setEditingCartToppingsKey(res.cartItemId);
-                    }
+                  if (!forceSplit && res?.uiLineId && res.uiLineId !== lineKey) {
+                    if (isEditingDishInline) setEditingCartDishLineId(res.uiLineId);
+                    if (isEditingThisItem) setEditingCartToppingsLineId(res.uiLineId);
+                  }
+                  if (forceSplit && res?.uiLineId) {
+                    scrollCardIntoView(res.uiLineId);
                   }
                   return res;
                 };
 
+                // ── Acciones de Bebidas Inline ──
                 const handleSelectDrinkSizeInline = (opt) => {
                   if (!opt) return;
-                  if (opt.id === currentDrinkSizeId && !shouldSplitSingle) return;
+                  if (opt.id === currentDrinkSizeId && !shouldSplitDrink) return;
                   const updatedDrink = buildUpdatedDrinkCartItem(
                     item,
                     item,
                     opt.id,
                     productosCatalogo
                   );
-                  const msg = shouldSplitSingle
+                  const msg = shouldSplitDrink
                     ? `Se separó 1 botella en ${opt.label} (${formatCOP(opt.price)})`
                     : `Presentación cambiada a ${opt.label} · ${formatCOP(opt.price)}`;
-                  const res = applyCartReplacement(updatedDrink, shouldSplitSingle, msg);
-                  if (res && shouldSplitSingle) {
-                    setSplitSingleByKey((prev) => ({ ...prev, [itemKey]: false }));
+                  const res = applyCartReplacement(updatedDrink, shouldSplitDrink, msg);
+                  if (res && shouldSplitDrink) {
+                    setDrinkSplitByLineId((prev) => ({ ...prev, [lineKey]: false }));
                   }
                 };
 
@@ -555,146 +604,212 @@ export function CartDrawer({
                     preferredSize,
                     productosCatalogo
                   );
-                  const msg = shouldSplitSingle
+                  const msg = shouldSplitDrink
                     ? `Se separó 1 ${altDrink.baseTitle}`
                     : `Cambiada por ${updatedDrink.nombre}`;
-                  const res = applyCartReplacement(updatedDrink, shouldSplitSingle, msg);
+                  const res = applyCartReplacement(updatedDrink, shouldSplitDrink, msg);
                   if (res) {
-                    setSplitSingleByKey((prev) => ({ ...prev, [itemKey]: false }));
-                    if (!shouldSplitSingle) {
-                      setEditingCartDishKey(null);
-                    }
+                    setDrinkSplitByLineId((prev) => ({ ...prev, [lineKey]: false }));
+                    setEditingCartDishLineId(null);
                   }
+                };
+
+                // ── Acciones de Edición de Plato (Directas en modo normal / Acumulativas en modo "Separar 1") ──
+                const buildFoodPayloadFromParams = ({
+                  varOpt,
+                  removedList,
+                  noteText
+                }) => {
+                  const chosenVar = varOpt || effectiveVariantOpt;
+                  const preservedDrinkObs = extractPreservedComboDrinkObs(item);
+                  const { personalizaciones, observaciones } = composeFoodItemNotes(
+                    removedList,
+                    noteText,
+                    preservedDrinkObs
+                  );
+
+                  const isBase = !chosenVar || Boolean(chosenVar.esVarianteBase);
+                  const formattedDishName = formatDishCartNameWithVariant(
+                    liveCatalogProd?.nombre,
+                    item.nombre,
+                    chosenVar
+                  );
+                  const nextPrice = chosenVar
+                    ? Number(chosenVar.precio || item.precio)
+                    : Number(item.precio);
+                  const catalogRawBase = Number(liveCatalogProd?.precio || 0);
+
+                  return {
+                    ...item,
+                    idVariante: isBase
+                      ? liveCatalogProd?.idVarianteBase || null
+                      : chosenVar.idVariante,
+                    esVarianteBase: isBase,
+                    varianteNombre: isBase ? null : chosenVar.nombre,
+                    varianteDescripcion: isBase ? null : chosenVar.descripcion || null,
+                    varianteEspecificaciones: isBase
+                      ? null
+                      : chosenVar.especificaciones || null,
+                    esVarianteDeEvento: Boolean(!isBase && chosenVar.creadaPorEvento),
+                    nombre: formattedDishName,
+                    precio: nextPrice,
+                    precioOriginal:
+                      catalogRawBase > nextPrice ? catalogRawBase : undefined,
+                    imagen: (chosenVar?.imagen && String(chosenVar.imagen).trim()) || liveCatalogProd?.imagen || item.imagen,
+                    ingredientesRemovidos: removedList,
+                    personalizaciones,
+                    observaciones,
+                    observacion: observaciones
+                  };
+                };
+
+                const activateSplitFoodMode = () => {
+                  const curVar =
+                    dishVariantOptions.find((v) => isCartVariantOptionActive(item, v)) ||
+                    dishVariantOptions[0] ||
+                    null;
+                  setSplitDishDraft({
+                    lineKey,
+                    variantKey: curVar ? curVar.key : "BASE",
+                    removedIngredients: [...currentRemovedIngredients],
+                    customNote:
+                      kitchenNoteDrafts[lineKey] !== undefined
+                        ? kitchenNoteDrafts[lineKey]
+                        : activeCustomNote
+                  });
+                };
+
+                const deactivateSplitFoodMode = () => {
+                  setSplitDishDraft(null);
                 };
 
                 const handleSelectFoodVariantInline = (varOpt) => {
                   if (!varOpt) return;
-                  const preservedDrinkObs = extractPreservedComboDrinkObs(item);
-                  const customNote =
-                    kitchenNoteDrafts[itemKey] !== undefined
-                      ? kitchenNoteDrafts[itemKey]
-                      : activeCustomNote;
-                  const { personalizaciones, observaciones } = composeFoodItemNotes(
-                    currentRemovedIngredients,
-                    customNote,
-                    preservedDrinkObs
-                  );
-                  const nextDish = {
-                    ...item,
-                    idVariante: varOpt.esVarianteBase
-                      ? liveCatalogProd?.idVarianteBase || null
-                      : varOpt.idVariante,
-                    esVarianteBase: Boolean(varOpt.esVarianteBase),
-                    varianteNombre: varOpt.esVarianteBase ? null : varOpt.nombre,
-                    varianteDescripcion: varOpt.esVarianteBase
-                      ? null
-                      : varOpt.descripcion || null,
-                    varianteEspecificaciones: varOpt.esVarianteBase
-                      ? null
-                      : varOpt.especificaciones || null,
-                    precio: Number(varOpt.precio || item.precio),
-                    imagen: varOpt.imagen || item.imagen,
-                    personalizaciones,
-                    observaciones,
-                    observacion: observaciones
-                  };
+                  if (isSplitFoodMode) {
+                    setSplitDishDraft((prev) => ({
+                      ...prev,
+                      variantKey: varOpt.key
+                    }));
+                    return;
+                  }
+                  if (isCartVariantOptionActive(item, varOpt)) return;
+                  const nextPayload = buildFoodPayloadFromParams({
+                    varOpt,
+                    removedList: currentRemovedIngredients,
+                    noteText: effectiveNoteValue
+                  });
                   applyCartReplacement(
-                    nextDish,
-                    shouldSplitSingle,
-                    `Variante actualizada: ${varOpt.nombre}`
+                    nextPayload,
+                    false,
+                    `Preparación cambiada a ${varOpt.nombre} · ${formatCOP(varOpt.precio)}`
                   );
                 };
 
                 const handleToggleIngredientInline = (ingName) => {
-                  const exists = currentRemovedIngredients.some(
+                  const baseList = isSplitFoodMode
+                    ? splitDishDraft.removedIngredients
+                    : currentRemovedIngredients;
+                  const exists = baseList.some(
                     (r) => String(r).toLowerCase() === String(ingName).toLowerCase()
                   );
                   const nextRemoved = exists
-                    ? currentRemovedIngredients.filter(
+                    ? baseList.filter(
                         (r) => String(r).toLowerCase() !== String(ingName).toLowerCase()
                       )
-                    : [...currentRemovedIngredients, ingName];
+                    : [...baseList, ingName];
 
-                  const preservedDrinkObs = extractPreservedComboDrinkObs(item);
-                  const customNote =
-                    kitchenNoteDrafts[itemKey] !== undefined
-                      ? kitchenNoteDrafts[itemKey]
-                      : activeCustomNote;
-                  const { personalizaciones, observaciones } = composeFoodItemNotes(
-                    nextRemoved,
-                    customNote,
-                    preservedDrinkObs
-                  );
-
-                  const nextDish = {
-                    ...item,
-                    ingredientesRemovidos: nextRemoved,
-                    personalizaciones,
-                    observaciones,
-                    observacion: observaciones
-                  };
-                  const feedback = exists
-                    ? `Con ${ingName.toLowerCase()} nuevamente`
-                    : `Sin ${ingName.toLowerCase()} aplicado`;
-                  const res = applyCartReplacement(nextDish, shouldSplitSingle, feedback);
-                  if (res && shouldSplitSingle) {
-                    setSplitSingleByKey((prev) => ({ ...prev, [itemKey]: false }));
+                  if (isSplitFoodMode) {
+                    setSplitDishDraft((prev) => ({
+                      ...prev,
+                      removedIngredients: nextRemoved
+                    }));
+                    return;
                   }
+
+                  const nextPayload = buildFoodPayloadFromParams({
+                    varOpt: effectiveVariantOpt,
+                    removedList: nextRemoved,
+                    noteText: effectiveNoteValue
+                  });
+                  applyCartReplacement(
+                    nextPayload,
+                    false,
+                    exists
+                      ? `Con ${ingName.toLowerCase()} nuevamente`
+                      : `Sin ${ingName.toLowerCase()} aplicado`
+                  );
                 };
 
                 const handleRestoreOriginalRecipe = () => {
+                  if (isSplitFoodMode) {
+                    setSplitDishDraft((prev) => ({
+                      ...prev,
+                      removedIngredients: []
+                    }));
+                    return;
+                  }
                   if (currentRemovedIngredients.length === 0) return;
-                  const preservedDrinkObs = extractPreservedComboDrinkObs(item);
-                  const customNote =
-                    kitchenNoteDrafts[itemKey] !== undefined
-                      ? kitchenNoteDrafts[itemKey]
-                      : activeCustomNote;
-                  const { personalizaciones, observaciones } = composeFoodItemNotes(
-                    [],
-                    customNote,
-                    preservedDrinkObs
-                  );
-                  const nextDish = {
-                    ...item,
-                    ingredientesRemovidos: [],
-                    personalizaciones,
-                    observaciones,
-                    observacion: observaciones
-                  };
+                  const nextPayload = buildFoodPayloadFromParams({
+                    varOpt: effectiveVariantOpt,
+                    removedList: [],
+                    noteText: effectiveNoteValue
+                  });
                   applyCartReplacement(
-                    nextDish,
+                    nextPayload,
                     false,
-                    "Receta original restaurada con todos sus ingredientes"
+                    "Receta restaurada con todos sus ingredientes"
                   );
                 };
 
                 const handleApplyKitchenNoteInline = (noteValue, showToast = false) => {
-                  const preservedDrinkObs = extractPreservedComboDrinkObs(item);
-                  const { personalizaciones, observaciones } = composeFoodItemNotes(
-                    currentRemovedIngredients,
-                    noteValue,
-                    preservedDrinkObs
-                  );
-                  const nextDish = {
-                    ...item,
-                    personalizaciones,
-                    observaciones,
-                    observacion: observaciones
-                  };
-                  const res = applyCartReplacement(
-                    nextDish,
-                    shouldSplitSingle,
+                  const cleanNote = String(noteValue || "").trim();
+                  if (isSplitFoodMode) {
+                    setSplitDishDraft((prev) => ({
+                      ...prev,
+                      customNote: noteValue
+                    }));
+                    return;
+                  }
+                  setKitchenNoteDrafts((prev) => ({
+                    ...prev,
+                    [lineKey]: noteValue
+                  }));
+                  if (cleanNote === activeCustomNote && !showToast) return;
+                  const nextPayload = buildFoodPayloadFromParams({
+                    varOpt: effectiveVariantOpt,
+                    removedList: currentRemovedIngredients,
+                    noteText: cleanNote
+                  });
+                  applyCartReplacement(
+                    nextPayload,
+                    false,
                     showToast
-                      ? String(noteValue || "").trim()
-                        ? "Nota de preparación guardada para cocina"
-                        : "Nota de preparación eliminada"
+                      ? cleanNote
+                        ? "Nota guardada para cocina"
+                        : "Nota de cocina eliminada"
                       : ""
                   );
-                  if (res?.cartItemId && !shouldSplitSingle) {
-                    setKitchenNoteDrafts((prev) => ({
-                      ...prev,
-                      [res.cartItemId]: noteValue
-                    }));
+                };
+
+                const handleCommitSplitFoodDraft = () => {
+                  if (!isSplitFoodMode) return;
+                  const chosenVar =
+                    dishVariantOptions.find((v) => v.key === splitDishDraft.variantKey) ||
+                    dishVariantOptions[0] ||
+                    null;
+                  const splitPayload = buildFoodPayloadFromParams({
+                    varOpt: chosenVar,
+                    removedList: splitDishDraft.removedIngredients,
+                    noteText: String(splitDishDraft.customNote || "").trim()
+                  });
+                  const res = applyCartReplacement(
+                    splitPayload,
+                    true,
+                    "1 unidad personalizada separada en tu carrito"
+                  );
+                  if (res) {
+                    setSplitDishDraft(null);
+                    setEditingCartDishLineId(null);
                   }
                 };
 
@@ -706,10 +821,7 @@ export function CartDrawer({
                     nextProd.stock !== undefined ? nextProd.stock : nextProd.stockActual ?? 99
                   );
                   const compatibleAdds = sanitizeDishAdicionesList(currentAdds, nextProd);
-                  const customNote =
-                    kitchenNoteDrafts[itemKey] !== undefined
-                      ? kitchenNoteDrafts[itemKey]
-                      : activeCustomNote;
+                  const customNote = String(effectiveNoteValue || "").trim();
                   const { personalizaciones, observaciones } = composeFoodItemNotes(
                     [],
                     customNote,
@@ -746,16 +858,27 @@ export function CartDrawer({
                   };
 
                   onEnsureFicha?.(nextProdId);
-                  const msg = shouldSplitSingle
+                  const msg = isSplitFoodMode
                     ? `Se separó 1 unidad como ${nextProd.nombre}`
                     : `Plato cambiado a ${nextProd.nombre}`;
-                  const res = applyCartReplacement(switchedItem, shouldSplitSingle, msg);
+                  const res = applyCartReplacement(switchedItem, isSplitFoodMode, msg);
                   if (res) {
-                    setSplitSingleByKey((prev) => ({ ...prev, [itemKey]: false }));
-                    if (!shouldSplitSingle) {
-                      setEditingCartDishKey(null);
-                    }
+                    setSplitDishDraft(null);
+                    setEditingCartDishLineId(null);
                   }
+                };
+
+                const handleCloseDishStudio = () => {
+                  // Si escribió texto en notas en modo directo y no pulsó Enter, guardarlo automáticamente al cerrar
+                  if (
+                    !isSplitFoodMode &&
+                    kitchenNoteDrafts[lineKey] !== undefined &&
+                    String(kitchenNoteDrafts[lineKey]).trim() !== activeCustomNote
+                  ) {
+                    handleApplyKitchenNoteInline(kitchenNoteDrafts[lineKey], false);
+                  }
+                  setSplitDishDraft(null);
+                  setEditingCartDishLineId(null);
                 };
 
                 const alternativeDrinks =
@@ -772,15 +895,16 @@ export function CartDrawer({
                       )
                     : [];
 
-                // Categorías disponibles para el selector "Cambiar plato"
                 const availableDishCategories =
                   !isItemDrink && isEditingDishInline && activeDishEditTab === "cambiar_plato"
                     ? (() => {
                         const cats = new Map();
                         activeFoodCatalog.forEach((p) => {
-                          const cName = String(
-                            p.categoriaNombre || p.categoria?.nombre || p.categoria || "Otros"
-                          ).trim();
+                          const rawCat =
+                            p.categoriaNombre ||
+                            p.categoria?.nombre ||
+                            (typeof p.categoria === "string" ? p.categoria : "");
+                          const cName = String(rawCat || "").trim();
                           if (cName) cats.set(cName.toLowerCase(), cName);
                         });
                         return Array.from(cats.entries()).map(([id, label]) => ({ id, label }));
@@ -790,8 +914,9 @@ export function CartDrawer({
                 const currentDishCatLower = String(
                   liveCatalogProd?.categoriaNombre ||
                     liveCatalogProd?.categoria?.nombre ||
-                    liveCatalogProd?.categoria ||
-                    ""
+                    (typeof liveCatalogProd?.categoria === "string"
+                      ? liveCatalogProd.categoria
+                      : "")
                 )
                   .toLowerCase()
                   .trim();
@@ -807,15 +932,17 @@ export function CartDrawer({
                         );
                         const q = dishSwitchSearch.trim().toLowerCase();
 
-                        return activeFoodCatalog.filter((p) => {
+                        const filtered = activeFoodCatalog.filter((p) => {
                           const pid = p.id || p.idProducto;
                           if (String(pid) === String(prodId)) return false;
                           if (q && !String(p.nombre || "").toLowerCase().includes(q)) return false;
-                          if (dishCategoryFilter === "todos") return true;
+                          if (dishCategoryFilter === "todos" || q) return true;
 
                           const pCatId = Number(p.idCategoriaProducto || p.categoriaId || 0);
                           const pCatName = String(
-                            p.categoriaNombre || p.categoria?.nombre || p.categoria || ""
+                            p.categoriaNombre ||
+                              p.categoria?.nombre ||
+                              (typeof p.categoria === "string" ? p.categoria : "")
                           )
                             .toLowerCase()
                             .trim();
@@ -832,6 +959,18 @@ export function CartDrawer({
                           }
                           return pCatName === dishCategoryFilter;
                         });
+
+                        // Si en la misma categoría no hay otros platos activos, mostrar automáticamente todo el menú
+                        if (
+                          filtered.length === 0 &&
+                          dishCategoryFilter === "misma" &&
+                          !q
+                        ) {
+                          return activeFoodCatalog.filter(
+                            (p) => String(p.id || p.idProducto) !== String(prodId)
+                          );
+                        }
+                        return filtered;
                       })()
                     : [];
 
@@ -895,11 +1034,7 @@ export function CartDrawer({
                   : [];
 
                 const applyUpdatedAdiciones = (nextAdds) => {
-                  const nextKey = updateItemAdiciones?.(item.cartItemId, nextAdds);
-                  if (isEditingThisItem && nextKey) {
-                    setEditingCartToppingsKey(nextKey);
-                  }
-                  return nextKey;
+                  return updateItemAdiciones?.(item.uiLineId || item.cartItemId, nextAdds);
                 };
 
                 const dishTotalCap = resolveDishTotalAdicionesCap(item);
@@ -1002,9 +1137,9 @@ export function CartDrawer({
                 const handleClearAllToppingsWithUndo = () => {
                   if (currentAdds.length === 0) return;
                   const snapshotAdds = [...currentAdds];
-                  const nextKey = applyUpdatedAdiciones([]);
+                  applyUpdatedAdiciones([]);
                   setUndoToppingsSnapshot({
-                    targetKey: nextKey || item.cartItemId,
+                    lineKey,
                     previousAdds: snapshotAdds,
                     count: snapshotAdds.length
                   });
@@ -1012,19 +1147,16 @@ export function CartDrawer({
 
                 const handleUndoClearToppings = () => {
                   if (!undoToppingsSnapshot) return;
-                  const restoredKey = updateItemAdiciones?.(
-                    item.cartItemId,
+                  updateItemAdiciones?.(
+                    item.uiLineId || item.cartItemId,
                     undoToppingsSnapshot.previousAdds
                   );
-                  if (isEditingThisItem && restoredKey) {
-                    setEditingCartToppingsKey(restoredKey);
-                  }
                   setUndoToppingsSnapshot(null);
                 };
 
                 const hasUndoForThisItem =
                   undoToppingsSnapshot &&
-                  undoToppingsSnapshot.targetKey === item.cartItemId &&
+                  undoToppingsSnapshot.lineKey === lineKey &&
                   currentAdds.length === 0;
 
                 const visiblePersonalizaciones = (item.personalizaciones || []).filter((p) => {
@@ -1044,11 +1176,15 @@ export function CartDrawer({
                 const cardDisplayTitle =
                   isItemDrink && drinkProfile?.baseTitle ? drinkProfile.baseTitle : item.nombre;
 
+                const splitPreviewPrice = isSplitFoodMode
+                  ? Number(effectiveVariantOpt?.precio || baseItemPrice) + additionsUnit
+                  : unitPriceWithAdds;
+
                 return (
                   <article
-                    key={itemKey}
+                    key={lineKey}
                     ref={(el) => {
-                      if (el) itemRefs.current[itemKey] = el;
+                      if (el) itemRefs.current[lineKey] = el;
                     }}
                     className={`bg-white dark:bg-gray-900 rounded-3xl border transition-all overflow-hidden ${
                       isEditingThisItem || isEditingDishInline
@@ -1128,13 +1264,14 @@ export function CartDrawer({
                             type="button"
                             onClick={() => {
                               if (isEditingThisItem) {
-                                setEditingCartToppingsKey(null);
+                                setEditingCartToppingsLineId(null);
                                 setToppingSearch("");
                               }
                               if (isEditingDishInline) {
-                                setEditingCartDishKey(null);
+                                setEditingCartDishLineId(null);
+                                setSplitDishDraft(null);
                               }
-                              removeFromCart?.(item.cartItemId || item.id);
+                              removeFromCart?.(item.uiLineId || item.cartItemId || item.id);
                             }}
                             aria-label={`Eliminar ${item.nombre} del carrito`}
                             className="w-9 h-9 -mt-1 -mr-1 rounded-xl text-slate-400 hover:text-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center transition cursor-pointer shrink-0"
@@ -1145,7 +1282,7 @@ export function CartDrawer({
                         </div>
 
                         {/* Confirmación inmediata de cambios UX */}
-                        {inlineFeedback && inlineFeedback.key === itemKey && (
+                        {inlineFeedback && inlineFeedback.lineId === lineKey && (
                           <div className="mt-2.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200/90 dark:border-emerald-800/70 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-200 animate-in fade-in duration-150">
                             <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.75] shrink-0" />
                             <span>{inlineFeedback.message}</span>
@@ -1167,13 +1304,13 @@ export function CartDrawer({
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      setSplitSingleByKey((prev) => ({
+                                      setDrinkSplitByLineId((prev) => ({
                                         ...prev,
-                                        [itemKey]: false
+                                        [lineKey]: false
                                       }))
                                     }
                                     className={`px-2.5 py-0.5 rounded-md transition cursor-pointer ${
-                                      !shouldSplitSingle
+                                      !shouldSplitDrink
                                         ? "bg-slate-900 text-white dark:bg-[#D9383A]"
                                         : "text-slate-600 dark:text-gray-300"
                                     }`}
@@ -1183,13 +1320,13 @@ export function CartDrawer({
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      setSplitSingleByKey((prev) => ({
+                                      setDrinkSplitByLineId((prev) => ({
                                         ...prev,
-                                        [itemKey]: true
+                                        [lineKey]: true
                                       }))
                                     }
                                     className={`px-2.5 py-0.5 rounded-md transition cursor-pointer ${
-                                      shouldSplitSingle
+                                      shouldSplitDrink
                                         ? "bg-slate-900 text-white dark:bg-[#D9383A]"
                                         : "text-slate-600 dark:text-gray-300"
                                     }`}
@@ -1274,7 +1411,7 @@ export function CartDrawer({
                           </div>
                         )}
 
-                        {/* Chips espaciosos de extras activos, variante y exclusiones */}
+                        {/* Chips espaciosos de extras activos, variante y exclusiones (con botón x directo para restaurar ingredientes) */}
                         {(isPromoEvent ||
                           (!isItemDrink &&
                             !item.esVarianteBase &&
@@ -1366,13 +1503,17 @@ export function CartDrawer({
                             })}
 
                             {visiblePersonalizaciones.map((p, pIdx) => {
-                              const isExclusion = /^sin\b/i.test(String(p || "").trim());
+                              const cleanText = String(p || "").trim();
+                              const isExclusion = /^sin\s+/i.test(cleanText);
+                              const removedTarget = isExclusion
+                                ? cleanText.replace(/^sin\s+/i, "").trim()
+                                : "";
                               return (
                                 <span
                                   key={pIdx}
-                                  className={`text-xs px-2.5 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5 border ${
+                                  className={`text-xs pl-2.5 pr-1.5 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5 border ${
                                     isExclusion
-                                      ? "bg-red-50/70 dark:bg-red-950/30 text-slate-700 dark:text-gray-200 border-red-200/70 dark:border-red-900/40"
+                                      ? "bg-red-50/75 dark:bg-red-950/30 text-slate-700 dark:text-gray-200 border-red-200/75 dark:border-red-900/45"
                                       : "bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200 border-slate-200/80 dark:border-gray-700"
                                   }`}
                                 >
@@ -1381,7 +1522,51 @@ export function CartDrawer({
                                   ) : (
                                     <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                   )}
-                                  <span>{p}</span>
+                                  <span>{cleanText}</span>
+                                  {!isItemDrink && replaceCartItem && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (isExclusion && removedTarget) {
+                                          const nextRemoved = currentRemovedIngredients.filter(
+                                            (r) =>
+                                              String(r).toLowerCase() !==
+                                              removedTarget.toLowerCase()
+                                          );
+                                          const nextPayload = buildFoodPayloadFromParams({
+                                            varOpt: effectiveVariantOpt,
+                                            removedList: nextRemoved,
+                                            noteText: activeCustomNote
+                                          });
+                                          applyCartReplacement(
+                                            nextPayload,
+                                            false,
+                                            `Con ${removedTarget.toLowerCase()} nuevamente`
+                                          );
+                                        } else {
+                                          setKitchenNoteDrafts((prev) => ({
+                                            ...prev,
+                                            [lineKey]: ""
+                                          }));
+                                          const nextPayload = buildFoodPayloadFromParams({
+                                            varOpt: effectiveVariantOpt,
+                                            removedList: currentRemovedIngredients,
+                                            noteText: ""
+                                          });
+                                          applyCartReplacement(
+                                            nextPayload,
+                                            false,
+                                            "Nota de preparación eliminada"
+                                          );
+                                        }
+                                      }}
+                                      aria-label={`Quitar ajuste ${cleanText}`}
+                                      className="w-5 h-5 rounded-md hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer transition"
+                                      title="Restaurar"
+                                    >
+                                      <X className="w-3 h-3 stroke-[2.5]" />
+                                    </button>
+                                  )}
                                 </span>
                               );
                             })}
@@ -1435,9 +1620,16 @@ export function CartDrawer({
                                     onChange={(nextVal) => {
                                       const delta = nextVal - Number(item.cantidad || 1);
                                       if (delta !== 0)
-                                        updateQuantity?.(item.cartItemId || item.id, delta);
+                                        updateQuantity?.(
+                                          item.uiLineId || item.cartItemId || item.id,
+                                          delta
+                                        );
                                     }}
-                                    onRemove={() => removeFromCart?.(item.cartItemId || item.id)}
+                                    onRemove={() =>
+                                      removeFromCart?.(
+                                        item.uiLineId || item.cartItemId || item.id
+                                      )
+                                    }
                                     onMaxReached={() => onStockLimitError?.(item.nombre, prodStock)}
                                   />
                                   {prodStock > 0 && (
@@ -1463,9 +1655,9 @@ export function CartDrawer({
                                 type="button"
                                 onClick={() => {
                                   setActiveDrinkFlavorFilter("todas");
-                                  setEditingCartDishKey((prev) => {
-                                    const next = prev === itemKey ? null : itemKey;
-                                    if (next) scrollCardIntoView(itemKey);
+                                  setEditingCartDishLineId((prev) => {
+                                    const next = prev === lineKey ? null : lineKey;
+                                    if (next) scrollCardIntoView(lineKey);
                                     return next;
                                   });
                                 }}
@@ -1494,8 +1686,13 @@ export function CartDrawer({
                               <button
                                 type="button"
                                 onClick={() => {
+                                  if (isEditingDishInline) {
+                                    handleCloseDishStudio();
+                                    return;
+                                  }
                                   onEnsureFicha?.(prodId);
-                                  setEditingCartToppingsKey(null);
+                                  setEditingCartToppingsLineId(null);
+                                  setSplitDishDraft(null);
                                   setDishSwitchSearch("");
                                   setDishCategoryFilter("misma");
                                   const hasRecetaContent =
@@ -1506,13 +1703,10 @@ export function CartDrawer({
                                   );
                                   setKitchenNoteDrafts((prev) => ({
                                     ...prev,
-                                    [itemKey]: activeCustomNote
+                                    [lineKey]: activeCustomNote
                                   }));
-                                  setEditingCartDishKey((prev) => {
-                                    const next = prev === itemKey ? null : itemKey;
-                                    if (next) scrollCardIntoView(itemKey);
-                                    return next;
-                                  });
+                                  setEditingCartDishLineId(lineKey);
+                                  scrollCardIntoView(lineKey);
                                 }}
                                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-[13px] font-extrabold transition-all cursor-pointer active:scale-95 ${
                                   isEditingDishInline
@@ -1544,12 +1738,12 @@ export function CartDrawer({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setEditingCartDishKey(null);
+                                  if (isEditingDishInline) handleCloseDishStudio();
                                   setToppingSearch("");
                                   setActiveToppingCat("todos");
-                                  setEditingCartToppingsKey((prev) => {
-                                    const next = prev === itemKey ? null : itemKey;
-                                    if (next) scrollCardIntoView(itemKey);
+                                  setEditingCartToppingsLineId((prev) => {
+                                    const next = prev === lineKey ? null : lineKey;
+                                    if (next) scrollCardIntoView(lineKey);
                                     return next;
                                   });
                                 }}
@@ -1711,10 +1905,16 @@ export function CartDrawer({
                           <div>
                             <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                               <ChefHat className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0" />
-                              <span>Personaliza o cambia tu plato</span>
+                              <span>
+                                {isSplitFoodMode
+                                  ? "Configurando 1 unidad por separado"
+                                  : "Personaliza o cambia tu plato"}
+                              </span>
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                              Todo cambio actualiza tu subtotal y ahorro al instante
+                              {isSplitFoodMode
+                                ? "Elige la receta o el nuevo plato para esta unidad y confirma abajo"
+                                : "Cada cambio actualiza tu plato y el total al instante"}
                             </p>
                           </div>
 
@@ -1722,11 +1922,9 @@ export function CartDrawer({
                             <div className="inline-flex items-center rounded-xl bg-white dark:bg-gray-900 p-1 border border-slate-200/90 dark:border-gray-700 text-xs font-extrabold self-start sm:self-auto shadow-2xs">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setSplitSingleByKey((prev) => ({ ...prev, [itemKey]: false }))
-                                }
+                                onClick={deactivateSplitFoodMode}
                                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                                  !shouldSplitSingle
+                                  !isSplitFoodMode
                                     ? "bg-slate-900 text-white dark:bg-[#D9383A]"
                                     : "text-slate-600 dark:text-gray-300"
                                 }`}
@@ -1735,11 +1933,9 @@ export function CartDrawer({
                               </button>
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setSplitSingleByKey((prev) => ({ ...prev, [itemKey]: true }))
-                                }
+                                onClick={activateSplitFoodMode}
                                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1 ${
-                                  shouldSplitSingle
+                                  isSplitFoodMode
                                     ? "bg-slate-900 text-white dark:bg-[#D9383A]"
                                     : "text-slate-600 dark:text-gray-300"
                                 }`}
@@ -1770,11 +1966,16 @@ export function CartDrawer({
                           >
                             <ChefHat className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
                             <span className="truncate">Receta</span>
-                            {currentRemovedIngredients.length + (hasCustomVariantActive ? 1 : 0) >
+                            {effectiveRemovedIngredients.length +
+                              (effectiveVariantOpt && !effectiveVariantOpt.esVarianteBase
+                                ? 1
+                                : 0) >
                               0 && (
                               <span className="px-1.5 py-0.5 rounded-full bg-[#D9383A] text-white text-[10px] font-black leading-none shrink-0">
-                                {currentRemovedIngredients.length +
-                                  (hasCustomVariantActive ? 1 : 0)}
+                                {effectiveRemovedIngredients.length +
+                                  (effectiveVariantOpt && !effectiveVariantOpt.esVarianteBase
+                                    ? 1
+                                    : 0)}
                               </span>
                             )}
                           </button>
@@ -1813,7 +2014,7 @@ export function CartDrawer({
                           >
                             <FileText className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
                             <span className="truncate">Notas chef</span>
-                            {activeCustomNote && (
+                            {String(effectiveNoteValue || "").trim() && (
                               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                             )}
                           </button>
@@ -1829,11 +2030,9 @@ export function CartDrawer({
                                 </span>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                   {dishVariantOptions.map((vOpt) => {
-                                    const isCurrentVar = vOpt.esVarianteBase
-                                      ? Boolean(item.esVarianteBase || !item.varianteNombre)
-                                      : String(item.idVariante) === String(vOpt.idVariante) ||
-                                        String(item.varianteNombre || "").toLowerCase() ===
-                                          String(vOpt.nombre || "").toLowerCase();
+                                    const isCurrentVar = isSplitFoodMode
+                                      ? splitDishDraft.variantKey === vOpt.key
+                                      : isCartVariantOptionActive(item, vOpt);
                                     const vDelta = formatPriceDelta(
                                       Number(vOpt.precio || 0) - baseItemPrice
                                     );
@@ -1842,17 +2041,17 @@ export function CartDrawer({
                                         key={vOpt.key}
                                         type="button"
                                         onClick={() => handleSelectFoodVariantInline(vOpt)}
-                                        className={`p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition cursor-pointer ${
+                                        className={`p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition cursor-pointer active:scale-[0.99] ${
                                           isCurrentVar
                                             ? "bg-slate-900 border-slate-900 text-white dark:bg-[#D9383A] dark:border-[#D9383A] shadow-xs"
                                             : "bg-white hover:bg-red-50/40 dark:bg-gray-900 border-slate-200/90 hover:border-[#D9383A]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100"
                                         }`}
                                       >
                                         <div className="min-w-0">
-                                          <p className="text-xs sm:text-[13px] font-extrabold truncate">
+                                          <p className="text-xs sm:text-[13px] font-extrabold leading-snug line-clamp-2">
                                             {vOpt.nombre}
                                           </p>
-                                          <div className="flex items-center gap-1.5 mt-0.5">
+                                          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                                             <span
                                               className={`text-xs font-black tabular-nums ${
                                                 isCurrentVar
@@ -1892,9 +2091,9 @@ export function CartDrawer({
                               <div className="space-y-2.5">
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-gray-400">
-                                    Ingredientes incluidos (toca para retirar sin costo)
+                                    Ingredientes incluidos (toca para retirar o incluir)
                                   </span>
-                                  {currentRemovedIngredients.length > 0 && (
+                                  {effectiveRemovedIngredients.length > 0 && (
                                     <button
                                       type="button"
                                       onClick={handleRestoreOriginalRecipe}
@@ -1908,7 +2107,7 @@ export function CartDrawer({
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   {dishRemovableIngredients.map((ing) => {
-                                    const isRemoved = currentRemovedIngredients.some(
+                                    const isRemoved = effectiveRemovedIngredients.some(
                                       (r) => String(r).toLowerCase() === String(ing).toLowerCase()
                                     );
                                     return (
@@ -2134,7 +2333,7 @@ export function CartDrawer({
                                       </div>
 
                                       <span className="px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-[#D9383A] group-hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 shrink-0 transition">
-                                        Elegir
+                                        {isSplitFoodMode ? "Separar 1" : "Elegir"}
                                       </span>
                                     </button>
                                   );
@@ -2152,10 +2351,7 @@ export function CartDrawer({
                             </span>
                             <div className="flex flex-wrap gap-2">
                               {QUICK_KITCHEN_NOTES.map((quickNote) => {
-                                const draftVal =
-                                  kitchenNoteDrafts[itemKey] !== undefined
-                                    ? kitchenNoteDrafts[itemKey]
-                                    : activeCustomNote;
+                                const draftVal = String(effectiveNoteValue || "");
                                 const isNoteActive = draftVal
                                   .toLowerCase()
                                   .includes(quickNote.toLowerCase());
@@ -2174,10 +2370,6 @@ export function CartDrawer({
                                           )
                                         : [...parts, quickNote];
                                       const nextText = nextParts.join(", ");
-                                      setKitchenNoteDrafts((prev) => ({
-                                        ...prev,
-                                        [itemKey]: nextText
-                                      }));
                                       handleApplyKitchenNoteInline(nextText, true);
                                     }}
                                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 ${
@@ -2201,18 +2393,21 @@ export function CartDrawer({
                               <input
                                 type="text"
                                 maxLength={120}
-                                value={
-                                  kitchenNoteDrafts[itemKey] !== undefined
-                                    ? kitchenNoteDrafts[itemKey]
-                                    : activeCustomNote
-                                }
-                                onChange={(e) =>
-                                  setKitchenNoteDrafts((prev) => ({
-                                    ...prev,
-                                    [itemKey]: e.target.value
-                                  }))
-                                }
-                                onBlur={(e) => handleApplyKitchenNoteInline(e.target.value, false)}
+                                value={effectiveNoteValue}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (isSplitFoodMode) {
+                                    setSplitDishDraft((prev) => ({
+                                      ...prev,
+                                      customNote: val
+                                    }));
+                                  } else {
+                                    setKitchenNoteDrafts((prev) => ({
+                                      ...prev,
+                                      [lineKey]: val
+                                    }));
+                                  }
+                                }}
                                 onKeyDown={(e) => {
                                   if (e.key === "Enter") {
                                     e.preventDefault();
@@ -2222,36 +2417,58 @@ export function CartDrawer({
                                 placeholder="Escribe una indicación especial (ej. poca salsa, partir a la mitad)..."
                                 className="flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-[#D9383A]"
                               />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleApplyKitchenNoteInline(
-                                    kitchenNoteDrafts[itemKey] !== undefined
-                                      ? kitchenNoteDrafts[itemKey]
-                                      : activeCustomNote,
-                                    true
-                                  )
-                                }
-                                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition shrink-0"
-                              >
-                                Aplicar nota
-                              </button>
+                              {!isSplitFoodMode && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleApplyKitchenNoteInline(effectiveNoteValue, true)
+                                  }
+                                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition shrink-0"
+                                >
+                                  Guardar nota
+                                </button>
+                              )}
                             </div>
                           </div>
                         )}
 
-                        <div className="pt-2 border-t border-slate-200/75 dark:border-gray-800 flex items-center justify-between gap-2">
-                          <span className="text-xs text-slate-500 dark:text-gray-400">
-                            Tus cambios quedan guardados automáticamente
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setEditingCartDishKey(null)}
-                            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition inline-flex items-center gap-1.5"
-                          >
-                            <Check className="w-3.5 h-3.5 stroke-[2.75]" />
-                            <span>Listo</span>
-                          </button>
+                        {/* Pie de acciones del estudio Editar plato */}
+                        <div className="pt-2.5 border-t border-slate-200/75 dark:border-gray-800 flex items-center justify-between gap-2 flex-wrap">
+                          {isSplitFoodMode ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={deactivateSplitFoodMode}
+                                className="px-3.5 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-xs font-bold text-slate-600 dark:text-gray-300 hover:bg-slate-100 cursor-pointer transition"
+                              >
+                                Cancelar separación
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleCommitSplitFoodDraft}
+                                className="px-4 py-2.5 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition shadow-sm inline-flex items-center gap-1.5"
+                              >
+                                <Split className="w-3.5 h-3.5" />
+                                <span>
+                                  Crear 1 unidad separada · {formatCOP(splitPreviewPrice)}
+                                </span>
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-xs text-slate-500 dark:text-gray-400">
+                                Cambios aplicados en tiempo real sobre tu carrito
+                              </span>
+                              <button
+                                type="button"
+                                onClick={handleCloseDishStudio}
+                                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition inline-flex items-center gap-1.5"
+                              >
+                                <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                                <span>Listo</span>
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
                     )}
@@ -2581,7 +2798,7 @@ export function CartDrawer({
                           <button
                             type="button"
                             onClick={() => {
-                              setEditingCartToppingsKey(null);
+                              setEditingCartToppingsLineId(null);
                               setToppingSearch("");
                               setActiveToppingCat("todos");
                             }}
@@ -2600,13 +2817,15 @@ export function CartDrawer({
 
             {/* ══════════════════════════════════════════════════════════════════
                 COLUMNA DERECHA (LG: 4 COLS): COMPLEMENTOS + RESUMEN + PAGO
+                En pantallas < lg se compacta a una barra ágil mientras un estudio
+                de edición está abierto para dar +150px de altura al plato activo.
                ══════════════════════════════════════════════════════════════════ */}
             <div className="shrink-0 lg:col-span-5 xl:col-span-4 bg-white dark:bg-gray-900 border-t lg:border-t-0 lg:border-l border-slate-200/85 dark:border-gray-800 flex flex-col justify-between lg:overflow-y-auto scrollbar-thin">
               {/* 1. Upselling de Bebidas / Acompañamientos */}
               {complementosOrden.length > 0 && (
                 <div
                   className={`${
-                    editingCartToppingsKey || editingCartDishKey ? "hidden lg:block" : "block"
+                    isAnyStudioOpen ? "hidden lg:block" : "block"
                   } px-5 sm:px-6 pt-4 pb-3 lg:py-6 border-b border-slate-100 dark:border-gray-800`}
                 >
                   <div className="flex items-center justify-between mb-3">
@@ -2688,13 +2907,21 @@ export function CartDrawer({
               )}
 
               {/* 2. Resumen del Pedido + Domicilio Transparente + CTA Principal */}
-              <div className="px-5 sm:px-6 py-4 lg:py-6 space-y-4 mt-auto bg-white dark:bg-gray-900">
+              <div
+                className={`px-5 sm:px-6 ${
+                  isAnyStudioOpen ? "py-3 lg:py-6 space-y-2.5 lg:space-y-4" : "py-4 lg:py-6 space-y-4"
+                } mt-auto bg-white dark:bg-gray-900`}
+              >
                 <div className="space-y-2.5">
                   <h3 className="hidden lg:block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-gray-400">
                     Resumen de tu pedido
                   </h3>
 
-                  <div className="flex justify-between items-center text-xs sm:text-sm text-slate-600 dark:text-gray-400">
+                  <div
+                    className={`${
+                      isAnyStudioOpen ? "hidden lg:flex" : "flex"
+                    } justify-between items-center text-xs sm:text-sm text-slate-600 dark:text-gray-400`}
+                  >
                     <span>Subtotal de productos ({totalUnits})</span>
                     <span className="font-bold text-slate-900 dark:text-gray-200 tabular-nums">
                       {formatCOP(clientSubtotal)}
@@ -2702,7 +2929,11 @@ export function CartDrawer({
                   </div>
 
                   {promoSavingsTotal > 0 && (
-                    <div className="flex justify-between items-center text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                    <div
+                      className={`${
+                        isAnyStudioOpen ? "hidden lg:flex" : "flex"
+                      } justify-between items-center text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400`}
+                    >
                       <span>Ahorro aplicado en ofertas</span>
                       <span className="font-bold tabular-nums">
                         -{formatCOP(promoSavingsTotal)}
@@ -2711,7 +2942,11 @@ export function CartDrawer({
                   )}
 
                   {discountPercent > 0 && (
-                    <div className="flex justify-between items-center text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/45 px-3.5 py-2 rounded-xl border border-emerald-200/90 dark:border-emerald-800/60">
+                    <div
+                      className={`${
+                        isAnyStudioOpen ? "hidden lg:flex" : "flex"
+                      } justify-between items-center text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/45 px-3.5 py-2 rounded-xl border border-emerald-200/90 dark:border-emerald-800/60`}
+                    >
                       <span className="flex items-center gap-1.5">
                         <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span>Beneficio Fidelidad ({discountPercent}%)</span>
@@ -2725,7 +2960,7 @@ export function CartDrawer({
                   {/* Aviso de envío */}
                   <div
                     className={`${
-                      editingCartToppingsKey || editingCartDishKey ? "hidden lg:flex" : "flex"
+                      isAnyStudioOpen ? "hidden lg:flex" : "flex"
                     } items-start gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/80 dark:border-gray-700/80 text-xs text-slate-600 dark:text-gray-300 leading-relaxed`}
                   >
                     <Truck className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0 mt-0.5" />
@@ -2738,16 +2973,22 @@ export function CartDrawer({
                     </span>
                   </div>
 
-                  <div className="flex justify-between items-baseline pt-3 border-t border-slate-200/80 dark:border-gray-800">
+                  <div
+                    className={`flex justify-between items-baseline ${
+                      isAnyStudioOpen ? "lg:pt-3 lg:border-t" : "pt-3 border-t"
+                    } border-slate-200/80 dark:border-gray-800`}
+                  >
                     <div>
-                      <span className="text-base font-extrabold text-slate-900 dark:text-white">
+                      <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                         Total del pedido
                       </span>
                       <span className="lg:hidden block text-[11px] text-slate-400 dark:text-gray-500">
-                        Domicilio aparte al recibir
+                        {discountPercent > 0
+                          ? `Incluye ${discountPercent}% fidelidad · Domicilio aparte`
+                          : "Domicilio aparte al recibir"}
                       </span>
                     </div>
-                    <span className="text-2xl sm:text-[26px] font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
+                    <span className="text-xl sm:text-[26px] font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
                       {formatCOP(totalCheckout)}
                     </span>
                   </div>
@@ -2756,7 +2997,9 @@ export function CartDrawer({
                 <button
                   type="button"
                   onClick={onProceedToCheckout}
-                  className="w-full py-4 px-5 bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold rounded-2xl text-sm sm:text-base shadow-lg shadow-[#D9383A]/25 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-between gap-3"
+                  className={`w-full ${
+                    isAnyStudioOpen ? "py-3 lg:py-4" : "py-4"
+                  } px-5 bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold rounded-2xl text-sm sm:text-base shadow-lg shadow-[#D9383A]/25 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-between gap-3`}
                 >
                   <span className="flex items-center gap-2">
                     <Lock className="w-4 h-4 opacity-90" />

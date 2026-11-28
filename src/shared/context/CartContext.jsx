@@ -7,6 +7,33 @@ import { sanitizeDishAdicionesList } from "@/shared/utils/adicionUtils";
 export const IVA_RATE = 0.19;
 const CartContext = createContext(undefined);
 
+let uiLineCounter = 0;
+export function ensureCartUiLineId(existingUiLineId = null) {
+  if (typeof existingUiLineId === "string" && existingUiLineId.trim()) {
+    return existingUiLineId;
+  }
+  uiLineCounter += 1;
+  return `cf_uiline_${Date.now()}_${uiLineCounter}`;
+}
+
+function findBestLiveEventMatch(prodEvents = [], liveBasePrice, prodId, liveCatalogProdBase) {
+  let bestMatch = null;
+  let bestPrice = Infinity;
+  for (const evt of prodEvents) {
+    const candidatePrice = resolveLiveEventPrice(
+      liveBasePrice,
+      evt,
+      prodId,
+      liveCatalogProdBase
+    );
+    if (candidatePrice !== null && candidatePrice < bestPrice) {
+      bestPrice = candidatePrice;
+      bestMatch = { evt, price: candidatePrice };
+    }
+  }
+  return bestMatch;
+}
+
 function resolveLiveEventPrice(basePrice, evt, prodId, prodBasePrice = null) {
   if (!evt || !(Number(basePrice) > 0)) return null;
   const base = Number(basePrice);
@@ -83,7 +110,11 @@ export function CartProvider({ children }) {
           const cleanAds = Array.isArray(it?.adiciones)
             ? sanitizeDishAdicionesList(it.adiciones, it)
             : [];
-          const nextIt = { ...it, adiciones: cleanAds };
+          const nextIt = {
+            ...it,
+            adiciones: cleanAds,
+            uiLineId: ensureCartUiLineId(it?.uiLineId)
+          };
           return {
             ...nextIt,
             cartItemId: generateCartItemId(nextIt)
@@ -177,12 +208,15 @@ export function CartProvider({ children }) {
         currentCart[existingIndex] = {
           ...currentCart[existingIndex],
           ...item,
+          uiLineId: ensureCartUiLineId(currentCart[existingIndex].uiLineId),
+          cartItemId,
           cantidad: newLineQty,
           stock: stock
         };
       } else {
         currentCart.push({
           ...item,
+          uiLineId: ensureCartUiLineId(item.uiLineId),
           cartItemId,
           cantidad: qtyToAdd,
           stock: stock
@@ -206,7 +240,10 @@ export function CartProvider({ children }) {
   const removeFromCart = (cartItemIdOrId) => {
     setCart((prev) => {
       const next = prev.filter(
-        (item) => item.cartItemId !== cartItemIdOrId && String(item.id || item.idProducto) !== String(cartItemIdOrId)
+        (item) =>
+          item.cartItemId !== cartItemIdOrId &&
+          item.uiLineId !== cartItemIdOrId &&
+          String(item.id || item.idProducto) !== String(cartItemIdOrId)
       );
       cartRef.current = next;
       return next;
@@ -216,7 +253,10 @@ export function CartProvider({ children }) {
   const updateQuantity = (cartItemIdOrId, delta) => {
     setCart((prev) => {
       const target = prev.find(
-        (it) => it.cartItemId === cartItemIdOrId || String(it.id || it.idProducto) === String(cartItemIdOrId)
+        (it) =>
+          it.cartItemId === cartItemIdOrId ||
+          it.uiLineId === cartItemIdOrId ||
+          String(it.id || it.idProducto) === String(cartItemIdOrId)
       );
       if (!target) return prev;
 
@@ -236,7 +276,7 @@ export function CartProvider({ children }) {
 
       const next = prev
         .map((item) => {
-          if (item.cartItemId === target.cartItemId) {
+          if (item.cartItemId === target.cartItemId && item.uiLineId === target.uiLineId) {
             const newQuantity = item.cantidad + delta;
             return newQuantity > 0 ? { ...item, cantidad: newQuantity } : item;
           }
@@ -257,14 +297,17 @@ export function CartProvider({ children }) {
 
   /**
    * Permite editar las adiciones/toppings de un ítem ya presente en el carrito sin tener que eliminarlo.
-   * Retorna el nuevo `cartItemId` para mantener paneles de edición abiertos sin parpadeos.
+   * Conserva `uiLineId` estable para no desmontar la tarjeta de React mientras el usuario interactúa.
    */
-  const updateItemAdiciones = (cartItemId, newAdiciones = []) => {
+  const updateItemAdiciones = (cartItemIdOrLineId, newAdiciones = []) => {
     const prev = cartRef.current || cart;
-    const idx = prev.findIndex((it) => it.cartItemId === cartItemId);
-    if (idx === -1) return cartItemId;
+    const idx = prev.findIndex(
+      (it) => it.cartItemId === cartItemIdOrLineId || it.uiLineId === cartItemIdOrLineId
+    );
+    if (idx === -1) return cartItemIdOrLineId;
 
     const target = prev[idx];
+    const stableUiLineId = ensureCartUiLineId(target.uiLineId);
     const sanitizedInput = sanitizeDishAdicionesList(newAdiciones, target);
     const normalized = sanitizedInput
       .filter((a) => a && Number(a.cantidad || 1) > 0)
@@ -279,7 +322,11 @@ export function CartProvider({ children }) {
         imagen: a.imagen || ""
       }));
 
-    const updatedItem = { ...target, adiciones: normalized };
+    const updatedItem = {
+      ...target,
+      uiLineId: stableUiLineId,
+      adiciones: normalized
+    };
     const nextCartItemId = generateCartItemId(updatedItem);
     updatedItem.cartItemId = nextCartItemId;
 
@@ -304,17 +351,22 @@ export function CartProvider({ children }) {
 
   /**
    * Reemplaza (o separa una unidad de) un ítem existente del carrito al editar su variante,
-   * ingredientes, notas o incluso cambiarlo por otro plato/presentación desde el modal de edición.
+   * ingredientes, notas, tamaño o al cambiarlo por otro plato/bebida directamente desde el carrito.
+   * Conserva `uiLineId` estable en ediciones in-situ y crea un nuevo `uiLineId` solo al separar unidades.
    */
-  const replaceCartItem = (oldCartItemId, newItem, { splitFromOriginal = false } = {}) => {
+  const replaceCartItem = (oldCartItemIdOrLineId, newItem, { splitFromOriginal = false } = {}) => {
     if (!newItem) return { success: false, message: "Ítem inválido." };
     const prev = [...(cartRef.current || cart)];
-    const oldIdx = prev.findIndex((it) => it.cartItemId === oldCartItemId);
+    const oldIdx = prev.findIndex(
+      (it) =>
+        it.cartItemId === oldCartItemIdOrLineId || it.uiLineId === oldCartItemIdOrLineId
+    );
     if (oldIdx === -1) {
       return addToCart(newItem);
     }
 
     const oldItem = prev[oldIdx];
+    const oldUiLineId = ensureCartUiLineId(oldItem.uiLineId);
     const newProdId = newItem.id || newItem.idProducto;
     const stock = Number(
       newItem.stock !== undefined
@@ -349,8 +401,10 @@ export function CartProvider({ children }) {
       }
     }
 
+    const assignedUiLineId = shouldSplit ? ensureCartUiLineId(null) : oldUiLineId;
     const normalizedNew = {
       ...newItem,
+      uiLineId: assignedUiLineId,
       adiciones: Array.isArray(newItem.adiciones)
         ? sanitizeDishAdicionesList(newItem.adiciones, newItem)
         : [],
@@ -364,7 +418,7 @@ export function CartProvider({ children }) {
     if (shouldSplit) {
       prev.forEach((it, idx) => {
         if (idx === oldIdx) {
-          next.push({ ...it, cantidad: remainingOldQty });
+          next.push({ ...it, uiLineId: oldUiLineId, cantidad: remainingOldQty });
           next.push(normalizedNew);
         } else {
           next.push(it);
@@ -376,6 +430,7 @@ export function CartProvider({ children }) {
 
     // Consolidar si tras editar coincide exactamente con otra línea existente del carrito
     const consolidated = [];
+    let survivingUiLineId = assignedUiLineId;
     for (const line of next) {
       const dupIdx = consolidated.findIndex((c) => c.cartItemId === line.cartItemId);
       if (dupIdx >= 0) {
@@ -383,14 +438,25 @@ export function CartProvider({ children }) {
           ...consolidated[dupIdx],
           cantidad: Number(consolidated[dupIdx].cantidad || 1) + Number(line.cantidad || 1)
         };
+        if (line.uiLineId === assignedUiLineId) {
+          survivingUiLineId = consolidated[dupIdx].uiLineId;
+        }
       } else {
-        consolidated.push(line);
+        consolidated.push({
+          ...line,
+          uiLineId: ensureCartUiLineId(line.uiLineId)
+        });
       }
     }
 
     cartRef.current = consolidated;
     setCart(consolidated);
-    return { success: true, cartItemId: nextCartItemId };
+    return {
+      success: true,
+      cartItemId: nextCartItemId,
+      uiLineId: survivingUiLineId,
+      splitCreated: shouldSplit
+    };
   };
 
   /**
@@ -499,13 +565,43 @@ export function CartProvider({ children }) {
 
       const liveCatalogProdBase = Number(liveProd.precio) || 0;
       const itemEvtId = item.eventoInfo?.idEvento || item.eventoInfo?.id;
-      const matchedEvent = itemEvtId
-        ? prodEvents.find((e) => String(e.idEvento || e.id) === String(itemEvtId)) || null
-        : (prodEvents.find((e) => resolveLiveEventPrice(liveBasePrice, e, prodId, liveCatalogProdBase) !== null) || null);
+      let matchedEvent = null;
+      let eventPromoPrice = null;
+
+      if (itemEvtId) {
+        matchedEvent =
+          prodEvents.find((e) => String(e.idEvento || e.id) === String(itemEvtId)) || null;
+        if (matchedEvent) {
+          eventPromoPrice = resolveLiveEventPrice(
+            liveBasePrice,
+            matchedEvent,
+            prodId,
+            liveCatalogProdBase
+          );
+        }
+      } else {
+        const bestEvt = findBestLiveEventMatch(
+          prodEvents,
+          liveBasePrice,
+          prodId,
+          liveCatalogProdBase
+        );
+        if (bestEvt) {
+          matchedEvent = bestEvt.evt;
+          eventPromoPrice = bestEvt.price;
+        }
+      }
 
       const wasAddedFromEventModal = Boolean(
         item.esPromocionEvento ||
         (item.isEvento && Boolean(item.eventoInfo?.nombre))
+      );
+
+      const isEvtCreatedVariant = Boolean(
+        matchedVariant &&
+          (matchedVariant.creadaPorEvento ||
+            matchedVariant.idEvento ||
+            matchedVariant.eventoOrigen?.idEvento)
       );
 
       let livePrice = liveBasePrice;
@@ -513,23 +609,24 @@ export function CartProvider({ children }) {
       let nextIsEvento = wasAddedFromEventModal;
       let nextPrecioOriginal = item.precioOriginal;
 
-      if (matchedEvent) {
-        const eventPromoPrice = resolveLiveEventPrice(liveBasePrice, matchedEvent, prodId, liveCatalogProdBase);
-        if (eventPromoPrice !== null) {
-          livePrice = eventPromoPrice;
-          nextPrecioOriginal = liveBasePrice;
-          // Solo mantener bandera de evento si el producto fue agregado explícitamente desde un evento
-          if (wasAddedFromEventModal) {
-            nextIsEvento = true;
-            nextEventoInfo = {
-              ...(item.eventoInfo || {}),
-              idEvento: matchedEvent.idEvento || matchedEvent.id,
-              nombre: item.eventoInfo?.nombre || matchedEvent.titulo || matchedEvent.nombre,
-              titulo: matchedEvent.titulo || matchedEvent.nombre || item.eventoInfo?.titulo,
-              tipoEvento: matchedEvent.tipoEvento || item.eventoInfo?.tipoEvento,
-              descuento: matchedEvent.descuento ?? item.eventoInfo?.descuento
-            };
-          }
+      if (isEvtCreatedVariant && Number(matchedVariant?.precio) > 0) {
+        livePrice = Number(matchedVariant.precio);
+        nextPrecioOriginal =
+          liveCatalogProdBase > livePrice ? liveCatalogProdBase : undefined;
+      } else if (matchedEvent && eventPromoPrice !== null) {
+        livePrice = eventPromoPrice;
+        nextPrecioOriginal = liveBasePrice;
+        // Solo mantener bandera de evento si el producto fue agregado explícitamente desde un evento
+        if (wasAddedFromEventModal) {
+          nextIsEvento = true;
+          nextEventoInfo = {
+            ...(item.eventoInfo || {}),
+            idEvento: matchedEvent.idEvento || matchedEvent.id,
+            nombre: item.eventoInfo?.nombre || matchedEvent.titulo || matchedEvent.nombre,
+            titulo: matchedEvent.titulo || matchedEvent.nombre || item.eventoInfo?.titulo,
+            tipoEvento: matchedEvent.tipoEvento || item.eventoInfo?.tipoEvento,
+            descuento: matchedEvent.descuento ?? item.eventoInfo?.descuento
+          };
         }
       } else if (item.isEvento || item.eventoInfo) {
         // El evento expiró o fue desactivado: volver al precio vigente del producto
@@ -618,6 +715,7 @@ export function CartProvider({ children }) {
 
       const updatedItem = {
         ...item,
+        uiLineId: ensureCartUiLineId(item.uiLineId),
         nombre: nextNombre,
         precio: livePrice,
         precioOriginal: nextPrecioOriginal,
@@ -633,6 +731,7 @@ export function CartProvider({ children }) {
         esPromocionEvento: nextIsEvento ? Boolean(item.esPromocionEvento || wasAddedFromEventModal) : false,
         eventoInfo: nextEventoInfo
       };
+      updatedItem.cartItemId = generateCartItemId(updatedItem);
 
       const itemChanged =
         updatedItem.nombre !== item.nombre ||

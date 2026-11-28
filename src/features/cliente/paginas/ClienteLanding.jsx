@@ -1631,7 +1631,15 @@ export function ClienteLanding() {
 
   const handleEnsureFichaForCart = useCallback(
     async (prodId) => {
-      if (!prodId || fichasMap[prodId] || fichasTecnicasDefault[prodId]) return;
+      if (!prodId) return;
+      const existing = fichasMap[prodId] || fichasTecnicasDefault[prodId];
+      const hasNamedDetalles =
+        (Array.isArray(existing?.detalles) &&
+          existing.detalles.some((d) =>
+            Boolean(d?.insumo?.nombre || d?.nombreInsumo || d?.nombre)
+          )) ||
+        (Array.isArray(existing?.ingredientes) && existing.ingredientes.length > 0);
+      if (hasNamedDetalles) return;
       try {
         const fetchedFicha = await fichasTecnicasService.getFichaByProducto(prodId);
         if (fetchedFicha) {
