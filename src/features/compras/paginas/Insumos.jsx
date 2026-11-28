@@ -69,6 +69,7 @@ export function Insumos() {
     deleteDefinitivoInsumo,
     deleteLoteVencido,
     deleteLotesVencidos,
+    discardLotesSinFecha,
     clearEventos,
     resetUnreadCount,
     toggleEstadoInsumo,
@@ -730,6 +731,7 @@ export function Insumos() {
             initialTab={viewingInsumoInitialTab}
             onDeleteLoteVencido={canDeleteLote ? deleteLoteVencido : undefined}
             onDeleteLotesVencidos={canDeleteLote ? deleteLotesVencidos : undefined}
+            onDiscardLoteSinFecha={canDeleteLote ? discardLotesSinFecha : undefined}
             onEdit={
               canEdit
                 ? (ins) => {

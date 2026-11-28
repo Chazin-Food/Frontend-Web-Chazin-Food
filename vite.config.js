@@ -169,8 +169,12 @@ export default {
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      'write-excel-file/browser': path.resolve(__dirname, 'node_modules/write-excel-file/browser/index.js'),
     },
     extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json'],
+  },
+  optimizeDeps: {
+    include: ['write-excel-file/browser'],
   },
   assetsInclude: ['**/*.svg', '**/*.csv'],
 };

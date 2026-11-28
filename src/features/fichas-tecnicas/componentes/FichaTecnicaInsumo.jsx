@@ -10,7 +10,8 @@ import { matchesSmartSearch } from "@/shared/utils/searchUtils";
 import { insumosService } from "@/features/compras/servicios/insumosService";
 import { fichasTecnicasService } from "../servicios/fichasTecnicasService";
 import { FichaVersionesHistorial } from "./FichaVersionesHistorial";
-import { normalizeUnidadMedida, resolveRecetaUnidadYCantidad, convertirUnidadYCantidad, getUnidadesCompatibles, parsePorciones, parsePaqueteSize, calculateRecipeTotals } from "../utils/costoUtils";
+import { normalizeUnidadMedida, resolveRecetaUnidadYCantidad, convertirUnidadYCantidad, getUnidadesCompatibles, parsePorciones, parsePaqueteSize, calculateRecipeTotals, getMaxCantidadByUnidad, checkStockSuficiente } from "../utils/costoUtils";
+export { getMaxCantidadByUnidad, checkStockSuficiente };
 import { diffCalendarDaysColombia } from "@/shared/utils/dateUtils";
 import {
   normalizeFichaWithVersions,
@@ -19,8 +20,8 @@ import {
   buildRestoredVersionState
 } from "../utils/fichaVersionUtils";
 
-const inputCls = "w-full px-3.5 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454]/30 focus:border-[#F05454] text-xs font-medium transition shadow-2xs outline-none";
-const labelCls = "block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide";
+const inputCls = "w-full px-3.5 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454]/30 focus:border-[#F05454] text-sm font-medium transition shadow-2xs outline-none";
+const labelCls = "block text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide";
 const requiredMark = <span className="text-red-500"> *</span>;
 
 const FASES_DEFAULT = [
@@ -135,39 +136,6 @@ export const checkInsumoInvalido = (insumoItem) => {
   const isInactiveState = estadoVal === "agotado" || estadoVal === "0" || estadoVal === "inactivo";
   const agotado = isInactiveState || (controlarStock && stockVal <= 0);
   return { vencido, agotado };
-};
-
-export const getMaxCantidadByUnidad = (unidadRaw) => {
-  const u = normalizeUnidadMedida(unidadRaw);
-  if (u === "gr") return 1000;
-  if (u === "kg") return 2;
-  if (u === "ml") return 1000;
-  if (u === "und") return 5;
-  if (u === "porción") return 5;
-  return null;
-};
-
-export const checkStockSuficiente = (insumoObj, cantidadReq, unidadReq) => {
-  if (!insumoObj) return { suficiente: true, stockDisponible: 0, unidadBase: "und", requeridoEnBase: 0 };
-  const stockDisponible = Math.max(0, Number(insumoObj.stock ?? 0));
-  const unidadBase = normalizeUnidadMedida(insumoObj.unidadMedida || "und");
-  const uReq = normalizeUnidadMedida(unidadReq || unidadBase);
-  const cant = Number(cantidadReq || 0);
-  if (cant <= 0) return { suficiente: true, stockDisponible, unidadBase, requeridoEnBase: 0 };
-
-  let requeridoEnBase = cant;
-  if (unidadBase === "paq" && (uReq === "und" || uReq === "porción")) {
-    const pkgSize = parsePaqueteSize(insumoObj.tamanioPaquete);
-    requeridoEnBase = cant / pkgSize;
-  } else if (uReq !== unidadBase) {
-    requeridoEnBase = convertirUnidadYCantidad(cant, uReq, unidadBase);
-  }
-  return {
-    suficiente: requeridoEnBase <= stockDisponible + 0.0001,
-    stockDisponible,
-    unidadBase,
-    requeridoEnBase: Math.round(requeridoEnBase * 1000) / 1000
-  };
 };
 
 export function FichaTecnicaInsumo({
@@ -1205,18 +1173,18 @@ export function FichaTecnicaInsumo({
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span>{item.nombreInsumo || item.insumo?.nombre || dbMatch?.nombre || `Insumo #${item.idInsumo || item.id}`}</span>
                               {vencido && (
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                                <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
                                   ⛔ VENCIDO
                                 </span>
                               )}
                               {agotado && !vencido && (
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                                <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                                   ⚠️ AGOTADO
                                 </span>
                               )}
                               {!agotado && !stockCheck.suficiente && (
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-                                  ⚠️ Supera stock ({stockCheck.stockDisponible} {stockCheck.unidadBase})
+                                <span className="px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-200 border border-rose-300 dark:border-rose-700 shadow-2xs">
+                                  ⚠️ Supera el stock (Req: {stockCheck.requeridoEnBase} · Disp: {stockCheck.stockDisponible} {stockCheck.unidadBase})
                                 </span>
                               )}
                             </div>
@@ -1318,6 +1286,28 @@ export function FichaTecnicaInsumo({
               </div>
             </div>
             <FieldError msg={touched.insumos && errors.insumos} />
+
+            {/* Alerta destacada cuando algún ingrediente supera el stock */}
+            {(() => {
+              const excedidos = insumos.filter((item) => {
+                const dbM = dbInsumosList.find(d => String(d.id || d.idInsumo) === String(item.idInsumo || item.id)) || item.insumo || item;
+                const { agotado } = checkInsumoInvalido(dbM);
+                if (agotado) return false;
+                return !checkStockSuficiente(dbM, item.cantidad, item.unidadMedida).suficiente;
+              });
+              if (excedidos.length === 0) return null;
+              return (
+                <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-300 dark:border-rose-700 flex items-start gap-3 text-sm text-rose-800 dark:text-rose-200 shadow-xs">
+                  <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">¡Atención! La cantidad requerida supera el stock disponible</p>
+                    <p className="text-xs sm:text-sm text-rose-700 dark:text-rose-300 mt-0.5">
+                      Ajusta las cantidades o abastece en compras: <strong>{excedidos.map(e => e.nombreInsumo || e.insumo?.nombre).join(", ")}</strong>.
+                    </p>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Navegación al Siguiente Paso */}
             <div className="pt-4 mt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">

@@ -49,6 +49,10 @@ export const insumosService = {
   deleteLotesVencidos: async (idInsumo) => {
     return await apiClient.delete(`/insumos/${idInsumo}/lotes-vencidos`);
   },
+
+  discardLotesSinFecha: async (idInsumo, data) => {
+    return await apiClient.post(`/insumos/${idInsumo}/lotes-sin-fecha/descartar`, data);
+  },
   getInsumosPreparados: async () => {
     return await apiClient.get("/insumos-preparados");
   },

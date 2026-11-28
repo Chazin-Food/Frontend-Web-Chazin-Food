@@ -25,7 +25,9 @@ import {
   resolveRecetaUnidadYCantidad,
   convertirUnidadYCantidad,
   sanitizeRecetaInsumos,
-  getUnidadesCompatibles
+  getUnidadesCompatibles,
+  getMaxCantidadByUnidad,
+  checkStockSuficiente
 } from "../utils/costoUtils";
 
 export const FASES_DEFAULT = [
@@ -594,7 +596,17 @@ export function FichaTecnicaProducto({
       return;
     }
 
-    const { cantidad: cantDefault, unidadMedida: uDefault } = resolveRecetaUnidadYCantidad(insumoItem, rendimiento);
+    const { cantidad: rawCantDefault, unidadMedida: uDefault } = resolveRecetaUnidadYCantidad(insumoItem, rendimiento);
+    const maxLim = getMaxCantidadByUnidad(uDefault);
+    const cantDefault = maxLim ? Math.min(rawCantDefault, maxLim) : rawCantDefault;
+    const stockCheck = checkStockSuficiente(insumoItem, cantDefault, uDefault);
+    if (!stockCheck.suficiente) {
+      notify.warning(
+        "Stock insuficiente",
+        `La cantidad requerida (${cantDefault} ${uDefault}) supera el stock disponible de "${insumoItem.nombre}" (${stockCheck.stockDisponible} ${stockCheck.unidadBase}).`
+      );
+    }
+
     const nuevo = {
       idInsumo: id,
       nombreInsumo: insumoItem.nombre,
@@ -606,7 +618,9 @@ export function FichaTecnicaProducto({
     const nextList = [...insumos, nuevo];
     setInsumos(nextList);
     setSearchInsumo("");
-    notify.success("Insumo agregado", `"${insumoItem.nombre}" añadido a la receta (${cantDefault} ${uDefault}).`);
+    if (stockCheck.suficiente) {
+      notify.success("Insumo agregado", `"${insumoItem.nombre}" añadido a la receta (${cantDefault} ${uDefault}).`);
+    }
     if (touched.insumos) {
       const err = validateField("insumos", null, nextList);
       setErrors((prev) => ({ ...prev, insumos: err }));
@@ -635,7 +649,20 @@ export function FichaTecnicaProducto({
       } else if (u === 'kg' || u === 'lt') {
         step = 0.05;
       }
-      const nuevo = Math.max(u === 'gr' || u === 'ml' ? 1 : 0.05, Math.round((actual + delta * step) * 100) / 100);
+      const maxLim = getMaxCantidadByUnidad(u);
+      let nuevo = Math.max(u === 'gr' || u === 'ml' ? 1 : 0.05, Math.round((actual + delta * step) * 100) / 100);
+      if (maxLim && nuevo > maxLim) {
+        nuevo = maxLim;
+        notify.warning("Límite alcanzado", `La cantidad máxima permitida para ${u} es ${maxLim} ${u}.`);
+      }
+      const dbMatch = dbInsumosList.find(d => String(d.id || d.idInsumo) === String(item.idInsumo || item.id)) || item.insumo;
+      const stockCheck = checkStockSuficiente(dbMatch, nuevo, u);
+      if (!stockCheck.suficiente) {
+        notify.warning(
+          "Stock insuficiente",
+          `"${item.nombreInsumo || dbMatch?.nombre}" solo tiene ${stockCheck.stockDisponible} ${stockCheck.unidadBase} en stock.`
+        );
+      }
       return { ...item, cantidad: nuevo };
     }));
   };
@@ -644,7 +671,20 @@ export function FichaTecnicaProducto({
     clearRestoredCommitFlag();
     setInsumos((prev) => prev.map((item, i) => {
       if (i !== idx) return item;
-      const cantConvertida = convertirUnidadYCantidad(item.cantidad, item.unidadMedida, nuevaUnidad);
+      let cantConvertida = convertirUnidadYCantidad(item.cantidad, item.unidadMedida, nuevaUnidad);
+      const maxLim = getMaxCantidadByUnidad(nuevaUnidad);
+      if (maxLim && cantConvertida > maxLim) {
+        cantConvertida = maxLim;
+        notify.warning("Cantidad ajustada al límite", `El máximo permitido en ${nuevaUnidad} es ${maxLim} ${nuevaUnidad}.`);
+      }
+      const dbMatch = dbInsumosList.find(d => String(d.id || d.idInsumo) === String(item.idInsumo || item.id)) || item.insumo;
+      const stockCheck = checkStockSuficiente(dbMatch, cantConvertida, nuevaUnidad);
+      if (!stockCheck.suficiente) {
+        notify.warning(
+          "Stock insuficiente",
+          `"${item.nombreInsumo || dbMatch?.nombre}" solo tiene ${stockCheck.stockDisponible} ${stockCheck.unidadBase} en stock.`
+        );
+      }
       return { ...item, unidadMedida: nuevaUnidad, cantidad: cantConvertida };
     }));
   };
@@ -1169,21 +1209,33 @@ export function FichaTecnicaProducto({
                       {insumos.map((item, idx) => {
                         const dbMatch = dbInsumosList.find(d => String(d.id || d.idInsumo) === String(item.idInsumo || item.id)) || item.insumo || item;
                         const { vencido, agotado } = checkInsumoInvalido(dbMatch);
+                        const stockCheck = checkStockSuficiente(dbMatch, item.cantidad, item.unidadMedida);
                         const unitCost = Number(item.costoUnitario || item.precioUnitario || item.insumo?.precioUnitario || item.insumo?.costo || 0);
-                        const subtotal = calculateInsumoCost(item.cantidad, item.unidadMedida, unitCost, item.insumo?.unidadMedida || dbMatch?.unidadMedida);
+                        const subtotal = calculateInsumoCost(
+                          item.cantidad,
+                          item.unidadMedida,
+                          unitCost,
+                          item.insumo?.unidadMedida || dbMatch?.unidadMedida,
+                          item.insumo?.tamanioPaquete || dbMatch?.tamanioPaquete
+                        );
                         return (
                           <tr key={idx} className={`transition ${vencido ? "bg-red-50/50 dark:bg-red-950/20" : agotado ? "bg-amber-50/50 dark:bg-amber-950/20" : "hover:bg-gray-50/50 dark:hover:bg-gray-800/30"}`}>
                             <td className="px-4 py-2.5 font-bold text-gray-800 dark:text-gray-200">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span>{item.nombreInsumo || item.insumo?.nombre || `Insumo #${item.idInsumo}`}</span>
                                 {vencido && (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                                  <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
                                     ⛔ VENCIDO
                                   </span>
                                 )}
                                 {agotado && !vencido && (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                                  <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                                     ⚠️ AGOTADO
+                                  </span>
+                                )}
+                                {!agotado && !stockCheck.suficiente && (
+                                  <span className="px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-200 border border-rose-300 dark:border-rose-700 shadow-2xs">
+                                    ⚠️ Supera el stock (Req: {stockCheck.requeridoEnBase} · Disp: {stockCheck.stockDisponible} {stockCheck.unidadBase})
                                   </span>
                                 )}
                               </div>
@@ -1213,7 +1265,16 @@ export function FichaTecnicaProducto({
                                     setInsumos(prev => prev.map((x, i) => {
                                       if (i === idx) {
                                         const parsed = parseFloat(x.cantidad);
-                                        const finalVal = (!isNaN(parsed) && parsed > 0) ? parsed : 1;
+                                        let finalVal = (!isNaN(parsed) && parsed > 0) ? parsed : 1;
+                                        const maxLim = getMaxCantidadByUnidad(x.unidadMedida);
+                                        if (maxLim && finalVal > maxLim) {
+                                          finalVal = maxLim;
+                                          notify.warning("Límite excedido", `La cantidad máxima permitida para ${normalizeUnidadMedida(x.unidadMedida)} es ${maxLim}.`);
+                                        }
+                                        const sc = checkStockSuficiente(dbMatch, finalVal, x.unidadMedida);
+                                        if (!sc.suficiente) {
+                                          notify.warning("Stock insuficiente", `"${x.nombreInsumo || dbMatch?.nombre}" solo tiene ${sc.stockDisponible} ${sc.unidadBase} en stock.`);
+                                        }
                                         return { ...x, cantidad: finalVal };
                                       }
                                       return x;
@@ -1237,7 +1298,7 @@ export function FichaTecnicaProducto({
                                   onChange={(e) => actualizarUnidad(idx, e.target.value)}
                                   className="px-2 py-1 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-semibold outline-none text-gray-700 dark:text-gray-300"
                                 >
-                                  {getUnidadesCompatibles(item.unidadMedida).map(u => (
+                                  {getUnidadesCompatibles(item.insumo?.unidadMedida || dbMatch?.unidadMedida || item.unidadMedida).map(u => (
                                     <option key={u.value} value={u.value}>{u.value}</option>
                                   ))}
                                 </select>
@@ -1279,6 +1340,28 @@ export function FichaTecnicaProducto({
                 </p>
               </div>
             )}
+            {(() => {
+              const excedidos = insumos.filter((item) => {
+                const dbMatch = dbInsumosList.find(d => String(d.id || d.idInsumo) === String(item.idInsumo || item.id)) || item.insumo || item;
+                const { agotado } = checkInsumoInvalido(dbMatch);
+                const sc = checkStockSuficiente(dbMatch, item.cantidad, item.unidadMedida);
+                return !agotado && !sc.suficiente;
+              });
+              if (excedidos.length === 0) return null;
+              return (
+                <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-bold text-rose-800 dark:text-rose-200">
+                      ⚠️ {excedidos.length === 1 ? "Un ingrediente supera el stock disponible" : `${excedidos.length} ingredientes superan el stock disponible`}
+                    </p>
+                    <p className="text-xs text-rose-700 dark:text-rose-300">
+                      La cantidad configurada descontaría más unidades de las existentes en inventario. Ajusta la cantidad o reabastece el insumo base antes de vender.
+                    </p>
+                  </div>
+                </div>
+              );
+            })()}
             <FieldError msg={touched.insumos && errors.insumos} />
 
             {/* Navegación al Siguiente Paso */}

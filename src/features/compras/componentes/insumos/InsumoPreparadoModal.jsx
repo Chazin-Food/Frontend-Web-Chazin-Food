@@ -6,9 +6,9 @@ import { useNotifications } from "@/shared/hooks/useNotifications";
 import { validateTexto, validateMoneda } from "@/shared/utils/validationUtils";
 import { NumberInput } from "@/shared/components/ui/NumberInput";
 
-const baseInputCls = "w-full px-4 py-2.5 border rounded-xl transition-all duration-150 text-sm placeholder:text-gray-400 outline-none";
-const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454] focus:border-transparent transition-colors text-sm placeholder:text-gray-400";
-const labelCls = "block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1";
+const baseInputCls = "w-full px-3.5 py-2 border rounded-xl transition-all duration-150 text-base placeholder:text-gray-400 outline-none";
+const inputCls = "w-full px-3.5 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454] focus:border-transparent transition-colors text-base placeholder:text-gray-400";
+const labelCls = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1";
 
 export function InsumoPreparadoModal({
   isOpen,
@@ -23,7 +23,9 @@ export function InsumoPreparadoModal({
   const [nombre, setNombre] = useState("");
   const [descripcion, setDescripcion] = useState("");
   const [precio, setPrecio] = useState(0);
-  const [unidadMedida, setUnidadMedida] = useState("und — unidad");
+  const [precioManual, setPrecioManual] = useState(false);
+  const [costoAuto, setCostoAuto] = useState(0);
+  const [unidadMedida, setUnidadMedida] = useState("");
   const [estado, setEstado] = useState("Activo");
   const [initialFichaTecnica, setInitialFichaTecnica] = useState(null);
   const [fichaTecnica, setFichaTecnica] = useState(null);
@@ -68,7 +70,9 @@ export function InsumoPreparadoModal({
       setNombre("");
       setDescripcion("");
       setPrecio(0);
-      setUnidadMedida("und — unidad");
+      setPrecioManual(false);
+      setCostoAuto(0);
+      setUnidadMedida("");
       setEstado("Activo");
       setInitialFichaTecnica(null);
       setFichaTecnica(null);
@@ -128,6 +132,7 @@ export function InsumoPreparadoModal({
 
     const newErrors = {};
     if (nombreErr) newErrors.nombre = nombreErr;
+    if (!unidadMedida) newErrors.unidadMedida = "Debes seleccionar una unidad de medida.";
     if (precioErr) newErrors.precio = precioErr;
 
     if (Object.keys(newErrors).length > 0) {
@@ -215,7 +220,7 @@ export function InsumoPreparadoModal({
       /* Evitar cierre accidental al hacer clic fuera (#7) */
     >
       <div
-        className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
+        className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-5xl max-h-[94dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -243,9 +248,9 @@ export function InsumoPreparadoModal({
         </div>
 
         {/* Body */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-6" noValidate>
-          <div className="space-y-4">
-            <div>
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5" noValidate>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className="lg:col-span-7">
               <label className={labelCls}>
                 Nombre del Insumo Preparado <span className="text-red-500">*</span>
               </label>
@@ -277,7 +282,25 @@ export function InsumoPreparadoModal({
               ) : null}
             </div>
 
-            <div>
+            <div className="lg:col-span-5">
+              <label className={labelCls}>Unidad de Medida <span className="text-red-500">*</span></label>
+              <select
+                value={unidadMedida}
+                onChange={(e) => setUnidadMedida(e.target.value)}
+                className={`${inputCls} cursor-pointer`}
+              >
+                <option value="">Seleccionar unidad de medida</option>
+                <option value="und — unidad">und — unidad</option>
+                <option value="porción">porción</option>
+                <option value="Kg">Kg — Kilogramos</option>
+                <option value="Gr">Gr — Gramos</option>
+                <option value="Lt">Lt — Litros</option>
+                <option value="Ml">Ml — Mililitros</option>
+                <option value="paq">paq — Paquete</option>
+              </select>
+            </div>
+
+            <div className="lg:col-span-7">
               <label className={labelCls}>Descripción u Observaciones</label>
               <textarea
                 rows={2}
@@ -288,20 +311,37 @@ export function InsumoPreparadoModal({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>
-                  Precio / Costo Estimado <span className="text-red-500">*</span>
-                </label>
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                    Costo / Precio Estimado <span className="text-red-500">*</span>
+                  </label>
+                  {precioManual && costoAuto > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrecioManual(false);
+                        setPrecio(costoAuto);
+                      }}
+                      className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+                    >
+                      Auto (${Number(costoAuto).toLocaleString("es-CO")})
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-sm">$</span>
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-base">$</span>
                   <NumberInput
                     min="0"
                     step="500"
                     formatThousands={true}
                     required
                     value={precio}
-                    onChange={(e) => handlePrecioChange(e.target.value)}
+                    onChange={(e) => {
+                      setPrecioManual(true);
+                      handlePrecioChange(e.target.value);
+                    }}
                     onBlur={() => handleBlur("precio")}
                     className={`${baseInputCls} pl-8 ${
                       touched.precio && errors.precio
@@ -318,29 +358,7 @@ export function InsumoPreparadoModal({
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                     <span>{errors.precio}</span>
                   </p>
-                ) : touched.precio && precio !== "" && !errors.precio ? (
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-medium flex items-center gap-1 animate-in fade-in duration-150">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Costo estimado válido</span>
-                  </p>
                 ) : null}
-              </div>
-
-              <div>
-                <label className={labelCls}>Unidad de Medida</label>
-                <select
-                  value={unidadMedida}
-                  onChange={(e) => setUnidadMedida(e.target.value)}
-                  className={`${inputCls} cursor-pointer`}
-                >
-                  <option value="und — unidad">und — unidad</option>
-                  <option value="porción">porción</option>
-                  <option value="Kg">Kg — Kilogramos</option>
-                  <option value="Gr">Gr — Gramos</option>
-                  <option value="Lt">Lt — Litros</option>
-                  <option value="Ml">Ml — Mililitros</option>
-                  <option value="paq">paq — Paquete</option>
-                </select>
               </div>
 
               <div>
@@ -362,8 +380,24 @@ export function InsumoPreparadoModal({
             insumoId={insumoPreparado?.id}
             insumoName={nombre}
             initialData={initialFichaTecnica}
-            onChange={(data) => setFichaTecnica(data)}
-            onSave={(data) => setFichaTecnica(data)}
+            onChange={(data) => {
+              setFichaTecnica(data);
+              if (data?.costoEstimado !== undefined) {
+                setCostoAuto(data.costoEstimado);
+                if (!precioManual) {
+                  setPrecio(data.costoEstimado);
+                }
+              }
+            }}
+            onSave={(data) => {
+              setFichaTecnica(data);
+              if (data?.costoEstimado !== undefined) {
+                setCostoAuto(data.costoEstimado);
+                if (!precioManual) {
+                  setPrecio(data.costoEstimado);
+                }
+              }
+            }}
           />
 
           {/* Footer */}

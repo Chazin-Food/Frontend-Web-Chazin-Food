@@ -30,10 +30,15 @@ import { normalizeFichaWithVersions, formatFechaHoraFicha } from "@/features/fic
 import { FichaVersionesHistorial } from "@/features/fichas-tecnicas/componentes/FichaVersionesHistorial";
 import { diffCalendarDaysColombia, extractDateOnlyISO, formatDateSafe } from "@/shared/utils/dateUtils";
 
-export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "general", onDeleteLoteVencido, onDeleteLotesVencidos }) {
+export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "general", onDeleteLoteVencido, onDeleteLotesVencidos, onDiscardLoteSinFecha }) {
   const [activeTab, setActiveTab] = useState(initialTab || "general"); // "general" | "receta" | "lotes"
   const [deletingLoteId, setDeletingLoteId] = useState(null);
   const [deletingAllVencidos, setDeletingAllVencidos] = useState(false);
+  const [discardQuantities, setDiscardQuantities] = useState({});
+  const [discardConfirm, setDiscardConfirm] = useState(null); // { mode: 'lote'|'sin_lote'|'todo', idLote?, numeroLote?, maxQty, cantidad, label }
+  const [discardObservacion, setDiscardObservacion] = useState("");
+  const [discardError, setDiscardError] = useState("");
+  const [discardingSinFecha, setDiscardingSinFecha] = useState(false);
   const [lotes, setLotes] = useState([]);
   const [fichaTecnica, setFichaTecnica] = useState(null);
   const [loadingExtra, setLoadingExtra] = useState(false);
@@ -44,6 +49,10 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
   useEffect(() => {
     if (!isOpen) return;
     setActiveTab(initialTab || "general");
+    setDiscardQuantities({});
+    setDiscardConfirm(null);
+    setDiscardObservacion("");
+    setDiscardError("");
   }, [isOpen, insumoId, initialTab]);
 
   useEffect(() => {
@@ -111,6 +120,68 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
 
   const expiredLotes = lotes.filter((lot) => getLoteExpiryInfo(lot).estaVencido);
 
+  const lotesSinFecha = lotes.filter((lot) => {
+    const info = getLoteExpiryInfo(lot);
+    return !info.fechaVenc && !info.estaVencido && info.cantDisp > 0;
+  });
+
+  const totalTrackedInLotes = Number(
+    lotes
+      .reduce((acc, lot) => {
+        const est = String(lot?.estado || "").toUpperCase();
+        if (est === "AGOTADO") return acc;
+        return acc + Math.max(0, getLoteExpiryInfo(lot).cantDisp);
+      }, 0)
+      .toFixed(3)
+  );
+  const stockNum = parseFloat(insumo.stock ?? 0);
+  const stockMin = parseFloat(insumo.stockMinimo ?? 0);
+  const stockSinLote =
+    !esPreparado && insumo.controlarStock !== false
+      ? Math.max(0, Number((stockNum - totalTrackedInLotes).toFixed(3)))
+      : 0;
+  const totalSinFecha = Number(
+    (lotesSinFecha.reduce((acc, l) => acc + getLoteExpiryInfo(l).cantDisp, 0) + stockSinLote).toFixed(3)
+  );
+
+  const openDiscardModal = (config) => {
+    setDiscardError("");
+    setDiscardObservacion("");
+    setDiscardConfirm(config);
+  };
+
+  const handleConfirmDiscardSinFecha = async () => {
+    if (!onDiscardLoteSinFecha || !insumoId || !discardConfirm) return;
+    const obsTrim = String(discardObservacion || "").trim();
+    if (obsTrim.length < 3) {
+      setDiscardError("Ingresa una observación o motivo del descarte (mínimo 3 caracteres).");
+      return;
+    }
+    const qtyNum = Number(discardConfirm.cantidad || 0);
+    if (discardConfirm.mode !== "todo" && (!Number.isFinite(qtyNum) || qtyNum <= 0 || qtyNum > discardConfirm.maxQty + 0.0001)) {
+      setDiscardError(`La cantidad a descartar debe estar entre 0.01 y ${discardConfirm.maxQty}.`);
+      return;
+    }
+    try {
+      setDiscardingSinFecha(true);
+      const payload =
+        discardConfirm.mode === "todo"
+          ? { descartarTodo: true, observacion: obsTrim }
+          : discardConfirm.mode === "sin_lote"
+            ? { tipoOrigen: "sin_lote", cantidad: qtyNum, observacion: obsTrim }
+            : { idLote: discardConfirm.idLote, cantidad: qtyNum, observacion: obsTrim };
+      const res = await onDiscardLoteSinFecha(insumoId, payload);
+      if (res?.insumo && Array.isArray(res.insumo.lotes)) {
+        setLotes(res.insumo.lotes);
+      }
+      setDiscardConfirm(null);
+      setDiscardObservacion("");
+      setDiscardQuantities({});
+    } finally {
+      setDiscardingSinFecha(false);
+    }
+  };
+
   const handleDeleteSingleLote = async (lot) => {
     const idLote = lot?.idLote || lot?.id;
     if (!onDeleteLoteVencido || !insumoId || !idLote) return;
@@ -142,8 +213,6 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
     }
   };
 
-  const stockNum = parseFloat(insumo.stock ?? 0);
-  const stockMin = parseFloat(insumo.stockMinimo ?? 0);
   const isAgotado = stockNum <= 0;
   const isBajo = !isAgotado && stockNum <= stockMin;
 
@@ -176,10 +245,10 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
               const esAdic = insumo.esAdicion === 1 || insumo.esAdicion === true || insumo.esAdicion === "1";
               return (
                 <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden border shadow-xs ${esPreparado
-                    ? "bg-purple-100 dark:bg-purple-900/40 border-purple-200/60 text-purple-600 dark:text-purple-300"
-                    : esAdic
-                      ? "bg-purple-50 dark:bg-purple-950/40 border-purple-200/60 text-purple-600 dark:text-purple-300"
-                      : "bg-red-50 dark:bg-red-950/40 border-red-200/60 text-[#F05454]"
+                  ? "bg-purple-100 dark:bg-purple-900/40 border-purple-200/60 text-purple-600 dark:text-purple-300"
+                  : esAdic
+                    ? "bg-purple-50 dark:bg-purple-950/40 border-purple-200/60 text-purple-600 dark:text-purple-300"
+                    : "bg-red-50 dark:bg-red-950/40 border-red-200/60 text-[#F05454]"
                   }`}>
                   {isUrl ? (
                     <img
@@ -221,8 +290,8 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                   {insumo.nombre}
                 </h2>
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${esPreparado
-                    ? "bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800"
-                    : "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                  ? "bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800"
+                  : "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
                   }`}>
                   {esPreparado ? "🧪 Insumo Preparado" : "📦 Insumo Base"}
                 </span>
@@ -248,8 +317,8 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
           <button
             onClick={() => setActiveTab("general")}
             className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "general"
-                ? "border-[#F05454] text-[#F05454]"
-                : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              ? "border-[#F05454] text-[#F05454]"
+              : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
           >
             <Info className="w-3.5 h-3.5 shrink-0" />
@@ -260,8 +329,8 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
             <button
               onClick={() => setActiveTab("receta")}
               className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "receta"
-                  ? "border-[#F05454] text-[#F05454]"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                ? "border-[#F05454] text-[#F05454]"
+                : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                 }`}
             >
               <ChefHat className="w-3.5 h-3.5 shrink-0" />
@@ -272,8 +341,8 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
           <button
             onClick={() => setActiveTab("lotes")}
             className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "lotes"
-                ? "border-[#F05454] text-[#F05454]"
-                : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              ? "border-[#F05454] text-[#F05454]"
+              : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
           >
             <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -363,10 +432,12 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                     <span>Impuesto IVA</span>
                   </div>
                   <p className="font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                    {Boolean(insumo.incluyeIva) ? (
+                    {Boolean(insumo.incluyeIva) && Number(insumo.porcentajeIva) > 0 ? (
                       <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold">
-                        Grava IVA ({insumo.porcentajeIva || 19}%)
+                        Grava IVA ({Number(insumo.porcentajeIva)}%)
                       </span>
+                    ) : Boolean(insumo.incluyeIva) && Number(insumo.porcentajeIva) === 0 ? (
+                      <span className="text-blue-600 dark:text-blue-400 font-semibold">IVA 0% (Exento)</span>
                     ) : (
                       <span className="text-gray-500 font-medium">Exento de IVA (0%)</span>
                     )}
@@ -611,6 +682,233 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                 </div>
               )}
 
+              {/* Sección: Lotes y Stock Sin Fecha de Caducidad */}
+              {!esPreparado && (lotesSinFecha.length > 0 || stockSinLote > 0) && (
+                <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200">
+                          Stock y Lotes sin fecha de caducidad ({totalSinFecha} {insumo.unidadMedida || "und"})
+                        </p>
+                        <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
+                          Selecciona una cantidad específica para descartar o descarta todo el stock sin vencimiento con su observación en trazabilidad.
+                        </p>
+                      </div>
+                    </div>
+                    {onDiscardLoteSinFecha && totalSinFecha > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openDiscardModal({
+                            mode: "todo",
+                            maxQty: totalSinFecha,
+                            cantidad: totalSinFecha,
+                            label: `Todo el stock sin fecha de caducidad (${totalSinFecha} ${insumo.unidadMedida || "und"})`
+                          })
+                        }
+                        disabled={discardingSinFecha}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Descartar todo sin fecha ({totalSinFecha} {insumo.unidadMedida || "und"})</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    {lotesSinFecha.map((lot) => {
+                      const idLote = lot.idLote || lot.id;
+                      const disp = getLoteExpiryInfo(lot).cantDisp;
+                      const qtyKey = `lote-${idLote}`;
+                      const inputQty = discardQuantities[qtyKey] !== undefined ? discardQuantities[qtyKey] : String(disp);
+
+                      return (
+                        <div
+                          key={qtyKey}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white/90 dark:bg-gray-900/70 border border-amber-200/70 dark:border-amber-800/50"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
+                              <Layers className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                              <span>{lot.numeroLote || `Lote #${idLote}`}</span>
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                                Sin fecha
+                              </span>
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                              Disponible: <strong>{disp} {insumo.unidadMedida || "und"}</strong>
+                              {lot.idCompra ? ` · Compra #${lot.idCompra}` : ""}
+                            </p>
+                          </div>
+
+                          {onDiscardLoteSinFecha && (
+                            <div className="flex items-center gap-2 shrink-0">
+                              <div className="flex items-center gap-1.5">
+                                <label className="text-xs text-gray-500 dark:text-gray-400 font-medium">Cant:</label>
+                                <input
+                                  type="number"
+                                  min="0.01"
+                                  max={disp}
+                                  step="any"
+                                  value={inputQty}
+                                  onChange={(e) =>
+                                    setDiscardQuantities((prev) => ({ ...prev, [qtyKey]: e.target.value }))
+                                  }
+                                  className="w-20 px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-800 text-xs font-bold text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-amber-500"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const qtyParsed = parseFloat(inputQty);
+                                  if (!Number.isFinite(qtyParsed) || qtyParsed <= 0 || qtyParsed > disp + 0.0001) {
+                                    setDiscardError(`La cantidad para "${lot.numeroLote || `Lote #${idLote}`}" debe ser mayor a 0 y menor o igual a ${disp}.`);
+                                    return;
+                                  }
+                                  openDiscardModal({
+                                    mode: "lote",
+                                    idLote,
+                                    numeroLote: lot.numeroLote,
+                                    maxQty: disp,
+                                    cantidad: qtyParsed,
+                                    label: `${qtyParsed} ${insumo.unidadMedida || "und"} del ${lot.numeroLote || `Lote #${idLote}`}`
+                                  });
+                                }}
+                                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 transition-colors cursor-pointer"
+                              >
+                                Descartar
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {stockSinLote > 0 && (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white/90 dark:bg-gray-900/70 border border-amber-200/70 dark:border-amber-800/50">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
+                            <Package className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            <span>Stock general sin lote ni fecha de caducidad</span>
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            Disponible: <strong>{stockSinLote} {insumo.unidadMedida || "und"}</strong> (inventario base / sin lote asignado)
+                          </p>
+                        </div>
+
+                        {onDiscardLoteSinFecha && (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex items-center gap-1.5">
+                              <label className="text-xs text-gray-500 dark:text-gray-400 font-medium">Cant:</label>
+                              <input
+                                type="number"
+                                min="0.01"
+                                max={stockSinLote}
+                                step="any"
+                                value={discardQuantities["sin-lote"] !== undefined ? discardQuantities["sin-lote"] : String(stockSinLote)}
+                                onChange={(e) =>
+                                  setDiscardQuantities((prev) => ({ ...prev, "sin-lote": e.target.value }))
+                                }
+                                className="w-20 px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-800 text-xs font-bold text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-amber-500"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const rawVal = discardQuantities["sin-lote"] !== undefined ? discardQuantities["sin-lote"] : String(stockSinLote);
+                                const qtyParsed = parseFloat(rawVal);
+                                if (!Number.isFinite(qtyParsed) || qtyParsed <= 0 || qtyParsed > stockSinLote + 0.0001) {
+                                  setDiscardError(`La cantidad a descartar debe ser mayor a 0 y menor o igual a ${stockSinLote}.`);
+                                  return;
+                                }
+                                openDiscardModal({
+                                  mode: "sin_lote",
+                                  maxQty: stockSinLote,
+                                  cantidad: qtyParsed,
+                                  label: `${qtyParsed} ${insumo.unidadMedida || "und"} de stock sin lote asignado`
+                                });
+                              }}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 transition-colors cursor-pointer"
+                            >
+                              Descartar
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {!discardConfirm && discardError && (
+                    <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+                      {discardError}
+                    </p>
+                  )}
+
+                  {/* Confirmación con Observación Obligatoria */}
+                  {discardConfirm && (
+                    <div className="p-3.5 rounded-xl bg-white dark:bg-gray-900 border-2 border-red-300 dark:border-red-700 space-y-3 animate-in fade-in duration-150">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                        <div className="text-xs space-y-0.5">
+                          <p className="font-bold text-red-700 dark:text-red-300">
+                            ¿Está seguro de realizar esta acción?
+                          </p>
+                          <p className="text-gray-600 dark:text-gray-300">
+                            Se descartarán <strong>{discardConfirm.label}</strong> de <strong>{insumo.nombre}</strong>. El stock se descontará inmediatamente y quedará registrado en trazabilidad.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                          Observación / Motivo del descarte <span className="text-red-500">*</span>
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={discardObservacion}
+                          onChange={(e) => {
+                            setDiscardObservacion(e.target.value);
+                            if (discardError) setDiscardError("");
+                          }}
+                          placeholder="Ej: Producto en mal estado, merma de manipulación, empaque roto..."
+                          className="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs sm:text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-red-400 resize-none"
+                        />
+                        {discardError && (
+                          <p className="text-xs text-red-600 dark:text-red-400 font-medium mt-1">
+                            {discardError}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDiscardConfirm(null);
+                            setDiscardError("");
+                          }}
+                          disabled={discardingSinFecha}
+                          className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleConfirmDiscardSinFecha}
+                          disabled={discardingSinFecha}
+                          className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{discardingSinFecha ? "Descartando..." : "Sí, confirmar descarte"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {lotes.length === 0 ? (
                 <div className="p-8 rounded-2xl bg-gray-50 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 text-center space-y-2">
                   <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-700/50 text-gray-400 flex items-center justify-center mx-auto">
@@ -662,10 +960,10 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                             <td className="px-3.5 py-3 text-center">
                               {fechaVenc ? (
                                 <span className={`inline-flex items-center gap-1 text-xs font-medium ${estaVencido
-                                    ? "text-red-600 dark:text-red-400 font-bold"
-                                    : diasPorVencer <= 5
-                                      ? "text-amber-600 dark:text-amber-400 font-bold"
-                                      : "text-gray-700 dark:text-gray-300"
+                                  ? "text-red-600 dark:text-red-400 font-bold"
+                                  : diasPorVencer <= 5
+                                    ? "text-amber-600 dark:text-amber-400 font-bold"
+                                    : "text-gray-700 dark:text-gray-300"
                                   }`}>
                                   <Calendar className="w-3 h-3 text-amber-500" />
                                   {formatDateSafe(fechaVenc, fechaVenc)}
@@ -683,8 +981,8 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                             </td>
                             <td className="px-3.5 py-3 text-right">
                               <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${estaVencido
-                                  ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border border-red-200 dark:border-red-800/50"
-                                  : cantDisp > 0
+                                ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border border-red-200 dark:border-red-800/50"
+                                : cantDisp > 0
                                   ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
                                   : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400"
                                 }`}>

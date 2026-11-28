@@ -30,7 +30,9 @@ import {
   resolveRecetaUnidadYCantidad, 
   getUnidadesCompatibles, 
   normalizeUnidadMedida, 
-  convertirUnidadYCantidad 
+  convertirUnidadYCantidad,
+  getMaxCantidadByUnidad,
+  checkStockSuficiente
 } from "@/features/fichas-tecnicas/utils/costoUtils";
 import { matchesSmartSearch } from "@/shared/utils/searchUtils";
 import {
@@ -1289,8 +1291,11 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
           idInsumo: insObj.idInsumo || insObj.id,
           nombre: insObj.nombre,
           unidadMedida: insObj.unidadMedida,
+          tamanioPaquete: insObj.tamanioPaquete || null,
           precioUnitario: Number(insObj.precioUnitario || 0),
           stock: insObj.stock,
+          stockVigente: insObj.stockVigente,
+          controlarStock: insObj.controlarStock !== false,
           fechaVencimiento: insObj.fechaVencimiento
         }
       : null,
@@ -1364,7 +1369,21 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     const newIdNum = Number(replaceInsumoId);
     const oldIdNum = Number(oldItem.idInsumo);
     const resolvedUnit = normalizeUnidadMedida(replaceUnidad || selectedInsumo?.unidadMedida || "und");
-    const newQty = Number(replaceCantidad);
+    let newQty = Number(replaceCantidad);
+    const maxLimReplace = getMaxCantidadByUnidad(resolvedUnit);
+    if (maxLimReplace && newQty > maxLimReplace) {
+      newQty = maxLimReplace;
+      notify.warning("Límite excedido", `La cantidad máxima permitida para ${resolvedUnit} es ${maxLimReplace}.`);
+    }
+    if (selectedInsumo) {
+      const stockCheckReplace = checkStockSuficiente(selectedInsumo, newQty, resolvedUnit);
+      if (!stockCheckReplace.suficiente) {
+        notify.warning(
+          "Stock insuficiente",
+          `"${selectedInsumo.nombre}" requiere ${stockCheckReplace.requeridoEnBase} ${stockCheckReplace.unidadBase} y solo tiene ${stockCheckReplace.stockDisponible} ${stockCheckReplace.unidadBase} disponibles.`
+        );
+      }
+    }
 
     const oldInBase = baseIngredients.find((b) => Number(b.idInsumo || b.id) === oldIdNum);
     const trackedReemplazaA = oldItem.reemplazaA?.idInsumo
@@ -1430,7 +1449,21 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     }
 
     const resolvedUnit = normalizeUnidadMedida(newRuleUnidad || selectedInsumo?.unidadMedida || "und");
-    const addQty = Number(newRuleCantidad);
+    let addQty = Number(newRuleCantidad);
+    const maxLimAdd = getMaxCantidadByUnidad(resolvedUnit);
+    if (maxLimAdd && addQty > maxLimAdd) {
+      addQty = maxLimAdd;
+      notify.warning("Límite excedido", `La cantidad máxima permitida para ${resolvedUnit} es ${maxLimAdd}.`);
+    }
+    if (selectedInsumo) {
+      const stockCheckAdd = checkStockSuficiente(selectedInsumo, addQty, resolvedUnit);
+      if (!stockCheckAdd.suficiente) {
+        notify.warning(
+          "Stock insuficiente",
+          `"${selectedInsumo.nombre}" requiere ${stockCheckAdd.requeridoEnBase} ${stockCheckAdd.unidadBase} y solo tiene ${stockCheckAdd.stockDisponible} ${stockCheckAdd.unidadBase} disponibles.`
+        );
+      }
+    }
 
     setVariantes((prev) =>
       prev.map((v) => {
@@ -2001,17 +2034,21 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                     const catalogItem = todosInsumosCatalogo.find(
                       (c) => Number(c.idInsumo || c.id) === Number(det.idInsumo)
                     );
-                    const { vencido } = catalogItem ? checkInsumoInvalido(catalogItem) : { vencido: false };
+                    const { vencido, agotado } = catalogItem ? checkInsumoInvalido(catalogItem) : { vencido: false, agotado: false };
                     const detName = catalogItem?.nombre || det.nombre || det.insumo?.nombre || `Insumo #${det.idInsumo}`;
-                    const baseUnitForCompat = catalogItem?.unidadMedida || det.unidadMedida || "und";
+                    const baseUnitForCompat = catalogItem?.unidadMedida || det.insumo?.unidadMedida || det.unidadMedida || "und";
                     const unitsList = getUnidadesCompatibles(baseUnitForCompat);
                     const currentUnitNorm = normalizeUnidadMedida(det.unidadMedida || baseUnitForCompat);
-                    const unitCostItem = {
-                      ...det,
-                      precioUnitario: Number(catalogItem?.precioUnitario || det.precioUnitario || det.insumo?.precioUnitario || 0),
-                      insumo: catalogItem || det.insumo
-                    };
-                    const rowCost = Math.round(calculateInsumoCost(unitCostItem) || 0);
+                    const stockCheck = checkStockSuficiente(catalogItem || det.insumo, det.cantidad, currentUnitNorm);
+                    const rowCost = Math.round(
+                      calculateInsumoCost(
+                        det.cantidad,
+                        currentUnitNorm,
+                        Number(catalogItem?.precioUnitario || det.precioUnitario || det.insumo?.precioUnitario || 0),
+                        baseUnitForCompat,
+                        catalogItem?.tamanioPaquete || det.insumo?.tamanioPaquete || null
+                      ) || 0
+                    );
                     const ingStatus = classifyVariantIngredientStatus(det, baseIngredients, v.insumosModificados, isDrink);
                     const isReplacingThisRow =
                       replacingDetail?.variantKey === v._key && replacingDetail?.detailIdx === detIdx;
@@ -2038,7 +2075,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                 {detName}
                               </span>
                               {vencido ? (
-                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300 shrink-0">
+                                <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300 shrink-0">
                                   ⛔ VENCIDO
                                 </span>
                               ) : ingStatus.kind === "reemplazo" ? (
@@ -2068,6 +2105,11 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                   Base
                                 </span>
                               )}
+                              {!vencido && !agotado && !stockCheck.suficiente && (
+                                <span className="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-200 border border-rose-300 dark:border-rose-700 shrink-0 shadow-2xs">
+                                  ⚠️ Supera el stock (Req: {stockCheck.requeridoEnBase} · Disp: {stockCheck.stockDisponible} {stockCheck.unidadBase})
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -2080,9 +2122,25 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                 value={det.cantidad}
                                 onChange={(e) => {
                                   const val = e.target.value;
+                                  if (val === "") {
+                                    handleUpdateVariantDetail(v._key, detIdx, { cantidad: "" });
+                                    return;
+                                  }
+                                  let num = Number(val);
+                                  const maxLim = getMaxCantidadByUnidad(currentUnitNorm);
+                                  if (maxLim && num > maxLim) {
+                                    num = maxLim;
+                                    notify.warning("Límite excedido", `La cantidad máxima permitida para ${currentUnitNorm} es ${maxLim}.`);
+                                  }
                                   handleUpdateVariantDetail(v._key, detIdx, {
-                                    cantidad: val === "" ? "" : Number(val)
+                                    cantidad: num
                                   });
+                                }}
+                                onBlur={() => {
+                                  const sc = checkStockSuficiente(catalogItem || det.insumo, det.cantidad, currentUnitNorm);
+                                  if (!sc.suficiente) {
+                                    notify.warning("Stock insuficiente", `"${detName}" requiere ${sc.requeridoEnBase} ${sc.unidadBase} y solo tiene ${sc.stockDisponible} ${sc.unidadBase} disponibles.`);
+                                  }
                                 }}
                                 className="w-16 px-2 py-1 bg-transparent dark:text-gray-100 text-xs font-bold text-right outline-none tabular-nums"
                                 aria-label={`Cantidad de ${detName}`}
@@ -2092,8 +2150,13 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                 onChange={(e) => {
                                   const nextU = e.target.value;
                                   const conv = convertirUnidadYCantidad(det.cantidad || 0, currentUnitNorm, nextU);
+                                  let nextCant = Number((conv || 0).toFixed(2));
+                                  const maxLimNext = getMaxCantidadByUnidad(nextU);
+                                  if (maxLimNext && nextCant > maxLimNext) {
+                                    nextCant = maxLimNext;
+                                  }
                                   handleUpdateVariantDetail(v._key, detIdx, {
-                                    cantidad: Number((conv || 0).toFixed(2)),
+                                    cantidad: nextCant,
                                     unidadMedida: nextU
                                   });
                                 }}

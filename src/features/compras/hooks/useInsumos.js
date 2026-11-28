@@ -473,7 +473,11 @@ export function useInsumos() {
           porcionMinimaUnidad: data.porcionMinimaUnidad || null,
           imagen: data.imagen || "",
           incluyeIva: data.incluyeIva ? 1 : 0,
-          porcentajeIva: data.incluyeIva ? (parseFloat(data.porcentajeIva) || 19) : 0,
+          porcentajeIva: data.incluyeIva
+            ? (data.porcentajeIva !== undefined && data.porcentajeIva !== null && data.porcentajeIva !== "" && !isNaN(parseFloat(data.porcentajeIva))
+              ? parseFloat(data.porcentajeIva)
+              : 19)
+            : 0,
           estado: data.estado || "Activo",
           fechaExpedicion: null, // #62: Eliminada fecha de expedición
           fechaVencimiento: (data.fechaVencimiento && String(data.fechaVencimiento).trim() !== "") ? data.fechaVencimiento : null
@@ -547,7 +551,11 @@ export function useInsumos() {
           porcionMinimaUnidad: data.porcionMinimaUnidad || null,
           imagen: data.imagen || "",
           incluyeIva: data.incluyeIva !== undefined ? (data.incluyeIva ? 1 : 0) : undefined,
-          porcentajeIva: data.incluyeIva ? (parseFloat(data.porcentajeIva) || 19) : 0,
+          porcentajeIva: data.incluyeIva
+            ? (data.porcentajeIva !== undefined && data.porcentajeIva !== null && data.porcentajeIva !== "" && !isNaN(parseFloat(data.porcentajeIva))
+              ? parseFloat(data.porcentajeIva)
+              : 19)
+            : 0,
           estado: data.estado !== undefined ? data.estado : "Activo",
           fechaExpedicion: null, // #62: Eliminada fecha de expedición
           fechaVencimiento: (data.fechaVencimiento && String(data.fechaVencimiento).trim() !== "") ? data.fechaVencimiento : null
@@ -727,6 +735,19 @@ export function useInsumos() {
     }
   };
 
+  const discardLotesSinFecha = async (idInsumo, discardPayload) => {
+    try {
+      const res = await insumosService.discardLotesSinFecha(idInsumo, discardPayload);
+      await fetchInsumos();
+      await fetchTrazabilidad();
+      notify.success("Stock descartado", res?.message || "El descarte se aplicó al stock y quedó registrado en trazabilidad.");
+      return res;
+    } catch (err) {
+      notify.error("Error al descartar", err.message || "No se pudo descartar el stock sin fecha de caducidad.");
+      return null;
+    }
+  };
+
   const clearEventos = async () => {
     try {
       await apiClient.delete("/trazabilidad/clear");
@@ -783,6 +804,7 @@ export function useInsumos() {
     deleteDefinitivoInsumo,
     deleteLoteVencido,
     deleteLotesVencidos,
+    discardLotesSinFecha,
     clearEventos,
     resetUnreadCount
   };

@@ -248,7 +248,7 @@ export function InsumosTable({
                 </div>
 
                 <div className="flex items-center justify-end gap-1.5 pt-1">
-                  {(onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
+                  {!isPreparado && (onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
                     <button
                       onClick={() => (onRegistrarCompra || onReabastecer)(i)}
                       title="Registrar compra del insumo"
@@ -498,7 +498,7 @@ export function InsumosTable({
                     </td>
                     <td className="px-2 py-2 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1">
-                        {(onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
+                        {!isPreparado && (onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
                           <button
                             onClick={() => (onRegistrarCompra || onReabastecer)(i)}
                             title="Registrar compra del insumo"

@@ -377,7 +377,8 @@ export function TrazabilidadModal({
                   </div>
                 );
 
-                const hasCantidad = ev.cantidad !== null && ev.cantidad !== undefined && !isNaN(parseFloat(ev.cantidad)) && (isReabastecimiento || isCancelacion || isCreado);
+                const isDescarte = (ev.tipo === "Descarte de Stock") || (ev.tipoRaw && ev.tipoRaw.toLowerCase().includes("descart"));
+                const hasCantidad = ev.cantidad !== null && ev.cantidad !== undefined && !isNaN(parseFloat(ev.cantidad)) && (isReabastecimiento || isCancelacion || isCreado || isDescarte);
 
                 return (
                   <div
@@ -397,12 +398,12 @@ export function TrazabilidadModal({
                           {hasCantidad && (
                             <span
                               className={`px-2 py-0.5 rounded-md font-bold text-[11px] border whitespace-nowrap ${
-                                isCancelacion
+                                isCancelacion || isDescarte
                                   ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-red-200/80 dark:border-red-800/60"
                                   : "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60"
                               }`}
                             >
-                              {isCancelacion ? `-${Math.abs(parseFloat(ev.cantidad))}` : `+${Math.abs(parseFloat(ev.cantidad))}`}
+                              {isCancelacion || isDescarte ? `-${Math.abs(parseFloat(ev.cantidad))}` : `+${Math.abs(parseFloat(ev.cantidad))}`}
                             </span>
                           )}
                         </div>

@@ -10,7 +10,7 @@
 export function parsePorciones(rendimiento) {
   if (rendimiento === undefined || rendimiento === null || rendimiento === "") return 1;
   if (typeof rendimiento === "number") return rendimiento > 0 ? rendimiento : 1;
-  
+
   const str = String(rendimiento).trim();
   const match = str.match(/(\d+([.,]\d+)?)/);
   if (match) {
@@ -27,22 +27,22 @@ export function parsePorciones(rendimiento) {
 export function normalizeUnidadMedida(raw) {
   if (!raw) return "und";
   const s = String(raw).toLowerCase().trim();
-  
+
   // Peso / Masa
   if (s === "kg" || s.startsWith("kilo") || s.includes("(kg)") || s === "kgs") return "kg";
   if (s === "gr" || s === "g" || s.startsWith("gram") || s.includes("(gr)") || s === "grs") return "gr";
   if (s === "mg" || s.startsWith("miligram")) return "mg";
   if (s === "lb" || s.startsWith("libra") || s.includes("(lb)") || s === "lbs") return "lb";
-  
+
   // Volumen / Líquidos
   if (s === "lt" || s === "l" || s.startsWith("litr") || s.includes("(lt)") || s === "lts") return "lt";
   if (s === "ml" || s.startsWith("mililit") || s === "cc" || s.includes("(ml)") || s === "mls") return "ml";
-  
+
   // Conteo / Presentación
   if (s === "und" || s === "ud" || s.startsWith("und") || s.startsWith("unidad") || s.includes("(ud)") || s === "uds") return "und";
   if (s === "paq" || s.startsWith("paq")) return "paq";
   if (s === "porcion" || s === "porción" || s.startsWith("porci")) return "porción";
-  
+
   return s || "und";
 }
 
@@ -358,13 +358,13 @@ export function calculateRecipeTotals(insumos = [], rendimiento = 1) {
     );
     const unidadReceta = normalizeUnidadMedida(item.unidadMedida || item.unidad || "und");
     const unidadBase = normalizeUnidadMedida(item.insumo?.unidadMedida || item.unidadMedidaBase || unidadReceta);
-    
+
     return acc + calculateInsumoCost(cant, unidadReceta, unitCost, unidadBase, item.insumo?.tamanioPaquete);
   }, 0);
 
   const porciones = parsePorciones(rendimiento);
   const costoPorPorcion = porciones > 0 ? costoTotalBatch / porciones : costoTotalBatch;
-  
+
   // Margen de ganancia gastronómico estándar (Food Cost ~38-40% -> factor 2.5) redondeado a $500 COP
   const precioSugerido = costoPorPorcion > 0 ? Math.round((costoPorPorcion * 2.5) / 500) * 500 : 0;
 
@@ -373,5 +373,55 @@ export function calculateRecipeTotals(insumos = [], rendimiento = 1) {
     porciones,
     costoPorPorcion: Math.round(costoPorPorcion),
     precioSugerido
+  };
+}
+
+/**
+ * Límites de cantidad máxima por porción individual en fichas técnicas
+ */
+export function getMaxCantidadByUnidad(unidadRaw) {
+  const u = normalizeUnidadMedida(unidadRaw);
+  if (u === "gr") return 1000;
+  if (u === "kg") return 2;
+  if (u === "ml") return 1000;
+  if (u === "und") return 5;
+  if (u === "porción") return 5;
+  return null;
+}
+
+/**
+ * Verifica si la cantidad requerida (convertida con precisión a la unidad de inventario,
+ * incluyendo Paquetes y Libras) cabe dentro del stock vigente disponible del insumo.
+ */
+export function checkStockSuficiente(insumoObj, cantidadReq, unidadReq) {
+  if (!insumoObj) {
+    return { suficiente: true, stockDisponible: 0, unidadBase: "und", requeridoEnBase: 0 };
+  }
+  if (insumoObj.controlarStock === false) {
+    return {
+      suficiente: true,
+      stockDisponible: Math.max(0, Number(insumoObj.stockVigente ?? insumoObj.stock ?? 0)),
+      unidadBase: normalizeUnidadMedida(insumoObj.unidadMedida || "und"),
+      requeridoEnBase: 0
+    };
+  }
+  const stockDisponible = Math.max(0, Number(insumoObj.stockVigente ?? insumoObj.stock ?? 0));
+  const unidadBase = normalizeUnidadMedida(insumoObj.unidadMedida || "und");
+  const uReq = normalizeUnidadMedida(unidadReq || unidadBase);
+  const cant = Number(cantidadReq || 0);
+  if (cant <= 0) return { suficiente: true, stockDisponible, unidadBase, requeridoEnBase: 0 };
+
+  let requeridoEnBase = cant;
+  if (unidadBase === "paq" && (uReq === "und" || uReq === "porción")) {
+    const pkgSize = parsePaqueteSize(insumoObj.tamanioPaquete);
+    requeridoEnBase = cant / pkgSize;
+  } else if (uReq !== unidadBase) {
+    requeridoEnBase = convertirUnidadYCantidad(cant, uReq, unidadBase);
+  }
+  return {
+    suficiente: requeridoEnBase <= stockDisponible + 0.0001,
+    stockDisponible,
+    unidadBase,
+    requeridoEnBase: Math.round(requeridoEnBase * 1000) / 1000
   };
 }

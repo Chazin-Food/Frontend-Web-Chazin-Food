@@ -479,9 +479,9 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit }) {
                                           <span className="font-bold text-gray-900 dark:text-gray-100 block">
                                             ${Number(d.subtotal || (d.cantidad * d.precioUnitario)).toLocaleString("es-CO", { minimumFractionDigits: 0 })}
                                           </span>
-                                          {Boolean(d.incluyeIva || Number(d.iva) > 0) ? (
+                                          {Boolean(d.incluyeIva && Number(d.porcentajeIva) > 0) || Number(d.iva) > 0 ? (
                                             <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold block">
-                                              +IVA ({d.porcentajeIva || 19}%): ${Number(d.iva || 0).toLocaleString("es-CO")}
+                                              +IVA ({Number(d.porcentajeIva) || 0}%): ${Number(d.iva || 0).toLocaleString("es-CO")}
                                             </span>
                                           ) : (
                                             <span className="text-[10px] text-gray-400 block">

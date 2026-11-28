@@ -9,18 +9,18 @@ const TIPOS_PROVEEDOR = [
 ];
 
 const getInputCls = (hasError) =>
-  `w-full px-4 py-2 border rounded-xl focus:ring-2 focus:border-transparent transition-colors text-sm dark:bg-gray-800 dark:text-gray-100 ${
+  `w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:border-transparent transition-colors text-base dark:bg-gray-800 dark:text-gray-100 ${
     hasError
       ? "border-red-500 focus:ring-red-400 bg-red-50 dark:bg-red-950/30"
       : "border-gray-200 dark:border-gray-700 focus:ring-[#F05454]"
   }`;
 
 const getImmutableCls = () =>
-  "w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-100 dark:bg-gray-800/80 text-gray-500 dark:text-gray-400 cursor-not-allowed select-none text-sm font-medium";
+  "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-100 dark:bg-gray-800/80 text-gray-500 dark:text-gray-400 cursor-not-allowed select-none text-base font-medium";
 
-const labelCls = "block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1";
+const labelCls = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5";
 
-const errorMsgCls = "text-xs text-red-500 mt-1 font-medium flex items-center gap-1";
+const errorMsgCls = "text-xs sm:text-sm text-red-500 mt-1 font-medium flex items-center gap-1";
 
 export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, proveedores = [] }) {
   const isEditing = !!proveedor;
@@ -283,8 +283,8 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-3xl max-h-[95dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-5xl max-h-[95dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800">
         {/* Header */}
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gray-50/60 dark:bg-gray-800/40">
           <div className="flex items-center gap-3">
@@ -327,7 +327,7 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
                   type="button"
                   disabled={isEditing}
                   onClick={() => handleTipoPersonaChange("Jurídica")}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-bold transition-all ${
                     esJuridica
                       ? "bg-white dark:bg-gray-900 text-[#F05454] shadow-sm"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
@@ -340,7 +340,7 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
                   type="button"
                   disabled={isEditing}
                   onClick={() => handleTipoPersonaChange("Natural")}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-bold transition-all ${
                     !esJuridica
                       ? "bg-white dark:bg-gray-900 text-[#F05454] shadow-sm"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
