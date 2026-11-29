@@ -30,7 +30,7 @@ export const OFFICIAL_DRINK_IMAGES = {
   naranja: "/images/drinks/images__Gaseosa_naranja_-removebg-preview.png"
 };
 
-export const VARIANT_IDS_1_5L = new Set([59, 61, 63, 66, 74, 76, 79, 81, 86, 180011]);
+export const VARIANT_IDS_1_5L = new Set([59, 61, 63, 66, 74, 76, 79, 81, 86]);
 export const VARIANT_IDS_2_5L = new Set([60, 62, 64, 67, 75, 77, 80, 82, 87]);
 export const DIET_VARIANT_IDS = new Set([20, 22, 58, 65, 79, 80]);
 
@@ -160,7 +160,6 @@ export const KNOWN_DRINK_DB_MAP = {
     idProducto: 11,
     baseSizeId: "400ml",
     basePrice: 8500,
-    only400ml: true,
     standaloneVariantId: 65,
     sizeVariantIds: {},
     sizePrices: { "400ml": 8500 }
@@ -183,8 +182,8 @@ export const KNOWN_DRINK_DB_MAP = {
     idProducto: 10,
     baseSizeId: "600ml",
     basePrice: 3000,
-    sizeVariantIds: { "1.5L": 180011 },
-    sizePrices: { "600ml": 3000, "1.5L": 5500 }
+    sizeVariantIds: {},
+    sizePrices: { "600ml": 3000 }
   }
 };
 
@@ -373,6 +372,9 @@ export function parseDrinkSizeSpec(text = "", fallbackSizeId = "400ml") {
   if (fallbackSizeId === "600ml") return { ...WATER_600ML_SPEC };
   if (fallbackSizeId === "1.5L") return { ...STANDARD_DRINK_SIZES[1] };
   if (fallbackSizeId === "2.5L") return { ...STANDARD_DRINK_SIZES[2] };
+  if (fallbackSizeId && fallbackSizeId !== text && fallbackSizeId !== "400ml") {
+    return parseDrinkSizeSpec(fallbackSizeId, "400ml");
+  }
   return { ...STANDARD_DRINK_SIZES[0] };
 }
 
@@ -401,7 +403,7 @@ export function detectDrinkProfile(productOrItem, activeVariant = null) {
     detectRawFlavorToken(`${prodName} ${itemExtraText}`);
 
   if (!flavor) {
-    if (prodId === 10 || itemVarId === 180011) flavor = "agua";
+    if (prodId === 10) flavor = "agua";
     else if (prodId === 38 || [81, 82].includes(itemVarId)) flavor = "uva";
     else if (prodId === 39 || [86, 87].includes(itemVarId)) flavor = "naranja";
     else if (prodId === 12 || [66, 67].includes(itemVarId)) flavor = "colombiana";
@@ -448,7 +450,6 @@ export function detectDrinkProfile(productOrItem, activeVariant = null) {
   const profileKey = `${flavor}_${isDiet ? "diet" : "reg"}`;
   const knownDb = KNOWN_DRINK_DB_MAP[profileKey] || null;
   const canonicalProductId = knownDb?.idProducto || prodId || null;
-  const isOnly400ml = Boolean(knownDb?.only400ml);
 
   let baseTitle = "";
   let flavorBadge = "Bien fría";
@@ -520,7 +521,6 @@ export function detectDrinkProfile(productOrItem, activeVariant = null) {
     isDiet,
     isWater,
     isPostobon,
-    isOnly400ml,
     profileKey,
     canonicalProductId,
     knownDb,
@@ -601,6 +601,27 @@ export function getDrinkBottleImageForProfile(sizeId, profile, fallbackImg = "")
 }
 
 /**
+ * Clave canónica de fórmula/sabor para agrupar variantes que representan
+ * la misma fórmula en distintos tamaños (ej. "Sin Azúcar / Light 400ml" y "Sin Azúcar / Light 1.5 Litros").
+ */
+export function normalizeDrinkFormulaKey(baseProduct, variant = null) {
+  const prof = detectDrinkProfile(baseProduct, variant);
+  if (prof.flavor && prof.flavor !== "other") {
+    return `${prof.flavor}_${prof.isDiet ? "diet" : "reg"}`;
+  }
+  const raw = String(variant?.nombre || baseProduct?.nombre || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\b(?:mega\s+)?(?:botella|lata|jarra|vaso|personal|familiar|grande|mediana|pequena|pequeno)\b/gi, " ")
+    .replace(/\b\d+(?:[.,]\d+)?\s*(?:ml|l|lt|lts|litros?)\b/gi, " ")
+    .replace(/[()\-_/.,]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return raw || `var_${variant?.idVariante || variant?.id || "base"}`;
+}
+
+/**
  * Resuelve el producto real del catálogo al que corresponde la combinación
  * (producto actual + variante de sabor/fórmula seleccionada).
  *
@@ -620,19 +641,7 @@ export function resolveActiveDrinkContext(baseProduct, selectedFlavorVariant = n
       !isPureDrinkSizeVariant(selectedFlavorVariant, baseProduct)
   );
 
-  // Caso A: variante de fórmula sin producto hermano (ej. Pepsi Light #65 en P#11)
-  if (isSelectingDifferentFormula && profile.isOnly400ml) {
-    return {
-      profile,
-      activeProduct: baseProduct,
-      targetProductId: profile.canonicalProductId || baseProdId,
-      isSwitchedSibling: false,
-      isStandaloneFormulaVariant: true,
-      standaloneVariant: selectedFlavorVariant
-    };
-  }
-
-  // Caso B: el sabor seleccionado apunta a un producto hermano distinto en catálogo
+  // Caso A/B: la fórmula/sabor seleccionada apunta a un producto hermano real distinto en catálogo
   if (isSelectingDifferentFormula) {
     const targetPid = Number(
       profile.canonicalProductId ||
@@ -640,18 +649,26 @@ export function resolveActiveDrinkContext(baseProduct, selectedFlavorVariant = n
         0
     );
 
-    if (targetPid && targetPid !== baseProdId) {
-      const sibling =
-        catalog.find((p) => Number(p?.id || p?.idProducto) === targetPid) ||
-        catalog.find((p) => {
-          const candProf = detectDrinkProfile(p);
-          return candProf.flavor === profile.flavor && candProf.isDiet === profile.isDiet;
-        }) ||
-        null;
+    // Buscar dinámicamente un producto hermano distinto en catálogo (por ID o por perfil real cuando el sabor es conocido)
+    const siblingById =
+      targetPid && targetPid !== baseProdId
+        ? catalog.find((p) => Number(p?.id || p?.idProducto) === targetPid) || null
+        : null;
+    const siblingByProfile =
+      !siblingById && profile.flavor && profile.flavor !== "other"
+        ? catalog.find((p) => {
+            const pId = Number(p?.id || p?.idProducto || 0);
+            if (!pId || pId === baseProdId) return false;
+            const candProf = detectDrinkProfile(p);
+            return candProf.flavor === profile.flavor && candProf.isDiet === profile.isDiet;
+          }) || null
+        : null;
+    const sibling = siblingById || siblingByProfile;
 
+    if (sibling) {
       return {
         profile,
-        activeProduct: sibling || null,
+        activeProduct: sibling,
         targetProductId: Number(sibling?.id || sibling?.idProducto || targetPid),
         isSwitchedSibling: true,
         isStandaloneFormulaVariant: false,
@@ -659,7 +676,19 @@ export function resolveActiveDrinkContext(baseProduct, selectedFlavorVariant = n
       };
     }
 
-    // Variante de sabor/fórmula creada por admin sobre este mismo producto sin hermano en catálogo
+    // Respaldo solo si el catálogo aún no está en memoria y existe un producto hermano conocido distinto
+    if (catalog.length === 0 && targetPid && targetPid !== baseProdId) {
+      return {
+        profile,
+        activeProduct: null,
+        targetProductId: targetPid,
+        isSwitchedSibling: true,
+        isStandaloneFormulaVariant: false,
+        standaloneVariant: null
+      };
+    }
+
+    // Variante de sabor/fórmula sobre este mismo producto sin producto hermano independiente en catálogo
     return {
       profile,
       activeProduct: baseProduct,
@@ -708,42 +737,82 @@ export function buildDrinkSizeOptions({
     standaloneVariant
   } = ctx;
 
-  // 1. Variante de fórmula exclusiva (ej. Pepsi Light #65 — solo 400ml, o variante custom de un solo tamaño)
+  // 1. Variante de fórmula sin producto hermano (ej. Pepsi Light #65 o variante custom del mismo producto)
+  // Recopila dinámicamente todas las variantes activas de esa misma fórmula en el producto base.
   if (isStandaloneFormulaVariant && standaloneVariant) {
-    const spec = parseDrinkSizeSpec(standaloneVariant.nombre || baseProduct.nombre, "400ml");
-    const realVarId = Number(
-      standaloneVariant.idVariante ||
-        standaloneVariant.id ||
-        profile.knownDb?.standaloneVariantId ||
-        0
-    ) || null;
-    const price = Number(standaloneVariant.precio || baseProduct.precio || profile.knownDb?.basePrice || 0);
-    const rawStock =
-      standaloneVariant.stock !== undefined && standaloneVariant.stock !== null
-        ? Number(standaloneVariant.stock)
-        : Number(activeProduct?.stock ?? baseProduct?.stock ?? 0);
-    const agotado = Boolean(standaloneVariant.agotado || rawStock <= 0);
-    const img =
-      cleanImageUrl(standaloneVariant.customImagen) ||
-      cleanImageUrl(standaloneVariant.imagen) ||
-      getDrinkBottleImageForProfile(spec.id, profile, baseProduct?.imagen);
+    const baseParsedSpec = parseDrinkSizeSpec(
+      baseProduct?.nombre,
+      profile.knownDb?.baseSizeId || (profile.isWater ? "600ml" : "400ml")
+    );
+    const defaultSizeFallback = baseParsedSpec.id;
+    const targetFormulaKey = normalizeDrinkFormulaKey(baseProduct, standaloneVariant);
+    const parentVars = Array.isArray(activeProduct?.variantes)
+      ? activeProduct.variantes
+      : Array.isArray(baseProduct?.variantes)
+        ? baseProduct.variantes
+        : [];
 
-    return [
-      {
+    const matchingFormulaVars = [];
+    const seenVarIds = new Set();
+
+    const pushCandidate = (v) => {
+      if (!v) return;
+      const vid = String(v.idVariante || v.id || v.nombre || "");
+      if (vid && seenVarIds.has(vid)) return;
+      if (vid) seenVarIds.add(vid);
+      matchingFormulaVars.push(v);
+    };
+
+    pushCandidate(standaloneVariant);
+    for (const v of parentVars) {
+      if (!isVariantActive(v)) continue;
+      if (isDummyOrBaseVariant(v.nombre, baseProduct.nombre)) continue;
+      if (isPureDrinkSizeVariant(v, baseProduct)) continue;
+      if (normalizeDrinkFormulaKey(baseProduct, v) === targetFormulaKey) {
+        pushCandidate(v);
+      }
+    }
+
+    const optionsById = new Map();
+    for (const v of matchingFormulaVars) {
+      const spec = parseDrinkSizeSpec(v.rawNombre || v.nombre || baseProduct.nombre, defaultSizeFallback);
+      if (optionsById.has(spec.id)) continue;
+
+      const realVarId =
+        Number(
+          v.idVariante ||
+            v.id ||
+            (v === standaloneVariant ? profile.knownDb?.standaloneVariantId : 0) ||
+            0
+        ) || null;
+      const price = Number(v.precio || baseProduct.precio || profile.knownDb?.basePrice || 0);
+      const rawStock =
+        v.stock !== undefined && v.stock !== null
+          ? Number(v.stock)
+          : Number(activeProduct?.stock ?? baseProduct?.stock ?? 0);
+      const agotado = Boolean(v.agotado || rawStock <= 0);
+      const img =
+        cleanImageUrl(v.customImagen) ||
+        cleanImageUrl(v.imagen) ||
+        getDrinkBottleImageForProfile(spec.id, profile, baseProduct?.imagen);
+
+      optionsById.set(spec.id, {
         ...spec,
         idProducto: targetProductId,
         idVariante: realVarId,
         idVarianteBase: activeProduct?.idVarianteBase || baseProduct?.idVarianteBase || null,
         esVarianteBase: false,
-        varianteNombre: standaloneVariant.nombre || profile.baseTitle,
+        varianteNombre: v.nombre || profile.baseTitle,
         price: Math.round(price),
         stock: Math.max(0, rawStock),
         agotado,
         imagen: img,
         baseTitle: profile.baseTitle,
         formattedName: `${profile.baseTitle} (${spec.label})`
-      }
-    ];
+      });
+    }
+
+    return Array.from(optionsById.values()).sort((a, b) => (a.sortMl || 0) - (b.sortMl || 0));
   }
 
   // 2. Producto real en catálogo (propio o hermano resuelto por sabor)
@@ -992,4 +1061,126 @@ export function detectDrinkSizeIdFromItem(item) {
   const prof = detectDrinkProfile(item);
   if (prof.isWater) return "600ml";
   return "400ml";
+}
+
+/**
+ * Evalúa con datos reales del catálogo/BD (sin fallbacks hardcodeados) si la versión
+ * actualmente seleccionada de una bebida tiene presentación única mientras al menos
+ * otra variante de la misma bebida sí ofrece tamaños/presentaciones adicionales.
+ *
+ * Condiciones obligatorias:
+ * 1. La bebida tiene por lo menos una variante de fórmula/sabor adicional (`formulaVariants.length >= 2`).
+ * 2. La versión actualmente seleccionada únicamente tiene 1 tamaño/presentación disponible.
+ * 3. Al menos otra variante de esa misma bebida tiene más de 1 tamaño/presentación real
+ *    (tamaños adicionales distintos al de la versión actual).
+ */
+export function buildExclusiveDrinkSizeNotice({
+  baseProduct,
+  selectedFlavorVariant = null,
+  formulaVariants = [],
+  displayedSizes = null,
+  productosList = []
+}) {
+  if (!baseProduct) return null;
+  if (!Array.isArray(formulaVariants) || formulaVariants.length < 2) return null;
+
+  const currentSizes = Array.isArray(displayedSizes)
+    ? displayedSizes
+    : buildDrinkSizeOptions({
+        baseProduct,
+        selectedFlavorVariant,
+        productosList
+      });
+
+  if (currentSizes.length !== 1) return null;
+
+  const onlySize = currentSizes[0];
+  const activeVariant =
+    selectedFlavorVariant ||
+    formulaVariants.find((v) => v?.esOriginal) ||
+    formulaVariants[0];
+
+  const isSameFormulaOption = (a, b) => {
+    if (!a || !b) return false;
+    if (a.esOriginal && b.esOriginal) return true;
+    if (a.esOriginal || b.esOriginal) return false;
+    const aId = String(a.idVariante || a.id || "");
+    const bId = String(b.idVariante || b.id || "");
+    if (aId && bId) return aId === bId;
+    return String(a.nombre || "").trim().toLowerCase() === String(b.nombre || "").trim().toLowerCase();
+  };
+
+  const otherVariantsWithSizes = [];
+  for (const candidate of formulaVariants) {
+    if (isSameFormulaOption(candidate, activeVariant)) continue;
+    const candSizes = buildDrinkSizeOptions({
+      baseProduct,
+      selectedFlavorVariant: candidate,
+      productosList
+    });
+    const extraSizes = candSizes.filter((s) => s.id !== onlySize.id);
+    if (candSizes.length > 1 && extraSizes.length > 0) {
+      otherVariantsWithSizes.push({
+        variant: candidate,
+        sizes: candSizes,
+        extraSizes
+      });
+    }
+  }
+
+  if (otherVariantsWithSizes.length === 0) return null;
+
+  const preferred =
+    otherVariantsWithSizes.find((entry) => entry.variant?.esOriginal) ||
+    otherVariantsWithSizes[0];
+
+  const extraLabels = preferred.extraSizes
+    .map((s) => s.shortLabel || s.label)
+    .filter(Boolean);
+  if (extraLabels.length === 0) return null;
+
+  const currentProfile = detectDrinkProfile(baseProduct, activeVariant);
+  const refProfile = detectDrinkProfile(baseProduct, preferred.variant);
+
+  const currentVersionName = String(
+    activeVariant?.nombre || currentProfile.baseTitle || baseProduct.nombre || ""
+  ).trim();
+
+  let referenceVariantName = String(
+    preferred.variant?.nombre || refProfile.baseTitle || baseProduct.nombre || ""
+  ).trim();
+  const refLower = referenceVariantName.toLowerCase();
+  if (
+    currentProfile.isDiet &&
+    !refProfile.isDiet &&
+    currentProfile.flavor === refProfile.flavor &&
+    !refLower.includes("azúcar") &&
+    !refLower.includes("azucar")
+  ) {
+    referenceVariantName = `${referenceVariantName} con azúcar`;
+  }
+
+  const extraSizesText =
+    extraLabels.length === 1
+      ? extraLabels[0]
+      : `${extraLabels.slice(0, -1).join(", ")} y ${extraLabels[extraLabels.length - 1]}`;
+
+  const sizesLeadPhrase =
+    extraLabels.length === 1
+      ? `El tamaño ${extraSizesText} corresponde`
+      : `Los tamaños ${extraSizesText} corresponden`;
+
+  return {
+    sizeId: onlySize.id,
+    sizeLabel: onlySize.label,
+    sizeShortLabel: onlySize.shortLabel || onlySize.label,
+    title: `Presentación exclusiva de ${onlySize.label}`,
+    currentVersionName,
+    referenceVariantName,
+    referenceVariant: preferred.variant,
+    extraSizeLabels: extraLabels,
+    extraSizesText,
+    sizesLeadPhrase,
+    isReferenceOriginal: Boolean(preferred.variant?.esOriginal)
+  };
 }

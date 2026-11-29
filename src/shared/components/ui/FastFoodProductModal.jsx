@@ -58,11 +58,13 @@ import {
   isPureDrinkSizeVariant,
   parseDrinkSizeSpec,
   detectDrinkProfile,
+  normalizeDrinkFormulaKey,
   getDrinkBottleImageForProfile,
   resolveActiveDrinkContext,
   buildDrinkSizeOptions,
   buildDrinkDisplayDescription,
-  detectDrinkSizeIdFromItem
+  detectDrinkSizeIdFromItem,
+  buildExclusiveDrinkSizeNotice
 } from "@/shared/utils/drinkVariantUtils";
 import {
   analyzeKitchenObservation,
@@ -217,7 +219,7 @@ export const hasDrinkSizes = (item) => {
   if (Array.isArray(item.variantes)) {
     return item.variantes.some((v) => isVariantActive(v) && isPureDrinkSizeVariant(v, item));
   }
-  return !isWaterProduct(item);
+  return false;
 };
 
 export const STANDARD_DRINK_SIZES = [
@@ -739,7 +741,12 @@ export function FastFoodProductModal({
   const { warning } = useNotifications();
   const { user, isAuthenticated } = useAuth?.() || {};
   const isDrink = isDrinkProduct(producto);
-  const initialDrinkHasSizes = hasDrinkSizes(producto);
+  const initialDrinkHasPresentation = Boolean(
+    isDrink &&
+      (hasDrinkSizes(producto) ||
+        (Array.isArray(producto?.variantes) &&
+          producto.variantes.some((v) => isVariantActive(v) && !isDummyOrBaseVariant(v.nombre, producto?.nombre))))
+  );
 
   // Modo Solo Lectura de Reseñas: En Punto de Venta Rápida (POS) y para roles Administrador (1) o Vendedor (2)
   const userRole = Number(user?.idRol || user?.rolId || user?.rol || 0);
@@ -771,7 +778,7 @@ export function FastFoodProductModal({
 
   const specs = useMemo(() => resolveNutritionalSpecs(producto, liveFicha), [producto, liveFicha]);
   const [activeTab, setActiveTab] = useState(() => {
-    if (isDrink) return "presentacion";
+    if (isDrink) return initialDrinkHasPresentation || isPosMode ? "presentacion" : "resenas";
     return initialTab || "personalizar";
   });
   const [quantity, setQuantity] = useState(1);
@@ -918,7 +925,20 @@ export function FastFoodProductModal({
       imagen: origImg
     };
 
-    const customFlavorVars = distinctFlavorVariants.map((v) => {
+    // Agrupar variantes de la misma fórmula/sabor (ej. si existe "Sin Azúcar 400ml" y "Sin Azúcar 1.5L")
+    // conservando la presentación más pequeña como representante de la fórmula.
+    const groupedFormulaMap = new Map();
+    for (const v of distinctFlavorVariants) {
+      const fKey = normalizeDrinkFormulaKey(producto, v);
+      const spec = parseDrinkSizeSpec(v.nombre || producto?.nombre, "400ml");
+      const existing = groupedFormulaMap.get(fKey);
+      if (!existing || (spec.sortMl || 0) < (existing.sortMl || 0)) {
+        groupedFormulaMap.set(fKey, { variant: v, sortMl: spec.sortMl || 0 });
+      }
+    }
+    const deduplicatedFlavorVariants = Array.from(groupedFormulaMap.values()).map((entry) => entry.variant);
+
+    const customFlavorVars = deduplicatedFlavorVariants.map((v) => {
       const varProf = detectDrinkProfile(producto, v);
       const vn = String(v.nombre || "").toLowerCase();
       let cleanDisplayName = varProf.baseTitle || v.nombre;
@@ -944,6 +964,7 @@ export function FastFoodProductModal({
 
       return {
         ...v,
+        rawNombre: v.nombre,
         nombre: cleanDisplayName,
         idProducto: targetPid,
         stock: isDistinctSibling
@@ -1030,18 +1051,25 @@ export function FastFoodProductModal({
     });
   }, [isDrink, producto, selectedVariant, productosList]);
 
-  // Detección si la fórmula seleccionada únicamente existe en presentación personal (ej. Pepsi Light 400ml)
-  const isFormulaLimitedTo400ml = useMemo(() => {
-    if (!isDrink) return false;
-    return Boolean(
-      activeDrinkContext?.isStandaloneFormulaVariant &&
-        displayedDrinkSizes.length === 1 &&
-        (activeDrinkProfile?.isOnly400ml || displayedDrinkSizes[0]?.id === "400ml")
-    );
-  }, [isDrink, activeDrinkContext, displayedDrinkSizes, activeDrinkProfile]);
+  // Aviso real de presentación única (sin fallbacks): solo aparece cuando la bebida tiene al menos
+  // otra variante de fórmula/sabor Y esa otra variante cuenta con tamaños/presentaciones adicionales reales.
+  const exclusiveSizeNotice = useMemo(() => {
+    if (!isDrink || !producto) return null;
+    return buildExclusiveDrinkSizeNotice({
+      baseProduct: producto,
+      selectedFlavorVariant: selectedVariant,
+      formulaVariants: drinkFormulaVariants,
+      displayedSizes: displayedDrinkSizes,
+      productosList
+    });
+  }, [isDrink, producto, selectedVariant, drinkFormulaVariants, displayedDrinkSizes, productosList]);
 
   const drinkHasSizes = Boolean(
-    isDrink && (displayedDrinkSizes.length > 1 || isFormulaLimitedTo400ml || initialDrinkHasSizes)
+    isDrink && (displayedDrinkSizes.length > 1 || Boolean(exclusiveSizeNotice))
+  );
+
+  const hasDrinkPresentationTab = Boolean(
+    isDrink && (drinkHasSizes || drinkFormulaVariants.length > 1 || realVariants.length > 1)
   );
 
   // Mantener selectedSizeId siempre alineado con los tamaños reales de la variante activa
@@ -1052,6 +1080,14 @@ export function FastFoodProductModal({
     }
   }, [isDrink, displayedDrinkSizes, selectedSizeId]);
 
+  // Si es una bebida sin tamaños ni variantes (ej. Agua 600ml), en cliente mostrar Reseñas en lugar de panel vacío
+  useEffect(() => {
+    if (!isDrink) return;
+    if (!hasDrinkPresentationTab && activeTab === "presentacion" && !isPosMode) {
+      setActiveTab("resenas");
+    }
+  }, [isDrink, hasDrinkPresentationTab, activeTab, isPosMode]);
+
   const selectedSizeObj = useMemo(() => {
     if (displayedDrinkSizes.length > 0) {
       return displayedDrinkSizes.find((s) => s.id === selectedSizeId) || displayedDrinkSizes[0];
@@ -1061,13 +1097,16 @@ export function FastFoodProductModal({
 
   const handleSelectDrinkSize = useCallback((sizeId) => {
     setSelectedSizeId(sizeId);
-    if (sizeId !== "400ml" && isFormulaLimitedTo400ml) {
-      const origVar = drinkFormulaVariants.find((v) => v.esOriginal) || drinkFormulaVariants[0];
-      if (origVar) {
-        setSelectedVariant(origVar);
+    if (exclusiveSizeNotice && sizeId !== exclusiveSizeNotice.sizeId) {
+      const refVar =
+        exclusiveSizeNotice.referenceVariant ||
+        drinkFormulaVariants.find((v) => v.esOriginal) ||
+        drinkFormulaVariants[0];
+      if (refVar) {
+        setSelectedVariant(refVar);
       }
     }
-  }, [isFormulaLimitedTo400ml, drinkFormulaVariants]);
+  }, [exclusiveSizeNotice, drinkFormulaVariants]);
 
   const handleSelectDrinkFormula = useCallback((variant) => {
     setSelectedVariant(variant);
@@ -1668,7 +1707,10 @@ export function FastFoodProductModal({
             setSelectedSizeId(detectDefaultDrinkSize(producto));
           }
         }
-        setActiveTab("presentacion");
+        const canShowDrinkPresentation = Boolean(
+          hasSizes || drinkFormulaVariants.length > 1 || realVariants.length > 1
+        );
+        setActiveTab(canShowDrinkPresentation || isPosMode ? "presentacion" : "resenas");
       } else {
         if (isEditingSameProd && editingCartItem) {
           if (!editingCartItem.esVarianteBase && (editingCartItem.idVariante || editingCartItem.varianteNombre)) {
@@ -2875,11 +2917,12 @@ export function FastFoodProductModal({
           )}
 
           {/* ═══ 2. TABS NAVIGATION (CONDICIONADO: BEBIDAS TIENEN SABORES; COMIDA TIENE PERSONALIZAR Y ADICIONES) ═══ */}
+          {(!isDrink || hasDrinkPresentationTab || !isPosMode) && (
           <div className="px-3 sm:px-4 pt-2.5 pb-2 sticky top-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md z-10 border-b border-gray-100 dark:border-gray-800">
             <div className="flex items-center gap-1 sm:gap-1.5 p-1 bg-gray-100 dark:bg-gray-800/80 rounded-2xl w-full max-w-full overflow-x-auto no-scrollbar touch-scroll-x">
               {isDrink ? (
                 <>
-                  {(drinkHasSizes || drinkFormulaVariants.length > 1 || realVariants.length > 1) && (
+                  {hasDrinkPresentationTab && (
                     <button
                       type="button"
                       onClick={() => setActiveTab("presentacion")}
@@ -2903,6 +2946,7 @@ export function FastFoodProductModal({
                     </button>
                   )}
 
+                  {!isPosMode && (
                   <button
                     type="button"
                     onClick={() => setActiveTab("resenas")}
@@ -2920,6 +2964,7 @@ export function FastFoodProductModal({
                       </span>
                     )}
                   </button>
+                  )}
                 </>
               ) : (
                 <>
@@ -3016,6 +3061,7 @@ export function FastFoodProductModal({
               )}
             </div>
           </div>
+          )}
     </>
   );
 
@@ -3206,7 +3252,7 @@ export function FastFoodProductModal({
                         Tamaño & Presentación
                       </h3>
                       <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {isFormulaLimitedTo400ml
+                        {exclusiveSizeNotice
                           ? "Presentación disponible para esta versión:"
                           : "Selecciona el tamaño ideal para refrescarte:"}
                       </p>
@@ -3308,14 +3354,17 @@ export function FastFoodProductModal({
                     })}
                   </div>
 
-                  {/* Banner explicativo amigable cuando la fórmula está restringida a 400ml */}
-                  {isFormulaLimitedTo400ml && (
+                  {/* Banner explicativo dinámico (sin fallback): aparece solo si esta versión tiene 1 tamaño
+                      y al menos otra variante de la misma bebida sí tiene tamaños/presentaciones adicionales */}
+                  {exclusiveSizeNotice && (
                     <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-300 text-xs mt-3 animate-in fade-in duration-200">
                       <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold">Presentación exclusiva de 400 ml</p>
+                        <p className="font-bold">{exclusiveSizeNotice.title}</p>
                         <p className="text-[11px] text-amber-700/90 dark:text-amber-400/90 mt-0.5">
-                          La versión <strong>{selectedVariant?.nombre || "Light / Cero Azúcar"}</strong> únicamente está disponible en botella personal de 400 ml. Los tamaños 1.5 L y 2.5 L corresponden a la versión tradicional de <strong>{isPepsi ? "Pepsi Regular con azúcar" : "versión tradicional"}</strong>.
+                          La versión <strong>{exclusiveSizeNotice.currentVersionName}</strong> únicamente está disponible en presentación de {exclusiveSizeNotice.sizeLabel}. {exclusiveSizeNotice.sizesLeadPhrase} a{" "}
+                          {exclusiveSizeNotice.isReferenceOriginal ? "la versión tradicional de " : ""}
+                          <strong>{exclusiveSizeNotice.referenceVariantName}</strong>.
                         </p>
                       </div>
                     </div>
@@ -3345,18 +3394,25 @@ export function FastFoodProductModal({
                           selectedFlavorVariant: variant,
                           productosList
                         });
-                        const isSingle400Only = varSizes.length === 1 && varSizes[0]?.id === "400ml";
+                        const varExclusiveNotice = buildExclusiveDrinkSizeNotice({
+                          baseProduct: producto,
+                          selectedFlavorVariant: variant,
+                          formulaVariants: drinkFormulaVariants,
+                          displayedSizes: varSizes,
+                          productosList
+                        });
+                        const isSingleExclusiveSize = Boolean(varExclusiveNotice);
                         const sizeSummaryText = varSizes.length > 1
                           ? `Tamaños: ${varSizes.map((s) => s.shortLabel).join(" · ")}`
-                          : varSizes.length === 1
-                            ? `Disponible exclusivamente en ${varSizes[0].label}`
+                          : isSingleExclusiveSize
+                            ? `Disponible exclusivamente en ${varExclusiveNotice.sizeLabel}`
                             : "";
 
                         const varImg =
                           variant.imagen ||
                           getDrinkBottleImageForProfile("400ml", varProf, producto.imagen);
 
-                        const subtitle = isSingle400Only
+                        const subtitle = isSingleExclusiveSize
                           ? `${varProf.isDiet ? "Cero azúcar • " : ""}${sizeSummaryText}`
                           : variant.esOriginal
                             ? `Sabor clásico tradicional${sizeSummaryText ? ` • ${sizeSummaryText}` : ""}`
@@ -3396,11 +3452,13 @@ export function FastFoodProductModal({
                                     {variant.nombre}
                                   </p>
                                   <span className={`text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0 ${
-                                    isSingle400Only
+                                    isSingleExclusiveSize
                                       ? "bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800"
                                       : meta.badgeColor
                                   }`}>
-                                    {isSingle400Only ? "Solo 400 ml" : (variant.esOriginal ? "Original" : (meta.badge || "Especial"))}
+                                    {isSingleExclusiveSize
+                                      ? `Solo ${varExclusiveNotice.sizeShortLabel}`
+                                      : (variant.esOriginal ? "Original" : (meta.badge || "Especial"))}
                                   </span>
                                 </div>
                                 <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
@@ -4855,17 +4913,19 @@ export function FastFoodProductModal({
               )}
             </div>
 
-            {/* 2. Tarjeta de Configuración Panorámica (Sin barras flotantes encima) */}
+            {/* 2. Tarjeta de Configuración Panorámica (oculta si es bebida simple en POS sin tamaños ni variantes) */}
+            {(!isDrink || hasDrinkPresentationTab || !isPosMode || Boolean(editingCartItem)) && (
             <div
               id="chazin-product-configurator"
               className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/80 dark:border-gray-800 shadow-2xs overflow-hidden scroll-mt-20"
             >
               {/* Barra de Pestañas Segmentadas Compacta */}
+              {(!isDrink || hasDrinkPresentationTab || !isPosMode) && (
               <div className="px-3 sm:px-4 py-2.5 border-b border-slate-100 dark:border-gray-800 bg-slate-50/60 dark:bg-gray-900/70">
                 <div className="flex items-center gap-1 p-1 bg-slate-200/65 dark:bg-gray-800 rounded-xl w-full overflow-x-auto no-scrollbar touch-scroll-x">
                   {isDrink ? (
                     <>
-                      {(drinkHasSizes || drinkFormulaVariants.length > 1 || realVariants.length > 1) && (
+                      {hasDrinkPresentationTab && (
                         <button
                           type="button"
                           onClick={() => setActiveTab("presentacion")}
@@ -4997,9 +5057,11 @@ export function FastFoodProductModal({
                   )}
                 </div>
               </div>
+              )}
 
               {configuratorPanels}
             </div>
+            )}
 
             {kitchenNotesBlock}
 

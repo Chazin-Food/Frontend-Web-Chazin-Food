@@ -5,7 +5,8 @@ import {
   resolveActiveDrinkContext,
   buildDrinkSizeOptions,
   buildDrinkDisplayDescription,
-  detectDrinkSizeIdFromItem
+  detectDrinkSizeIdFromItem,
+  buildExclusiveDrinkSizeNotice
 } from "../shared/utils/drinkVariantUtils.js";
 import {
   canChangeCartDrinkSize,
@@ -170,9 +171,7 @@ const LIVE_DRINKS_CATALOG = [
     stock: 58,
     descripcion: "Agua pura sin gas en botella de 500ml.",
     imagen: "https://res.cloudinary.com/dckwtknmq/image/upload/v1789342838/pj5qlfpmxeddkkmjauyw.png",
-    variantes: [
-      { idVariante: 180011, nombre: "Botella 1.5 Litros", precio: 5500, stock: 58, estado: 1, imagen: "" }
-    ]
+    variantes: []
   }
 ];
 
@@ -271,44 +270,197 @@ const cocaLightSelfSizes = buildDrinkSizeOptions({
 assert.equal(cocaLightSelfSizes[0].imagen, cocaLightProd.imagen, "Coca-Cola Sin Azúcar 400ml jamás debe tomar la foto de Con Azúcar (#78)");
 console.log("  ✅ [PASS] Coca-Cola Original y Sin Azúcar sincronizan P#8/P#16, stock (83 vs 58) e imágenes reales");
 
-// 5. Pepsi Regular (#11) vs Pepsi Light (#65 — exclusivo 400ml, stock 45)
+// 5. Pepsi Regular (#11) vs Pepsi Light (#65) y aviso exclusivo 100% dinámico (sin fallbacks)
 const pepsi = byId(11);
+const pepsiOrigVar = { idVariante: "ORIG-11", idProducto: 11, nombre: "Pepsi Regular", esOriginal: true, esVarianteBase: true };
 const pepsiLightVar = { ...pepsi.variantes[2], nombre: "Pepsi Light / Black", esOriginal: false };
+const pepsiFormulaList = [pepsiOrigVar, pepsiLightVar];
+
 const pepsiLightSizes = buildDrinkSizeOptions({
   baseProduct: pepsi,
   selectedFlavorVariant: pepsiLightVar,
   productosList: LIVE_DRINKS_CATALOG
 });
-assert.equal(pepsiLightSizes.length, 1, "Pepsi Light únicamente existe en 400ml");
+assert.equal(pepsiLightSizes.length, 1, "Pepsi Light actualmente solo existe en 400ml en BD");
 assert.equal(pepsiLightSizes[0].id, "400ml");
 assert.equal(pepsiLightSizes[0].idProducto, 11);
 assert.equal(pepsiLightSizes[0].idVariante, 65);
 assert.equal(pepsiLightSizes[0].esVarianteBase, false);
 assert.equal(pepsiLightSizes[0].stock, 45);
-console.log("  ✅ [PASS] Pepsi Light expone solo 400 ml con idVariante 65 y stock real 45");
+assert.equal(
+  canChangeCartDrinkSize({ id: 11, idProducto: 11, idVariante: 65, esVarianteBase: false, nombre: "Pepsi Light / Black (400 ml)" }, LIVE_DRINKS_CATALOG),
+  false,
+  "Pepsi Light sin tamaños extra no muestra cambio de tamaño en carrito"
+);
 
-// 6. Agua Cristal (#10): 600ml base ($3.000, idVarianteBase 19) + 1.5 Litros ($5.500, idVariante 180011)
+// 5a. Aviso aparece cuando Pepsi Light (1 tamaño) coexiste con Pepsi Regular (1.5 L y 2.5 L)
+const pepsiLightNotice = buildExclusiveDrinkSizeNotice({
+  baseProduct: pepsi,
+  selectedFlavorVariant: pepsiLightVar,
+  formulaVariants: pepsiFormulaList,
+  displayedSizes: pepsiLightSizes,
+  productosList: LIVE_DRINKS_CATALOG
+});
+assert.ok(pepsiLightNotice, "Debe mostrarse el aviso cuando Pepsi Regular tiene tamaños adicionales");
+assert.equal(pepsiLightNotice.title, "Presentación exclusiva de 400 ml");
+assert.equal(pepsiLightNotice.extraSizesText, "1.5 L y 2.5 L");
+assert.equal(pepsiLightNotice.referenceVariantName, "Pepsi Regular con azúcar");
+
+// 5b. Aviso NO aparece cuando está seleccionada Pepsi Regular (que sí tiene 3 tamaños)
+const pepsiRegNotice = buildExclusiveDrinkSizeNotice({
+  baseProduct: pepsi,
+  selectedFlavorVariant: pepsiOrigVar,
+  formulaVariants: pepsiFormulaList,
+  productosList: LIVE_DRINKS_CATALOG
+});
+assert.equal(pepsiRegNotice, null, "Al seleccionar Pepsi Regular no debe mostrarse aviso exclusivo");
+
+// 5c. Si admin desactiva 2.5L en Pepsi Regular, el texto cambia dinámicamente a solo "1.5 L"
+const pepsiOnly15 = {
+  ...pepsi,
+  variantes: [
+    pepsi.variantes[0],
+    { ...pepsi.variantes[1], estado: 0 },
+    pepsi.variantes[2]
+  ]
+};
+const pepsiLightNoticeOnly15 = buildExclusiveDrinkSizeNotice({
+  baseProduct: pepsiOnly15,
+  selectedFlavorVariant: pepsiLightVar,
+  formulaVariants: pepsiFormulaList,
+  productosList: [pepsiOnly15]
+});
+assert.ok(pepsiLightNoticeOnly15);
+assert.equal(pepsiLightNoticeOnly15.sizesLeadPhrase, "El tamaño 1.5 L corresponde");
+
+// 5d. Si admin desactiva TODOS los tamaños grandes en Pepsi Regular, el aviso NO aparece (cero fallback!)
+const pepsiNoLargeSizes = {
+  ...pepsi,
+  variantes: [
+    { ...pepsi.variantes[0], estado: 0 },
+    { ...pepsi.variantes[1], estado: 0 },
+    pepsi.variantes[2]
+  ]
+};
+const pepsiNoSizesNotice = buildExclusiveDrinkSizeNotice({
+  baseProduct: pepsiNoLargeSizes,
+  selectedFlavorVariant: pepsiLightVar,
+  formulaVariants: pepsiFormulaList,
+  productosList: [pepsiNoLargeSizes]
+});
+assert.equal(pepsiNoSizesNotice, null, "Sin tamaños adicionales en otra variante el aviso NO debe aparecer");
+
+// 5e. Si admin agrega en el futuro "Sin Azúcar / Light 1.5 Litros" en Pepsi, Pepsi Light habilita 1.5L y desaparece el aviso
+const pepsiWithLight15 = {
+  ...pepsi,
+  variantes: [
+    ...pepsi.variantes,
+    { idVariante: 9065, nombre: "Sin Azúcar / Light 1.5 Litros", precio: 10500, stock: 30, estado: 1, imagen: "" }
+  ]
+};
+const pepsiLightExpandedSizes = buildDrinkSizeOptions({
+  baseProduct: pepsiWithLight15,
+  selectedFlavorVariant: pepsiLightVar,
+  productosList: [pepsiWithLight15]
+});
+assert.equal(pepsiLightExpandedSizes.length, 2, "Si admin agrega 1.5L a Pepsi Light, se muestra dinámicamente sin bloqueo only400ml");
+assert.deepEqual(pepsiLightExpandedSizes.map((s) => s.id), ["400ml", "1.5L"]);
+assert.equal(
+  canChangeCartDrinkSize({ id: 11, idProducto: 11, idVariante: 65, esVarianteBase: false, nombre: "Pepsi Light / Black (400 ml)" }, [pepsiWithLight15]),
+  true
+);
+assert.equal(
+  buildExclusiveDrinkSizeNotice({
+    baseProduct: pepsiWithLight15,
+    selectedFlavorVariant: pepsiLightVar,
+    formulaVariants: pepsiFormulaList,
+    displayedSizes: pepsiLightExpandedSizes,
+    productosList: [pepsiWithLight15]
+  }),
+  null
+);
+
+// 5f. Bebida nueva creada por admin con variante y tamaño: el aviso funciona dinámicamente sin depender de Pepsi
+const customTea = {
+  id: 501,
+  idProducto: 501,
+  nombre: "Té Durazno 500ml",
+  precio: 5000,
+  stock: 20,
+  variantes: [
+    { idVariante: 9501, nombre: "Botella 1.5 Litros", precio: 9000, stock: 20, estado: 1 },
+    { idVariante: 9502, nombre: "Té Limón 500ml", precio: 5000, stock: 15, estado: 1 }
+  ]
+};
+const teaOrig = { idVariante: "ORIG-501", idProducto: 501, nombre: "Té Durazno", esOriginal: true, esVarianteBase: true };
+const teaLemon = { ...customTea.variantes[1], nombre: "Té Limón", esOriginal: false };
+const teaNotice = buildExclusiveDrinkSizeNotice({
+  baseProduct: customTea,
+  selectedFlavorVariant: teaLemon,
+  formulaVariants: [teaOrig, teaLemon],
+  productosList: [customTea]
+});
+assert.ok(teaNotice, "Bebida custom con variante de 1 tamaño y base con 1.5L debe mostrar aviso real");
+assert.equal(teaNotice.title, "Presentación exclusiva de 500 ml");
+assert.equal(teaNotice.sizesLeadPhrase, "El tamaño 1.5 L corresponde");
+assert.equal(teaNotice.referenceVariantName, "Té Durazno");
+
+// Bebida custom con variante pero SIN tamaños en ninguna versión: NO muestra aviso
+const customNoSizes = { ...customTea, variantes: [customTea.variantes[1]] };
+assert.equal(
+  buildExclusiveDrinkSizeNotice({
+    baseProduct: customNoSizes,
+    selectedFlavorVariant: teaLemon,
+    formulaVariants: [teaOrig, teaLemon],
+    productosList: [customNoSizes]
+  }),
+  null,
+  "Bebida con variante pero sin tamaños adicionales jamás muestra el aviso"
+);
+console.log("  ✅ [PASS] Aviso exclusivo opera 100% por condiciones reales (Pepsi, desactivaciones y bebidas nuevas, cero fallbacks)");
+
+// 6. Agua Cristal (#10): SIN tamaño agregado en BD -> NO debe mostrar 1.5L ni selector de tamaños
 const agua = byId(10);
 const aguaSizes = buildDrinkSizeOptions({
   baseProduct: agua,
   selectedFlavorVariant: null,
   productosList: LIVE_DRINKS_CATALOG
 });
-assert.equal(aguaSizes.length, 2, "Agua Cristal tiene exactamente 2 presentaciones reales (600ml y 1.5L)");
+assert.equal(aguaSizes.length, 1, "Agua Cristal sin tamaño agregado solo expone su presentación base (600ml)");
 assert.equal(aguaSizes[0].id, "600ml");
 assert.equal(aguaSizes[0].price, 3000);
 assert.equal(aguaSizes[0].esVarianteBase, true);
 assert.equal(aguaSizes[0].idVariante, 19);
-assert.equal(aguaSizes[1].id, "1.5L");
-assert.equal(aguaSizes[1].price, 5500);
-assert.equal(aguaSizes[1].esVarianteBase, false);
-assert.equal(aguaSizes[1].idVariante, 180011);
-assert.equal(canChangeCartDrinkSize(agua, LIVE_DRINKS_CATALOG), true);
-const aguaUpdated15 = buildUpdatedDrinkCartItem(agua, agua, "1.5L", LIVE_DRINKS_CATALOG);
-assert.equal(aguaUpdated15.idVariante, 180011);
+assert.equal(canChangeCartDrinkSize(agua, LIVE_DRINKS_CATALOG), false, "Agua sin tamaños no ofrece selector de tamaño en carrito");
+assert.equal(
+  canChangeCartDrinkSize({ id: 10, idProducto: 10, nombre: "Agua Cristal sin Gas 600ml", precio: 3000 }, []),
+  false,
+  "Incluso sin catálogo en memoria, Agua Cristal jamás fabrica un tamaño 1.5L de respaldo"
+);
+assert.equal(
+  buildExclusiveDrinkSizeNotice({ baseProduct: agua, formulaVariants: [], productosList: LIVE_DRINKS_CATALOG }),
+  null
+);
+
+// 6b. Si en el futuro el admin SÍ agrega una variante de tamaño a Agua Cristal, aparece dinámicamente
+const aguaConTamanoAdmin = {
+  ...agua,
+  variantes: [{ idVariante: 99001, nombre: "Botella 1.5 Litros", precio: 5500, stock: 30, estado: 1, imagen: "" }]
+};
+const aguaAdminSizes = buildDrinkSizeOptions({
+  baseProduct: aguaConTamanoAdmin,
+  selectedFlavorVariant: null,
+  productosList: [aguaConTamanoAdmin]
+});
+assert.equal(aguaAdminSizes.length, 2, "Si admin agrega explícitamente 1.5L a Agua, aparece dinámicamente");
+assert.equal(aguaAdminSizes[1].id, "1.5L");
+assert.equal(aguaAdminSizes[1].idVariante, 99001);
+assert.equal(canChangeCartDrinkSize(aguaConTamanoAdmin, [aguaConTamanoAdmin]), true);
+const aguaUpdated15 = buildUpdatedDrinkCartItem(aguaConTamanoAdmin, aguaConTamanoAdmin, "1.5L", [aguaConTamanoAdmin]);
+assert.equal(aguaUpdated15.idVariante, 99001);
 assert.equal(aguaUpdated15.precio, 5500);
 assert.equal(detectCartDrinkSizeId(aguaUpdated15), "1.5L");
-console.log("  ✅ [PASS] Agua Cristal expone sus 2 tamaños reales (600ml $3.000 y 1.5L $5.500) sin usar idVariante=10");
+console.log("  ✅ [PASS] Agua Cristal sin tamaños agregados NO muestra selector ni 1.5L; si admin agrega un tamaño sí lo muestra dinámicamente");
 
 // 7. Quatro Toronja (#14) 1.5L (#76) y 2.5L (#77) JAMÁS se marcan como Sin Azúcar / Diet
 const quatro = byId(14);
