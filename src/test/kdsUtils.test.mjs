@@ -3,6 +3,7 @@ import {
   isKitchenDrinkItem,
   parseKdsProductName,
   formatKitchenIngredientQty,
+  formatInlineKitchenUnits,
   dedupeSpecifications,
   cleanKitchenItemNote,
   normalizeKitchenAdditions,
@@ -93,6 +94,10 @@ test("formatKitchenIngredientQty convierte decimales de kg/L a g/ml y separa Aju
     display: "4 und",
     isVariantAdjustment: false
   });
+  assert.equal(
+    formatInlineKitchenUnits("▲ Carne de Res Molida 80/20: 0.3 kg · Salsa: 0.05 L"),
+    "▲ Carne de Res Molida 80/20: 300 g · Salsa: 50 ml"
+  );
 });
 
 // 4. Deduplicación de especificaciones técnicas

@@ -278,6 +278,24 @@ export function formatKitchenIngredientQty(rawQty) {
 }
 
 /**
+ * Convierte menciones decimales de kg/L dentro de textos cortos de variante a g/ml.
+ * Ej: "▲ Carne de Res Molida 80/20: 0.3 kg" -> "▲ Carne de Res Molida 80/20: 300 g"
+ */
+export function formatInlineKitchenUnits(text) {
+  if (!text || typeof text !== "string") return text || "";
+  return text.replace(
+    /\b(0[.,]\d+)\s*(kg|kilos?|kilogramos?|l|lt|litros?)\b/gi,
+    (full, numStr, unit) => {
+      const n = parseFloat(numStr.replace(",", "."));
+      if (!Number.isFinite(n) || n <= 0 || n >= 1) return full;
+      const lower = unit.toLowerCase();
+      if (lower.startsWith("k")) return `${Math.round(n * 1000)} g`;
+      return `${Math.round(n * 1000)} ml`;
+    }
+  );
+}
+
+/**
  * Deduplica textos de especificaciones repetidos (separados por "•", "|", ";" o saltos de línea).
  */
 export function dedupeSpecifications(...sources) {

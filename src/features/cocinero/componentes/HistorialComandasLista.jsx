@@ -38,6 +38,7 @@ import {
 } from "@/shared/utils/dateUtils";
 import {
   parseKdsProductName,
+  formatInlineKitchenUnits,
   extractRemovedIngredients,
   dedupeSpecifications,
   resolveOrderChannelInfo,
@@ -50,14 +51,42 @@ function normalizeShortClock(str) {
   return str.replace(/^(\d{1,2}:\d{2}):\d{2}(\s*[AP]M)$/i, "$1$2");
 }
 
-function resolveHistorialStatusBadge(ped, todayStr) {
+function resolveHistorialStatusBadge(ped, todayStr, timings = null) {
+  const rawEstado = String(ped.estado || "").trim();
+  const upperEstado = rawEstado.toUpperCase();
+  const upperEntrega = String(ped.estadoEntrega || "").toUpperCase();
+  const upperCocina = String(ped.estadoCocina || "").toUpperCase();
+
+  // Priorizar estados definitivos (Despachado / Entregado / Completada) antes que "Listo (día anterior)"
+  const hasDispatchedTimeline = Array.isArray(timings?.estadosAlcanzados)
+    ? timings.estadosAlcanzados.some((st) => st.key === "despachado" || st.key === "entregado")
+    : false;
+
+  if (
+    upperEstado === "ENTREGADO" ||
+    upperEstado === "COMPLETADA" ||
+    upperEntrega === "ENTREGADO" ||
+    upperCocina === "ENTREGADO"
+  ) {
+    return { label: "Entregado", tone: "emerald" };
+  }
+
+  if (
+    upperEstado === "DESPACHADO" ||
+    upperEntrega === "DESPACHADO" ||
+    upperCocina === "DESPACHADO" ||
+    hasDispatchedTimeline
+  ) {
+    return { label: "Despachado", tone: "emerald" };
+  }
+
   const rawDate = ped.fechaVenta || ped.fecha;
   const orderDateStr = rawDate ? getColombiaDateISO(rawDate) : "";
-  const isListo = ped.estado === "Listo" || ped.estadoEntrega === "LISTO";
+  const isListo = upperEstado === "LISTO" || upperEntrega === "LISTO";
   if (isListo && orderDateStr && todayStr && orderDateStr < todayStr) {
     return { label: "Listo (día anterior)", tone: "amber" };
   }
-  return { label: ped.estado || "Despachado", tone: "emerald" };
+  return { label: rawEstado || "Despachado", tone: "emerald" };
 }
 
 function formatComandaDateAndTime(ped) {
@@ -301,7 +330,8 @@ export function HistorialComandasLista({
               const isExpanded = Boolean(expandedOrders[orderId]);
               const items = Array.isArray(ped.productos) ? ped.productos : [];
               const channel = resolveOrderChannelInfo(ped);
-              const statusBadge = resolveHistorialStatusBadge(ped, todayColombiaStr);
+              const mobileTimings = resolveOrderTimings(ped);
+              const statusBadge = resolveHistorialStatusBadge(ped, todayColombiaStr, mobileTimings);
               const { timeStr, dateStr } = formatComandaDateAndTime(ped);
 
               return (
@@ -425,7 +455,7 @@ export function HistorialComandasLista({
                   const parsedNotes = parseKitchenOrderNotes(ped.observaciones);
                   const timings = resolveOrderTimings(ped);
                   const channel = resolveOrderChannelInfo(ped);
-                  const statusBadge = resolveHistorialStatusBadge(ped, todayColombiaStr);
+                  const statusBadge = resolveHistorialStatusBadge(ped, todayColombiaStr, timings);
 
                   // Date and time display (Colombia)
                   const { timeStr, dateStr } = formatComandaDateAndTime(ped);
@@ -600,7 +630,7 @@ export function HistorialComandasLista({
                                     <div className="flex flex-wrap gap-1 pl-3">
                                       {it.varianteCambios.map((vc, vcIdx) => (
                                         <span key={vcIdx} className="text-[10px] font-bold text-indigo-800 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 px-1.5 py-0.5 rounded">
-                                          {vc.texto || vc.insumoNombre}
+                                          {formatInlineKitchenUnits(vc.texto || vc.insumoNombre)}
                                         </span>
                                       ))}
                                     </div>

@@ -842,6 +842,13 @@ export function CocineroDashboard() {
     setFiltroProductoBatch(null);
   };
 
+  const handleSwitchVista = (nextVista) => {
+    setVistaPrincipal(nextVista);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  };
+
   // Reloj 12h compacto en zona horaria Colombia
   const formattedClockDesktop = useMemo(() => {
     return new Intl.DateTimeFormat("en-US", {
@@ -929,7 +936,7 @@ export function CocineroDashboard() {
           <div className="flex items-center bg-slate-100 dark:bg-gray-800 p-0.5 rounded-xl border border-slate-200/80 dark:border-gray-700 shrink-0">
             <button
               type="button"
-              onClick={() => setVistaPrincipal("tablero")}
+              onClick={() => handleSwitchVista("tablero")}
               aria-label="Ver tablero de comandas"
               className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer select-none whitespace-nowrap ${
                 vistaPrincipal === "tablero"
@@ -946,7 +953,7 @@ export function CocineroDashboard() {
 
             <button
               type="button"
-              onClick={() => setVistaPrincipal("historial")}
+              onClick={() => handleSwitchVista("historial")}
               aria-label="Ver historial de comandas"
               className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer select-none whitespace-nowrap ${
                 vistaPrincipal === "historial"

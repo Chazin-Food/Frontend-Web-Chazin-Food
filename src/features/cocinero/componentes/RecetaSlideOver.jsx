@@ -17,6 +17,7 @@ import { productosService } from "@/features/ventas/servicios/productosService";
 import {
   parseKdsProductName,
   formatKitchenIngredientQty,
+  formatInlineKitchenUnits,
   dedupeSpecifications,
   isKitchenDrinkItem
 } from "../utils/kdsUtils";
@@ -240,7 +241,7 @@ export function RecetaSlideOver({
                           key={idx}
                           className="px-2 py-0.5 rounded-lg bg-white dark:bg-gray-900 border border-purple-200 dark:border-purple-700 text-xs font-bold text-purple-900 dark:text-purple-200"
                         >
-                          {c.texto || c.insumoNombre}
+                          {formatInlineKitchenUnits(c.texto || c.insumoNombre)}
                         </span>
                       ))}
                     </div>

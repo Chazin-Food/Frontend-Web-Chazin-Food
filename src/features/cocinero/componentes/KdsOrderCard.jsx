@@ -127,7 +127,7 @@ export function KdsOrderCard({
   const topAccentClass = isListo
     ? "bg-emerald-500"
     : isOverdue
-      ? "bg-red-600 animate-pulse"
+      ? "bg-red-600"
       : isPreparando
         ? "bg-blue-600"
         : isWarningTime
@@ -143,12 +143,12 @@ export function KdsOrderCard({
         : "border-slate-200 dark:border-gray-800";
 
   const timerPillClass = isListo
-    ? "bg-emerald-600 text-white"
+    ? "bg-emerald-700 text-white"
     : timer.level === "critical"
-      ? "bg-red-600 text-white animate-pulse shadow-xs shadow-red-600/30"
+      ? "bg-red-700 text-white ring-1 ring-red-400/60 shadow-xs"
       : timer.level === "warning"
-        ? "bg-amber-500 text-white shadow-xs"
-        : "bg-emerald-600/90 dark:bg-emerald-700 text-white";
+        ? "bg-amber-600 text-white shadow-xs"
+        : "bg-emerald-700 text-white";
 
   const channelBadgeClass = channel.isDelivery
     ? "bg-purple-600 text-white"
