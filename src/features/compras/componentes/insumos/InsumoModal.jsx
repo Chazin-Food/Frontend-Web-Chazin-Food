@@ -88,6 +88,8 @@ export function InsumoModal({
   const draftBaseRef = useRef(null);
   const draftPreparadoRef = useRef(null);
   const fichaSavedDirectlyRef = useRef(false);
+  const submittingRef = useRef(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const categoriasRef = useRef(categorias);
   categoriasRef.current = categorias;
 
@@ -146,6 +148,14 @@ export function InsumoModal({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose, onFichaSaved]);
+
+  // Reset anti-double-submit lock when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -519,8 +529,13 @@ export function InsumoModal({
 
   const estaEnPreparado = Boolean(insumo?.estaEnPreparado);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    // ── Anti-double-submit guard ──
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    const _resetSubmitting = () => { submittingRef.current = false; setIsSubmitting(false); };
 
     // ── Modo Edición: Categoría y Unidad editables si no está en preparado; Precio de Compra siempre editable ──
     if (isEditing) {
@@ -592,6 +607,7 @@ export function InsumoModal({
         setErrors((prev) => ({ ...prev, ...editErrors }));
         setTouched((prev) => ({ ...prev, ...touchedFields }));
         notify.warning("Datos requeridos o inválidos", Object.values(editErrors)[0]);
+        _resetSubmitting();
         return;
       }
 
@@ -637,6 +653,7 @@ export function InsumoModal({
             "Ficha Técnica Incompleta",
             `Completa los campos obligatorios de la ficha técnica: ${missingFields.join(", ")}.`
           );
+          _resetSubmitting();
           return;
         }
 
@@ -703,11 +720,11 @@ export function InsumoModal({
             `¿Estás seguro de que deseas inactivar "${form.nombre || insumo.nombre}"? Este insumo no estará disponible en recetas ni compras mientras permanezca inactivo.`,
             "Sí, inactivar"
           );
-          if (!confirmed) return;
+          if (!confirmed) { _resetSubmitting(); return; }
         }
 
         fichaSavedDirectlyRef.current = false;
-        onSave({
+        await Promise.resolve(onSave({
           ...insumo,
           ...preparedEditExtras,
           controlarStock: form.controlarStock !== false,
@@ -726,10 +743,14 @@ export function InsumoModal({
           imagen: form.esAdicion ? (form.imagen || "bacon") : "",
           incluyeIva: tipo === "Preparado" ? 0 : (form.incluyeIva ? 1 : 0),
           porcentajeIva: tipo === "Preparado" ? 0 : (form.incluyeIva ? (parseFloat(form.porcentajeIva) >= 0 ? parseFloat(form.porcentajeIva) : 19) : 0)
-        });
+        }));
       };
 
-      savePayload();
+      try {
+        await savePayload();
+      } finally {
+        _resetSubmitting();
+      }
       return;
     }
 
@@ -756,6 +777,7 @@ export function InsumoModal({
       setErrors(newErrors);
       setTouched(fieldsToValidate.reduce((acc, f) => ({ ...acc, [f]: true }), {}));
       notify.warning("Datos requeridos", Object.values(newErrors)[0]);
+      _resetSubmitting();
       return;
     }
 
@@ -770,6 +792,7 @@ export function InsumoModal({
           "Precio de Adición Requerido",
           "Al habilitar este insumo como adición, debes ingresar un precio de venta mayor a $0."
         );
+        _resetSubmitting();
         return;
       }
     }
@@ -780,6 +803,7 @@ export function InsumoModal({
         "Cantidad de Adición Requerida",
         "Por favor indica la cantidad que se venderá como adición (mayor a 0)."
       );
+      _resetSubmitting();
       return;
     }
     const precioAdicionFinal = esAdicionFinal
@@ -796,6 +820,7 @@ export function InsumoModal({
       const pUnit = Number(form.precioUnitario);
       if (isNaN(pUnit) || pUnit < 0) {
         notify.warning("Costo Requerido", "Por favor ingresa un costo o precio válido para el preparado.");
+        _resetSubmitting();
         return;
       }
 
@@ -836,6 +861,7 @@ export function InsumoModal({
           "Ficha Técnica Incompleta",
           "Primero debes completar y guardar la ficha técnica con todos sus campos obligatorios."
         );
+        _resetSubmitting();
         return;
       }
 
@@ -864,7 +890,8 @@ export function InsumoModal({
         }
         : null;
 
-      onSave({
+      try {
+        await Promise.resolve(onSave({
         nombre: form.nombre.trim(),
         descripcion: form.descripcion.trim(),
         precio: Number(form.precioUnitario) || 0,
@@ -895,13 +922,17 @@ export function InsumoModal({
           detalles: ingredientes
         },
         ingredientes
-      });
+      }));
+      } finally {
+        _resetSubmitting();
+      }
     } else {
       // Guardado como Insumo Base / Directo (#62, #63)
       const defaultCatId = form.idCategoriaInsumo ? Number(form.idCategoriaInsumo) : (categorias[0]?.id || categorias[0]?.idCategoriaInsumo || 1);
       const defaultProvId = form.idProveedor && String(form.idProveedor).trim() !== "" ? Number(form.idProveedor) : null;
 
-      onSave({
+      try {
+        await Promise.resolve(onSave({
         ...form,
         nombre: form.nombre.trim(),
         tipo: "Base",
@@ -922,7 +953,10 @@ export function InsumoModal({
         porcionMinimaCantidad: porcionMinCantFinal,
         porcionMinimaUnidad: porcionMinUniFinal,
         imagen: imagenFinal
-      });
+      }));
+      } finally {
+        _resetSubmitting();
+      }
     }
   };
 
@@ -1117,7 +1151,7 @@ export function InsumoModal({
                       Unidad de Medida {isEditing && estaEnPreparado ? <span className="text-amber-600 font-normal text-xs">(En preparado)</span> : <span className="text-red-500">*</span>}
                     </label>
                     <select
-                      disabled={isEditing && estaEnPreparado}
+                      disabled={isEditing}
                       value={form.unidadMedida}
                       onChange={(e) => {
                         const nuevaUnidad = e.target.value;
@@ -1131,7 +1165,7 @@ export function InsumoModal({
                         setErrors((prev) => ({ ...prev, unidadMedida: validateField("unidadMedida", nuevaUnidad) }));
                       }}
                       onBlur={() => handleBlur("unidadMedida")}
-                      className={`${baseInputCls} ${isEditing && estaEnPreparado
+                      className={`${baseInputCls} ${isEditing
                           ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700 pointer-events-none"
                           : touched.unidadMedida && errors.unidadMedida
                             ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400 cursor-pointer"
@@ -1156,9 +1190,9 @@ export function InsumoModal({
                         <span>{errors.unidadMedida}</span>
                       </p>
                     )}
-                    {isEditing && !estaEnPreparado && insumo && form.unidadMedida !== insumo.unidadMedida && (
-                      <p className="text-[11px] text-blue-600 dark:text-blue-400 mt-0.5 font-medium">
-                        El stock se convertirá a {getUnitShort(form.unidadMedida)} al guardar.
+                    {isEditing && (
+                      <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5 font-medium">
+                        La unidad de medida no puede cambiarse en edición. Para cambiarla, elimina todos los lotes primero.
                       </p>
                     )}
                   </div>
@@ -1961,14 +1995,17 @@ export function InsumoModal({
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 text-sm font-bold text-white bg-[#F05454] hover:bg-[#d84343] rounded-xl transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center gap-2"
+              disabled={isSubmitting}
+              className={`px-6 py-2.5 text-sm font-bold text-white rounded-xl transition-all shadow-md flex items-center gap-2 ${isSubmitting ? 'bg-gray-400 cursor-not-allowed opacity-70' : 'bg-[#F05454] hover:bg-[#d84343] hover:shadow-lg cursor-pointer'}`}
             >
-              {tipo === "Preparado" ? (
+              {isSubmitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : tipo === "Preparado" ? (
                 <FlaskConical className="w-4 h-4" />
               ) : (
                 <Package className="w-4 h-4" />
               )}
-              <span>{isEditing ? "Guardar Cambios" : tipo === "Preparado" ? "Crear Insumo Preparado" : "Crear Insumo"}</span>
+              <span>{isSubmitting ? 'Guardando...' : isEditing ? "Guardar Cambios" : tipo === "Preparado" ? "Crear Insumo Preparado" : "Crear Insumo"}</span>
             </button>
           </div>
         </form>
