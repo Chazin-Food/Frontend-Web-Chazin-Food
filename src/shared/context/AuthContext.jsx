@@ -47,6 +47,11 @@ export function AuthProvider({ children }) {
     }
   });
 
+  const userRef = useRef(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
   const lastRefreshAtRef = useRef(0);
 
   const refreshUser = useCallback(async ({ force = false } = {}) => {
@@ -56,34 +61,37 @@ export function AuthProvider({ children }) {
       if (!token) return null;
 
       const now = Date.now();
-      if (!force && now - lastRefreshAtRef.current < 4000) {
+      if (!force && now - lastRefreshAtRef.current < 800) {
         return null;
       }
       lastRefreshAtRef.current = now;
 
-      const profileData = await apiClient.get("/usuarios/perfil", { noCache: true });
+      const profileData = await apiClient.get("/usuarios/perfil", {
+        noCache: true,
+        cache: "no-store"
+      });
       if (profileData) {
-        let permsOrRoleChanged = false;
-        setUser((prev) => {
-          if (isProfileUnchanged(prev, profileData)) {
-            return prev;
-          }
-          const prevPermSig = serializePermissions(prev?.permisos);
-          const nextPermSig = serializePermissions(profileData?.permisos);
-          if (
-            prevPermSig !== nextPermSig ||
-            String(prev?.idRol || "") !== String(profileData?.idRol || "") ||
-            String(prev?.rol || "") !== String(profileData?.rol || "")
-          ) {
-            permsOrRoleChanged = true;
-          }
-          const merged = { ...prev, ...profileData, token: prev?.token || token };
-          saveSessionUser(merged);
-          return merged;
-        });
+        const prevSnap = userRef.current || saved;
+        const prevPermSig = serializePermissions(prevSnap?.permisos);
+        const nextPermSig = serializePermissions(profileData?.permisos);
+        const permsOrRoleChanged =
+          prevPermSig !== nextPermSig ||
+          String(prevSnap?.idRol || "") !== String(profileData?.idRol || "") ||
+          String(prevSnap?.rol || "") !== String(profileData?.rol || "");
+
         if (permsOrRoleChanged) {
           clearApiCache();
         }
+
+        setUser((prev) => {
+          if (!permsOrRoleChanged && isProfileUnchanged(prev, profileData)) {
+            return prev;
+          }
+          const merged = { ...prev, ...profileData, token: prev?.token || token };
+          saveSessionUser(merged);
+          userRef.current = merged;
+          return merged;
+        });
         return profileData;
       }
     } catch (err) {
@@ -91,6 +99,7 @@ export function AuthProvider({ children }) {
       if (err?.status === 401) {
         clearApiCache();
         setUser(null);
+        userRef.current = null;
         clearSessionUser();
       }
     }
@@ -103,9 +112,13 @@ export function AuthProvider({ children }) {
     }
   }, [refreshUser]);
 
-  // Refrescar permisos en vivo al volver a la pestaña/ventana (ej. tras editar Roles en otra pestaña)
+  // Refrescar permisos en vivo al volver a la pestaña/ventana y periódicamente para roles staff
   useEffect(() => {
     if (!user?.token) return;
+    const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
+    const rolLower = String(rawRol || "").toLowerCase().trim();
+    const isCliente = rolLower === "cliente" || Number(user?.idRol) === 4;
+
     const handleFocus = () => {
       refreshUser({ force: false });
     };
@@ -116,11 +129,22 @@ export function AuthProvider({ children }) {
     };
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleVisibility);
+
+    let intervalId = null;
+    if (!isCliente) {
+      intervalId = window.setInterval(() => {
+        if (document.visibilityState === "visible") {
+          refreshUser({ force: false });
+        }
+      }, 15000);
+    }
+
     return () => {
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibility);
+      if (intervalId) window.clearInterval(intervalId);
     };
-  }, [user?.token, refreshUser]);
+  }, [user?.token, user?.idRol, user?.rol, refreshUser]);
 
   // Soporte multiusuario entre pestañas + sincronización instantánea cuando se editan Roles/Permisos
   useEffect(() => {
@@ -135,11 +159,28 @@ export function AuthProvider({ children }) {
         const nextKey = `${latest?.idUsuario || latest?.id || ""}:${latest?.token || ""}:${latest?.idRol || ""}:${serializePermissions(latest?.permisos)}`;
         if (prevKey === nextKey) return prev;
         clearApiCache();
+        userRef.current = latest || null;
         return latest || null;
       });
     };
     window.addEventListener("storage", handleStorageSync);
-    return () => window.removeEventListener("storage", handleStorageSync);
+
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        bc = new BroadcastChannel("chazin_roles_sync");
+        bc.onmessage = () => {
+          refreshUser({ force: true });
+        };
+      }
+    } catch (_) {}
+
+    return () => {
+      window.removeEventListener("storage", handleStorageSync);
+      try {
+        if (bc) bc.close();
+      } catch (_) {}
+    };
   }, [refreshUser]);
 
   const login = async (correo, contraseña) => {

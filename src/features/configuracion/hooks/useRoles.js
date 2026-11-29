@@ -8,11 +8,16 @@ import { validateNombreRol } from "@/shared/utils/validationUtils";
 import { AlertTriangle, AlertCircle } from "lucide-react";
 
 const broadcastRolesUpdated = (roleId) => {
+  const payload = { roleId: String(roleId || ""), ts: Date.now() };
   try {
-    localStorage.setItem(
-      "chazin_roles_sync",
-      JSON.stringify({ roleId: String(roleId || ""), ts: Date.now() })
-    );
+    localStorage.setItem("chazin_roles_sync", JSON.stringify(payload));
+  } catch (_) {}
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const bc = new BroadcastChannel("chazin_roles_sync");
+      bc.postMessage(payload);
+      bc.close();
+    }
   } catch (_) {}
 };
 

@@ -129,12 +129,16 @@ export function hasPrivilege(user, modulo, accion = "ver") {
     checks.push({ mod: modulo, key: accionKey });
   }
 
+  const permisosLower = permisos.map((p) => String(p || "").trim().toLowerCase());
+
   for (const { mod, key } of checks) {
-    if (permisos.includes(`${mod}:${key}`)) {
+    const modLower = String(mod || "").trim().toLowerCase();
+    const prefixLower = `${modLower}:`;
+    if (permisosLower.includes(`${prefixLower}${String(key || "").trim().toLowerCase()}`)) {
       return true;
     }
-    const hasGranularForMod = permisos.some((p) => typeof p === "string" && p.startsWith(`${mod}:`));
-    if (!hasGranularForMod && permisos.includes(mod)) {
+    const hasGranularForMod = permisosLower.some((p) => p.startsWith(prefixLower));
+    if (!hasGranularForMod && permisosLower.includes(modLower)) {
       return true;
     }
   }

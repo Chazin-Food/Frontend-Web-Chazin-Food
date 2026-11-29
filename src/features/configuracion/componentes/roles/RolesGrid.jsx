@@ -1,21 +1,14 @@
 import { Shield, Users, Key, Edit, Trash2, ToggleLeft, ToggleRight, Eye } from "lucide-react";
+import { GRUPOS_PERMISOS } from "../../utils/privilegiosUtils";
 
-const MODULOS_PERMISOS_VALIDOS = [
-  "Dashboard",
-  "Roles",
-  "Usuarios",
-  "Categoría Insumos",
-  "Insumos",
-  "Proveedores",
-  "Gestión de Compras",
-  "Categoría Productos",
-  "Productos",
-  "Fichas Técnicas",
-  "Gestión de Producción",
-  "Punto de Venta",
-  "Clientes",
-  "Gestión de Ventas"
-];
+const MODULOS_PERMISOS_VALIDOS = Array.from(
+  new Set([
+    ...GRUPOS_PERMISOS.flatMap((g) => (g.isGroup ? g.subPermisos.map((s) => s.id) : [g.permiso])),
+    "Gestión de Empleados",
+    "Fichas Técnicas",
+    "Punto de Venta"
+  ])
+);
 
 export function RolesGrid({ roles = [], onView, onEdit, onToggleEstado, onDelete, canEdit = true, canDelete = true }) {
   return (
