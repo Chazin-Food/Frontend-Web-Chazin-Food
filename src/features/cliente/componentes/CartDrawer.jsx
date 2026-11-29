@@ -299,13 +299,13 @@ export function CartDrawer({
         aria-label="Tu Carrito de Compras"
         className={`bg-[#F8FAFC] dark:bg-gray-950 w-full ${
           cart.length > 0
-            ? "sm:max-w-2xl lg:max-w-[1020px] xl:max-w-[1160px] 2xl:max-w-[1240px]"
+            ? "sm:max-w-2xl lg:max-w-[1080px] xl:max-w-[1260px] 2xl:max-w-[1380px]"
             : "max-w-lg"
         } h-[100dvh] pb-safe shadow-2xl flex flex-col border-l border-slate-200/80 dark:border-gray-800 animate-in slide-in-from-right duration-300 cursor-default transition-[max-width]`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* ═══ 1. ENCABEZADO AMPLIO Y RESPIRABLE ═══ */}
-        <header className="px-5 sm:px-7 lg:px-8 py-3.5 sm:py-4 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-4 shrink-0">
+        <header className="px-4 sm:px-6 lg:px-7 py-2.5 sm:py-3 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#D9383A]/10 dark:bg-red-950/60 text-[#D9383A] dark:text-red-400 flex items-center justify-center shrink-0">
               <ShoppingCart className="w-5 h-5 stroke-[2.25]" />
@@ -447,7 +447,7 @@ export function CartDrawer({
             {/* ══════════════════════════════════════════════════════════════════
                 COLUMNA IZQUIERDA (LG: 8 COLS): LIENZO AMPLIO DE PLATOS Y TOPPINGS
                ══════════════════════════════════════════════════════════════════ */}
-            <div className="flex-1 lg:col-span-7 xl:col-span-8 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 scrollbar-thin">
+            <div className="flex-1 lg:col-span-7 xl:col-span-8 overflow-y-auto px-4 sm:px-6 py-3.5 sm:py-4 space-y-3 scrollbar-thin">
               {cart.map((item, index) => {
                 const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${index}`;
                 const prodId = item.idProducto || item.id;
@@ -3303,9 +3303,9 @@ export function CartDrawer({
                 <div
                   className={`${
                     isAnyStudioOpen ? "hidden lg:block" : "block"
-                  } px-5 sm:px-6 pt-4 pb-3 lg:py-6 border-b border-slate-100 dark:border-gray-800`}
+                  } px-4 sm:px-5 pt-3 pb-2.5 lg:py-4 border-b border-slate-100 dark:border-gray-800`}
                 >
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between mb-2.5">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-gray-300 flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4 text-[#D9383A] dark:text-red-400" />
                       <span>Recomendados para acompañar</span>
@@ -3390,10 +3390,10 @@ export function CartDrawer({
 
               {/* 2. Resumen del Pedido + Domicilio Transparente + CTA Principal */}
               <div
-                className={`px-5 sm:px-6 ${
+                className={`px-4 sm:px-5 ${
                   isAnyStudioOpen
-                    ? "py-3 lg:py-6 space-y-2.5 lg:space-y-4"
-                    : "py-4 lg:py-6 space-y-4"
+                    ? "py-2.5 lg:py-4 space-y-2 lg:space-y-3"
+                    : "py-3.5 lg:py-4 space-y-3"
                 } mt-auto bg-white dark:bg-gray-900`}
               >
                 <div className="space-y-2.5">

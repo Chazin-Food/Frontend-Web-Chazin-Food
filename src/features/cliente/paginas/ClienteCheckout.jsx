@@ -807,48 +807,67 @@ export function ClienteCheckout() {
 
   return (
     <div className="min-h-[100dvh] bg-[#F8FAFC] dark:bg-gray-950 text-slate-900 dark:text-gray-100 transition-colors flex flex-col">
-      {/* ═══ BARRA SUPERIOR LIMPIA Y SOBRIA ═══ */}
+      {/* ═══ BARRA SUPERIOR COMPACTA CON TÍTULO INTEGRADO ═══ */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-gray-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="w-full max-w-[1480px] mx-auto px-3 sm:px-5 lg:px-6 h-13 sm:h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate(`${homePath}?openCart=1`)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-800 border border-slate-200/80 dark:border-gray-700/80 transition cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-800 border border-slate-200/80 dark:border-gray-700/80 transition cursor-pointer shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden xs:inline sm:inline">Volver al carrito</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Volver al carrito</span>
               <span className="inline sm:hidden">Carrito</span>
             </button>
 
-            <span className="h-5 w-px bg-slate-200 dark:bg-gray-800 hidden sm:block" />
+            <span className="h-4 w-px bg-slate-200 dark:bg-gray-800 shrink-0" />
 
             <button
               type="button"
               onClick={() => navigate(homePath)}
-              className="flex items-center gap-2.5 min-w-0 group cursor-pointer"
+              className="flex items-center gap-2 shrink-0 group cursor-pointer"
               title="Volver al catálogo de Chazin Food"
             >
-              <div className="w-8 h-8 rounded-full overflow-hidden bg-white ring-1 ring-slate-200 dark:ring-gray-700 shrink-0">
+              <div className="w-7 h-7 rounded-full overflow-hidden bg-white ring-1 ring-slate-200 dark:ring-gray-700 shrink-0">
                 <img
                   src={logoImg}
                   alt="Chazin Food"
-                  width="32"
-                  height="32"
+                  width="28"
+                  height="28"
                   loading="eager"
                   className="w-full h-full object-cover"
                   style={{ objectPosition: "50% 56%" }}
                 />
               </div>
-              <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate hidden sm:inline">
+              <span className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight hidden md:inline">
                 Chazin <span className="text-[#D9383A] dark:text-red-400">Food</span>
               </span>
             </button>
+
+            <span className="h-4 w-px bg-slate-200 dark:bg-gray-800 hidden md:block shrink-0" />
+
+            <div className="min-w-0 flex items-baseline gap-2">
+              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+                Finalizar pedido
+              </h1>
+              <span className="hidden xl:inline text-xs text-slate-500 dark:text-gray-400 truncate">
+                · Completa entrega, contacto y confirma tu pago en línea
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-gray-300 bg-slate-100/90 dark:bg-gray-800/80 border border-slate-200/70 dark:border-gray-700/70 px-3 py-1.5 rounded-full">
-              <Lock className="w-3.5 h-3.5 text-slate-500 dark:text-gray-400" />
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate(homePath)}
+              className="hidden lg:inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 transition cursor-pointer"
+            >
+              Catálogo
+            </button>
+
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100/90 dark:bg-gray-800/80 border border-slate-200/70 dark:border-gray-700/70 px-2.5 py-1 rounded-full">
+              <Lock className="w-3 h-3 text-slate-500 dark:text-gray-400" />
               <span>Checkout seguro</span>
             </span>
 
@@ -856,7 +875,7 @@ export function ClienteCheckout() {
               type="button"
               onClick={toggleDarkMode}
               aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"}
-              className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-slate-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-700 flex items-center justify-center transition cursor-pointer"
+              className="w-8 h-8 rounded-xl border border-slate-200/80 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-slate-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-700 flex items-center justify-center transition cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -864,47 +883,28 @@ export function ClienteCheckout() {
         </div>
       </header>
 
-      {/* ═══ CONTENIDO PRINCIPAL (2 COLUMNAS EN ESCRITORIO, 1 EN MÓVIL) ═══ */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10">
-        {/* Encabezado textual neutro sin banners de colores saturados */}
-        <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Finalizar pedido
-            </h1>
-            <p className="text-sm text-slate-600 dark:text-gray-400 mt-1">
-              Completa tus datos de entrega, contacto y confirma tu pago seguro en línea.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate(homePath)}
-            className="self-start sm:self-auto text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white underline underline-offset-4 cursor-pointer transition"
-          >
-            Seguir viendo el catálogo
-          </button>
-        </div>
-
+      {/* ═══ CONTENIDO PRINCIPAL AMPLIO (APROVECHANDO LATERALES Y ALTURA) ═══ */}
+      <main className="flex-1 w-full max-w-[1480px] mx-auto px-3 sm:px-5 lg:px-6 py-3 sm:py-4">
         {/* Aviso si el usuario aún no inicia sesión */}
         {!isAuthenticated && (
-          <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0">
-                <UserCheck className="w-5 h-5" />
+          <div className="mb-3 p-3.5 sm:px-4 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0">
+                <UserCheck className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                   Inicia sesión para completar tu compra
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-gray-400 mt-0.5">
-                  Así vinculamos tu pedido, factura electrónica y beneficios de fidelidad.
+                <p className="text-xs text-slate-600 dark:text-gray-400">
+                  Vinculamos tu pedido, comprobante y beneficios de fidelidad.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setShowAuthModal(true)}
-              className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white text-xs font-bold transition cursor-pointer shrink-0"
+              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white text-xs font-bold transition cursor-pointer shrink-0"
             >
               Iniciar sesión o registrarme
             </button>
@@ -914,105 +914,107 @@ export function ClienteCheckout() {
         <form
           onSubmit={handleConfirmarPedido}
           noValidate
-          className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-5 items-start"
         >
           {/* ══════════════════════════════════════════════════════════════════
-              COLUMNA IZQUIERDA (LG: 7/8 COLS): DATOS DEL PEDIDO Y CLIENTE
+              COLUMNA IZQUIERDA (LG: 8 COLS): FORMULARIOS COMPACTOS EN HORIZONTAL
              ══════════════════════════════════════════════════════════════════ */}
-          <div className="lg:col-span-7 xl:col-span-8 space-y-5">
-            {/* ── SECCIÓN 1: ESPECIFICACIONES DE COCINA Y EMPAQUE (OPCIONAL) ── */}
-            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 sm:p-6 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">
+          <div className="lg:col-span-8 space-y-3">
+            {/* ── SECCIÓN 1: ESPECIFICACIONES DE COCINA Y EMPAQUE (2 COLS EN MD+) ── */}
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold flex items-center justify-center shrink-0">
                     1
                   </span>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                     Especificaciones de cocina y empaque
                   </h2>
                 </div>
-                <span className="text-xs font-medium text-slate-500 dark:text-gray-400">
+                <span className="text-[11.5px] font-medium text-slate-500 dark:text-gray-400">
                   Opcional
                 </span>
               </div>
 
-              <label
-                className={`flex items-start gap-3 p-4 rounded-xl border transition-colors cursor-pointer select-none ${
-                  checkoutEmpaqueParaLlevar
-                    ? "bg-slate-50 dark:bg-gray-800/80 border-slate-900/40 dark:border-slate-500"
-                    : "bg-slate-50/60 dark:bg-gray-800/40 border-slate-200/90 dark:border-gray-700/80 hover:border-slate-300 dark:hover:border-gray-600"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={checkoutEmpaqueParaLlevar}
-                  onChange={(e) => setCheckoutEmpaqueParaLlevar(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded text-slate-900 focus:ring-slate-900 accent-[#D9383A] cursor-pointer shrink-0"
-                />
-                <div className="text-xs sm:text-[13px] min-w-0">
-                  <span className="font-bold text-slate-900 dark:text-gray-100 flex items-center gap-1.5">
-                    <Package className="w-4 h-4 text-slate-600 dark:text-gray-300 shrink-0" />
-                    <span>Empaque especial térmico para llevar / regalo</span>
-                  </span>
-                  <span className="text-xs text-slate-600 dark:text-gray-400 block mt-1 leading-relaxed">
-                    Envase sellado hermético que conserva la temperatura y frescura ideal durante el trayecto.
-                  </span>
-                </div>
-              </label>
-
-              <div>
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
                 <label
-                  htmlFor="checkout-especificaciones-input"
-                  className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                  className={`md:col-span-6 flex items-start gap-2.5 p-3 rounded-xl border transition-colors cursor-pointer select-none ${
+                    checkoutEmpaqueParaLlevar
+                      ? "bg-slate-50 dark:bg-gray-800/80 border-slate-900/40 dark:border-slate-500"
+                      : "bg-slate-50/60 dark:bg-gray-800/40 border-slate-200/90 dark:border-gray-700/80 hover:border-slate-300 dark:hover:border-gray-600"
+                  }`}
                 >
-                  <FileText className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Notas para cocina o portería</span>
+                  <input
+                    type="checkbox"
+                    checked={checkoutEmpaqueParaLlevar}
+                    onChange={(e) => setCheckoutEmpaqueParaLlevar(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 rounded text-slate-900 focus:ring-slate-900 accent-[#D9383A] cursor-pointer shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-gray-100 flex items-center gap-1.5">
+                      <Package className="w-3.5 h-3.5 text-slate-600 dark:text-gray-300 shrink-0" />
+                      <span>Empaque especial térmico para llevar / regalo</span>
+                    </span>
+                    <span className="text-[11.5px] text-slate-600 dark:text-gray-400 block mt-0.5 leading-snug">
+                      Envase sellado hermético que conserva temperatura y frescura en el trayecto.
+                    </span>
+                  </div>
                 </label>
-                <textarea
-                  id="checkout-especificaciones-input"
-                  rows={2}
-                  maxLength={280}
-                  value={checkoutEspecificaciones}
-                  onChange={(e) => setCheckoutEspecificaciones(e.target.value)}
-                  placeholder="Ej: Sin cebolla, salsas aparte, dejar en portería, timbre 201..."
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 rounded-xl text-sm text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-slate-900 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 transition resize-none"
-                />
+
+                <div className="md:col-span-6 flex flex-col">
+                  <label
+                    htmlFor="checkout-especificaciones-input"
+                    className="sr-only"
+                  >
+                    Notas para cocina o portería
+                  </label>
+                  <div className="relative flex-1 flex">
+                    <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                    <textarea
+                      id="checkout-especificaciones-input"
+                      rows={2}
+                      maxLength={280}
+                      value={checkoutEspecificaciones}
+                      onChange={(e) => setCheckoutEspecificaciones(e.target.value)}
+                      placeholder="Notas para cocina o portería (Ej: Sin cebolla, salsas aparte, dejar en portería, timbre 201...)"
+                      className="w-full h-full min-h-[68px] pl-8 pr-3 py-2 bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 rounded-xl text-xs sm:text-[13px] text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-slate-900 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 transition resize-none leading-snug"
+                    />
+                  </div>
+                </div>
               </div>
             </section>
 
             {/* ── SECCIÓN 2: MODALIDAD Y DATOS DE ENTREGA ── */}
-            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 sm:p-6 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold flex items-center justify-center shrink-0">
                   2
                 </span>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Modalidad y datos de entrega
                 </h2>
               </div>
 
-              {/* Selector Sobrio Domicilio vs Punto de Venta / Recoger en tienda */}
+              {/* Selector Sobrio Domicilio vs Punto de Venta / Recoger */}
               <div
                 role="radiogroup"
                 aria-label="Modalidad de entrega"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
               >
                 <button
                   type="button"
                   role="radio"
                   aria-checked={isDomicilio}
-                  onClick={() => {
-                    setCheckoutTipoEntrega("domicilio");
-                  }}
-                  className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                  onClick={() => setCheckoutTipoEntrega("domicilio")}
+                  className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
                     isDomicilio
                       ? "bg-slate-50/90 dark:bg-gray-800/80 border-slate-900 dark:border-white ring-1 ring-slate-900/10 dark:ring-white/15"
                       : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 hover:border-slate-300 dark:hover:border-gray-600"
                   }`}
                 >
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                         isDomicilio
                           ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
                           : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
@@ -1021,26 +1023,28 @@ export function ClienteCheckout() {
                       <Truck className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white block">
-                        Entrega a Domicilio
-                      </span>
-                      <span className="text-xs text-slate-600 dark:text-gray-400 block mt-0.5 leading-snug">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                          Entrega a Domicilio
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md">
+                          <Clock className="w-2.5 h-2.5 text-slate-500" />
+                          <span>35 - 45 min</span>
+                        </span>
+                      </div>
+                      <span className="text-[11.5px] text-slate-600 dark:text-gray-400 block leading-snug">
                         Llevamos tu pedido hasta tu puerta
-                      </span>
-                      <span className="inline-flex items-center gap-1 mt-2 text-[11px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded-md">
-                        <Clock className="w-3 h-3 text-slate-500" />
-                        <span>35 - 45 min</span>
                       </span>
                     </div>
                   </div>
                   <span
-                    className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                       isDomicilio
                         ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
                         : "border-slate-300 dark:border-gray-600"
                     }`}
                   >
-                    {isDomicilio && <Check className="w-3 h-3 stroke-[3]" />}
+                    {isDomicilio && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                   </span>
                 </button>
 
@@ -1057,15 +1061,15 @@ export function ClienteCheckout() {
                       return next;
                     });
                   }}
-                  className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                  className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
                     !isDomicilio
                       ? "bg-slate-50/90 dark:bg-gray-800/80 border-slate-900 dark:border-white ring-1 ring-slate-900/10 dark:ring-white/15"
                       : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 hover:border-slate-300 dark:hover:border-gray-600"
                   }`}
                 >
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                         !isDomicilio
                           ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
                           : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
@@ -1074,58 +1078,45 @@ export function ClienteCheckout() {
                       <Store className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white block">
-                        Punto de Venta / Recoger
-                      </span>
-                      <span className="text-xs text-slate-600 dark:text-gray-400 block mt-0.5 leading-snug">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                          Punto de Venta / Recoger
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md">
+                          <Clock className="w-2.5 h-2.5 text-slate-500" />
+                          <span>15 - 20 min</span>
+                        </span>
+                      </div>
+                      <span className="text-[11.5px] text-slate-600 dark:text-gray-400 block leading-snug">
                         Retiras en tienda sin costo de envío
-                      </span>
-                      <span className="inline-flex items-center gap-1 mt-2 text-[11px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded-md">
-                        <Clock className="w-3 h-3 text-slate-500" />
-                        <span>15 - 20 min</span>
                       </span>
                     </div>
                   </div>
                   <span
-                    className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                       !isDomicilio
                         ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
                         : "border-slate-300 dark:border-gray-600"
                     }`}
                   >
-                    {!isDomicilio && <Check className="w-3 h-3 stroke-[3]" />}
+                    {!isDomicilio && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                   </span>
                 </button>
               </div>
 
               {isDomicilio ? (
-                <div className="space-y-4">
-                  {/* Aviso sobrio de domicilio por aparte */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-start gap-2.5 text-xs text-slate-700 dark:text-gray-300">
-                    <Info className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">
-                      <strong className="font-bold text-slate-900 dark:text-white">
-                        Importante sobre el envío:
-                      </strong>{" "}
-                      El valor del{" "}
-                      <strong className="font-bold text-slate-900 dark:text-white">
-                        domicilio se paga por aparte
-                      </strong>{" "}
-                      directamente al domiciliario al momento de recibir tu pedido.
-                    </span>
-                  </div>
-
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                   {/* Dirección de entrega Medellín */}
-                  <div>
+                  <div className="md:col-span-7">
                     <label
                       htmlFor="checkout-direccion-input"
-                      className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                      className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                     >
                       Dirección de entrega (Medellín){" "}
                       <span className="text-[#D9383A]">*</span>
                     </label>
                     <div className="relative">
-                      <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="checkout-direccion-input"
                         type="text"
@@ -1144,7 +1135,7 @@ export function ClienteCheckout() {
                             });
                           }
                         }}
-                        className={`w-full pl-10 pr-4 py-3 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
+                        className={`w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
                           checkoutErrors.direccion ||
                           (checkoutDireccion.trim() && checkoutAddressValidation.status === "invalid")
                             ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
@@ -1168,45 +1159,67 @@ export function ClienteCheckout() {
                       )}
                     />
                   </div>
+
+                  {/* Aviso sobrio de domicilio por aparte al lado derecho */}
+                  <div className="md:col-span-5 md:mt-5 p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-start gap-2 text-[11.5px] text-slate-700 dark:text-gray-300">
+                    <Info className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
+                    <span className="leading-snug">
+                      <strong className="font-bold text-slate-900 dark:text-white">
+                        Envío por aparte:
+                      </strong>{" "}
+                      El valor del{" "}
+                      <strong className="font-bold text-slate-900 dark:text-white">
+                        domicilio se paga aparte
+                      </strong>{" "}
+                      al domiciliario al recibir.
+                    </span>
+                  </div>
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0">
                     <MapPin className="w-4 h-4" />
                   </div>
-                  <div className="text-xs space-y-1">
-                    <p className="font-bold text-slate-900 dark:text-white text-sm">
-                      Chazin Food — Punto de Venta
+                  <div className="text-xs min-w-0">
+                    <p className="font-bold text-slate-900 dark:text-white">
+                      Chazin Food — Punto de Venta ·{" "}
+                      <span className="font-medium text-slate-700 dark:text-gray-300">
+                        {STORE_PICKUP_ADDRESS}
+                      </span>
                     </p>
-                    <p className="text-slate-700 dark:text-gray-300 font-medium">
-                      {STORE_PICKUP_ADDRESS}
-                    </p>
-                    <p className="text-slate-500 dark:text-gray-400 leading-relaxed">
-                      Sin costo de envío. Al confirmarse tu pago iniciaremos la preparación y podrás
-                      retirarlo en mostrador indicando tu nombre o código de pedido.
+                    <p className="text-[11.5px] text-slate-500 dark:text-gray-400 mt-0.5">
+                      Sin costo de envío. Retira en mostrador presentando tu nombre o código de pedido.
                     </p>
                   </div>
                 </div>
               )}
             </section>
 
-            {/* ── SECCIÓN 3: DATOS DE IDENTIFICACIÓN Y CONTACTO ── */}
-            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 sm:p-6 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">
-                  3
-                </span>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                  Datos de identificación y contacto
-                </h2>
+            {/* ── SECCIÓN 3: DATOS DE IDENTIFICACIÓN Y CONTACTO (FILA HORIZONTAL EN XL) ── */}
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold flex items-center justify-center shrink-0">
+                    3
+                  </span>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Datos de identificación y contacto
+                  </h2>
+                </div>
+                {isCheckoutDocLocked && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 text-[10.5px] font-semibold">
+                    <ShieldCheck className="w-3 h-3" />
+                    <span>Documento verificado de tu cuenta</span>
+                  </span>
+                )}
               </div>
 
-              {/* Tipo y Número de Documento */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-start">
+                {/* Tipo Documento */}
+                <div className="xl:col-span-2">
                   <label
                     htmlFor="checkout-tipodoc-select"
-                    className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
                     Tipo Doc. <span className="text-[#D9383A]">*</span>
                   </label>
@@ -1220,7 +1233,7 @@ export function ClienteCheckout() {
                       setCheckoutTipoDoc(newT);
                       setCheckoutDocumento((prev) => sanitizeDocumento(prev, newT));
                     }}
-                    className={`w-full px-3 py-3 border rounded-xl text-sm font-semibold outline-none transition ${
+                    className={`w-full px-2.5 py-2.5 border rounded-xl text-sm font-semibold outline-none transition ${
                       isCheckoutDocLocked
                         ? "bg-slate-100 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 cursor-not-allowed"
                         : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 text-slate-900 dark:text-gray-100 focus:border-slate-900 dark:focus:border-slate-400 cursor-pointer"
@@ -1235,30 +1248,17 @@ export function ClienteCheckout() {
                   </select>
                 </div>
 
-                <div className="sm:col-span-2">
+                {/* Número de Documento */}
+                <div className="xl:col-span-3">
                   <label
                     htmlFor="checkout-documento-input"
-                    className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5 flex-wrap"
+                    className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
-                    <span>
-                      N.° de Cédula / Documento <span className="text-[#D9383A]">*</span>
-                      {!isCheckoutDocLocked && (
-                        <span className="ml-1 text-[11px] text-slate-500 font-normal">
-                          ({docConfig.helper})
-                        </span>
-                      )}
+                    <span className="truncate">
+                      N.° Documento <span className="text-[#D9383A]">*</span>
                     </span>
-                    {isCheckoutDocLocked && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 text-[10.5px] font-semibold">
-                        <ShieldCheck className="w-3 h-3" />
-                        <span>Dato verificado</span>
-                      </span>
-                    )}
                     {!isCheckoutDocLocked && checkoutDocCheck.status === "checking" && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                        <span>Verificando...</span>
-                      </span>
+                      <Loader2 className="w-3 h-3 animate-spin text-slate-400 shrink-0" />
                     )}
                   </label>
                   <div className="relative">
@@ -1284,9 +1284,9 @@ export function ClienteCheckout() {
                           });
                         }
                       }}
-                      className={`w-full px-3.5 py-3 border rounded-xl text-sm font-medium outline-none transition ${
+                      className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium outline-none transition ${
                         isCheckoutDocLocked
-                          ? "pr-10 bg-slate-100 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 cursor-not-allowed"
+                          ? "pr-9 bg-slate-100 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 cursor-not-allowed"
                           : checkoutErrors.documento || checkoutDocCheck.status === "conflict"
                             ? "bg-white dark:bg-gray-900 border-red-500 text-slate-900 dark:text-gray-100 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
                             : checkoutDocCheck.status === "available"
@@ -1297,40 +1297,33 @@ export function ClienteCheckout() {
                     />
                     {isCheckoutDocLocked && (
                       <Lock
-                        className="w-4 h-4 text-slate-400 dark:text-gray-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 text-slate-400 dark:text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                     )}
                   </div>
-                  {isCheckoutDocLocked ? (
-                    <p className="text-[11.5px] text-slate-500 dark:text-gray-400 mt-1">
-                      Por seguridad y validación fiscal, se utiliza el documento registrado en tu cuenta.
-                    </p>
-                  ) : (
-                    <>
-                      {(checkoutErrors.documento || checkoutDocCheck.status === "conflict") && (
-                        <p className="text-[11.5px] text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-start gap-1">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                          <span>{checkoutErrors.documento || checkoutDocCheck.message}</span>
-                        </p>
-                      )}
-                      {!checkoutErrors.documento && checkoutDocCheck.status === "available" && (
-                        <p className="text-[11.5px] text-emerald-700 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                          <span>Documento disponible — se vinculará a tu cuenta al confirmar.</span>
-                        </p>
-                      )}
-                    </>
-                  )}
+                  {!isCheckoutDocLocked &&
+                    (checkoutErrors.documento || checkoutDocCheck.status === "conflict") && (
+                      <p className="text-[11px] text-red-600 dark:text-red-400 font-semibold mt-1 flex items-start gap-1">
+                        <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" />
+                        <span>{checkoutErrors.documento || checkoutDocCheck.message}</span>
+                      </p>
+                    )}
+                  {!isCheckoutDocLocked &&
+                    !checkoutErrors.documento &&
+                    checkoutDocCheck.status === "available" && (
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                        <span>Disponible</span>
+                      </p>
+                    )}
                 </div>
-              </div>
 
-              {/* Nombre y Teléfono de contacto obligatorio */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
+                {/* Nombre completo */}
+                <div className="xl:col-span-4">
                   <label
                     htmlFor="checkout-nombre-input"
-                    className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
                     {isDomicilio ? "Nombre del destinatario" : "Nombre de quien recoge"}{" "}
                     <span className="text-[#D9383A]">*</span>
@@ -1353,7 +1346,7 @@ export function ClienteCheckout() {
                         });
                       }
                     }}
-                    className={`w-full px-3.5 py-3 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
+                    className={`w-full px-3 py-2.5 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
                       checkoutErrors.nombre
                         ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
                         : "border-slate-200 dark:border-gray-700 focus:border-slate-900 dark:focus:border-slate-400"
@@ -1361,27 +1354,28 @@ export function ClienteCheckout() {
                     placeholder="Ej: María García"
                   />
                   {checkoutErrors.nombre && (
-                    <p className="text-[11.5px] text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-center gap-1">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <p className="text-[11px] text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3 shrink-0" />
                       <span>{checkoutErrors.nombre}</span>
                     </p>
                   )}
                 </div>
 
-                <div>
+                {/* Teléfono obligatorio */}
+                <div className="xl:col-span-3">
                   <label
                     htmlFor="checkout-telefono-input"
-                    className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                    className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
                     <span>
-                      Teléfono de contacto <span className="text-[#D9383A]">*</span>
+                      Teléfono <span className="text-[#D9383A]">*</span>
                     </span>
-                    <span className="text-[11px] font-normal text-slate-500 dark:text-gray-400">
-                      10 dígitos (móvil) o 7 (fijo)
+                    <span className="text-[10.5px] font-normal text-slate-500 dark:text-gray-400">
+                      10 o 7 dígitos
                     </span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="checkout-telefono-input"
                       type="tel"
@@ -1403,32 +1397,26 @@ export function ClienteCheckout() {
                           });
                         }
                       }}
-                      className={`w-full pl-10 pr-9 py-3 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
+                      className={`w-full pl-9 pr-8 py-2.5 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
                         checkoutErrors.telefono
                           ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
                           : validateTelefono(checkoutTelefono).isValid
                             ? "border-emerald-500 focus:border-emerald-600"
                             : "border-slate-200 dark:border-gray-700 focus:border-slate-900 dark:focus:border-slate-400"
                       }`}
-                      placeholder="Ej: 3001234567"
+                      placeholder="3001234567"
                     />
                     {validateTelefono(checkoutTelefono).isValid && !checkoutErrors.telefono && (
                       <CheckCircle2
-                        className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                     )}
                   </div>
-                  {checkoutErrors.telefono ? (
-                    <p className="text-[11.5px] text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-center gap-1">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  {checkoutErrors.telefono && (
+                    <p className="text-[11px] text-red-600 dark:text-red-400 font-semibold mt-1 flex items-start gap-1">
+                      <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" />
                       <span>{checkoutErrors.telefono}</span>
-                    </p>
-                  ) : (
-                    <p className="text-[11.5px] text-slate-500 dark:text-gray-400 mt-1">
-                      {isDomicilio
-                        ? "Para coordinar la entrega con el domiciliario."
-                        : "Para avisarte cuando tu pedido esté listo en tienda."}
                     </p>
                   )}
                 </div>
@@ -1436,12 +1424,12 @@ export function ClienteCheckout() {
             </section>
 
             {/* ── SECCIÓN 4: LEGAL Y PRIVACIDAD ── */}
-            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 sm:p-6 shadow-2xs space-y-3.5">
-              <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold flex items-center justify-center shrink-0">
                   4
                 </span>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Legal y privacidad
                 </h2>
               </div>
@@ -1466,18 +1454,18 @@ export function ClienteCheckout() {
           </div>
 
           {/* ══════════════════════════════════════════════════════════════════
-              COLUMNA DERECHA (LG: 5/4 COLS, STICKY): RESUMEN Y PAGO WOMPI
+              COLUMNA DERECHA (LG: 4 COLS, STICKY Y AJUSTADA AL VIEWPORT)
              ══════════════════════════════════════════════════════════════════ */}
           <aside
             aria-label="Resumen financiero y pago"
-            className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24"
+            className="lg:col-span-4 lg:sticky lg:top-[68px]"
           >
-            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 shadow-xs overflow-hidden">
-              {/* Header del resumen */}
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-gray-800 flex items-center justify-between gap-2">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 shadow-xs overflow-hidden lg:max-h-[calc(100dvh-84px)] lg:flex lg:flex-col">
+              {/* Header compacto del resumen */}
+              <div className="px-4 py-3 border-b border-slate-100 dark:border-gray-800 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <ShoppingBag className="w-4 h-4 text-slate-600 dark:text-gray-400 shrink-0" />
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                     Resumen del pedido
                   </h2>
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 tabular-nums shrink-0">
@@ -1493,8 +1481,8 @@ export function ClienteCheckout() {
                 </button>
               </div>
 
-              {/* Listado compacto de productos del carrito */}
-              <div className="px-5 divide-y divide-slate-100 dark:divide-gray-800 max-h-[300px] overflow-y-auto scrollbar-thin">
+              {/* Listado compacto scrolleable internamente si hay muchos ítems */}
+              <div className="px-4 divide-y divide-slate-100 dark:divide-gray-800 max-h-[260px] lg:max-h-none lg:flex-1 lg:min-h-[110px] overflow-y-auto scrollbar-thin">
                 {cart.map((item, idx) => {
                   const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${idx}`;
                   const displayName = sanitizeBrandProductName(item.nombre);
@@ -1510,7 +1498,7 @@ export function ClienteCheckout() {
                     (item.imagen.startsWith("http") ||
                       item.imagen.startsWith("/") ||
                       item.imagen.startsWith("data:"));
-                  const optImg = hasImg ? getOptimizedImageUrl(item.imagen, 96) : "";
+                  const optImg = hasImg ? getOptimizedImageUrl(item.imagen, 88) : "";
                   const removedIngs = Array.isArray(item.ingredientesRemovidos)
                     ? item.ingredientesRemovidos
                     : [];
@@ -1522,18 +1510,18 @@ export function ClienteCheckout() {
                     );
 
                   return (
-                    <div key={lineKey} className="py-3.5 flex items-start gap-3">
+                    <div key={lineKey} className="py-2.5 flex items-start gap-2.5">
                       {optImg ? (
                         <div
-                          className={`w-11 h-11 rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 overflow-hidden shrink-0 flex items-center justify-center ${
+                          className={`w-10 h-10 rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 overflow-hidden shrink-0 flex items-center justify-center ${
                             isDrinkImg ? "p-1" : ""
                           }`}
                         >
                           <img
                             src={optImg}
                             alt={displayName}
-                            width="44"
-                            height="44"
+                            width="40"
+                            height="40"
                             loading="lazy"
                             decoding="async"
                             className={`w-full h-full ${
@@ -1547,26 +1535,26 @@ export function ClienteCheckout() {
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-gray-100 leading-snug break-words">
+                          <p className="text-xs font-bold text-slate-900 dark:text-gray-100 leading-snug break-words">
                             <span className="text-slate-500 dark:text-gray-400 font-extrabold mr-1 tabular-nums">
                               {item.cantidad}x
                             </span>
                             {displayName}
                           </p>
-                          <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white tabular-nums shrink-0">
+                          <span className="text-xs font-bold text-slate-900 dark:text-white tabular-nums shrink-0">
                             {formatCOP(lineSubtotal)}
                           </span>
                         </div>
 
                         {Boolean(item.splitUnitId) && (
-                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300">
+                          <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300">
                             <Split className="w-2.5 h-2.5" />
                             <span>Unidad separada</span>
                           </span>
                         )}
 
                         {currentAdds.length > 0 && (
-                          <ul className="mt-1 space-y-0.5">
+                          <ul className="mt-0.5 space-y-0.2">
                             {currentAdds.map((ad, aIdx) => {
                               const adQty = Number(ad.cantidad || 1);
                               const uMeta = resolveAdicionUnitMeta(ad, adQty, item);
@@ -1586,7 +1574,7 @@ export function ClienteCheckout() {
                         )}
 
                         {removedIngs.length > 0 && (
-                          <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400 leading-snug">
+                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-gray-400 leading-snug">
                             Sin {removedIngs.map((i) => String(i).toLowerCase()).join(", ")}
                           </p>
                         )}
@@ -1596,11 +1584,13 @@ export function ClienteCheckout() {
                 })}
               </div>
 
-              {/* Desglose financiero y botón Wompi */}
-              <div className="p-5 bg-slate-50/70 dark:bg-gray-900 border-t border-slate-200/80 dark:border-gray-800 space-y-4">
-                <div className="space-y-2 text-xs sm:text-sm">
+              {/* Desglose financiero y botón Wompi siempre visibles */}
+              <div className="p-4 bg-slate-50/70 dark:bg-gray-900 border-t border-slate-200/80 dark:border-gray-800 space-y-3 shrink-0">
+                <div className="space-y-1.5 text-xs sm:text-[13px]">
                   <div className="flex justify-between items-center text-slate-600 dark:text-gray-400">
-                    <span>Subtotal ({totalUnits} {totalUnits === 1 ? "producto" : "productos"})</span>
+                    <span>
+                      Subtotal ({totalUnits} {totalUnits === 1 ? "producto" : "productos"})
+                    </span>
                     <span className="font-semibold text-slate-900 dark:text-gray-100 tabular-nums">
                       {formatCOP(clientSubtotal)}
                     </span>
@@ -1616,7 +1606,7 @@ export function ClienteCheckout() {
                   )}
 
                   {discountPercent > 0 && (
-                    <div className="flex justify-between items-center text-xs sm:text-[13px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/35 px-3 py-2 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+                    <div className="flex justify-between items-center text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/35 px-2.5 py-1.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
                       <span className="flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span>Descuento Fidelidad ({discountPercent}%)</span>
@@ -1634,56 +1624,51 @@ export function ClienteCheckout() {
                     </span>
                   </div>
 
-                  <div className="pt-3 mt-1 border-t border-slate-200/90 dark:border-gray-800 flex justify-between items-baseline">
+                  <div className="pt-2.5 mt-1 border-t border-slate-200/90 dark:border-gray-800 flex justify-between items-baseline">
                     <div>
-                      <span className="text-base font-extrabold text-slate-900 dark:text-white block">
+                      <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white block">
                         Total a pagar
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-gray-400">
-                        Precio sin IVA aplicado
+                        Sin IVA · {isDomicilio ? "Domicilio aparte" : "Recogida sin costo"}
                       </span>
                     </div>
-                    <span className="text-2xl font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
+                    <span className="text-xl sm:text-2xl font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
                       {formatCOP(totalCheckout)}
                     </span>
                   </div>
                 </div>
 
-                {/* Nota informativa sobria de domicilio y pasarela Wompi */}
-                <div className="p-3 rounded-xl bg-white dark:bg-gray-800/70 border border-slate-200/80 dark:border-gray-700/80 space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-xs">
+                {/* Nota sobria y compacta de pasarela Wompi */}
+                <div className="px-3 py-2 rounded-xl bg-white dark:bg-gray-800/70 border border-slate-200/80 dark:border-gray-700/80 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11.5px]">
                     <span className="font-bold text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
                       <CreditCard className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Pasarela Wompi (Bancolombia)</span>
+                      <span>Wompi (Bancolombia)</span>
                     </span>
                     <span className="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Cifrado SSL</span>
+                      <ShieldCheck className="w-3 h-3" />
+                      <span>SSL</span>
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1">
                     {["Nequi", "PSE", "Bancolombia", "Tarjetas C/D"].map((method) => (
                       <span
                         key={method}
-                        className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-900 text-slate-600 dark:text-gray-300 border border-slate-200/70 dark:border-gray-700"
+                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-900 text-slate-600 dark:text-gray-300 border border-slate-200/70 dark:border-gray-700"
                       >
                         {method}
                       </span>
                     ))}
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug pt-0.5">
-                    {isDomicilio
-                      ? "El domicilio se paga por aparte directamente al repartidor al recibir."
-                      : "Recoges en tienda sin costo adicional de envío."}
-                  </p>
                 </div>
 
                 {/* Botón principal de pago con Wompi */}
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <button
                     type="submit"
                     disabled={!formReadiness.isReady || isProcessingWompi}
-                    className="w-full py-3.5 px-4 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:bg-slate-300 dark:disabled:bg-gray-800 disabled:text-slate-500 dark:disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed"
+                    className="w-full py-3 px-4 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:bg-slate-300 dark:disabled:bg-gray-800 disabled:text-slate-500 dark:disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed"
                   >
                     {isProcessingWompi ? (
                       <>
@@ -1703,9 +1688,9 @@ export function ClienteCheckout() {
                   {!formReadiness.isReady && formReadiness.missing.length > 0 && (
                     <p
                       role="status"
-                      className="text-[11.5px] text-slate-500 dark:text-gray-400 text-center leading-snug"
+                      className="text-[11px] text-slate-500 dark:text-gray-400 text-center leading-snug"
                     >
-                      Para habilitar el pago completa:{" "}
+                      Completa:{" "}
                       <span className="font-semibold text-slate-700 dark:text-gray-300">
                         {formReadiness.missing.join(", ")}
                       </span>
