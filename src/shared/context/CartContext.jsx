@@ -4,6 +4,7 @@ import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
 import { isVariantActive } from "@/shared/utils/productVariantUtils";
 import { sanitizeDishAdicionesList } from "@/shared/utils/adicionUtils";
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
+import { detectDrinkProfile, detectDrinkSizeIdFromItem, getDrinkBottleImageForProfile } from "@/shared/utils/drinkVariantUtils";
 import {
   getLineKitchenUnits,
   getOrderableStockLimit,
@@ -589,7 +590,7 @@ export function CartProvider({ children }) {
     let updatedCount = 0;
 
     for (const item of current) {
-      const prodId = String(item.id || item.idProducto || "");
+      const prodId = String(item.idProducto || item.id || "");
       const liveProd = prodMap.get(prodId);
 
       // Si el producto fue eliminado, desactivado o quedó sin stock, retirar del carrito
@@ -598,29 +599,48 @@ export function CartProvider({ children }) {
         continue;
       }
       const isInactive = liveProd.estado === "Inactivo" || liveProd.estado === 0 || liveProd.estado === false;
-      const liveStock = isInactive
+      const liveProdStock = isInactive
         ? 0
         : Number(liveProd.stock !== undefined ? liveProd.stock : (liveProd.stockActual !== undefined ? liveProd.stockActual : 0));
 
-      if (isInactive || liveStock <= 0) {
+      if (isInactive || liveProdStock <= 0) {
         removedCount++;
         continue;
       }
 
+      // Auto-reparación silenciosa de ítems antiguos de bebidas con IDs heredados de versiones previas
+      const liveVariantes = Array.isArray(liveProd.variantes) ? liveProd.variantes : [];
+      let effectiveIsBase = Boolean(item.esVarianteBase);
+      let effectiveVarId = item.idVariante ?? null;
+      const rawVarIdNum = Number(effectiveVarId || 0);
+      if (!effectiveIsBase && rawVarIdNum > 0) {
+        if (prodId === "39" && rawVarIdNum === 83) effectiveVarId = 86;
+        else if (prodId === "39" && rawVarIdNum === 84) effectiveVarId = 87;
+        else if (prodId === "16" && rawVarIdNum === 58) {
+          effectiveIsBase = true;
+          effectiveVarId = liveProd.idVarianteBase || null;
+        } else if (
+          String(rawVarIdNum) === prodId &&
+          !liveVariantes.some((v) => Number(v.idVariante || v.id) === rawVarIdNum)
+        ) {
+          effectiveIsBase = true;
+          effectiveVarId = liveProd.idVarianteBase || null;
+        }
+      }
+
       // Validar variante si el ítem corresponde a una variante específica no base
       let matchedVariant = null;
-      const liveVariantes = Array.isArray(liveProd.variantes) ? liveProd.variantes : [];
-      const matchedLiveVarById = (!item.esVarianteBase && item.idVariante)
-        ? liveVariantes.find((v) => String(v.idVariante || v.id) === String(item.idVariante))
+      const matchedLiveVarById = (!effectiveIsBase && effectiveVarId)
+        ? liveVariantes.find((v) => String(v.idVariante || v.id) === String(effectiveVarId))
         : null;
       const hasCustomVariant = Boolean(
-        !item.esVarianteBase &&
-        item.idVariante &&
+        !effectiveIsBase &&
+        effectiveVarId &&
         (
           matchedLiveVarById ||
           (
-            String(item.idVariante) !== String(liveProd.id || liveProd.idProducto) &&
-            String(item.idVariante) !== String(liveProd.idVarianteBase || "")
+            String(effectiveVarId) !== String(liveProd.id || liveProd.idProducto) &&
+            String(effectiveVarId) !== String(liveProd.idVarianteBase || "")
           )
         )
       );
@@ -633,6 +653,14 @@ export function CartProvider({ children }) {
           removedCount++;
           continue;
         }
+      }
+
+      const liveStock = matchedVariant && matchedVariant.stock !== undefined && matchedVariant.stock !== null
+        ? Math.max(0, Number(matchedVariant.stock))
+        : liveProdStock;
+      if (liveStock <= 0) {
+        removedCount++;
+        continue;
       }
 
       // Calcular precio base vivo (variante o producto)
@@ -763,14 +791,16 @@ export function CartProvider({ children }) {
       const nextCocinaUnits = isLine2x1 ? nextCantidad * 2 : nextCantidad;
       usedQtyByProd.set(prodId, alreadyUsed + nextCocinaUnits);
 
-      const nextVarianteNombre = matchedVariant ? (matchedVariant.nombre || item.varianteNombre) : item.varianteNombre;
+      const nextVarianteNombre = effectiveIsBase
+        ? null
+        : (matchedVariant ? (matchedVariant.nombre || item.varianteNombre) : item.varianteNombre);
       const rawLiveProdName = sanitizeBrandProductName(
         String(liveProd.nombre || item.nombre || "")
       );
       const prodCatId = Number(liveProd.idCategoriaProducto ?? liveProd.categoria ?? 0);
-      const isSizedDrinkProd =
-        (prodCatId === 4 || /gaseosa|coca|postob|pepsi|colombiana|sprite|quatro|cuatro/i.test(rawLiveProdName)) &&
-        !/agua|cristal|hamburguesa|perro|salchipapa|combo/i.test(rawLiveProdName);
+      const isDrinkCatProd =
+        (prodCatId === 4 || /gaseosa|coca|postob|pepsi|colombiana|sprite|quatro|cuatro|agua\s+cristal/i.test(rawLiveProdName)) &&
+        !/hamburguesa|perro|salchipapa|combo/i.test(rawLiveProdName);
 
       let nextNombre = rawLiveProdName;
       let nextPersonalizaciones = Array.isArray(item.personalizaciones)
@@ -779,20 +809,36 @@ export function CartProvider({ children }) {
           )
         : item.personalizaciones;
 
-      if (isSizedDrinkProd) {
-        const cleanDrinkBase = rawLiveProdName
-          .replace(/\s*\(?\s*(400\s*ml|1[.,]5\s*(?:l|lt|litros?)|2[.,]5\s*(?:l|lt|litros?))\s*\)?/gi, "")
-          .trim() || rawLiveProdName;
-        const sizeProbe = `${matchedVariant?.nombre || ""} ${nextVarianteNombre || ""} ${(nextPersonalizaciones || []).join(" ")} ${item.idVariante || ""} ${item.nombre || ""}`.toLowerCase();
-        let sizeLabel = "400 ml";
-        if (sizeProbe.includes("2.5") || sizeProbe.includes("2,5") || sizeProbe.includes("mega")) {
-          sizeLabel = "2.5 Litros";
-        } else if (sizeProbe.includes("1.5") || sizeProbe.includes("1,5")) {
-          sizeLabel = "1.5 Litros";
-        }
-        nextNombre = `${cleanDrinkBase} (${sizeLabel})`;
+      let drinkSyncProfile = null;
+      let drinkSyncSizeId = null;
+
+      if (isDrinkCatProd) {
+        drinkSyncProfile = detectDrinkProfile(
+          { ...liveProd, idVariante: effectiveVarId, varianteNombre: nextVarianteNombre },
+          matchedVariant
+        );
+        drinkSyncSizeId = detectDrinkSizeIdFromItem({
+          ...item,
+          idProducto: liveProd.id || liveProd.idProducto,
+          idVariante: effectiveVarId,
+          esVarianteBase: effectiveIsBase,
+          nombre: matchedVariant?.nombre ? `${liveProd.nombre} ${matchedVariant.nombre}` : liveProd.nombre,
+          varianteNombre: nextVarianteNombre,
+          personalizaciones: nextPersonalizaciones
+        });
+        const sizeLabel =
+          drinkSyncSizeId === "2.5L"
+            ? "2.5 Litros"
+            : drinkSyncSizeId === "1.5L"
+              ? "1.5 Litros"
+              : drinkSyncSizeId === "600ml"
+                ? "600 ml"
+                : drinkSyncSizeId === "500ml"
+                  ? "500 ml"
+                  : "400 ml";
+        nextNombre = `${drinkSyncProfile.baseTitle} (${sizeLabel})`;
       } else if (
-        !item.esVarianteBase &&
+        !effectiveIsBase &&
         nextVarianteNombre &&
         String(nextVarianteNombre).trim() &&
         !rawLiveProdName.toLowerCase().includes(String(nextVarianteNombre).trim().toLowerCase())
@@ -804,15 +850,21 @@ export function CartProvider({ children }) {
         nextNombre = `${nextNombre} (Promo 2x1 - Paga 1 Lleva 2)`;
       }
 
-      const nextImagen = (!item.esVarianteBase && matchedVariant?.imagen && String(matchedVariant.imagen).trim())
+      const nextImagen = (!effectiveIsBase && matchedVariant?.imagen && String(matchedVariant.imagen).trim())
         ? String(matchedVariant.imagen).trim()
-        : (isSizedDrinkProd && item.imagen && (String(item.imagen).includes("2.5") || String(item.imagen).includes("25") || String(item.imagen).includes("mega") || String(item.imagen).includes("1.5") || String(item.imagen).includes("15"))
-            ? item.imagen
+        : (isDrinkCatProd && drinkSyncProfile
+            ? (effectiveIsBase && liveProd.imagen
+                ? liveProd.imagen
+                : getDrinkBottleImageForProfile(drinkSyncSizeId, drinkSyncProfile, liveProd.imagen || item.imagen))
             : (liveProd.imagen || item.imagen));
       const nextDescripcion = liveProd.descripcion !== undefined ? liveProd.descripcion : item.descripcion;
 
       const updatedItem = {
         ...item,
+        id: liveProd.id || liveProd.idProducto,
+        idProducto: liveProd.id || liveProd.idProducto,
+        idVariante: effectiveVarId,
+        esVarianteBase: effectiveIsBase,
         uiLineId: ensureCartUiLineId(item.uiLineId),
         nombre: nextNombre,
         precio: livePrice,
@@ -833,6 +885,9 @@ export function CartProvider({ children }) {
       updatedItem.cartItemId = generateCartItemId(updatedItem);
 
       const itemChanged =
+        String(updatedItem.id) !== String(item.id) ||
+        String(updatedItem.idVariante ?? "") !== String(item.idVariante ?? "") ||
+        Boolean(updatedItem.esVarianteBase) !== Boolean(item.esVarianteBase) ||
         updatedItem.nombre !== item.nombre ||
         Number(updatedItem.precio) !== Number(item.precio) ||
         updatedItem.imagen !== item.imagen ||

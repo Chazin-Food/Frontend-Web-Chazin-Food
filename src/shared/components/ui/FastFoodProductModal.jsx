@@ -54,6 +54,16 @@ import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fich
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { useCart } from "@/shared/context/CartContext";
 import { isEventActiveInColombia, evaluateEventVigencia } from "@/shared/utils/dateUtils";
+import {
+  isPureDrinkSizeVariant,
+  parseDrinkSizeSpec,
+  detectDrinkProfile,
+  getDrinkBottleImageForProfile,
+  resolveActiveDrinkContext,
+  buildDrinkSizeOptions,
+  buildDrinkDisplayDescription,
+  detectDrinkSizeIdFromItem
+} from "@/shared/utils/drinkVariantUtils";
 import postobonUvaImg from "@/shared/assets/drinks/postobon_uva.jpg";
 import postobonNaranjaImg from "@/shared/assets/drinks/postobon_naranja.jpg";
 
@@ -198,9 +208,11 @@ export const isWaterProduct = (item) => {
 };
 
 export const hasDrinkSizes = (item) => {
-  if (!item) return false;
-  if (isWaterProduct(item)) return false;
-  return isDrinkProduct(item);
+  if (!item || !isDrinkProduct(item)) return false;
+  if (Array.isArray(item.variantes)) {
+    return item.variantes.some((v) => isVariantActive(v) && isPureDrinkSizeVariant(v, item));
+  }
+  return !isWaterProduct(item);
 };
 
 export const STANDARD_DRINK_SIZES = [
@@ -385,10 +397,9 @@ export const isPostobonDrinkProduct = (item) => {
 };
 
 export const detectDefaultDrinkSize = (prod) => {
-  const name = String(prod?.nombre || "").toLowerCase();
-  if (name.includes("2.5") || name.includes("2,5") || name.includes("mega")) return "2.5L";
-  if (name.includes("1.5") || name.includes("1,5") || name.includes("familiar")) return "1.5L";
-  return "400ml";
+  if (!prod) return "400ml";
+  const fallback = isWaterProduct(prod) ? "600ml" : "400ml";
+  return parseDrinkSizeSpec(prod?.nombre, fallback).id;
 };
 
 import { isEssentialIngredient } from "@/shared/utils/ingredientUtils";
@@ -722,7 +733,7 @@ export function FastFoodProductModal({
   const { warning } = useNotifications();
   const { user, isAuthenticated } = useAuth?.() || {};
   const isDrink = isDrinkProduct(producto);
-  const drinkHasSizes = hasDrinkSizes(producto);
+  const initialDrinkHasSizes = hasDrinkSizes(producto);
 
   // Modo Solo Lectura de Reseñas: En Punto de Venta Rápida (POS) y para roles Administrador (1) o Vendedor (2)
   const userRole = Number(user?.idRol || user?.rolId || user?.rol || 0);
@@ -780,6 +791,8 @@ export function FastFoodProductModal({
           precio: Number(v.precio || producto.precio || 0),
           imagen: v.imagen || null,
           estado: v.estado ?? 1,
+          stock: v.stock !== undefined && v.stock !== null ? Number(v.stock) : undefined,
+          agotado: Boolean(v.agotado),
           creadaPorEvento: isVariantFromEvent(v),
           idEvento: v.idEvento || v.eventoOrigen?.idEvento || null,
           eventoOrigen: v.eventoOrigen || null,
@@ -796,6 +809,8 @@ export function FastFoodProductModal({
         descripcion: null,
         precio: Number(producto?.precio || 0),
         imagen: producto?.imagen || null,
+        stock: producto?.stock !== undefined ? Number(producto.stock) : undefined,
+        agotado: Boolean(producto?.agotado),
         esVarianteBase: true,
         insumosModificados: []
       }
@@ -853,116 +868,93 @@ export function FastFoodProductModal({
     return result;
   }, [isDrink, producto, defaultBaseFoodVariant]);
 
-  // Variantes de fórmula o sabor para bebidas (excluyendo tamaños como 1.5L, 2.5L que pertenecen al selector de tamaños)
+  // Variantes de fórmula o sabor para bebidas (excluyendo tamaños puros como 1.5L, 2.5L)
   const drinkFormulaVariants = useMemo(() => {
-    if (!isDrink) return [];
-
-    const isSizeVariant = (v) => {
-      const vn = (v.nombre || "").toLowerCase();
-      return (
-        (vn.includes("1.5") || vn.includes("1,5") || vn.includes("2.5") || vn.includes("2,5") || vn.includes("mega") || vn.includes("botella 1.") || vn.includes("botella 2.")) &&
-        !vn.includes("sin azúcar") && !vn.includes("sin azucar") && !vn.includes("light") && !vn.includes("zero") && !vn.includes("black")
-      );
-    };
+    if (!isDrink || !producto) return [];
 
     const baseName = String(producto?.nombre || "").toLowerCase();
-    const cleanBaseName = baseName.replace(/\s*400\s*ml/gi, "").trim();
+    const cleanBaseName = baseName.replace(/\s*\d+\s*ml/gi, "").trim();
     const isCoca = baseName.includes("coca");
     const isPepsi = baseName.includes("pepsi");
 
-    // Filtrar las que son tamaños de botella
-    const nonSizeVariants = realVariants.filter((v) => !isSizeVariant(v));
+    // Excluir tamaños puros y variantes dummy/base del producto
+    const nonSizeVariants = realVariants.filter(
+      (v) =>
+        !v.esVarianteBase &&
+        !isDummyOrBaseVariant(v.nombre, producto?.nombre) &&
+        !isPureDrinkSizeVariant(v, producto)
+    );
 
-    // Filtrar variantes redundantes que simplemente repiten el nombre del producto base
     const distinctFlavorVariants = nonSizeVariants.filter((v) => {
-      const vn = String(v.nombre || "").toLowerCase().replace(/\s*400\s*ml/gi, "").trim();
-      if (vn === cleanBaseName || vn === baseName || vn === "estándar" || vn === "estandar") return false;
+      const vn = String(v.nombre || "").toLowerCase().replace(/\s*\d+\s*ml/gi, "").trim();
+      if (!vn || vn === cleanBaseName || vn === baseName || vn === "estándar" || vn === "estandar") return false;
       return true;
     });
 
-    if (distinctFlavorVariants.length > 0) {
-      let origName = "Sabor Original";
-      let origPid = producto?.id || producto?.idProducto;
-      const isCocaDiet = isCoca && (baseName.includes("sin az") || baseName.includes("light") || baseName.includes("zero"));
+    if (distinctFlavorVariants.length === 0) return [];
 
-      if (isCoca) {
-        if (isCocaDiet) {
-          origName = "Coca-Cola Sin Azúcar / Light";
-          origPid = 16;
-        } else {
-          origName = "Coca-Cola Original";
-          origPid = 8;
-        }
+    const baseProf = detectDrinkProfile(producto);
+    const origPid = Number(producto?.id || producto?.idProducto || baseProf.canonicalProductId || 0);
+    const origName = baseProf.baseTitle || producto?.nombre || "Sabor Original";
+    const origImg =
+      (typeof producto?.imagen === "string" && producto.imagen.trim()) ||
+      getDrinkBottleImageForProfile("400ml", baseProf);
+
+    const originalOption = {
+      idVariante: `ORIG-${origPid}`,
+      idProducto: origPid,
+      nombre: origName,
+      esOriginal: true,
+      esVarianteBase: true,
+      precio: Number(producto?.precio || 0),
+      stock: producto?.stock !== undefined ? Number(producto.stock) : undefined,
+      agotado: Boolean(producto?.agotado),
+      imagen: origImg
+    };
+
+    const customFlavorVars = distinctFlavorVariants.map((v) => {
+      const varProf = detectDrinkProfile(producto, v);
+      const vn = String(v.nombre || "").toLowerCase();
+      let cleanDisplayName = varProf.baseTitle || v.nombre;
+
+      if (isCoca && !varProf.isDiet && (vn.includes("con az") || vn.includes("azucar") || vn.includes("azúcar"))) {
+        cleanDisplayName = "Coca-Cola Original (Con Azúcar)";
+      } else if (isPepsi && varProf.isDiet) {
+        cleanDisplayName = "Pepsi Light / Black";
       }
-      else if (isPepsi) { origName = "Pepsi Regular"; origPid = 11; }
-      else if (baseName.includes("uva")) { origName = "Gaseosa Uva Postobón"; origPid = 38; }
-      else if (baseName.includes("naranja")) { origName = "Gaseosa Naranja Postobón"; origPid = 39; }
-      else if (baseName.includes("colombiana")) { origName = "Gaseosa Colombiana Postobón"; origPid = 12; }
-      else if (baseName.includes("manzana")) { origName = "Gaseosa Manzana Postobón"; origPid = 9; }
-      else if (baseName.includes("sprite")) { origName = "Gaseosa Sprite"; origPid = 13; }
-      else if (baseName.includes("cuatro") || baseName.includes("quatro")) { origName = "Gaseosa Quatro Toronja"; origPid = 14; }
 
-      const originalOption = {
-        idVariante: producto?.id || producto?.idProducto || origPid,
-        idProducto: origPid,
-        nombre: origName,
-        esOriginal: true,
-        precio: Number(producto?.precio || 0),
-        imagen: getDrinkBottleImage("400ml", producto, origName, isCocaDiet) ||
-                (isCocaDiet ? OFFICIAL_DRINK_IMAGES.coca_cola_light : null) ||
-                (isCoca ? OFFICIAL_DRINK_IMAGES.coca_cola : null) ||
-                (isPepsi ? "/images/drinks/pepsi_400ml-removebg-preview.png" : null) ||
-                producto?.imagen || null
+      const targetPid = Number(
+        varProf.canonicalProductId || v.idProducto || origPid
+      );
+      const siblingProd = Array.isArray(productosList)
+        ? productosList.find((p) => Number(p?.id || p?.idProducto) === targetPid)
+        : null;
+      const isDistinctSibling = Boolean(siblingProd && targetPid !== origPid);
+      const uploadedCustomImg = typeof v.imagen === "string" && v.imagen.trim() ? v.imagen.trim() : null;
+      const thumbImg =
+        (isDistinctSibling && typeof siblingProd?.imagen === "string" && siblingProd.imagen.trim()) ||
+        uploadedCustomImg ||
+        getDrinkBottleImageForProfile("400ml", varProf);
+
+      return {
+        ...v,
+        nombre: cleanDisplayName,
+        idProducto: targetPid,
+        stock: isDistinctSibling
+          ? Number(siblingProd.stock ?? v.stock ?? 0)
+          : (v.stock !== undefined ? Number(v.stock) : undefined),
+        agotado: isDistinctSibling
+          ? Boolean(siblingProd.agotado || Number(siblingProd.stock ?? 0) <= 0)
+          : Boolean(v.agotado),
+        imagen: thumbImg,
+        customImagen: uploadedCustomImg,
+        esOriginal: false,
+        esVarianteBase: false
       };
+    });
 
-      const customFlavorVars = distinctFlavorVariants.map((v) => {
-        const vn = String(v.nombre || "").toLowerCase();
-        let cleanDisplayName = v.nombre;
-        let targetPid = v.idProducto || producto?.id || producto?.idProducto;
-
-        if (isCoca) {
-          if (vn.includes("light") || vn.includes("sin az") || vn.includes("zero")) {
-            cleanDisplayName = "Coca-Cola Sin Azúcar / Light";
-            targetPid = 16;
-          } else if (vn.includes("con az") || vn.includes("azucar") || vn.includes("azúcar") || vn.includes("original") || vn.includes("regular")) {
-            cleanDisplayName = "Coca-Cola Original (Con Azúcar)";
-            targetPid = 8;
-          }
-        } else if (isPepsi && (vn.includes("light") || vn.includes("black") || vn.includes("zero"))) {
-          cleanDisplayName = "Pepsi Light / Black";
-          targetPid = 11;
-        } else if (vn.includes("uva")) {
-          cleanDisplayName = "Gaseosa Uva Postobón";
-          targetPid = 38;
-        } else if (vn.includes("naranja")) {
-          cleanDisplayName = "Gaseosa Naranja Postobón";
-          targetPid = 39;
-        } else if (vn.includes("colombiana")) {
-          cleanDisplayName = "Gaseosa Colombiana Postobón";
-          targetPid = 12;
-        } else if (vn.includes("manzana")) {
-          cleanDisplayName = "Gaseosa Manzana Postobón";
-          targetPid = 9;
-        }
-
-        const isDietFlag = cleanDisplayName.toLowerCase().includes("sin az") || cleanDisplayName.toLowerCase().includes("light") || cleanDisplayName.toLowerCase().includes("zero");
-        const uploadedCustomImg = typeof v.imagen === "string" && v.imagen.trim() ? v.imagen.trim() : null;
-        const fallbackImg = uploadedCustomImg || getDrinkBottleImage("400ml", producto, cleanDisplayName, isDietFlag);
-        return {
-          ...v,
-          nombre: cleanDisplayName,
-          idProducto: targetPid,
-          imagen: fallbackImg,
-          customImagen: uploadedCustomImg,
-          esOriginal: false
-        };
-      });
-
-      return [originalOption, ...customFlavorVars];
-    }
-
-    return distinctFlavorVariants;
-  }, [isDrink, realVariants, producto]);
+    return [originalOption, ...customFlavorVars];
+  }, [isDrink, realVariants, producto, productosList]);
 
   const [selectedVariant, setSelectedVariant] = useState(() => {
     if (isDrink && drinkFormulaVariants.length > 0) {
@@ -1013,55 +1005,56 @@ export function FastFoodProductModal({
   const isPostobonDrink = useMemo(() => isDrink && isPostobonDrinkProduct(producto), [isDrink, producto]);
   const [selectedSizeId, setSelectedSizeId] = useState(() => detectDefaultDrinkSize(producto));
 
-  // Detección si la fórmula seleccionada está restringida a tamaño personal de 400ml
-  // (Ejemplo: Pepsi Light / Black únicamente existe en 400 ml; los tamaños 1.5L y 2.5L son de Pepsi Regular con azúcar)
+  // Contexto activo de bebida: resuelve el producto real del catálogo (propio o hermano por sabor)
+  const activeDrinkContext = useMemo(() => {
+    if (!isDrink || !producto) return null;
+    return resolveActiveDrinkContext(producto, selectedVariant, productosList);
+  }, [isDrink, producto, selectedVariant, productosList]);
+
+  const activeDrinkProfile = activeDrinkContext?.profile || null;
+  const effectiveDrinkProduct = activeDrinkContext?.activeProduct || producto;
+
+  // Tamaños reales derivados estrictamente del producto/variante activa (nunca cruza sabores)
+  const displayedDrinkSizes = useMemo(() => {
+    if (!isDrink || !producto) return [];
+    return buildDrinkSizeOptions({
+      baseProduct: producto,
+      selectedFlavorVariant: selectedVariant,
+      productosList
+    });
+  }, [isDrink, producto, selectedVariant, productosList]);
+
+  // Detección si la fórmula seleccionada únicamente existe en presentación personal (ej. Pepsi Light 400ml)
   const isFormulaLimitedTo400ml = useMemo(() => {
     if (!isDrink) return false;
-    if (!selectedVariant || selectedVariant.esOriginal) return false;
+    return Boolean(
+      activeDrinkContext?.isStandaloneFormulaVariant &&
+        displayedDrinkSizes.length === 1 &&
+        (activeDrinkProfile?.isOnly400ml || displayedDrinkSizes[0]?.id === "400ml")
+    );
+  }, [isDrink, activeDrinkContext, displayedDrinkSizes, activeDrinkProfile]);
 
-    const vName = String(selectedVariant.nombre || "").toLowerCase();
-    const pName = String(producto?.nombre || "").toLowerCase();
+  const drinkHasSizes = Boolean(
+    isDrink && (displayedDrinkSizes.length > 1 || isFormulaLimitedTo400ml || initialDrinkHasSizes)
+  );
 
-    // Pepsi Light / Black únicamente existe en botella de 400 ml
-    if (pName.includes("pepsi") && (vName.includes("light") || vName.includes("black") || vName.includes("zero"))) {
-      return true;
-    }
-
-    // Cualquier otra bebida con variante que no tenga presentaciones 1.5L o 2.5L
-    const isDietOrSpecific = vName.includes("light") || vName.includes("black") || vName.includes("zero") || vName.includes("sin az");
-    if (isDietOrSpecific && !pName.includes("coca")) {
-      const hasLargeDiet = realVariants.some((v) => {
-        const vn = (v.nombre || "").toLowerCase();
-        return (vn.includes("1.5") || vn.includes("2.5")) && (vn.includes("light") || vn.includes("black") || vn.includes("zero") || vn.includes("sin az"));
-      });
-      if (!hasLargeDiet) return true;
-    }
-
-    return false;
-  }, [isDrink, selectedVariant, producto, realVariants]);
-
-  const displayedDrinkSizes = useMemo(() => {
-    if (isFormulaLimitedTo400ml) {
-      return STANDARD_DRINK_SIZES.filter((s) => s.id === "400ml");
-    }
-    return STANDARD_DRINK_SIZES;
-  }, [isFormulaLimitedTo400ml]);
-
-  // Si la fórmula activa está limitada a 400ml y el tamaño actual es 1.5L o 2.5L, forzar a "400ml"
+  // Mantener selectedSizeId siempre alineado con los tamaños reales de la variante activa
   useEffect(() => {
-    if (isFormulaLimitedTo400ml && selectedSizeId !== "400ml") {
-      setSelectedSizeId("400ml");
+    if (!isDrink || displayedDrinkSizes.length === 0) return;
+    if (!displayedDrinkSizes.some((s) => s.id === selectedSizeId)) {
+      setSelectedSizeId(displayedDrinkSizes[0].id);
     }
-  }, [isFormulaLimitedTo400ml, selectedSizeId]);
+  }, [isDrink, displayedDrinkSizes, selectedSizeId]);
 
   const selectedSizeObj = useMemo(() => {
-    return displayedDrinkSizes.find((s) => s.id === selectedSizeId) || displayedDrinkSizes[0] || STANDARD_DRINK_SIZES[0];
+    if (displayedDrinkSizes.length > 0) {
+      return displayedDrinkSizes.find((s) => s.id === selectedSizeId) || displayedDrinkSizes[0];
+    }
+    return STANDARD_DRINK_SIZES[0];
   }, [displayedDrinkSizes, selectedSizeId]);
 
   const handleSelectDrinkSize = useCallback((sizeId) => {
     setSelectedSizeId(sizeId);
-    // Si selecciona un tamaño familiar (1.5L o 2.5L) y la fórmula seleccionada era Pepsi Light,
-    // cambiar automáticamente a la versión regular con azúcar
     if (sizeId !== "400ml" && isFormulaLimitedTo400ml) {
       const origVar = drinkFormulaVariants.find((v) => v.esOriginal) || drinkFormulaVariants[0];
       if (origVar) {
@@ -1072,76 +1065,33 @@ export function FastFoodProductModal({
 
   const handleSelectDrinkFormula = useCallback((variant) => {
     setSelectedVariant(variant);
-    const vn = String(variant.nombre || "").toLowerCase();
-    const pn = String(producto?.nombre || "").toLowerCase();
-    const isLimited = pn.includes("pepsi") && (vn.includes("light") || vn.includes("black") || vn.includes("zero"));
-    if (isLimited && selectedSizeId !== "400ml") {
-      setSelectedSizeId("400ml");
+    const nextSizes = buildDrinkSizeOptions({
+      baseProduct: producto,
+      selectedFlavorVariant: variant,
+      productosList
+    });
+    if (nextSizes.length > 0 && !nextSizes.some((s) => s.id === selectedSizeId)) {
+      setSelectedSizeId(nextSizes[0].id);
     }
-  }, [producto, selectedSizeId]);
+  }, [producto, productosList, selectedSizeId]);
 
-  // Sincronizar selectedVariant cuando cambia selectedSizeId o realVariants SOLO para bebidas
+  // Sincronizar selectedVariant cuando cambia producto o drinkFormulaVariants SOLO para bebidas
   useEffect(() => {
     if (!isDrink) return;
-    if (!drinkHasSizes) {
-      if (drinkFormulaVariants.length > 0) {
-        setSelectedVariant((prev) => {
-          const match = drinkFormulaVariants.find((v) => (v.idVariante || v.id) === (prev?.idVariante || prev?.id));
-          return match || drinkFormulaVariants[0];
-        });
-      } else if (realVariants.length > 0) {
-        setSelectedVariant(realVariants[0]);
-      }
-      return;
-    }
-
-    // Si la bebida tiene variantes de fórmula (ej: Original vs Sin Azúcar), preservar la fórmula seleccionada
     if (drinkFormulaVariants.length > 0) {
       setSelectedVariant((prev) => {
         if (!prev) return drinkFormulaVariants[0];
-        const match = drinkFormulaVariants.find((v) => (v.idVariante || v.id) === (prev?.idVariante || prev?.id) || (prev.esOriginal && v.esOriginal));
+        const match = drinkFormulaVariants.find(
+          (v) =>
+            String(v.idVariante || v.id) === String(prev?.idVariante || prev?.id) ||
+            (prev.esOriginal && v.esOriginal)
+        );
         return match || drinkFormulaVariants[0];
       });
       return;
     }
-
-    const sizeObj = STANDARD_DRINK_SIZES.find((s) => s.id === selectedSizeId) || STANDARD_DRINK_SIZES[0];
-    const match = realVariants.find((v) => {
-      const vn = (v.nombre || "").toLowerCase();
-      if (selectedSizeId === "400ml") return vn.includes("400") && !vn.includes("1.5") && !vn.includes("2.5");
-      if (selectedSizeId === "1.5L") return vn.includes("1.5") || vn.includes("1,5");
-      if (selectedSizeId === "2.5L") return vn.includes("2.5") || vn.includes("2,5") || vn.includes("mega");
-      return false;
-    });
-
-    if (match) {
-      setSelectedVariant(match);
-    } else {
-      let defaultPrice;
-      if (selectedSizeId === "400ml") {
-        const pPrice = Number(producto?.precio || 0);
-        if (pPrice > 0 && pPrice <= 6000) {
-          defaultPrice = pPrice;
-        } else {
-          defaultPrice = isPostobonDrink ? sizeObj.defaultPostobonPrice : sizeObj.defaultPremiumPrice;
-        }
-      } else if (selectedSizeId === "1.5L") {
-        const pPrice = Number(producto?.precio || 0);
-        if (pPrice >= 7000 && pPrice <= 10500) {
-          defaultPrice = pPrice;
-        } else {
-          defaultPrice = isPostobonDrink ? sizeObj.defaultPostobonPrice : sizeObj.defaultPremiumPrice;
-        }
-      } else {
-        defaultPrice = isPostobonDrink ? sizeObj.defaultPostobonPrice : sizeObj.defaultPremiumPrice;
-      }
-      setSelectedVariant({
-        idVariante: `${selectedSizeId}-${producto?.id || producto?.idProducto || 1}`,
-        nombre: sizeObj.title,
-        precio: defaultPrice
-      });
-    }
-  }, [isDrink, selectedSizeId, drinkHasSizes, realVariants, drinkFormulaVariants, isPostobonDrink, producto]);
+    setSelectedVariant(null);
+  }, [isDrink, drinkFormulaVariants]);
 
   // Detección si el producto es acompañamiento o plato de papas
   const isPapaOrAccompaniment = useMemo(() => {
@@ -1655,15 +1605,11 @@ export function FastFoodProductModal({
         const defFlavor = detectDefaultFlavor(producto);
         setSelectedFlavor(defFlavor);
         if (drinkFormulaVariants.length > 0) {
-          if (isEditingSameProd) {
-            const editRaw = `${editingCartItem.nombre || ""} ${editingCartItem.varianteNombre || ""} ${(editingCartItem.personalizaciones || []).join(" ")}`.toLowerCase();
-            const wantDiet =
-              /sin az|light|zero|black|cero/i.test(editRaw) ||
-              [20, 22, 58, 65, 79, 80].includes(Number(editingCartItem.idVariante));
+          if (isEditingSameProd && editingCartItem) {
+            const editProf = detectDrinkProfile(editingCartItem);
             const matchedFormula = drinkFormulaVariants.find((fv) => {
-              const fn = String(fv.nombre || "").toLowerCase();
-              const fvIsDiet = /sin az|light|zero|black|cero/i.test(fn);
-              return wantDiet ? fvIsDiet : !fvIsDiet;
+              const fvProf = detectDrinkProfile(producto, fv);
+              return fvProf.flavor === editProf.flavor && fvProf.isDiet === editProf.isDiet;
             });
             setSelectedVariant(matchedFormula || drinkFormulaVariants[0]);
           } else {
@@ -1671,26 +1617,13 @@ export function FastFoodProductModal({
           }
         }
         if (hasSizes) {
-          if (isEditingSameProd) {
-            const sizeRaw = `${editingCartItem.nombre || ""} ${editingCartItem.varianteNombre || ""} ${(editingCartItem.personalizaciones || []).join(" ")}`.toLowerCase();
-            const editVarId = Number(editingCartItem.idVariante);
-            let detectedEditSize = detectDefaultDrinkSize(producto);
-            if (sizeRaw.includes("2.5") || sizeRaw.includes("2,5") || sizeRaw.includes("mega") || [60, 62, 64, 67, 75, 77, 80, 82, 84].includes(editVarId)) {
-              detectedEditSize = "2.5L";
-            } else if (sizeRaw.includes("1.5") || sizeRaw.includes("1,5") || sizeRaw.includes("familiar") || [59, 61, 63, 66, 74, 76, 79, 81, 83].includes(editVarId)) {
-              detectedEditSize = "1.5L";
-            } else if (sizeRaw.includes("400")) {
-              detectedEditSize = "400ml";
-            }
-            setSelectedSizeId(detectedEditSize);
+          if (isEditingSameProd && editingCartItem) {
+            setSelectedSizeId(detectDrinkSizeIdFromItem(editingCartItem));
           } else {
-            const defSize = detectDefaultDrinkSize(producto);
-            setSelectedSizeId(defSize);
+            setSelectedSizeId(detectDefaultDrinkSize(producto));
           }
-          setActiveTab("presentacion");
-        } else {
-          setActiveTab("presentacion");
         }
+        setActiveTab("presentacion");
       } else {
         if (isEditingSameProd && editingCartItem) {
           if (!editingCartItem.esVarianteBase && (editingCartItem.idVariante || editingCartItem.varianteNombre)) {
@@ -1928,35 +1861,35 @@ export function FastFoodProductModal({
   // Calculo de precio base con posibles eventos o promociones
   const { basePrice, originalPrice, hasDiscount, discountLabel } = (() => {
     if (!producto) return { basePrice: 0, originalPrice: 0, hasDiscount: false, discountLabel: '' };
-    if (drinkHasSizes) {
-      const sizeMatchedVar = realVariants.find((v) => {
-        const vn = (v.nombre || "").toLowerCase();
-        if (selectedSizeId === "400ml") return vn.includes("400") && !vn.includes("1.5") && !vn.includes("2.5");
-        if (selectedSizeId === "1.5L") return vn.includes("1.5") || vn.includes("1,5");
-        if (selectedSizeId === "2.5L") return vn.includes("2.5") || vn.includes("2,5") || vn.includes("mega");
-        return false;
-      });
-      let rawPrice = Number(producto.precio || 0);
-      if (sizeMatchedVar && Number(sizeMatchedVar.precio) > 0) {
-        rawPrice = Number(sizeMatchedVar.precio);
-      } else if (selectedSizeId === "400ml" && Number(producto?.precio) > 0) {
-        rawPrice = Number(producto.precio);
-      } else {
-        rawPrice = isPostobonDrink ? selectedSizeObj.defaultPostobonPrice : selectedSizeObj.defaultPremiumPrice;
-      }
+    if (isDrink && selectedSizeObj && Number(selectedSizeObj.price) > 0) {
+      const rawPrice = Number(selectedSizeObj.price);
       let final = rawPrice;
       let discount = false;
       let label = "";
       if (eventInfo && (eventInfo.savings > 0 || eventInfo.discountPercent > 0)) {
-        final = eventInfo.eventPrice;
+        const pct = Number(eventInfo.descuento || eventInfo.discountPercent || 0);
+        if (pct > 0 && !Number(eventInfo.nuevoPrecio)) {
+          final = Math.round(rawPrice * (1 - pct / 100));
+        } else if (selectedSizeObj.esVarianteBase && Number(eventInfo.eventPrice) > 0 && Number(eventInfo.eventPrice) < rawPrice) {
+          final = Number(eventInfo.eventPrice);
+        }
+        if (final < rawPrice) {
+          discount = true;
+          const saved = Math.round(rawPrice - final);
+          const effectivePct = Math.round((saved / rawPrice) * 100);
+          label = saved > 0
+            ? `-${effectivePct}% OFF (Ahorro ${saved.toLocaleString("es-CO", { maximumFractionDigits: 0 })})`
+            : "Edición Especial";
+        }
+      } else if (
+        selectedSizeObj.esVarianteBase &&
+        effectiveDrinkProduct?.precioPromo !== undefined &&
+        Number(effectiveDrinkProduct.precioPromo) > 0 &&
+        Number(effectiveDrinkProduct.precioPromo) < rawPrice
+      ) {
+        final = Number(effectiveDrinkProduct.precioPromo);
         discount = true;
-        label = eventInfo.savings > 0
-          ? `-${eventInfo.discountPercent}% OFF (Ahorro ${Number(eventInfo.savings || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })})`
-          : "Edición Especial";
-      } else if (producto.precioPromo !== undefined && Number(producto.precioPromo) < rawPrice) {
-        final = Number(producto.precioPromo);
-        discount = true;
-        const pct = producto.descuentoPorcentaje || Math.round(((rawPrice - final) / rawPrice) * 100);
+        const pct = effectiveDrinkProduct.descuentoPorcentaje || Math.round(((rawPrice - final) / rawPrice) * 100);
         label = `-${pct}% OFF`;
       }
       return { basePrice: final, originalPrice: rawPrice, hasDiscount: discount, discountLabel: label };
@@ -1974,35 +1907,42 @@ export function FastFoodProductModal({
   // Stock disponible y descuento en vivo frente al carrito del cliente
   const cartCtx = useCart?.() || {};
   const cartItems = mode === "pos" ? [] : (cartCtx.cart || []);
+  const activeStockProdId = isDrink
+    ? (selectedSizeObj?.idProducto || effectiveDrinkProduct?.id || effectiveDrinkProduct?.idProducto || producto?.id || producto?.idProducto)
+    : (producto?.id || producto?.idProducto);
   const editingExcludeCartId = editingCartItem && !splitSingleUnit ? editingCartItem.cartItemId : null;
   const editingSameProdQty =
     editingCartItem &&
     !splitSingleUnit &&
-    String(editingCartItem.idProducto || editingCartItem.id) === String(producto?.id || producto?.idProducto)
+    String(editingCartItem.idProducto || editingCartItem.id) === String(activeStockProdId)
       ? Number(editingCartItem.cantidad || 0)
       : 0;
   const editingSameProdCredit = editingCartItem?.is2x1Promo ? editingSameProdQty * 2 : editingSameProdQty;
-  const stockMaxRaw = Number(
-    producto?.stock !== undefined
-      ? producto.stock
-      : producto?.stockActual !== undefined
-      ? producto.stockActual
-      : 0
-  );
+  const stockMaxRaw = isDrink && selectedSizeObj && selectedSizeObj.stock !== undefined
+    ? Number(selectedSizeObj.stock)
+    : Number(
+        (isDrink ? effectiveDrinkProduct : producto)?.stock !== undefined
+          ? (isDrink ? effectiveDrinkProduct : producto).stock
+          : (isDrink ? effectiveDrinkProduct : producto)?.stockActual !== undefined
+            ? (isDrink ? effectiveDrinkProduct : producto).stockActual
+            : 0
+      );
   const inCartMainQty =
     mode === "pos"
       ? 0
-      : Math.max(0, Number(cartCtx.getProductQuantityInCart?.(producto?.id || producto?.idProducto) || 0) - editingSameProdCredit);
+      : Math.max(0, Number(cartCtx.getProductQuantityInCart?.(activeStockProdId) || 0) - editingSameProdCredit);
   const stockMax = getOrderableStockLimit({
     rawStock: stockMaxRaw,
     reservedKitchenUnits: inCartMainQty,
     is2x1Promo
   });
+  const activeStateTarget = isDrink ? (effectiveDrinkProduct || producto) : producto;
   const isModalSoldOut =
     stockMax <= 0 ||
-    Boolean(producto?.agotado) ||
-    producto?.estado === "Inactivo" ||
-    producto?.estado === 0;
+    Boolean(isDrink && selectedSizeObj?.agotado) ||
+    Boolean(activeStateTarget?.agotado) ||
+    activeStateTarget?.estado === "Inactivo" ||
+    activeStateTarget?.estado === 0;
   const liveRemainingMainStock = Math.max(0, stockMax - (stockMax > 0 ? quantity : 0));
 
   useEffect(() => {
@@ -2282,46 +2222,18 @@ export function FastFoodProductModal({
     producto?.foto ||
     producto?.img;
 
-  const isPepsi = String(producto?.nombre || "").toLowerCase().includes("pepsi");
-  const isCoca = String(producto?.nombre || "").toLowerCase().includes("coca");
-
-  const isDietSelected = Boolean(
-    (() => {
-      const pn = String(producto?.nombre || "").toLowerCase();
-      const isDietProduct = pn.includes("sin az") || pn.includes("light") || pn.includes("zero") || pn.includes("cero");
-
-      if (!selectedVariant) return isDietProduct;
-
-      const vn = String(selectedVariant.nombre || "").toLowerCase();
-      if (vn.includes("con az") || vn.includes("original") || vn.includes("regular")) return false;
-      if (selectedVariant.idVariante === 78) return false;
-      if (
-        selectedVariant.idVariante === 20 ||
-        selectedVariant.idVariante === 22 ||
-        selectedVariant.idVariante === 58 ||
-        selectedVariant.idVariante === 65 ||
-        selectedVariant.idVariante === 76 ||
-        selectedVariant.idVariante === 77 ||
-        selectedVariant.idVariante === 79 ||
-        selectedVariant.idVariante === 80 ||
-        /sin azúcar|sin azucar|light|zero|black|cero/i.test(vn)
-      ) return true;
-      if (isDietProduct) return true;
-      return false;
-    })()
+  const isPepsi = Boolean(
+    activeDrinkProfile?.flavor === "pepsi" ||
+      String(producto?.nombre || "").toLowerCase().includes("pepsi")
+  );
+  const isCoca = Boolean(
+    activeDrinkProfile?.flavor === "coca" ||
+      String(producto?.nombre || "").toLowerCase().includes("coca")
   );
 
-  const matchedSizeVariant = drinkHasSizes
-    ? (realVariants.find((v) => {
-        const vn = (v.nombre || "").toLowerCase();
-        if (selectedSizeId === "400ml") return vn.includes("400") && !vn.includes("1.5") && !vn.includes("2.5") && !vn.includes("light") && !vn.includes("zero") && !vn.includes("sin az");
-        if (selectedSizeId === "1.5L") return vn.includes("1.5") || vn.includes("1,5");
-        if (selectedSizeId === "2.5L") return vn.includes("2.5") || vn.includes("2,5") || vn.includes("mega");
-        return false;
-      }) || null)
-    : null;
+  const isDietSelected = Boolean(isDrink && activeDrinkProfile?.isDiet);
 
-  // Determinar la imagen principal respetando la imagen propia de la variante seleccionada (o del producto padre si es la opción base)
+  // Determinar la imagen principal respetando la imagen exacta del tamaño y sabor/variante activa
   const isCustomVariantSelected = Boolean(
     selectedVariant && !selectedVariant.esOriginal && !selectedVariant.esVarianteBase
   );
@@ -2331,24 +2243,19 @@ export function FastFoodProductModal({
       : null;
 
   const heroImage = (() => {
-    if (isDrink && drinkHasSizes) {
-      if (isCustomVariantSelected && selectedVariant?.customImagen) {
-        return selectedVariant.customImagen;
-      }
-      if (typeof matchedSizeVariant?.imagen === "string" && matchedSizeVariant.imagen.trim()) {
-        return matchedSizeVariant.imagen.trim();
-      }
-      return getDrinkBottleImage(selectedSizeId, producto, selectedVariant, isDietSelected) || productImage;
-    } else if (isDrink) {
+    if (isDrink) {
       return (
-        (isCustomVariantSelected && (selectedVariant?.customImagen || variantExplicitImage)) ||
-        getDrinkBottleImage("400ml", producto, selectedVariant, isDietSelected) ||
-        variantExplicitImage ||
+        selectedSizeObj?.imagen ||
+        getDrinkBottleImageForProfile(
+          selectedSizeObj?.id || selectedSizeId,
+          activeDrinkProfile,
+          effectiveDrinkProduct?.imagen || productImage
+        ) ||
+        effectiveDrinkProduct?.imagen ||
         productImage
       );
-    } else {
-      return variantExplicitImage || productImage;
     }
+    return variantExplicitImage || productImage;
   })();
 
   const effectiveHeroImage =
@@ -2362,87 +2269,28 @@ export function FastFoodProductModal({
     setHeroFallbackToBase(false);
   }, [heroImage]);
 
-  // Título dinámico para bebidas que refleja fielmente la fórmula/sabor activo y la presentación seleccionada
+  // Título dinámico para bebidas que refleja fielmente el sabor/fórmula y tamaño seleccionados
   const displayDrinkTitle = (() => {
     if (!isDrink) return producto?.nombre || "";
-
-    const prodName = String(producto?.nombre || "").toLowerCase();
-    const isCocaProd = prodName.includes("coca");
-    const isPepsiProd = prodName.includes("pepsi");
-    const isQuatroProd = prodName.includes("cuatro") || prodName.includes("quatro") || prodName.includes("toronja");
-
-    let baseName = "";
-
-    const vName = String(selectedVariant?.nombre || "").trim();
-    const vNameLower = vName.toLowerCase();
-    const isGenericSizeVariant =
-      !vName ||
-      /^(botella|presentaci[oó]n|tama[ñn]o|personal|familiar|mega)?\s*(400\s*ml|1\.?5\s*l|2\.?5\s*l)?$/i.test(vNameLower);
-
-    if (selectedVariant && !selectedVariant.esOriginal && !isGenericSizeVariant) {
-      if (isCocaProd && (vNameLower.includes("sin az") || vNameLower.includes("light") || vNameLower.includes("zero") || vNameLower.includes("cero"))) {
-        baseName = "Coca-Cola Sin Azúcar / Light";
-      } else if (isCocaProd && (vNameLower.includes("con az") || vNameLower.includes("original") || vNameLower.includes("regular"))) {
-        baseName = "Coca-Cola Original";
-      } else if (isPepsiProd && (vNameLower.includes("light") || vNameLower.includes("black") || vNameLower.includes("zero") || vNameLower.includes("cero"))) {
-        baseName = "Pepsi Light / Black";
-      } else if (isPepsiProd && (vNameLower.includes("con az") || vNameLower.includes("original") || vNameLower.includes("regular"))) {
-        baseName = "Pepsi Regular";
-      } else if (vNameLower.includes("uva")) {
-        baseName = "Gaseosa Uva Postobón";
-      } else if (vNameLower.includes("naranja")) {
-        baseName = "Gaseosa Naranja Postobón";
-      } else if (vNameLower.includes("colombiana")) {
-        baseName = "Gaseosa Colombiana Postobón";
-      } else if (vNameLower.includes("manzana")) {
-        baseName = "Gaseosa Manzana Postobón";
-      } else if (vNameLower.includes("sprite")) {
-        baseName = "Gaseosa Sprite";
-      } else if (vNameLower.includes("cuatro") || vNameLower.includes("quatro") || vNameLower.includes("toronja")) {
-        baseName = "Gaseosa Quatro Toronja";
-      } else {
-        const cleaned = vName.replace(/\s*400\s*ml/gi, "").replace(/botella\s*/gi, "").trim();
-        baseName = cleaned || (isQuatroProd ? "Gaseosa Quatro Toronja" : producto?.nombre || "Bebida");
-      }
-    } else {
-      if (isCocaProd) {
-        const isDietProd = isDietSelected || prodName.includes("sin az") || prodName.includes("light") || prodName.includes("zero") || prodName.includes("cero");
-        baseName = isDietProd ? "Coca-Cola Sin Azúcar / Light" : "Coca-Cola Original";
-      } else if (isPepsiProd) {
-        const isDietProd = isDietSelected || prodName.includes("light") || prodName.includes("black") || prodName.includes("zero") || prodName.includes("cero");
-        baseName = isDietProd ? "Pepsi Light / Black" : "Pepsi Regular";
-      } else if (prodName.includes("uva")) {
-        baseName = "Gaseosa Uva Postobón";
-      } else if (prodName.includes("naranja")) {
-        baseName = "Gaseosa Naranja Postobón";
-      } else if (prodName.includes("colombiana")) {
-        baseName = "Gaseosa Colombiana Postobón";
-      } else if (prodName.includes("manzana")) {
-        baseName = "Gaseosa Manzana Postobón";
-      } else if (prodName.includes("sprite")) {
-        baseName = "Gaseosa Sprite";
-      } else if (isQuatroProd) {
-        baseName = "Gaseosa Quatro Toronja";
-      } else {
-        const cleaned = (producto?.nombre || "").replace(/\s*400\s*ml/gi, "").trim();
-        baseName = cleaned || (producto?.nombre || "Bebida");
-      }
-    }
-
-    if (!baseName || baseName.trim() === "" || /^(\(?)400\s*ml(\)?)$/i.test(baseName.trim())) {
-      baseName = isQuatroProd ? "Gaseosa Quatro Toronja" : (producto?.nombre ? producto.nombre.replace(/\s*400\s*ml/gi, "").trim() : "Bebida");
-    }
-
-    if (drinkHasSizes) {
+    const baseName =
+      activeDrinkProfile?.baseTitle ||
+      String(effectiveDrinkProduct?.nombre || producto?.nombre || "Bebida")
+        .replace(/\s*\d+\s*ml/gi, "")
+        .trim() ||
+      "Bebida";
+    if (selectedSizeObj?.label) {
       return `${baseName} (${selectedSizeObj.label})`;
     }
     return baseName;
-  })()
+  })();
+
+  // Descripción coherente con el sabor/fórmula y tamaño seleccionados
+  const displayDescription = isDrink
+    ? buildDrinkDisplayDescription(effectiveDrinkProduct, activeDrinkProfile, selectedSizeObj)
+    : producto?.descripcion || "";
 
   const brandMeta = getDrinkBrandMeta(
-    isDietSelected 
-      ? (isPepsi ? "Pepsi Light" : "Coca-Cola Sin Azúcar Light")
-      : (selectedVariant?.nombre || producto?.nombre || "")
+    activeDrinkProfile?.baseTitle || selectedVariant?.nombre || producto?.nombre || ""
   );
 
   // Confirmar y agregar
@@ -2464,116 +2312,23 @@ export function FastFoodProductModal({
       return;
     }
 
-    let targetProdId = producto?.id || producto?.idProducto;
-    let chosenVarId = selectedVariant?.idVariante || producto?.id || producto?.idProducto;
+    const baseTargetProd = isDrink ? (effectiveDrinkProduct || producto) : producto;
+    let targetProdId = Number(baseTargetProd?.id || baseTargetProd?.idProducto || producto?.id || producto?.idProducto);
+    let chosenVarId = selectedVariant?.idVariante || null;
     let formulaTitle = "";
+    let esVarianteBaseFinal = false;
 
-    if (isDrink) {
-      const prodName = String(producto?.nombre || "").toLowerCase();
-      const vName = String(selectedVariant?.nombre || "").toLowerCase();
-
-      // Detect active flavor (evaluar vName para variantes de sabor explícitas y siempre caer en prodName si vName es solo un tamaño como "Mega Botella 2.5 Litros")
-      let flavor = "original";
-      if (vName.includes("uva")) flavor = "uva";
-      else if (vName.includes("naranja")) flavor = "naranja";
-      else if (vName.includes("colombiana")) flavor = "colombiana";
-      else if (vName.includes("manzana")) flavor = "manzana";
-      else if (vName.includes("sprite")) flavor = "sprite";
-      else if (vName.includes("cuatro") || vName.includes("quatro") || vName.includes("toronja")) flavor = "quatro";
-      else if (vName.includes("coca")) flavor = "coca";
-      else if (vName.includes("pepsi")) flavor = "pepsi";
-      else if (prodName.includes("uva")) flavor = "uva";
-      else if (prodName.includes("naranja")) flavor = "naranja";
-      else if (prodName.includes("colombiana")) flavor = "colombiana";
-      else if (prodName.includes("manzana")) flavor = "manzana";
-      else if (prodName.includes("sprite")) flavor = "sprite";
-      else if (prodName.includes("cuatro") || prodName.includes("quatro") || prodName.includes("toronja")) flavor = "quatro";
-      else if (prodName.includes("coca")) flavor = "coca";
-      else if (prodName.includes("pepsi")) flavor = "pepsi";
-      else if (prodName.includes("agua") || prodName.includes("cristal")) flavor = "agua";
-
-      const isExplicitRegularVar =
-        vName.includes("con az") || vName.includes("original") || vName.includes("regular");
-      const isDiet = isExplicitRegularVar
-        ? false
-        : vName.includes("sin az") ||
-          vName.includes("light") ||
-          vName.includes("zero") ||
-          vName.includes("black") ||
-          vName.includes("cero") ||
-          prodName.includes("sin az") ||
-          prodName.includes("light") ||
-          prodName.includes("zero") ||
-          prodName.includes("cero");
-
-      if (flavor === "coca") {
-        if (isDiet) {
-          targetProdId = 16;
-          if (selectedSizeId === "1.5L") chosenVarId = 79;
-          else if (selectedSizeId === "2.5L") chosenVarId = 80;
-          else chosenVarId = 58;
-          formulaTitle = "Coca-Cola Sin Azúcar / Light";
-        } else {
-          targetProdId = 8;
-          if (selectedSizeId === "1.5L") chosenVarId = 61;
-          else if (selectedSizeId === "2.5L") chosenVarId = 62;
-          else chosenVarId = 8;
-          formulaTitle = "Coca-Cola Original";
-        }
-      } else if (flavor === "pepsi") {
-        targetProdId = 11;
-        if (isDiet) {
-          chosenVarId = 65;
-          formulaTitle = "Pepsi Light / Black";
-        } else {
-          if (selectedSizeId === "1.5L") chosenVarId = 63;
-          else if (selectedSizeId === "2.5L") chosenVarId = 64;
-          else chosenVarId = 11;
-          formulaTitle = "Pepsi Regular";
-        }
-      } else if (flavor === "manzana") {
-        targetProdId = 9;
-        if (selectedSizeId === "1.5L") chosenVarId = 59;
-        else if (selectedSizeId === "2.5L") chosenVarId = 60;
-        else chosenVarId = 9;
-        formulaTitle = "Gaseosa Manzana Postobón";
-      } else if (flavor === "colombiana") {
-        targetProdId = 12;
-        if (selectedSizeId === "1.5L") chosenVarId = 66;
-        else if (selectedSizeId === "2.5L") chosenVarId = 67;
-        else chosenVarId = 12;
-        formulaTitle = "Gaseosa Colombiana Postobón";
-      } else if (flavor === "uva") {
-        targetProdId = 38;
-        if (selectedSizeId === "1.5L") chosenVarId = 81;
-        else if (selectedSizeId === "2.5L") chosenVarId = 82;
-        else chosenVarId = 38;
-        formulaTitle = "Gaseosa Uva Postobón";
-      } else if (flavor === "naranja") {
-        targetProdId = 39;
-        if (selectedSizeId === "1.5L") chosenVarId = 83;
-        else if (selectedSizeId === "2.5L") chosenVarId = 84;
-        else chosenVarId = 39;
-        formulaTitle = "Gaseosa Naranja Postobón";
-      } else if (flavor === "sprite") {
-        targetProdId = 13;
-        if (selectedSizeId === "1.5L") chosenVarId = 74;
-        else if (selectedSizeId === "2.5L") chosenVarId = 75;
-        else chosenVarId = 13;
-        formulaTitle = "Gaseosa Sprite";
-      } else if (flavor === "quatro") {
-        targetProdId = 14;
-        if (selectedSizeId === "1.5L") chosenVarId = 76;
-        else if (selectedSizeId === "2.5L") chosenVarId = 77;
-        else chosenVarId = 14;
-        formulaTitle = "Gaseosa Quatro Toronja";
-      } else if (flavor === "agua") {
-        targetProdId = 10;
-        chosenVarId = 10;
-        formulaTitle = "Agua Cristal sin Gas";
-      } else {
-        formulaTitle = selectedVariant?.nombre || producto?.nombre;
-      }
+    if (isDrink && selectedSizeObj) {
+      targetProdId = Number(selectedSizeObj.idProducto || targetProdId);
+      esVarianteBaseFinal = Boolean(selectedSizeObj.esVarianteBase);
+      chosenVarId = esVarianteBaseFinal
+        ? (selectedSizeObj.idVarianteBase || baseTargetProd?.idVarianteBase || null)
+        : (selectedSizeObj.idVariante || null);
+      formulaTitle = activeDrinkProfile?.baseTitle || baseTargetProd?.nombre || producto?.nombre || "Bebida";
+    } else if (isDrink) {
+      esVarianteBaseFinal = true;
+      chosenVarId = baseTargetProd?.idVarianteBase || null;
+      formulaTitle = activeDrinkProfile?.baseTitle || baseTargetProd?.nombre || producto?.nombre || "Bebida";
     } else {
       const isBaseFood = Boolean(
         !selectedVariant ||
@@ -2581,16 +2336,8 @@ export function FastFoodProductModal({
         selectedVariant.esVarianteBase ||
         isDummyOrBaseVariant(selectedVariant?.nombre, producto?.nombre)
       );
-      if (selectedSizeId === "1.5L" || selectedSizeId === "2.5L") {
-        const sizeMatchedVar = realVariants.find((v) => {
-          const vn = (v.nombre || "").toLowerCase();
-          if (selectedSizeId === "1.5L") return vn.includes("1.5") || vn.includes("1,5");
-          if (selectedSizeId === "2.5L") return vn.includes("2.5") || vn.includes("2,5") || vn.includes("mega");
-          return false;
-        });
-        chosenVarId = sizeMatchedVar?.idVariante || (selectedVariant?.idVariante !== "BASE" ? selectedVariant?.idVariante : null) || producto?.idVarianteBase || null;
-        formulaTitle = selectedVariant && !isBaseFood ? selectedVariant.nombre : null;
-      } else if (isBaseFood) {
+      esVarianteBaseFinal = isBaseFood;
+      if (isBaseFood) {
         chosenVarId = (selectedVariant?.idVariante && selectedVariant.idVariante !== "BASE")
           ? selectedVariant.idVariante
           : (producto?.idVarianteBase || null);
@@ -2601,15 +2348,7 @@ export function FastFoodProductModal({
       }
     }
 
-    const esVarianteBaseFinal = Boolean(
-      !isDrink && (
-        !selectedVariant ||
-        selectedVariant.esOriginal ||
-        selectedVariant.esVarianteBase ||
-        isDummyOrBaseVariant(selectedVariant?.nombre, producto?.nombre)
-      )
-    );
-    const resolvedVarChanges = (!esVarianteBaseFinal && activeVariantSummary?.changes?.length > 0)
+    const resolvedVarChanges = (!isDrink && !esVarianteBaseFinal && activeVariantSummary?.changes?.length > 0)
       ? activeVariantSummary.changes.map((c) => ({
           tipoAccion: c.kind === "quitado" ? "QUITAR" : c.kind === "reemplazo" ? "REEMPLAZAR" : c.kind === "extra_cantidad" ? "MODIFICAR_CANTIDAD" : "AGREGAR",
           idInsumo: c.idInsumo,
@@ -2619,14 +2358,16 @@ export function FastFoodProductModal({
           texto: c.texto
         }))
       : [];
-    const resolvedVarName = !esVarianteBaseFinal
-      ? (formulaTitle || (!isDummyOrBaseVariant(selectedVariant?.nombre, producto?.nombre) ? selectedVariant?.nombre : null) || null)
-      : null;
+    const resolvedVarName = isDrink
+      ? (esVarianteBaseFinal ? null : (selectedSizeObj?.varianteNombre || selectedSizeObj?.title || null))
+      : (!esVarianteBaseFinal
+          ? (formulaTitle || (!isDummyOrBaseVariant(selectedVariant?.nombre, producto?.nombre) ? selectedVariant?.nombre : null) || null)
+          : null);
 
-    const cleanBaseName = drinkHasSizes ? producto.nombre.replace(/\s*400\s*ml/gi, "").trim() : producto.nombre;
-    let customName = isDrink 
-      ? displayDrinkTitle 
-      : (formulaTitle && formulaTitle !== cleanBaseName ? `${cleanBaseName} (${formulaTitle})` : (drinkHasSizes ? `${cleanBaseName} (${selectedSizeObj.label})` : cleanBaseName));
+    const cleanBaseName = drinkHasSizes ? producto.nombre.replace(/\s*\d+\s*ml/gi, "").trim() : producto.nombre;
+    let customName = isDrink
+      ? displayDrinkTitle
+      : (formulaTitle && formulaTitle !== cleanBaseName ? `${cleanBaseName} (${formulaTitle})` : cleanBaseName);
 
     const kitchenPrepQty = is2x1Promo ? quantity * 2 : quantity;
     if (is2x1Promo && !customName.toLowerCase().includes("2x1") && !customName.toLowerCase().includes("lleva 2")) {
@@ -2648,7 +2389,7 @@ export function FastFoodProductModal({
     const personalizacionesFormatted = isDrink
       ? [
           isDrinkDietChip ? `Versión: ${formulaTitle}` : null,
-          drinkHasSizes ? `Presentación: ${selectedSizeObj.label}` : null
+          selectedSizeObj?.label ? `Presentación: ${selectedSizeObj.label}` : null
         ].filter(Boolean)
       : safeRemovedIngredients.map((r) => `Sin ${r}`);
 
@@ -2676,19 +2417,24 @@ export function FastFoodProductModal({
 
     onConfirm({
       producto: {
-        ...producto,
-        idVariante: chosenVarId,
+        ...baseTargetProd,
+        id: targetProdId,
         idProducto: targetProdId,
+        idVariante: chosenVarId,
+        idVarianteBase: isDrink
+          ? (selectedSizeObj?.idVarianteBase ?? baseTargetProd?.idVarianteBase ?? null)
+          : (producto?.idVarianteBase ?? null),
         esVarianteBase: esVarianteBaseFinal,
         varianteNombre: resolvedVarName,
-        varianteDescripcion: !esVarianteBaseFinal ? (selectedVariant?.descripcion || null) : null,
-        varianteEspecificaciones: !esVarianteBaseFinal ? (activeVariantSummary?.especificacionesVariante || null) : null,
+        varianteDescripcion: !isDrink && !esVarianteBaseFinal ? (selectedVariant?.descripcion || null) : null,
+        varianteEspecificaciones: !isDrink && !esVarianteBaseFinal ? (activeVariantSummary?.especificacionesVariante || null) : null,
         varianteCambios: resolvedVarChanges,
-        esVarianteDeEvento: Boolean(!esVarianteBaseFinal && selectedVariant && isVariantFromEvent(selectedVariant)),
+        esVarianteDeEvento: Boolean(!isDrink && !esVarianteBaseFinal && selectedVariant && isVariantFromEvent(selectedVariant)),
         nombrePersonalizado: customName,
-        saborSeleccionado: formulaTitle || cleanBaseName,
+        saborSeleccionado: isDrink ? null : (formulaTitle || cleanBaseName),
         configuracionCombo: comboConfig,
         precio: basePrice,
+        stock: stockMaxRaw,
         imagen: effectiveHeroImage || heroImage,
         is2x1Promo,
         cantidadCocina: kitchenPrepQty
@@ -2697,10 +2443,10 @@ export function FastFoodProductModal({
       idProducto: targetProdId,
       esVarianteBase: esVarianteBaseFinal,
       varianteNombre: resolvedVarName,
-      varianteDescripcion: !esVarianteBaseFinal ? (selectedVariant?.descripcion || null) : null,
-      varianteEspecificaciones: !esVarianteBaseFinal ? (activeVariantSummary?.especificacionesVariante || null) : null,
+      varianteDescripcion: !isDrink && !esVarianteBaseFinal ? (selectedVariant?.descripcion || null) : null,
+      varianteEspecificaciones: !isDrink && !esVarianteBaseFinal ? (activeVariantSummary?.especificacionesVariante || null) : null,
       varianteCambios: resolvedVarChanges,
-      esVarianteDeEvento: Boolean(!esVarianteBaseFinal && selectedVariant && isVariantFromEvent(selectedVariant)),
+      esVarianteDeEvento: Boolean(!isDrink && !esVarianteBaseFinal && selectedVariant && isVariantFromEvent(selectedVariant)),
       cantidad: quantity,
       cantidadCocina: kitchenPrepQty,
       is2x1Promo,
@@ -2708,7 +2454,7 @@ export function FastFoodProductModal({
       bebidas: isDrink ? [] : selectedDrinks,
       bebidasDelCombo: isComboWithDrinks ? selectedDrinks : [],
       isCombo: isComboWithDrinks,
-      sabor: formulaTitle || cleanBaseName,
+      sabor: isDrink ? null : (formulaTitle || cleanBaseName),
       personalizaciones: personalizacionesFormatted,
       ingredientesRemovidos: safeRemovedIngredients,
       observacion: finalObservationString,
@@ -2924,7 +2670,7 @@ export function FastFoodProductModal({
           </div>
 
           {/* ═══ DESCRIPCIÓN COMPLETA DEL PLATILLO (MÁXIMA LEGIBILIDAD Y ALTO CONTRASTE) ═══ */}
-          {(producto.descripcion || activeVariantSummary?.especificaciones) && (
+          {(displayDescription || (!isDrink && activeVariantSummary?.especificaciones)) && (
             <div className="mx-4 sm:mx-6 mt-3.5 mb-2.5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-50/70 via-amber-50/30 to-transparent dark:from-amber-950/30 dark:via-amber-950/15 dark:to-transparent border border-amber-200/80 dark:border-amber-700/50 shadow-2xs flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
                 <UtensilsCrossed className="w-4 h-4" />
@@ -2935,17 +2681,19 @@ export function FastFoodProductModal({
                     Descripción & Especificaciones
                   </span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60">
-                    {selectedVariant && !selectedVariant.esOriginal && !selectedVariant.esVarianteBase
-                      ? `Variante: ${selectedVariant.nombre}`
-                      : "Receta de la Casa"}
+                    {isDrink
+                      ? `${activeDrinkProfile?.baseTitle || brandMeta.badge}${selectedSizeObj?.label ? ` · ${selectedSizeObj.label}` : ""}`
+                      : (selectedVariant && !selectedVariant.esOriginal && !selectedVariant.esVarianteBase
+                          ? `Variante: ${selectedVariant.nombre}`
+                          : "Receta de la Casa")}
                   </span>
                 </div>
-                {producto.descripcion && (
+                {displayDescription && (
                   <p className="text-sm font-medium text-gray-800 dark:text-gray-200 leading-relaxed">
-                    {producto.descripcion}
+                    {displayDescription}
                   </p>
                 )}
-                {activeVariantSummary?.especificaciones && activeVariantSummary.especificaciones !== producto.descripcion && (
+                {!isDrink && activeVariantSummary?.especificaciones && activeVariantSummary.especificaciones !== displayDescription && (
                   <p className="text-xs font-semibold text-amber-900/90 dark:text-amber-200 mt-1.5 bg-white/70 dark:bg-gray-900/50 px-2.5 py-1.5 rounded-lg border border-amber-200/70 dark:border-amber-800/50">
                     Especificaciones técnicas: {activeVariantSummary.especificaciones}
                   </p>
@@ -3388,44 +3136,27 @@ export function FastFoodProductModal({
                     </span>
                   </div>
 
-                  <div className={`grid grid-cols-1 gap-3 ${displayedDrinkSizes.length === 1 ? "sm:grid-cols-1 max-w-xs" : "sm:grid-cols-3"}`}>
+                  <div className={`grid grid-cols-1 gap-3 ${displayedDrinkSizes.length === 1 ? "sm:grid-cols-1 max-w-xs" : displayedDrinkSizes.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
                     {displayedDrinkSizes.map((size) => {
                       const isSelected = selectedSizeId === size.id;
-                      const matchedVar = realVariants.find((v) => {
-                        const vn = (v.nombre || "").toLowerCase();
-                        if (size.id === "400ml") return vn.includes("400") && !vn.includes("1.5") && !vn.includes("2.5") && !vn.includes("light") && !vn.includes("zero") && !vn.includes("sin az");
-                        if (size.id === "1.5L") return vn.includes("1.5") || vn.includes("1,5");
-                        if (size.id === "2.5L") return vn.includes("2.5") || vn.includes("2,5") || vn.includes("mega");
-                        return false;
-                      });
-                      const displayPrice = matchedVar
-                        ? Number(matchedVar.precio)
-                        : (size.id === "400ml"
-                            ? (selectedVariant?.precio !== undefined && Number(selectedVariant.precio) > 0 && Number(selectedVariant.precio) <= 6000
-                                ? Number(selectedVariant.precio)
-                                : (Number(producto?.precio || 0) > 0 && Number(producto?.precio || 0) <= 6000
-                                    ? Number(producto.precio)
-                                    : (isPostobonDrink ? size.defaultPostobonPrice : size.defaultPremiumPrice)))
-                            : (size.id === "1.5L"
-                                ? (selectedVariant?.precio !== undefined && Number(selectedVariant.precio) >= 7000 && Number(selectedVariant.precio) <= 10500
-                                    ? Number(selectedVariant.precio)
-                                    : (isPostobonDrink ? size.defaultPostobonPrice : size.defaultPremiumPrice))
-                                : (isPostobonDrink ? size.defaultPostobonPrice : size.defaultPremiumPrice)));
+                      const displayPrice = Number(size.price || 0);
+                      const isSizeSoldOut = Boolean(size.agotado || Number(size.stock ?? 0) <= 0);
                       const bottleImg = getOptimizedImageUrl(
-                        (typeof matchedVar?.imagen === "string" && matchedVar.imagen.trim())
-                          ? matchedVar.imagen.trim()
-                          : getDrinkBottleImage(size.id, producto, selectedVariant, isDietSelected),
+                        size.imagen ||
+                          getDrinkBottleImageForProfile(size.id, activeDrinkProfile, effectiveDrinkProduct?.imagen || productImage),
                         120
                       );
 
                       return (
                         <div
-                          key={size.id}
+                          key={`${size.idProducto || "p"}-${size.id}`}
                           onClick={() => handleSelectDrinkSize(size.id)}
                           className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer select-none relative flex flex-col justify-between group ${
                             isSelected
                               ? "border-[#f05454] bg-red-50/70 dark:bg-red-950/30 shadow-md ring-2 ring-red-400/30 scale-[1.01]"
-                              : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750"
+                              : isSizeSoldOut
+                                ? "border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/50 opacity-75"
+                                : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750"
                           }`}
                         >
                           {/* Top Row: Bottle Thumbnail + Tag + Radio Check */}
@@ -3437,15 +3168,17 @@ export function FastFoodProductModal({
                                   : "bg-gray-50 dark:bg-gray-850 border-gray-200 dark:border-gray-700"
                               }`}>
                                 <img
+                                  key={bottleImg}
                                   src={bottleImg}
-                                  alt={size.label}
+                                  alt={`${activeDrinkProfile?.baseTitle || producto?.nombre} ${size.label}`}
                                   width="44"
                                   height="56"
                                   loading="lazy"
                                   decoding="async"
                                   onError={(e) => {
-                                    if (size.id === "400ml") {
-                                      e.currentTarget.src = isDietSelected ? OFFICIAL_DRINK_IMAGES.coca_cola_light : OFFICIAL_DRINK_IMAGES.coca_cola;
+                                    const fallback = getDrinkBottleImageForProfile(size.id, activeDrinkProfile);
+                                    if (fallback && e.currentTarget.src !== fallback) {
+                                      e.currentTarget.src = fallback;
                                     }
                                   }}
                                   className="max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-110"
@@ -3483,8 +3216,10 @@ export function FastFoodProductModal({
 
                           {/* Bottom: Price */}
                           <div className="mt-2.5 pt-2 border-t border-gray-150 dark:border-gray-700/60 flex items-center justify-between">
-                            <span className="text-[11px] text-gray-400 dark:text-gray-500 font-bold">Precio</span>
-                            <span className="text-sm font-black text-gray-900 dark:text-gray-100">
+                            <span className={`text-[11px] font-bold ${isSizeSoldOut ? "text-rose-500" : "text-gray-400 dark:text-gray-500"}`}>
+                              {isSizeSoldOut ? "Agotado" : "Precio"}
+                            </span>
+                            <span className="text-sm font-black text-gray-900 dark:text-gray-100 tabular-nums">
                               ${displayPrice.toLocaleString("es-CO")}
                             </span>
                           </div>
@@ -3521,27 +3256,31 @@ export function FastFoodProductModal({
                     </div>
                     <div className="space-y-2">
                       {drinkFormulaVariants.map((variant) => {
-                        const isSelected = (selectedVariant?.idVariante || selectedVariant?.id) === (variant.idVariante || variant.id) ||
-                          (variant.esOriginal && (!selectedVariant || selectedVariant.esOriginal || selectedVariant.idVariante === (producto?.id || producto?.idProducto)));
-                        const meta = getDrinkBrandMeta(variant.nombre || producto.nombre);
-                        const isDietVar = /sin azúcar|sin azucar|light|zero|black/i.test(variant.nombre || "");
-                        const isRegularVar = /con azúcar|con azucar|original|regular/i.test(variant.nombre || "");
-                        const isDietEffective = isRegularVar ? false : (isDietVar || (variant.esOriginal && (producto?.nombre || "").toLowerCase().includes("sin az")));
-                        const isPepsiVariantLimited = isPepsi && isDietEffective;
+                        const isSelected = String(selectedVariant?.idVariante || selectedVariant?.id) === String(variant.idVariante || variant.id) ||
+                          (variant.esOriginal && (!selectedVariant || selectedVariant.esOriginal));
+                        const varProf = detectDrinkProfile(producto, variant);
+                        const meta = getDrinkBrandMeta(varProf.baseTitle || variant.nombre || producto.nombre);
+                        const varSizes = buildDrinkSizeOptions({
+                          baseProduct: producto,
+                          selectedFlavorVariant: variant,
+                          productosList
+                        });
+                        const isSingle400Only = varSizes.length === 1 && varSizes[0]?.id === "400ml";
+                        const sizeSummaryText = varSizes.length > 1
+                          ? `Tamaños: ${varSizes.map((s) => s.shortLabel).join(" · ")}`
+                          : varSizes.length === 1
+                            ? `Disponible exclusivamente en ${varSizes[0].label}`
+                            : "";
 
-                        const varImg = variant.imagen ||
-                          getDrinkBottleImage("400ml", producto, variant, isDietEffective) ||
-                          (isPepsi && isDietEffective ? "/images/drinks/pepsi_light-removebg-preview.png" : null) ||
-                          (isCoca && isDietEffective ? OFFICIAL_DRINK_IMAGES.coca_cola_light : null) ||
-                          (isCoca ? OFFICIAL_DRINK_IMAGES.coca_cola : null) ||
-                          (isPepsi ? "/images/drinks/pepsi_400ml-removebg-preview.png" : null) ||
-                          producto.imagen;
+                        const varImg =
+                          variant.imagen ||
+                          getDrinkBottleImageForProfile("400ml", varProf, producto.imagen);
 
-                        const subtitle = variant.esOriginal
-                          ? (isPepsi ? "Variante clásica con azúcar • Tamaños 400 ml, 1.5 L y 2.5 L" : "Sabor clásico tradicional")
-                          : (isPepsiVariantLimited
-                              ? "Cero azúcar • Disponible exclusivamente en 400 ml"
-                              : (isDietVar ? "Cero azúcar, sin calorías y con todo el sabor" : "Variante y sabor especial refrescante"));
+                        const subtitle = isSingle400Only
+                          ? `${varProf.isDiet ? "Cero azúcar • " : ""}${sizeSummaryText}`
+                          : variant.esOriginal
+                            ? `Sabor clásico tradicional${sizeSummaryText ? ` • ${sizeSummaryText}` : ""}`
+                            : `${varProf.isDiet ? "Cero azúcar, sin calorías" : "Sabor refrescante"}${sizeSummaryText ? ` • ${sizeSummaryText}` : ""}`;
 
                         return (
                           <div
@@ -3563,7 +3302,7 @@ export function FastFoodProductModal({
                                   loading="lazy"
                                   decoding="async"
                                   onError={(e) => {
-                                    const fallback = productImage || OFFICIAL_DRINK_IMAGES.coca_cola;
+                                    const fallback = getDrinkBottleImageForProfile("400ml", varProf) || productImage;
                                     if (fallback && e.currentTarget.src !== fallback) {
                                       e.currentTarget.src = fallback;
                                     }
@@ -3577,11 +3316,11 @@ export function FastFoodProductModal({
                                     {variant.nombre}
                                   </p>
                                   <span className={`text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0 ${
-                                    isPepsiVariantLimited
+                                    isSingle400Only
                                       ? "bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800"
                                       : meta.badgeColor
                                   }`}>
-                                    {isPepsiVariantLimited ? "Solo 400 ml" : (variant.esOriginal ? "Original" : (meta.badge || "Especial"))}
+                                    {isSingle400Only ? "Solo 400 ml" : (variant.esOriginal ? "Original" : (meta.badge || "Especial"))}
                                   </span>
                                 </div>
                                 <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
@@ -4845,13 +4584,13 @@ export function FastFoodProductModal({
                   <span>{isDrink ? "Bien frío" : "Preparado al momento"}</span>
                 </span>
 
-                {(isCustomVariantSelected && selectedVariant?.nombre) ? (
+                {isDrink && selectedSizeObj?.label ? (
+                  <span className="px-2.5 py-1 rounded-full bg-white/95 text-slate-900 text-[10.5px] font-extrabold shadow-md truncate max-w-[190px]">
+                    {selectedSizeObj.label}
+                  </span>
+                ) : (isCustomVariantSelected && selectedVariant?.nombre) ? (
                   <span className="px-2.5 py-1 rounded-full bg-white/95 text-slate-900 text-[10.5px] font-extrabold shadow-md truncate max-w-[160px]">
                     {selectedVariant.nombre}
-                  </span>
-                ) : (isDrink && drinkHasSizes && selectedSizeObj?.label) ? (
-                  <span className="px-2.5 py-1 rounded-full bg-white/95 text-slate-900 text-[10.5px] font-extrabold shadow-md">
-                    {selectedSizeObj.label}
                   </span>
                 ) : null}
               </div>
@@ -4994,13 +4733,13 @@ export function FastFoodProductModal({
               </div>
 
               {/* Descripción concisa */}
-              {producto.descripcion && (
+              {displayDescription && (
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-gray-300 leading-relaxed">
-                  {producto.descripcion}
+                  {displayDescription}
                 </p>
               )}
 
-              {activeVariantSummary?.especificaciones && activeVariantSummary.especificaciones !== producto.descripcion && (
+              {!isDrink && activeVariantSummary?.especificaciones && activeVariantSummary.especificaciones !== displayDescription && (
                 <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/80 dark:border-gray-700/80 text-xs text-slate-700 dark:text-gray-200">
                   <strong className="font-extrabold text-slate-900 dark:text-white">Detalle de variante: </strong>
                   {activeVariantSummary.especificaciones}
@@ -5217,11 +4956,22 @@ export function FastFoodProductModal({
 
               {/* Etiquetas dinámicas de personalización */}
               <div className="flex flex-wrap gap-1.5">
-                <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-gray-800 text-slate-800 dark:text-gray-200 text-[11px] font-bold">
-                  {isDrink
-                    ? (drinkHasSizes ? `Tamaño ${selectedSizeObj?.label}` : displayDrinkTitle)
-                    : (isCustomVariantSelected && selectedVariant?.nombre ? selectedVariant.nombre : "Clásica Original")}
-                </span>
+                {isDrink ? (
+                  <>
+                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-gray-800 text-slate-800 dark:text-gray-200 text-[11px] font-bold">
+                      {activeDrinkProfile?.baseTitle || displayDrinkTitle}
+                    </span>
+                    {selectedSizeObj?.label && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-gray-800 text-slate-800 dark:text-gray-200 text-[11px] font-bold">
+                        {selectedSizeObj.label}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-gray-800 text-slate-800 dark:text-gray-200 text-[11px] font-bold">
+                    {isCustomVariantSelected && selectedVariant?.nombre ? selectedVariant.nombre : "Clásica Original"}
+                  </span>
+                )}
                 {removedIngredients.map((rem) => (
                   <span
                     key={rem}

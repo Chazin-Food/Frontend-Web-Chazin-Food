@@ -235,11 +235,11 @@ export function ProductoDetalleCliente() {
         : prod.nombre);
 
     const itemToAdd = {
-      id: prod.id || prod.idProducto,
+      id: prod.idProducto || prod.id,
       idProducto: prod.idProducto || prod.id,
       idVariante: resolvedIsBase
-        ? (prod.idVarianteBase || prod.idVariante || null)
-        : (prod.idVariante || prod.id || prod.idProducto),
+        ? (prod.idVarianteBase || null)
+        : (prod.idVariante || prod.idProducto || prod.id),
       esVarianteBase: resolvedIsBase,
       varianteNombre: resolvedVarName,
       varianteDescripcion: resolvedIsBase ? null : (varianteDescripcion || prod.varianteDescripcion || null),

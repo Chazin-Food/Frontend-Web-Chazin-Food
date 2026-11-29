@@ -472,7 +472,7 @@ export function CartDrawer({
 
                 const isItemDrink = Boolean(isDrinkProduct?.(item));
                 const drinkProfile = isItemDrink ? detectDrinkFlavorProfile(item) : null;
-                const drinkCanChangeSize = isItemDrink && canChangeCartDrinkSize(item);
+                const drinkCanChangeSize = isItemDrink && canChangeCartDrinkSize(item, productosCatalogo);
                 const currentDrinkSizeId = isItemDrink ? detectCartDrinkSizeId(item) : "400ml";
                 const drinkSizeOptions = drinkCanChangeSize
                   ? getCartDrinkSizeOptions(item, productosCatalogo)
@@ -672,7 +672,7 @@ export function CartDrawer({
 
                 const handleSwitchDrinkFlavorInline = (altDrink) => {
                   if (!altDrink?.sourceProd) return;
-                  const preferredSize = canChangeCartDrinkSize(altDrink.sourceProd)
+                  const preferredSize = canChangeCartDrinkSize(altDrink.sourceProd, productosCatalogo)
                     ? currentDrinkSizeId
                     : "400ml";
                   const updatedDrink = buildUpdatedDrinkCartItem(
@@ -1558,7 +1558,9 @@ export function CartDrawer({
                             <div
                               role="radiogroup"
                               aria-label={`Seleccionar tamaño para ${cardDisplayTitle}`}
-                              className="grid grid-cols-3 gap-2 sm:gap-2.5"
+                              className={`grid gap-2 sm:gap-2.5 ${
+                                drinkSizeOptions.length === 2 ? "grid-cols-2" : "grid-cols-3"
+                              }`}
                             >
                               {drinkSizeOptions.map((opt) => {
                                 const isActiveSize = opt.id === currentDrinkSizeId;

@@ -1567,9 +1567,9 @@ export function ClienteLanding() {
     const finalProdName = producto.nombrePersonalizado || (sabor ? `${producto.nombre} (${sabor})` : (producto.saborSeleccionado ? `${producto.nombre} (${producto.saborSeleccionado})` : producto.nombre));
 
     const itemToAdd = {
-      id: producto.id || producto.idProducto,
+      id: producto.idProducto || producto.id,
       idProducto: producto.idProducto || producto.id,
-      idVariante: resolvedIsBase ? (producto.idVarianteBase || producto.idVariante || null) : (producto.idVariante || producto.id || producto.idProducto),
+      idVariante: resolvedIsBase ? (producto.idVarianteBase || null) : (producto.idVariante || producto.idProducto || producto.id),
       esVarianteBase: resolvedIsBase,
       varianteNombre: resolvedVarName,
       varianteDescripcion: resolvedIsBase ? null : (varianteDescripcion || producto.varianteDescripcion || null),
