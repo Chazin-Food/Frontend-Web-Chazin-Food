@@ -4,16 +4,105 @@ import { posService } from "../servicios/posService";
 import { subscribeCatalogUpdates } from "@/shared/utils/secureStorage";
 import { isVariantActive } from "@/shared/utils/productVariantUtils";
 import { getLineKitchenUnits, getOrderableStockLimit } from "@/shared/utils/stockLimitUtils";
+import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
+import { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 
-function findCartItemIndex(cart, productoId, varianteId, adicionIds, observacion = "", ingredientesRemovidos = [], esVarianteBase = false) {
+let posLineCounter = 1;
+function createPosUiLineId(productoId) {
+  posLineCounter += 1;
+  return `pos-${productoId || "item"}-${Date.now()}-${posLineCounter}`;
+}
+
+function normalizePosCartItem(raw, prodMeta = null, existingLineId = null) {
+  const productoId = Number(raw.productoId ?? raw.idProducto ?? raw.id ?? prodMeta?.id ?? prodMeta?.idProducto);
+  const esVarianteBase = Boolean(raw.esVarianteBase);
+  const varianteId = esVarianteBase
+    ? (raw.varianteId ?? raw.idVariante ?? prodMeta?.idVarianteBase ?? null)
+    : (raw.varianteId ?? raw.idVariante ?? productoId);
+  const cleanName = sanitizeBrandProductName(raw.nombre || prodMeta?.nombre || "Producto");
+  const adiciones = Array.isArray(raw.adiciones)
+    ? raw.adiciones.map((a) => ({
+        ...a,
+        idAdicion: Number(a.idAdicion || a.id || a.idInsumo),
+        id: Number(a.idAdicion || a.id || a.idInsumo),
+        nombre: sanitizeBrandProductName(a.nombre || a.nombreAdicion || "Adición"),
+        precio: Number(a.precio || 0),
+        cantidad: Math.max(1, Number(a.cantidad || 1))
+      }))
+    : [];
+  const qty = Math.max(1, Number(raw.cantidad) || 1);
+  const is2x1Promo = Boolean(raw.is2x1Promo);
+  const cantidadCocina = Number(raw.cantidadCocina) || (is2x1Promo ? qty * 2 : qty);
+  const obsText = String(raw.observacion ?? raw.observaciones ?? "").trim();
+  const stock = Number(
+    raw.stock !== undefined && raw.stock !== null
+      ? raw.stock
+      : (prodMeta?.stock !== undefined ? prodMeta.stock : prodMeta?.stockActual ?? 0)
+  );
+  const resolvedImage =
+    (typeof raw.imagen === "string" && raw.imagen.trim()) ||
+    (prodMeta && isDrinkProduct(prodMeta)
+      ? resolveDrinkImage({ ...prodMeta, nombre: cleanName })
+      : prodMeta?.imagen || "");
+
+  const uiLineId = existingLineId || raw.uiLineId || raw.cartItemId || createPosUiLineId(productoId);
+
+  return {
+    ...raw,
+    id: productoId,
+    idProducto: productoId,
+    productoId,
+    idVariante: varianteId,
+    varianteId,
+    esVarianteBase,
+    varianteNombre: esVarianteBase ? null : (raw.varianteNombre || null),
+    varianteDescripcion: esVarianteBase ? null : (raw.varianteDescripcion || null),
+    varianteEspecificaciones: esVarianteBase ? null : (raw.varianteEspecificaciones || null),
+    varianteCambios: !esVarianteBase && Array.isArray(raw.varianteCambios) ? raw.varianteCambios : [],
+    esVarianteDeEvento: Boolean(!esVarianteBase && raw.esVarianteDeEvento),
+    nombre: cleanName,
+    precio: Number(raw.precio || 0),
+    precioOriginal: raw.precioOriginal ? Number(raw.precioOriginal) : undefined,
+    imagen: resolvedImage,
+    categoria: raw.categoria ?? prodMeta?.categoria ?? prodMeta?.categoriaNombre,
+    idCategoriaProducto: raw.idCategoriaProducto ?? prodMeta?.idCategoriaProducto,
+    descripcion: raw.descripcion ?? prodMeta?.descripcion ?? "",
+    configuracionCombo: raw.configuracionCombo ?? prodMeta?.configuracionCombo ?? null,
+    adiciones,
+    cantidad: qty,
+    cantidadCocina,
+    is2x1Promo,
+    observacion: obsText,
+    observaciones: obsText,
+    ingredientesRemovidos: Array.isArray(raw.ingredientesRemovidos) ? raw.ingredientesRemovidos : [],
+    personalizaciones: raw.personalizaciones || {},
+    stock,
+    splitUnitId: raw.splitUnitId || null,
+    uiLineId,
+    cartItemId: uiLineId
+  };
+}
+
+function findCartItemIndex(
+  cart,
+  productoId,
+  varianteId,
+  adicionIds,
+  observacion = "",
+  ingredientesRemovidos = [],
+  esVarianteBase = false,
+  splitUnitId = null
+) {
+  if (splitUnitId) return -1;
   const normObs = String(observacion || "").trim().toLowerCase();
   const normRemoved = Array.isArray(ingredientesRemovidos)
     ? ingredientesRemovidos.map((r) => String(r).trim().toLowerCase()).sort().join(",")
     : "";
   return cart.findIndex((it) => {
-    if (it.productoId !== productoId) return false;
+    if (it.splitUnitId) return false;
+    if (Number(it.productoId) !== Number(productoId)) return false;
     if (Boolean(it.esVarianteBase) !== Boolean(esVarianteBase)) return false;
-    if (it.varianteId !== varianteId) return false;
+    if (String(it.varianteId ?? "") !== String(varianteId ?? "")) return false;
     const existingAdIds = (it.adiciones || [])
       .map((a) => (typeof a === "object" ? `${a.id || a.idAdicion}x${a.cantidad || 1}` : a))
       .sort()
@@ -26,6 +115,15 @@ function findCartItemIndex(cart, productoId, varianteId, adicionIds, observacion
       : "";
     return existingObs === normObs && existingRemoved === normRemoved;
   });
+}
+
+function resolveLineIndex(list, keyOrIndex) {
+  if (typeof keyOrIndex === "number" && keyOrIndex >= 0 && keyOrIndex < list.length) {
+    return keyOrIndex;
+  }
+  const key = String(keyOrIndex || "");
+  if (!key) return -1;
+  return list.findIndex((it) => String(it.uiLineId || it.cartItemId) === key);
 }
 
 export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
@@ -63,11 +161,11 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         ? resCategorias
         : (Array.isArray(resCategorias?.data) ? resCategorias.data : (resCategorias?.data?.data || resCategorias?.data?.categorias || []));
 
-      const activeCategorias = rawCats.filter(c =>
-        (c.estado === 'Activo' || c.estado === 1) &&
+      const activeCategorias = rawCats.filter((c) =>
+        (c.estado === "Activo" || c.estado === 1) &&
         c.id !== 0 &&
         c.idCategoriaProducto !== 0 &&
-        !c.nombre?.startsWith('__SISTEMA')
+        !c.nombre?.startsWith("__SISTEMA")
       );
       setCategorias(activeCategorias);
 
@@ -76,24 +174,25 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         : (Array.isArray(resProductos?.data) ? resProductos.data : (resProductos?.data?.data || resProductos?.data?.productos || []));
 
       const activeProductos = rawProds
-        .filter(p =>
+        .filter((p) =>
           p.id !== 0 &&
           p.idProducto !== 0 &&
-          !p.nombre?.startsWith('__SISTEMA')
+          !p.nombre?.startsWith("__SISTEMA")
         )
-        .map(p => {
-          const isInactive = p.estado === 'Inactivo' || p.estado === 0;
+        .map((p) => {
+          const isInactive = p.estado === "Inactivo" || p.estado === 0;
           const rawStock = Number(p.stock !== undefined ? p.stock : (p.stockActual !== undefined ? p.stockActual : 0));
           const finalStock = isInactive ? 0 : rawStock;
           return {
             ...p,
+            nombre: sanitizeBrandProductName(p.nombre || ""),
             stock: finalStock,
             agotado: Boolean(p.agotado || isInactive || finalStock <= 0)
           };
         });
       setProductos(activeProductos);
     } catch (e) {
-      console.error('Error al cargar catálogo POS:', e);
+      console.error("Error al cargar catálogo POS:", e);
     } finally {
       if (!silent) setLoading(false);
     }
@@ -116,7 +215,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
     };
   }, [fetchCatalogPOS]);
 
-  // Sincronizar carrito POS si un producto cambia de precio, nombre, estado, variante o stock
+  // Sincronizar carrito POS si un producto cambia de stock/estado/variante sin pisar nombres de variantes o tamaños reales
   useEffect(() => {
     if (!Array.isArray(productos) || productos.length === 0) return;
     setCart((prev) => {
@@ -139,7 +238,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
           continue;
         }
 
-        let livePrice = Number(liveProd.precio) || 0;
+        let livePrice = Number(it.precio || liveProd.precio || 0);
         let liveVarName = it.varianteNombre;
         if (!it.esVarianteBase && it.varianteId && String(it.varianteId) !== pid) {
           const liveVar = (liveProd.variantes || []).find(
@@ -149,8 +248,10 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
             changed = true;
             continue;
           }
-          if (liveVar.precio !== undefined) livePrice = Number(liveVar.precio) || livePrice;
+          if (Number(liveVar.precio) > 0) livePrice = Number(liveVar.precio);
           if (liveVar.nombre) liveVarName = liveVar.nombre;
+        } else if (it.esVarianteBase && Number(liveProd.precio) > 0 && !it.precioOriginal) {
+          livePrice = Number(liveProd.precio);
         }
 
         const used = usedQty.get(pid) || 0;
@@ -165,7 +266,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         const nextCocina = isPromoLine ? nextQty * 2 : nextQty;
         usedQty.set(pid, used + nextCocina);
 
-        const nextNombre = liveProd.nombre || it.nombre;
+        const nextNombre = sanitizeBrandProductName(it.nombre || liveProd.nombre);
         if (
           nextNombre !== it.nombre ||
           Number(livePrice) !== Number(it.precio) ||
@@ -193,58 +294,60 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
 
   const subtotal = useMemo(() => {
     return cart.reduce((acc, it) => {
-      const base = (it.precio || 0) * (it.cantidad || 1);
-      const adds = (it.adiciones || []).reduce((a, b) => a + (Number(b.precio) || 0) * (Number(b.cantidad) || 1), 0) * (it.cantidad || 1);
+      const base = (Number(it.precio) || 0) * (Number(it.cantidad) || 1);
+      const adds =
+        (it.adiciones || []).reduce(
+          (a, b) => a + (Number(b.precio) || 0) * (Number(b.cantidad) || 1),
+          0
+        ) * (Number(it.cantidad) || 1);
       return acc + base + adds;
     }, 0);
   }, [cart]);
 
-  const descuento = 0; // placeholder for business rules
-
+  const descuento = 0;
   const total = subtotal - descuento;
 
-  function addProduct({
-    productoId,
-    varianteId,
-    esVarianteBase = false,
-    varianteNombre = null,
-    varianteDescripcion = null,
-    varianteEspecificaciones = null,
-    varianteCambios = [],
-    esVarianteDeEvento = false,
-    nombre,
-    precio,
-    adiciones = [],
-    observacion = "",
-    ingredientesRemovidos = [],
-    personalizaciones = {},
-    cantidad = 1,
-    stock = null,
-    is2x1Promo = false,
-    cantidadCocina = null
-  }) {
+  const getProductQuantityInCart = useCallback(
+    (productId) => {
+      const targetId = Number(productId);
+      if (!targetId) return 0;
+      return (cartRef.current || cart)
+        .filter((it) => Number(it.productoId || it.idProducto || it.id) === targetId)
+        .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+    },
+    [cart]
+  );
+
+  function addProduct(rawInput) {
     const currentCart = cartRef.current || cart;
-    const prodMeta = (productos || []).find((p) => (p.id || p.idProducto) === productoId);
-    const prodStock = Number(stock !== null ? stock : (prodMeta?.stock !== undefined ? prodMeta.stock : (prodMeta?.stockActual !== undefined ? prodMeta.stockActual : 0)));
+    const productoId = Number(rawInput.productoId ?? rawInput.idProducto ?? rawInput.id);
+    const prodMeta = (productos || []).find((p) => Number(p.id || p.idProducto) === productoId);
+    const normalized = normalizePosCartItem(rawInput, prodMeta);
+
+    const prodStock = Number(
+      rawInput.stock !== undefined && rawInput.stock !== null
+        ? rawInput.stock
+        : (prodMeta?.stock !== undefined ? prodMeta.stock : prodMeta?.stockActual ?? 0)
+    );
     const totalUnitsInCart = currentCart
-      .filter((it) => it.productoId === productoId)
+      .filter((it) => Number(it.productoId) === productoId)
       .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
 
-    const qtyToAdd = Number(cantidad) > 0 ? Number(cantidad) : 1;
-    const kitchenUnitsToAdd = is2x1Promo ? qtyToAdd * 2 : qtyToAdd;
+    const qtyToAdd = normalized.cantidad;
+    const kitchenUnitsToAdd = normalized.is2x1Promo ? qtyToAdd * 2 : qtyToAdd;
 
     if (totalUnitsInCart + kitchenUnitsToAdd > prodStock) {
       const maxAllowed = getOrderableStockLimit({
         rawStock: prodStock,
         reservedKitchenUnits: totalUnitsInCart,
-        is2x1Promo
+        is2x1Promo: normalized.is2x1Promo
       });
       onStockLimitRef.current?.({
-        nombre: nombre || prodMeta?.nombre || "este producto",
+        nombre: normalized.nombre || prodMeta?.nombre || "este producto",
         stock: prodStock,
         maxAllowed,
         attempted: qtyToAdd,
-        is2x1Promo: Boolean(is2x1Promo)
+        is2x1Promo: Boolean(normalized.is2x1Promo)
       });
       return {
         success: false,
@@ -253,22 +356,33 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
       };
     }
 
+    let resultUiLineId = normalized.uiLineId;
     setCart((prev) => {
       const totalInCart = prev
-        .filter((it) => it.productoId === productoId)
+        .filter((it) => Number(it.productoId) === productoId)
         .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
 
       if (totalInCart + kitchenUnitsToAdd > prodStock) {
         return prev;
       }
 
-      const adicionIds = (adiciones || []).map((a) => (typeof a === "object" ? `${a.id || a.idAdicion}x${a.cantidad || 1}` : a)).slice();
-      const idx = findCartItemIndex(prev, productoId, varianteId, adicionIds, observacion, ingredientesRemovidos, esVarianteBase);
+      const adicionIds = (normalized.adiciones || []).map((a) => `${a.id || a.idAdicion}x${a.cantidad || 1}`);
+      const idx = findCartItemIndex(
+        prev,
+        productoId,
+        normalized.varianteId,
+        adicionIds,
+        normalized.observacion,
+        normalized.ingredientesRemovidos,
+        normalized.esVarianteBase,
+        normalized.splitUnitId
+      );
       let next;
       if (idx >= 0) {
         const newCart = [...prev];
         const newQty = (newCart[idx].cantidad || 0) + qtyToAdd;
-        const isPromo = Boolean(newCart[idx].is2x1Promo || is2x1Promo);
+        const isPromo = Boolean(newCart[idx].is2x1Promo || normalized.is2x1Promo);
+        resultUiLineId = newCart[idx].uiLineId;
         newCart[idx] = {
           ...newCart[idx],
           cantidad: newQty,
@@ -277,45 +391,24 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         };
         next = newCart;
       } else {
-        next = [
-          ...prev,
-          {
-            productoId,
-            varianteId,
-            esVarianteBase: Boolean(esVarianteBase),
-            varianteNombre: esVarianteBase ? null : (varianteNombre || null),
-            varianteDescripcion: esVarianteBase ? null : (varianteDescripcion || null),
-            varianteEspecificaciones: esVarianteBase ? null : (varianteEspecificaciones || null),
-            varianteCambios: (!esVarianteBase && Array.isArray(varianteCambios)) ? varianteCambios : [],
-            esVarianteDeEvento: Boolean(!esVarianteBase && esVarianteDeEvento),
-            nombre,
-            precio,
-            adiciones,
-            cantidad: qtyToAdd,
-            cantidadCocina: cantidadCocina || (is2x1Promo ? qtyToAdd * 2 : qtyToAdd),
-            is2x1Promo: Boolean(is2x1Promo),
-            observacion,
-            ingredientesRemovidos: Array.isArray(ingredientesRemovidos) ? ingredientesRemovidos : [],
-            personalizaciones: personalizaciones || {},
-            stock: prodStock
-          }
-        ];
+        next = [...prev, { ...normalized, stock: prodStock }];
       }
       cartRef.current = next;
       return next;
     });
-    return { success: true };
+    return { success: true, uiLineId: resultUiLineId };
   }
 
-  function increment(index) {
+  function increment(keyOrIndex) {
     const currentCart = cartRef.current || cart;
-    const preTarget = currentCart[index];
+    const idx = resolveLineIndex(currentCart, keyOrIndex);
+    const preTarget = idx >= 0 ? currentCart[idx] : null;
     if (!preTarget) return { success: false };
 
-    const preProdMeta = (productos || []).find((p) => (p.id || p.idProducto) === preTarget.productoId);
+    const preProdMeta = (productos || []).find((p) => Number(p.id || p.idProducto) === Number(preTarget.productoId));
     const preStock = Number(preTarget.stock !== undefined ? preTarget.stock : (preProdMeta?.stock !== undefined ? preProdMeta.stock : 0));
     const preUnits = currentCart
-      .filter((it) => it.productoId === preTarget.productoId)
+      .filter((it) => Number(it.productoId) === Number(preTarget.productoId))
       .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
     const preDeltaUnits = preTarget.is2x1Promo ? 2 : 1;
 
@@ -332,13 +425,14 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
     }
 
     setCart((prev) => {
-      if (!prev[index]) return prev;
-      const target = prev[index];
-      const prodMeta = (productos || []).find((p) => (p.id || p.idProducto) === target.productoId);
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0 || !prev[i]) return prev;
+      const target = prev[i];
+      const prodMeta = (productos || []).find((p) => Number(p.id || p.idProducto) === Number(target.productoId));
       const prodStock = Number(target.stock !== undefined ? target.stock : (prodMeta?.stock !== undefined ? prodMeta.stock : 0));
 
       const totalInCart = prev
-        .filter((it) => it.productoId === target.productoId)
+        .filter((it) => Number(it.productoId) === Number(target.productoId))
         .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
       const deltaUnits = target.is2x1Promo ? 2 : 1;
 
@@ -347,10 +441,10 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
       }
 
       const next = [...prev];
-      const newQty = (next[index].cantidad || 0) + 1;
-      const isPromo = Boolean(next[index].is2x1Promo);
-      next[index] = {
-        ...next[index],
+      const newQty = (next[i].cantidad || 0) + 1;
+      const isPromo = Boolean(next[i].is2x1Promo);
+      next[i] = {
+        ...next[i],
         cantidad: newQty,
         cantidadCocina: isPromo ? newQty * 2 : newQty
       };
@@ -360,82 +454,250 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
     return { success: true };
   }
 
-  function removeItem(index) {
+  function removeItem(keyOrIndex) {
     setCart((prev) => {
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0) return prev;
       const next = [...prev];
-      next.splice(index, 1);
+      next.splice(i, 1);
+      cartRef.current = next;
       return next;
     });
   }
 
   function clearCart() {
+    cartRef.current = [];
     setCart([]);
   }
 
-  function decrement(index) {
+  function decrement(keyOrIndex) {
     setCart((prev) => {
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0 || !prev[i]) return prev;
       const next = [...prev];
-      const newQty = (next[index].cantidad || 1) - 1;
+      const newQty = (next[i].cantidad || 1) - 1;
       if (newQty <= 0) {
-        next.splice(index, 1);
+        next.splice(i, 1);
       } else {
-        const isPromo = Boolean(next[index].is2x1Promo);
-        next[index] = {
-          ...next[index],
+        const isPromo = Boolean(next[i].is2x1Promo);
+        next[i] = {
+          ...next[i],
           cantidad: newQty,
           cantidadCocina: isPromo ? newQty * 2 : newQty
         };
       }
+      cartRef.current = next;
       return next;
     });
   }
 
-  function setItemObservacion(index, text) {
+  function updateQuantity(keyOrIndex, nextQty) {
+    const qtyNum = Math.floor(Number(nextQty) || 0);
+    if (qtyNum <= 0) {
+      removeItem(keyOrIndex);
+      return { success: true };
+    }
+    const currentCart = cartRef.current || cart;
+    const idx = resolveLineIndex(currentCart, keyOrIndex);
+    if (idx < 0 || !currentCart[idx]) return { success: false };
+    const target = currentCart[idx];
+    const prodMeta = (productos || []).find((p) => Number(p.id || p.idProducto) === Number(target.productoId));
+    const prodStock = Number(target.stock !== undefined ? target.stock : prodMeta?.stock ?? 0);
+    const otherUnits = currentCart
+      .filter((it, i) => i !== idx && Number(it.productoId) === Number(target.productoId))
+      .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+    const desiredKitchenUnits = target.is2x1Promo ? qtyNum * 2 : qtyNum;
+
+    if (otherUnits + desiredKitchenUnits > prodStock) {
+      const maxAllowed = getOrderableStockLimit({
+        rawStock: prodStock,
+        reservedKitchenUnits: otherUnits,
+        is2x1Promo: target.is2x1Promo
+      });
+      onStockLimitRef.current?.({
+        nombre: target.nombre,
+        stock: prodStock,
+        maxAllowed,
+        attempted: qtyNum,
+        is2x1Promo: Boolean(target.is2x1Promo)
+      });
+      return { success: false, maxAllowed };
+    }
+
     setCart((prev) => {
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0 || !prev[i]) return prev;
       const next = [...prev];
-      next[index] = { ...next[index], observacion: text };
+      const isPromo = Boolean(next[i].is2x1Promo);
+      next[i] = {
+        ...next[i],
+        cantidad: qtyNum,
+        cantidadCocina: isPromo ? qtyNum * 2 : qtyNum
+      };
+      cartRef.current = next;
+      return next;
+    });
+    return { success: true };
+  }
+
+  function updateItemAdiciones(keyOrIndex, nextAdiciones = []) {
+    setCart((prev) => {
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0 || !prev[i]) return prev;
+      const next = [...prev];
+      const cleanAdds = (Array.isArray(nextAdiciones) ? nextAdiciones : []).map((a) => ({
+        ...a,
+        idAdicion: Number(a.idAdicion || a.id || a.idInsumo),
+        id: Number(a.idAdicion || a.id || a.idInsumo),
+        nombre: sanitizeBrandProductName(a.nombre || a.nombreAdicion || "Adición"),
+        precio: Number(a.precio || 0),
+        cantidad: Math.max(1, Number(a.cantidad || 1))
+      }));
+      next[i] = { ...next[i], adiciones: cleanAdds };
+      cartRef.current = next;
       return next;
     });
   }
 
-  function toggleAdicion(index, adicion) {
+  function setItemObservacion(keyOrIndex, text) {
     setCart((prev) => {
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0 || !prev[i]) return prev;
       const next = [...prev];
-      const item = next[index];
-      if (!item) return prev;
+      next[i] = { ...next[i], observacion: text, observaciones: text };
+      cartRef.current = next;
+      return next;
+    });
+  }
+
+  function toggleAdicion(keyOrIndex, adicion) {
+    setCart((prev) => {
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0 || !prev[i]) return prev;
+      const next = [...prev];
+      const item = next[i];
       const targetId = Number(adicion.idAdicion || adicion.id);
       const exists = (item.adiciones || []).some((a) => Number(a.idAdicion || a.id) === targetId);
-      if (exists) {
-        item.adiciones = (item.adiciones || []).filter((a) => Number(a.idAdicion || a.id) !== targetId);
-      } else {
-        item.adiciones = [
-          ...(item.adiciones || []),
-          {
-            idAdicion: targetId,
-            id: targetId,
-            nombre: adicion.nombre,
-            precio: Number(adicion.precio || 0),
-            cantidad: Number(adicion.cantidad || 1)
-          }
-        ];
-      }
-      next[index] = { ...item };
+      const nextAdds = exists
+        ? (item.adiciones || []).filter((a) => Number(a.idAdicion || a.id) !== targetId)
+        : [
+            ...(item.adiciones || []),
+            {
+              idAdicion: targetId,
+              id: targetId,
+              nombre: sanitizeBrandProductName(adicion.nombre),
+              precio: Number(adicion.precio || 0),
+              cantidad: Number(adicion.cantidad || 1)
+            }
+          ];
+      next[i] = { ...item, adiciones: nextAdds };
+      cartRef.current = next;
       return next;
     });
   }
 
-  function updateCartItem(index, updatedItem) {
+  function updateCartItem(keyOrIndex, updatedItem) {
     setCart((prev) => {
-      if (!prev[index]) return prev;
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0 || !prev[i]) return prev;
       const next = [...prev];
-      const merged = { ...next[index], ...updatedItem };
-      const qty = Number(merged.cantidad) > 0 ? Number(merged.cantidad) : 1;
-      const isPromo = Boolean(merged.is2x1Promo);
-      merged.cantidad = qty;
-      merged.cantidadCocina = merged.cantidadCocina || (isPromo ? qty * 2 : qty);
-      next[index] = merged;
+      const existing = next[i];
+      const prodId = Number(updatedItem.productoId ?? updatedItem.idProducto ?? existing.productoId);
+      const prodMeta = (productos || []).find((p) => Number(p.id || p.idProducto) === prodId);
+      next[i] = normalizePosCartItem({ ...existing, ...updatedItem }, prodMeta, existing.uiLineId);
+      cartRef.current = next;
       return next;
     });
+  }
+
+  /**
+   * Reemplaza un ítem inline o separa 1 unidad en una línea independiente (`splitFromOriginal: true`),
+   * exactamente igual que el CartDrawer de la Landing.
+   */
+  function replaceCartItem(keyOrIndex, nextPayload, { splitFromOriginal = false } = {}) {
+    const currentCart = cartRef.current || cart;
+    const idx = resolveLineIndex(currentCart, keyOrIndex);
+    if (idx < 0 || !currentCart[idx]) return { success: false };
+
+    const original = currentCart[idx];
+    const targetProdId = Number(nextPayload.productoId ?? nextPayload.idProducto ?? nextPayload.id ?? original.productoId);
+    const prodMeta = (productos || []).find((p) => Number(p.id || p.idProducto) === targetProdId);
+    const targetStock = Number(
+      nextPayload.stock !== undefined && nextPayload.stock !== null
+        ? nextPayload.stock
+        : (prodMeta?.stock !== undefined ? prodMeta.stock : original.stock ?? 0)
+    );
+
+    const isSplitting = Boolean(splitFromOriginal && Number(original.cantidad || 1) > 1);
+    const desiredQty = isSplitting ? 1 : Math.max(1, Number(nextPayload.cantidad ?? original.cantidad ?? 1));
+    const isPromo = Boolean(nextPayload.is2x1Promo ?? original.is2x1Promo);
+    const desiredKitchenUnits = isPromo ? desiredQty * 2 : desiredQty;
+
+    // Validar stock disponible considerando el resto del carrito
+    const otherUnits = currentCart.reduce((sum, it, i) => {
+      if (Number(it.productoId) !== targetProdId) return sum;
+      if (i === idx) {
+        if (!isSplitting) return sum;
+        const keptQty = Math.max(1, Number(original.cantidad || 1) - 1);
+        return sum + (original.is2x1Promo ? keptQty * 2 : keptQty);
+      }
+      return sum + getLineKitchenUnits(it);
+    }, 0);
+
+    if (otherUnits + desiredKitchenUnits > targetStock) {
+      const maxAllowed = getOrderableStockLimit({
+        rawStock: targetStock,
+        reservedKitchenUnits: otherUnits,
+        is2x1Promo: isPromo
+      });
+      onStockLimitRef.current?.({
+        nombre: nextPayload.nombre || prodMeta?.nombre || original.nombre,
+        stock: targetStock,
+        maxAllowed,
+        attempted: desiredQty,
+        is2x1Promo: isPromo
+      });
+      return { success: false, maxAllowed };
+    }
+
+    const newUiLineId = isSplitting ? createPosUiLineId(targetProdId) : original.uiLineId;
+    const normalizedNext = normalizePosCartItem(
+      {
+        ...original,
+        ...nextPayload,
+        productoId: targetProdId,
+        idProducto: targetProdId,
+        id: targetProdId,
+        cantidad: desiredQty,
+        cantidadCocina: desiredKitchenUnits,
+        stock: targetStock,
+        splitUnitId: isSplitting ? `split-${Date.now()}-${posLineCounter}` : (original.splitUnitId || null)
+      },
+      prodMeta,
+      newUiLineId
+    );
+
+    setCart((prev) => {
+      const i = resolveLineIndex(prev, keyOrIndex);
+      if (i < 0 || !prev[i]) return prev;
+      const next = [...prev];
+      if (isSplitting && Number(next[i].cantidad || 1) > 1) {
+        const remainingQty = Number(next[i].cantidad) - 1;
+        const origPromo = Boolean(next[i].is2x1Promo);
+        next[i] = {
+          ...next[i],
+          cantidad: remainingQty,
+          cantidadCocina: origPromo ? remainingQty * 2 : remainingQty
+        };
+        next.splice(i + 1, 0, normalizedNext);
+      } else {
+        next[i] = normalizedNext;
+      }
+      cartRef.current = next;
+      return next;
+    });
+
+    return { success: true, uiLineId: newUiLineId };
   }
 
   async function submitOrder(checkoutData = {}) {
@@ -449,13 +711,31 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         clienteNombre = "",
         metodoPago = "Efectivo",
         datosPago = {},
-        observacion = ""
+        observacion = "",
+        extraRemovedByLine = null
       } = checkoutData;
 
       const codigoPedidoGenerado =
         checkoutData.codigoPedido ||
         checkoutData.numeroVenta ||
         `VEN-${String(Date.now()).slice(-4)}`;
+
+      const mergeLineRemoved = (it, idx) => {
+        const base = Array.isArray(it.ingredientesRemovidos) ? it.ingredientesRemovidos : [];
+        const lineKey = it.uiLineId || it.cartItemId || `${it.productoId}-${idx}`;
+        const extra = extraRemovedByLine?.get?.(lineKey) || [];
+        if (extra.length === 0) return base;
+        const seen = new Set(base.map((r) => String(r).toLowerCase().trim()));
+        const out = [...base];
+        for (const name of extra) {
+          const k = String(name || "").toLowerCase().trim();
+          if (k && !seen.has(k)) {
+            seen.add(k);
+            out.push(name);
+          }
+        }
+        return out;
+      };
 
       const payload = {
         idUsuario: idUsuario ?? authenticatedUserId,
@@ -468,9 +748,10 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         direccion,
         metodoPago,
         origen: "PUNTO_FISICO",
-        tiempoEstimadoEntrega: checkoutData.tiempoEstimadoEntrega || (tipoEntrega === "Domicilio" ? "35-45 min" : "15-20 min"),
+        tiempoEstimadoEntrega:
+          checkoutData.tiempoEstimadoEntrega || (tipoEntrega === "Domicilio" ? "35-45 min" : "15-20 min"),
         empaqueParaLlevar: Boolean(checkoutData.empaqueParaLlevar),
-        subtotal: subtotal,
+        subtotal,
         descuentoAplicado: checkoutData.descuento || descuento,
         total: checkoutData.total !== undefined ? checkoutData.total : total,
         observacion: observacion || observacionOrden,
@@ -482,10 +763,9 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
           metodoPago,
           clienteNombre,
           origen: "PUNTO_FISICO",
-          tiempoEstimadoEntrega: checkoutData.tiempoEstimadoEntrega || (tipoEntrega === "Domicilio" ? "35-45 min" : "15-20 min"),
+          tiempoEstimadoEntrega:
+            checkoutData.tiempoEstimadoEntrega || (tipoEntrega === "Domicilio" ? "35-45 min" : "15-20 min"),
           empaqueParaLlevar: Boolean(checkoutData.empaqueParaLlevar),
-          metodoPago,
-          clienteNombre,
           efectivoConCuanto: datosPago.efectivoConCuanto || null,
           vueltoEfectivo: datosPago.vueltoEfectivo || null,
           tarjetaNumero: datosPago.tarjetaUltimos4
@@ -493,13 +773,21 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
             : (datosPago.tarjetaNumero ? `**** ${String(datosPago.tarjetaNumero).replace(/\D/g, "").slice(-4)}` : null),
           tarjetaVoucher: datosPago.tarjetaVoucher || null,
           transferBanco: datosPago.transferBanco || null,
-          transferenciaReferencia: datosPago.transferReferencia || null,
+          transferenciaReferencia: datosPago.transferenciaReferencia || null,
           especificaciones: observacion || observacionOrden || "",
-          productos: cart.map((it) => {
-            const itAdds = (it.adiciones || []).reduce((s, a) => s + (Number(a.precio) || 0), 0);
+          productos: cart.map((it, idx) => {
+            const itAdds = (it.adiciones || []).reduce(
+              (s, a) => s + (Number(a.precio) || 0) * (Number(a.cantidad) || 1),
+              0
+            );
             const lineTotal = ((Number(it.precio) || 0) + itAdds) * (it.cantidad || 1);
-            const is2x1 = Boolean(it.is2x1Promo || it.nombre?.toLowerCase().includes("2x1") || it.observacion?.toLowerCase().includes("2x1"));
+            const is2x1 = Boolean(
+              it.is2x1Promo ||
+                it.nombre?.toLowerCase().includes("2x1") ||
+                it.observacion?.toLowerCase().includes("2x1")
+            );
             const kQty = it.cantidadCocina || (is2x1 ? (it.cantidad || 1) * 2 : (it.cantidad || 1));
+            const mergedRemoved = mergeLineRemoved(it, idx);
             return {
               idProducto: it.productoId,
               idVariante: it.esVarianteBase ? null : it.varianteId,
@@ -507,16 +795,16 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
               varianteNombre: it.esVarianteBase ? null : (it.varianteNombre || null),
               varianteDescripcion: it.esVarianteBase ? null : (it.varianteDescripcion || null),
               varianteEspecificaciones: it.esVarianteBase ? null : (it.varianteEspecificaciones || null),
-              varianteCambios: (!it.esVarianteBase && Array.isArray(it.varianteCambios)) ? it.varianteCambios : [],
+              varianteCambios: !it.esVarianteBase && Array.isArray(it.varianteCambios) ? it.varianteCambios : [],
               esVarianteDeEvento: Boolean(!it.esVarianteBase && it.esVarianteDeEvento),
-              nombre: it.nombre,
+              nombre: sanitizeBrandProductName(it.nombre),
               cantidad: it.cantidad,
               cantidadCocina: kQty,
               is2x1Promo: is2x1,
               precioUnitario: Number(it.precio) || 0,
               total: lineTotal,
               observaciones: it.observacion || "",
-              ingredientesRemovidos: Array.isArray(it.ingredientesRemovidos) ? it.ingredientesRemovidos : [],
+              ingredientesRemovidos: mergedRemoved,
               personalizaciones: it.personalizaciones || {},
               adiciones: it.adiciones || []
             };
@@ -524,11 +812,19 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         },
         estado: "PENDIENTE",
         estadoEntrega: "PENDIENTE",
-        items: cart.map((it) => {
-          const itAdds = (it.adiciones || []).reduce((s, a) => s + (Number(a.precio) || 0), 0);
+        items: cart.map((it, idx) => {
+          const itAdds = (it.adiciones || []).reduce(
+            (s, a) => s + (Number(a.precio) || 0) * (Number(a.cantidad) || 1),
+            0
+          );
           const lineTotal = ((Number(it.precio) || 0) + itAdds) * (it.cantidad || 1);
-          const is2x1 = Boolean(it.is2x1Promo || it.nombre?.toLowerCase().includes("2x1") || it.observacion?.toLowerCase().includes("2x1"));
+          const is2x1 = Boolean(
+            it.is2x1Promo ||
+              it.nombre?.toLowerCase().includes("2x1") ||
+              it.observacion?.toLowerCase().includes("2x1")
+          );
           const kQty = it.cantidadCocina || (is2x1 ? (it.cantidad || 1) * 2 : (it.cantidad || 1));
+          const mergedRemoved = mergeLineRemoved(it, idx);
           return {
             idProducto: it.productoId,
             idVariante: it.esVarianteBase ? null : it.varianteId,
@@ -536,7 +832,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
             varianteNombre: it.esVarianteBase ? null : (it.varianteNombre || null),
             varianteDescripcion: it.esVarianteBase ? null : (it.varianteDescripcion || null),
             varianteEspecificaciones: it.esVarianteBase ? null : (it.varianteEspecificaciones || null),
-            varianteCambios: (!it.esVarianteBase && Array.isArray(it.varianteCambios)) ? it.varianteCambios : [],
+            varianteCambios: !it.esVarianteBase && Array.isArray(it.varianteCambios) ? it.varianteCambios : [],
             esVarianteDeEvento: Boolean(!it.esVarianteBase && it.esVarianteDeEvento),
             cantidad: it.cantidad,
             cantidadCocina: kQty,
@@ -546,9 +842,9 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
             idAdiciones: (it.adiciones || []).map((a) => a.idAdicion || a.id),
             adiciones: it.adiciones || [],
             observacion: it.observacion || "",
-            ingredientesRemovidos: Array.isArray(it.ingredientesRemovidos) ? it.ingredientesRemovidos : [],
+            ingredientesRemovidos: mergedRemoved,
             personalizaciones: it.personalizaciones || {},
-            nombre: it.nombre
+            nombre: sanitizeBrandProductName(it.nombre)
           };
         })
       };
@@ -562,6 +858,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
               numeroVenta: res.numeroVenta || res.codigoPedido || res.codigo || codigoPedidoGenerado
             }
           : { codigoPedido: codigoPedidoGenerado, numeroVenta: codigoPedidoGenerado };
+      cartRef.current = [];
       setCart([]);
       return enrichedRes;
     } catch (e) {
@@ -583,6 +880,10 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
     cart,
     addProduct,
     updateCartItem,
+    replaceCartItem,
+    updateQuantity,
+    updateItemAdiciones,
+    getProductQuantityInCart,
     increment,
     decrement,
     removeItem,

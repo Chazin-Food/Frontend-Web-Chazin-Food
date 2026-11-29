@@ -1,18 +1,23 @@
 import React from "react";
-import { Sparkles, Tag, Plus, Ban, Layers } from "lucide-react";
-import { motion } from "motion/react";
+import { Sparkles, Plus, Ban, Layers } from "lucide-react";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
+import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import { getProductVariantSummary } from "@/shared/utils/productVariantUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { EventoTag } from "@/shared/components/ui/FoodIcon";
 import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
+import { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 
-export default function KioskProductCard({ producto, onSelect }) {
+export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) {
   if (!producto) return null;
 
+  const cleanName = sanitizeBrandProductName(stripEmojis(producto.nombre));
   const prodStock = Number(producto.stock !== undefined ? producto.stock : 0);
-  const isAgotado = Boolean(producto.agotado || prodStock <= 0 || producto.estado === "Inactivo" || producto.estado === 0);
+  const isAgotado = Boolean(
+    producto.agotado || prodStock <= 0 || producto.estado === "Inactivo" || producto.estado === 0
+  );
   const variantSummary = getProductVariantSummary(producto);
+  const isDrink = isDrinkProduct(producto);
 
   const now = new Date();
   const eventos = Array.isArray(producto.eventos) ? producto.eventos : [];
@@ -25,11 +30,11 @@ export default function KioskProductCard({ producto, onSelect }) {
 
   const is2x1Promo = Boolean(
     activeEvent?.tipo === "2X1" ||
-    activeEvent?.tipoEvento === "2X1" ||
-    activeEvent?.nombre?.toLowerCase().includes("2x1") ||
-    activeEvent?.nombreEvento?.toLowerCase().includes("2x1") ||
-    producto.is2x1Promo ||
-    producto.nombre?.toLowerCase().includes("2x1")
+      activeEvent?.tipoEvento === "2X1" ||
+      activeEvent?.nombre?.toLowerCase().includes("2x1") ||
+      activeEvent?.nombreEvento?.toLowerCase().includes("2x1") ||
+      producto.is2x1Promo ||
+      producto.nombre?.toLowerCase().includes("2x1")
   );
 
   const originalPrice = Number(producto.precio || 0);
@@ -45,9 +50,9 @@ export default function KioskProductCard({ producto, onSelect }) {
     } else {
       const desc = Number(
         activeEvent.descuento ??
-        activeEvent.descuentoPorcentaje ??
-        activeEvent.porcentajeDescuento ??
-        0
+          activeEvent.descuentoPorcentaje ??
+          activeEvent.porcentajeDescuento ??
+          0
       );
       if (desc > 0) {
         discountPercent = Math.round(desc);
@@ -58,9 +63,16 @@ export default function KioskProductCard({ producto, onSelect }) {
 
   const formatPrice = (val) => `${Number(val || 0).toLocaleString("es-CO")}`;
 
+  const displayImage = isDrink
+    ? resolveDrinkImage(producto)
+    : producto.imagen
+      ? getOptimizedImageUrl(producto.imagen, 400)
+      : "";
+
   const handleCardClick = () => {
     onSelect({
       ...producto,
+      nombre: cleanName,
       precio: finalPrice,
       precioOriginal: originalPrice,
       precioPromo: finalPrice,
@@ -72,9 +84,7 @@ export default function KioskProductCard({ producto, onSelect }) {
   const hasEventHighlight = Boolean(activeEvent || is2x1Promo || discountPercent > 0);
 
   return (
-    <motion.article
-      whileHover={{ y: -4, transition: { duration: 0.2 } }}
-      whileTap={{ scale: 0.97 }}
+    <article
       onClick={handleCardClick}
       tabIndex={0}
       onKeyDown={(e) => {
@@ -83,109 +93,129 @@ export default function KioskProductCard({ producto, onSelect }) {
           handleCardClick();
         }
       }}
-      className={`group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 transition-all cursor-pointer select-none overflow-hidden min-h-[236px] sm:min-h-[300px] bg-white dark:bg-gray-900 border shadow-xs hover:shadow-lg ${
-        hasEventHighlight && !isAgotado
-          ? EVENT_UI_THEME.cardFrame
-          : "border-gray-200/90 dark:border-gray-800 hover:border-red-300 dark:hover:border-red-500/50"
+      className={`group relative flex flex-col justify-between rounded-2xl p-2.5 sm:p-3 transition-all cursor-pointer select-none overflow-hidden min-h-[214px] sm:min-h-[248px] bg-white dark:bg-gray-900 border shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] ${
+        inCartQty > 0 && !isAgotado
+          ? "border-slate-900 dark:border-red-500/80 ring-1 ring-slate-900/10 dark:ring-red-500/20"
+          : hasEventHighlight && !isAgotado
+            ? EVENT_UI_THEME.cardFrame
+            : "border-slate-200/85 dark:border-gray-800 hover:border-slate-400 dark:hover:border-gray-600"
       }`}
     >
       {hasEventHighlight && !isAgotado && (
         <div className={`absolute top-0 inset-x-0 h-1 ${EVENT_UI_THEME.topAccentStripe}`} />
       )}
 
-      {/* Etiqueta institucional unificada de Evento */}
+      {/* Etiqueta de Evento */}
       {hasEventHighlight && (
-        <EventoTag size="xs" className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-10" />
+        <EventoTag size="xs" className="absolute top-3.5 left-3.5 z-10" />
       )}
 
-      {/* Big Appetizing Photo */}
-      <div className="relative w-full h-28 sm:h-40 md:h-44 rounded-xl sm:rounded-2xl bg-gray-50 dark:bg-gray-800/80 overflow-hidden flex items-center justify-center border border-gray-100 dark:border-gray-700/60">
-        {producto.imagen ? (
+      {/* Indicador de unidades ya agregadas al pedido actual */}
+      {inCartQty > 0 && !isAgotado && (
+        <span
+          className="absolute top-3.5 right-3.5 z-10 inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-slate-900 dark:bg-[#D9383A] text-white text-[10.5px] font-black shadow-sm tabular-nums"
+          title={`${inCartQty} en el pedido actual`}
+        >
+          {inCartQty} en pedido
+        </span>
+      )}
+
+      {/* Imagen del producto */}
+      <div className="relative w-full h-28 sm:h-32 rounded-xl bg-slate-50 dark:bg-gray-800/80 overflow-hidden flex items-center justify-center border border-slate-100 dark:border-gray-700/60">
+        {displayImage ? (
           <img
-            src={getOptimizedImageUrl(producto.imagen, 400)}
-            alt={stripEmojis(producto.nombre)}
+            src={displayImage}
+            alt={cleanName}
             width="200"
             height="150"
             loading="lazy"
             decoding="async"
-            style={{ aspectRatio: "4 / 3" }}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className={`w-full h-full transition-transform duration-300 group-hover:scale-105 ${
+              isDrink ? "object-contain p-2" : "object-cover"
+            }`}
           />
         ) : (
-          <div className="flex flex-col items-center justify-center text-gray-300">
-            <Sparkles className="w-8 h-8 sm:w-10 sm:h-10 text-amber-400/60" />
-            <span className="text-[10px] sm:text-[11px] font-bold text-gray-400 mt-1">Chazin Food</span>
+          <div className="flex flex-col items-center justify-center text-slate-300">
+            <Sparkles className="w-7 h-7 text-amber-400/60" />
+            <span className="text-[10px] font-bold text-slate-400 mt-1">Chazin Food</span>
           </div>
         )}
         {isAgotado && (
           <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2">
-            <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-red-600 text-white font-black text-[10px] sm:text-xs uppercase tracking-wider flex items-center gap-1 sm:gap-1.5 shadow-md">
-              <Ban className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <span className="px-2.5 py-1 rounded-xl bg-red-600 text-white font-black text-[10px] sm:text-xs uppercase tracking-wider flex items-center gap-1 shadow-md">
+              <Ban className="w-3 h-3" />
               <span>Agotado</span>
             </span>
           </div>
         )}
       </div>
 
-      {/* Product Details */}
-      <div className="mt-2 sm:mt-3 flex-1 flex flex-col justify-between">
+      {/* Información y precio */}
+      <div className="mt-2 flex-1 flex flex-col justify-between gap-1.5">
         <div>
-          <h3 className="text-sm sm:text-lg lg:text-xl font-black text-gray-900 dark:text-gray-100 leading-snug line-clamp-2 group-hover:text-[#A91B2E] dark:group-hover:text-red-400 transition-colors">
-            {stripEmojis(producto.nombre)}
+          <h3 className="text-[13px] sm:text-sm font-extrabold text-slate-900 dark:text-gray-100 leading-snug line-clamp-2 group-hover:text-[#D9383A] dark:group-hover:text-red-400 transition-colors">
+            {cleanName}
           </h3>
-          {variantSummary.hasVariants && (
-            <div
-              className="mt-1 sm:mt-1.5 flex items-center flex-wrap gap-1"
-              title={`Variantes: ${variantSummary.names.join(", ")}`}
-            >
-              <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 max-w-full">
-                <Layers className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+          <div className="mt-1 flex items-center flex-wrap gap-1">
+            {!isAgotado && prodStock > 0 && (
+              <span className="text-[10px] font-semibold text-slate-500 dark:text-gray-400 bg-slate-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md tabular-nums">
+                {prodStock} disp.
+              </span>
+            )}
+            {variantSummary.hasVariants && (
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-200/80 dark:border-gray-700 max-w-full"
+                title={`Opciones: ${variantSummary.names.join(", ")}`}
+              >
+                <Layers className="w-2.5 h-2.5 shrink-0 text-slate-500" />
                 <span className="truncate">
-                  {variantSummary.count} {variantSummary.count === 1 ? "variante" : "var."}: {variantSummary.names.slice(0, 2).join(" · ")}
-                  {variantSummary.count > 2 ? ` +${variantSummary.count - 2}` : ""}
+                  {variantSummary.count} {variantSummary.count === 1 ? "opción" : "opciones"}
                 </span>
               </span>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Pricing & CTA Button area */}
-        <div className="mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 flex items-end justify-between gap-1.5">
+        <div className="pt-2 border-t border-slate-100 dark:border-gray-800 flex items-end justify-between gap-1.5">
           <div className="flex flex-col justify-end min-w-0 flex-1">
             {discountPercent > 0 && (
-              <span className="text-[10px] sm:text-xs font-bold text-gray-400 dark:text-gray-500 line-through leading-none mb-0.5 truncate">
+              <span className="text-[10px] font-semibold text-slate-400 dark:text-gray-500 line-through leading-none mb-0.5 truncate tabular-nums">
                 ${formatPrice(originalPrice)}
               </span>
             )}
-            <span className="text-base sm:text-xl lg:text-2xl font-black text-[#A91B2E] dark:text-red-400 leading-tight truncate">
+            <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-tight truncate tabular-nums">
               ${formatPrice(finalPrice)}
             </span>
           </div>
 
           <div
-            aria-label={isAgotado ? `Producto agotado: ${stripEmojis(producto.nombre)}` : `Pedir ${stripEmojis(producto.nombre)} por ${formatPrice(finalPrice)} COP`}
+            aria-label={
+              isAgotado
+                ? `Producto agotado: ${cleanName}`
+                : `Agregar ${cleanName} por ${formatPrice(finalPrice)} COP`
+            }
             role="button"
             tabIndex={0}
-            className={`shrink-0 flex items-center justify-center gap-1 sm:gap-1.5 text-white text-[11px] sm:text-xs font-black px-2 sm:px-3 py-1.5 rounded-xl shadow-xs transition-all whitespace-nowrap sm:min-w-[78px] ${
+            className={`shrink-0 flex items-center justify-center gap-1 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow-2xs transition-all whitespace-nowrap ${
               isAgotado
-                ? "bg-gray-500 dark:bg-gray-700 cursor-not-allowed opacity-90"
-                : "bg-[#A91B2E] hover:bg-[#8F1626] dark:bg-red-700 dark:hover:bg-red-600 group-hover:scale-105 active:scale-95 cursor-pointer"
+                ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed opacity-90"
+                : "bg-[#D9383A] hover:bg-[#B91C1C] active:scale-95 cursor-pointer"
             }`}
           >
             {isAgotado ? (
               <>
-                <Ban className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                <span className="hidden xs:inline sm:inline">Agotado</span>
+                <Ban className="w-3 h-3 shrink-0" />
+                <span>Agotado</span>
               </>
             ) : (
               <>
-                <Plus className="w-3.5 h-3.5 stroke-[3] shrink-0" />
-                <span>Pedir</span>
+                <Plus className="w-3.5 h-3.5 stroke-[2.75] shrink-0" />
+                <span>Agregar</span>
               </>
             )}
           </div>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

@@ -223,16 +223,14 @@ export function Layout() {
   const produccionPaths = produccionItems.map((i) => i.to);
 
   const allVentasItems = [
-    { to: "/ventas/pos", label: "Punto de Venta (POS)", perm: "Gestión de Ventas" },
-    { to: "/ventas/gestion-ventas", label: "Gestión de Ventas", perm: "Gestión de Ventas" },
     { to: "/ventas/clientes", label: "Clientes", perm: "Clientes" },
+    { to: "/ventas/gestion-ventas", label: "Gestión de Ventas", perm: "Gestión de Ventas" },
     { to: "/ventas/devoluciones", label: "Devoluciones", perm: "Devoluciones" }
   ];
   const ventasItems = isVendedor
     ? allVentasItems
     : allVentasItems.filter((i) =>
         hasPerm(i.perm) ||
-        (i.to === "/ventas/pos" && (hasPerm("Punto de Venta") || hasPerm("Vendedor") || hasPerm("Ventas"))) ||
         (i.perm === "Devoluciones" && (hasPerm("Gestión de Ventas") || hasPerm("Ventas")))
       );
   const showVentas = isVendedor || hasPerm("Ventas") || ventasItems.length > 0;
@@ -284,8 +282,8 @@ export function Layout() {
         p.startsWith("/ventas/clientes") ||
         p.startsWith("/ventas/devoluciones"),
       items: [
-        { to: "/ventas/gestion-ventas", label: "Gestión de Ventas" },
         { to: "/ventas/clientes", label: "Clientes" },
+        { to: "/ventas/gestion-ventas", label: "Gestión de Ventas" },
         { to: "/ventas/devoluciones", label: "Devoluciones" }
       ]
     },
@@ -307,7 +305,7 @@ export function Layout() {
 
   return (
     <div className="flex h-[100dvh] bg-gray-50 dark:bg-gray-950 overflow-hidden">
-      {!isVendedor && (
+      {!isVendedor && !isPosView && (
         <>
           {/* ── Overlay backdrop (solo para drawer móvil < lg) ── */}
       {sidebarOpen && (
@@ -415,11 +413,11 @@ export function Layout() {
               </li>
             )}
 
-            {/* Ventas y POS (agrupado para limpieza visual) */}
+            {/* Ventas */}
             {showVentas && (
               <li>
-                <button onClick={() => handleSectionClick("ventas", ventasExpanded)} onMouseEnter={() => prefetchRoutes(ventasItems.map((i) => i.to))} title="Ventas y Punto de Venta (POS)" className={`w-full flex items-center justify-between px-3 py-3 rounded-lg transition-all ${ventasPaths.includes(location.pathname) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
-                  <div className="flex items-center gap-3"><TrendingUp className="w-5 h-5 shrink-0" /><span className="font-medium">Ventas y POS</span></div>
+                <button onClick={() => handleSectionClick("ventas", ventasExpanded)} onMouseEnter={() => prefetchRoutes(ventasItems.map((i) => i.to))} title="Ventas" className={`w-full flex items-center justify-between px-3 py-3 rounded-lg transition-all ${ventasPaths.includes(location.pathname) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
+                  <div className="flex items-center gap-3"><TrendingUp className="w-5 h-5 shrink-0" /><span className="font-medium">Ventas</span></div>
                   {ventasExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                 </button>
                 {ventasExpanded && (
@@ -647,7 +645,7 @@ export function Layout() {
                 onClick={() => handleMobileSectionClick("ventas", ventasExpanded)}
                 className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${ventasPaths.includes(location.pathname) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
               >
-                <div className="flex items-center gap-3"><TrendingUp className="w-5 h-5 shrink-0" /><span className="font-medium">Ventas y POS</span></div>
+                <div className="flex items-center gap-3"><TrendingUp className="w-5 h-5 shrink-0" /><span className="font-medium">Ventas</span></div>
                 {ventasExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
               </button>
               {ventasExpanded && (
@@ -757,15 +755,15 @@ export function Layout() {
           </div>
         )}
 
-        {/* Barra superior completa: Siempre para Vendedor, y para Admin ÚNICAMENTE al crear venta (/ventas/pos) */}
+        {/* Barra superior completa: Siempre para Vendedor, y para Admin/Staff cuando entra a crear venta (/ventas/pos) */}
         {showFullTopHeader && (
           <header className="shrink-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-30 px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 shadow-xs select-none">
-            <div className={`flex ${!isAdmin ? "flex-col xl:flex-row xl:items-center" : "flex-row items-center"} justify-between gap-2 sm:gap-3`}>
-              {/* Fila superior en móvil/tablet: Brand + Acciones (y Botón Volver para Admin POS) */}
-              <div className={`flex items-center justify-between gap-2 min-w-0 ${!isAdmin ? "w-full xl:w-auto" : "w-full"}`}>
-                {/* Left: Mobile menu toggle (< lg) + Logo + Dynamic Title */}
+            <div className={`flex ${isVendedor ? "flex-col xl:flex-row xl:items-center" : "flex-row items-center"} justify-between gap-2 sm:gap-3`}>
+              {/* Fila superior en móvil/tablet: Brand + Acciones (y Botón Volver para Admin/Staff en POS) */}
+              <div className={`flex items-center justify-between gap-2 min-w-0 ${isVendedor ? "w-full xl:w-auto" : "w-full"}`}>
+                {/* Left: Logo + Dynamic Title */}
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
-                  {!isVendedor && (
+                  {!isVendedor && !isPosView && (
                     <button
                       onClick={() => setSidebarOpen(true)}
                       className="lg:hidden p-2 -ml-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-gray-700 dark:text-gray-300 active:scale-95 cursor-pointer shrink-0"
@@ -775,36 +773,47 @@ export function Layout() {
                     </button>
                   )}
 
-                  <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 hover:opacity-90 transition-opacity" title="Ir al inicio">
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl overflow-hidden shrink-0 border border-amber-300 bg-white">
+                  <Link to={isPosView && !isVendedor ? "/ventas/gestion-ventas" : "/"} className="flex items-center gap-2 sm:gap-2.5 min-w-0 hover:opacity-90 transition-opacity" title={isPosView && !isVendedor ? "Volver a Gestión de Ventas" : "Ir al inicio"}>
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl overflow-hidden shrink-0 border border-slate-200 dark:border-gray-700 bg-white">
                       <img src={logoImg} alt="Chazin Food" width="36" height="36" loading="eager" decoding="async" className="w-full h-full object-contain" />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-[#A91B2E] dark:text-red-400 uppercase block leading-tight">
+                      <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-[#D9383A] dark:text-red-400 uppercase block leading-tight">
                         Chazin Food
                       </span>
-                      <h1 className="text-xs sm:text-sm md:text-base font-black text-gray-900 dark:text-gray-100 leading-tight truncate max-w-[140px] sm:max-w-[220px] xl:max-w-none">
+                      <h1 className="text-xs sm:text-sm md:text-base font-black text-gray-900 dark:text-gray-100 leading-tight truncate max-w-[140px] sm:max-w-[240px] xl:max-w-none">
                         {getPageTitle(location.pathname)}
                       </h1>
                     </div>
                   </Link>
                 </div>
 
-                {/* Admin POS Back Button */}
-                {isAdmin && location.pathname === "/ventas/pos" && (
-                  <Link
-                    to="/ventas/gestion-ventas"
-                    className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-black bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/50 text-[#A91B2E] dark:text-red-400 border border-red-200 dark:border-red-900/60 shadow-xs transition-all active:scale-95 cursor-pointer shrink-0"
-                    title="Volver a Gestión de Ventas"
-                  >
-                    <ArrowLeft className="w-4 h-4 shrink-0" />
-                    <span className="sm:hidden">Volver</span>
-                    <span className="hidden sm:inline">Volver a Gestión de Ventas</span>
-                  </Link>
+                {/* Staff / Admin POS Back Button + Modo Oscuro (menú lateral oculto en POS) */}
+                {!isVendedor && isPosView && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleDarkMode()}
+                      title={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                      aria-label={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                      className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-600 dark:text-gray-300 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-gray-700"
+                    >
+                      {darkMode ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4" />}
+                    </button>
+                    <Link
+                      to="/ventas/gestion-ventas"
+                      className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 shadow-xs transition-all active:scale-95 cursor-pointer shrink-0"
+                      title="Volver a Gestión de Ventas"
+                    >
+                      <ArrowLeft className="w-4 h-4 shrink-0" />
+                      <span className="sm:hidden">Volver</span>
+                      <span className="hidden sm:inline">Volver a Gestión de Ventas</span>
+                    </Link>
+                  </div>
                 )}
 
                 {/* Right (visible en móvil/tablet junto al logo para Vendedor, y movido al final en xl) */}
-                {!isAdmin && (
+                {isVendedor && (
                   <div className="flex xl:hidden items-center gap-1.5 shrink-0">
                     <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 text-xs font-bold text-gray-700 dark:text-gray-300">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -845,7 +854,7 @@ export function Layout() {
               </div>
 
               {/* Center: Navegación agrupada para Vendedor / POS (sin saturación de íconos sueltos) */}
-              {!isAdmin && (
+              {isVendedor && (
                 <nav
                   ref={topNavRef}
                   aria-label="Módulos accesibles"
@@ -910,7 +919,7 @@ export function Layout() {
               )}
 
               {/* Right (Desktop xl+ para Vendedor) */}
-              {!isAdmin && (
+              {isVendedor && (
                 <div className="hidden xl:flex items-center gap-2 shrink-0">
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 text-xs font-bold text-gray-700 dark:text-gray-300">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />

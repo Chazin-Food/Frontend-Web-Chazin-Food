@@ -22,7 +22,8 @@ import {
   RefreshCw,
   FileText,
   Split,
-  AlertTriangle
+  AlertTriangle,
+  Store
 } from "lucide-react";
 import { FoodIcon, FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
 import QuantityStepperInput, { AdicionAvatar } from "@/shared/components/ui/QuantityStepperInput";
@@ -188,8 +189,12 @@ export function CartDrawer({
   isDrinkProduct,
   resolveDrinkImage,
   complementosRef,
-  onScrollComplementos
+  onScrollComplementos,
+  mode = "cliente",
+  initialEditLineId = null,
+  initialEditMode = null
 }) {
+  const isPosMode = mode === "pos";
   const [editingCartToppingsLineId, setEditingCartToppingsLineId] = useState(null);
   const [editingCartDishLineId, setEditingCartDishLineId] = useState(null);
   const [activeDishEditTab, setActiveDishEditTab] = useState("receta"); // "receta" | "adiciones_split" | "cambiar_plato" | "notas"
@@ -234,6 +239,27 @@ export function CartDrawer({
     const timer = setTimeout(() => setInlineFeedback(null), 3200);
     return () => clearTimeout(timer);
   }, [inlineFeedback]);
+
+  useEffect(() => {
+    if (!isOpen || !initialEditLineId) return;
+    if (initialEditMode === "toppings") {
+      setEditingCartDishLineId(null);
+      setSplitDishDraft(null);
+      setEditingCartToppingsLineId(initialEditLineId);
+    } else if (initialEditMode === "dish") {
+      setEditingCartToppingsLineId(null);
+      setSplitDishDraft(null);
+      setActiveDishEditTab("receta");
+      setEditingCartDishLineId(initialEditLineId);
+    }
+    const timer = setTimeout(() => {
+      itemRefs.current[initialEditLineId]?.scrollIntoView?.({
+        behavior: "smooth",
+        block: "nearest"
+      });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [isOpen, initialEditLineId, initialEditMode]);
 
   const totalUnits = useMemo(
     () => cart.reduce((acc, it) => acc + Number(it.cantidad || 1), 0),
@@ -319,7 +345,7 @@ export function CartDrawer({
             <div className="min-w-0">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                  Tu Carrito de Compras
+                  {isPosMode ? "Pedido en Mostrador" : "Tu Carrito de Compras"}
                 </h2>
                 {totalUnits > 0 && (
                   <span className="text-xs bg-slate-900 dark:bg-[#D9383A] text-white font-extrabold px-3 py-0.5 rounded-full shrink-0">
@@ -329,8 +355,12 @@ export function CartDrawer({
               </div>
               <p className="text-xs text-slate-600 dark:text-gray-400 hidden sm:block mt-0.5">
                 {totalUnits > 0
-                  ? "Ajusta presentaciones, separa unidades individuales o personaliza toppings sin salir del carrito"
-                  : "Tu orden artesanal comienza aquí"}
+                  ? isPosMode
+                    ? "Ajusta presentaciones, separa unidades o personaliza toppings e ingredientes para cocina"
+                    : "Ajusta presentaciones, separa unidades individuales o personaliza toppings sin salir del carrito"
+                  : isPosMode
+                    ? "Agrega productos desde el catálogo del mostrador"
+                    : "Tu orden artesanal comienza aquí"}
               </p>
             </div>
           </div>
@@ -343,7 +373,7 @@ export function CartDrawer({
                 className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-800 transition cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Seguir comprando</span>
+                <span>{isPosMode ? "Volver al menú" : "Seguir comprando"}</span>
               </button>
             )}
 
@@ -3579,19 +3609,33 @@ export function CartDrawer({
                     </div>
                   )}
 
-                  {/* Aviso de envío sobrio y legible */}
+                  {/* Aviso contextual: envío en tienda online o mostrador en POS */}
                   <div
                     className={`${
                       isAnyStudioOpen ? "hidden lg:flex" : "flex"
                     } items-start gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/85 dark:border-gray-700/80 text-xs text-slate-700 dark:text-gray-300 leading-relaxed`}
                   >
-                    <Truck className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
-                    <span>
-                      <strong className="font-bold text-slate-900 dark:text-gray-100">
-                        Sobre el envío:
-                      </strong>{" "}
-                      El costo del domicilio se cancela aparte al recibir tu pedido.
-                    </span>
+                    {isPosMode ? (
+                      <>
+                        <Store className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
+                        <span>
+                          <strong className="font-bold text-slate-900 dark:text-gray-100">
+                            Mostrador físico:
+                          </strong>{" "}
+                          En el siguiente paso asignas cliente, modalidad (mesa o para llevar) y cobro en caja.
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Truck className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
+                        <span>
+                          <strong className="font-bold text-slate-900 dark:text-gray-100">
+                            Sobre el envío:
+                          </strong>{" "}
+                          El costo del domicilio se cancela aparte al recibir tu pedido.
+                        </span>
+                      </>
+                    )}
                   </div>
 
                   <div
@@ -3604,9 +3648,11 @@ export function CartDrawer({
                         Total del pedido
                       </span>
                       <span className="lg:hidden block text-[11.5px] text-slate-500 dark:text-gray-400">
-                        {discountPercent > 0
-                          ? `Incluye ${discountPercent}% fidelidad · Domicilio aparte`
-                          : "Domicilio aparte al recibir"}
+                        {isPosMode
+                          ? "Cobro en caja · Mostrador físico"
+                          : discountPercent > 0
+                            ? `Incluye ${discountPercent}% fidelidad · Domicilio aparte`
+                            : "Domicilio aparte al recibir"}
                       </span>
                     </div>
                     <span className="text-xl sm:text-[26px] font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
@@ -3624,7 +3670,7 @@ export function CartDrawer({
                 >
                   <span className="flex items-center gap-2">
                     <Lock className="w-4 h-4 opacity-90" />
-                    <span>Continuar al Pago</span>
+                    <span>{isPosMode ? "Cobrar / Finalizar Venta" : "Continuar al Pago"}</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5 bg-black/15 px-3.5 py-1 rounded-xl font-black tabular-nums text-sm">
                     <span>{formatCOP(totalCheckout)}</span>

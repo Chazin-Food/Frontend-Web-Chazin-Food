@@ -12,53 +12,72 @@ export default function KioskCategoryRail({
   return (
     <aside
       aria-label="Categorías del menú"
-      className="w-full md:w-36 lg:w-44 shrink-0 flex flex-row md:flex-col gap-2 md:gap-2.5 py-1 pb-1.5 md:pb-1 md:pr-1.5 overflow-x-auto md:overflow-x-visible md:overflow-y-auto md:sticky md:top-3 md:max-h-[calc(100dvh-11rem)] no-scrollbar touch-scroll-x select-none"
+      className="w-full md:w-36 lg:w-40 shrink-0 flex flex-row md:flex-col gap-1.5 md:gap-2 py-0.5 pb-1.5 md:pb-1 overflow-x-auto md:overflow-x-visible md:overflow-y-auto md:sticky md:top-3 md:max-h-[calc(100dvh-7.5rem)] no-scrollbar touch-scroll-x select-none"
     >
       {/* Botón: Todos */}
       <button
         type="button"
         onClick={() => onSelectCategoria(null)}
         aria-pressed={categoriaActiva === null}
-        className={`shrink-0 md:w-full min-h-[48px] md:min-h-[82px] px-3.5 py-2 md:p-3 rounded-2xl flex flex-row md:flex-col items-center justify-center gap-2 md:gap-0 text-center transition-all cursor-pointer border-2 active:scale-96 ${
+        className={`shrink-0 md:w-full min-h-[42px] md:min-h-[54px] px-3 py-2 rounded-xl flex flex-row items-center gap-2 text-left transition-all cursor-pointer border active:scale-[0.98] ${
           categoriaActiva === null
-            ? "bg-[#A91B2E] text-white border-[#8F1626] shadow-lg shadow-red-900/25 ring-2 md:ring-3 ring-red-400/40"
-            : "bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-800 hover:border-red-300 dark:hover:border-red-500/50 hover:bg-red-50/40 dark:hover:bg-gray-800/80 shadow-xs"
+            ? "bg-slate-900 dark:bg-[#D9383A] text-white border-slate-900 dark:border-[#D9383A] shadow-sm"
+            : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-slate-200/85 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700 hover:bg-slate-50 dark:hover:bg-gray-800/80"
         }`}
       >
-        <div className={`p-1 md:p-1.5 rounded-xl md:mb-1 ${categoriaActiva === null ? "bg-white/20 text-white" : "text-[#A91B2E]"}`}>
-          <Utensils className="w-4 h-4 md:w-7 md:h-7" />
+        <div
+          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+            categoriaActiva === null
+              ? "bg-white/15 text-white"
+              : "bg-slate-100 dark:bg-gray-800 text-[#D9383A] dark:text-red-400"
+          }`}
+        >
+          <Utensils className="w-4 h-4" />
         </div>
-        <span className="text-xs sm:text-sm md:text-base font-black leading-tight whitespace-nowrap md:whitespace-normal md:break-words">
+        <span className="text-xs font-extrabold leading-tight whitespace-nowrap md:whitespace-normal md:break-words">
           Todos
         </span>
       </button>
 
-      {/* Botón: Eventos / Promociones si existen (100% SVG Vectorial, Cero Emojis) */}
+      {/* Botón: Promociones activas */}
       {eventCount > 0 && (
         <button
           type="button"
           onClick={() => onSelectCategoria("eventos")}
           aria-pressed={categoriaActiva === "eventos"}
-          className={`shrink-0 md:w-full min-h-[48px] md:min-h-[82px] px-3.5 py-2 md:p-3 rounded-2xl flex flex-row md:flex-col items-center justify-center gap-2 md:gap-0 text-center transition-all cursor-pointer border-2 active:scale-96 ${
+          className={`shrink-0 md:w-full min-h-[42px] md:min-h-[54px] px-3 py-2 rounded-xl flex flex-row items-center justify-between gap-2 text-left transition-all cursor-pointer border active:scale-[0.98] ${
             categoriaActiva === "eventos"
-              ? "bg-linear-to-b from-amber-500 to-red-600 text-white border-amber-400 shadow-lg shadow-amber-600/30 ring-2 md:ring-3 ring-amber-300"
-              : "bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700/60 hover:bg-amber-100 dark:hover:bg-amber-900/40 shadow-xs"
+              ? "bg-[#D9383A] text-white border-[#B91C1C] shadow-sm"
+              : "bg-rose-50/70 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200 border-rose-200/80 dark:border-rose-900/50 hover:bg-rose-50 dark:hover:bg-rose-950/50"
           }`}
         >
-          <div className={`p-1 rounded-xl md:mb-1 ${categoriaActiva === "eventos" ? "text-white" : "text-amber-500"}`}>
-            <Tag className="w-4 h-4 md:w-7 md:h-7 stroke-[2]" />
+          <div className="flex items-center gap-2 min-w-0">
+            <div
+              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                categoriaActiva === "eventos"
+                  ? "bg-white/20 text-white"
+                  : "bg-white dark:bg-rose-900/50 text-[#D9383A] dark:text-rose-300"
+              }`}
+            >
+              <Tag className="w-3.5 h-3.5 stroke-[2.25]" />
+            </div>
+            <span className="text-xs font-extrabold leading-tight whitespace-nowrap md:whitespace-normal">
+              Promos
+            </span>
           </div>
-          <span className="text-xs sm:text-sm md:text-base font-black leading-tight whitespace-nowrap md:whitespace-normal md:break-words">
-            Promociones
-          </span>
-          <span className={`md:mt-0.5 text-[10px] font-black px-2 py-0.5 rounded-full whitespace-nowrap ${categoriaActiva === "eventos" ? "bg-white text-red-700" : "bg-amber-800 text-white"}`}>
+          <span
+            className={`text-[10px] font-black px-1.5 py-0.5 rounded-full shrink-0 tabular-nums ${
+              categoriaActiva === "eventos"
+                ? "bg-white text-[#B91C1C]"
+                : "bg-[#D9383A] text-white"
+            }`}
+          >
             {eventCount}
-            <span className="hidden md:inline"> activas</span>
           </span>
         </button>
       )}
 
-      {/* Lista de categorías */}
+      {/* Categorías del catálogo */}
       {categorias.map((cat) => {
         const catId = cat.id || cat.idCategoriaProducto;
         const isActive = categoriaActiva === catId;
@@ -70,16 +89,22 @@ export default function KioskCategoryRail({
             type="button"
             onClick={() => onSelectCategoria(catId)}
             aria-pressed={isActive}
-            className={`shrink-0 md:w-full min-h-[48px] md:min-h-[82px] px-3.5 py-2 md:p-3 rounded-2xl flex flex-row md:flex-col items-center justify-center gap-2 md:gap-0 text-center transition-all cursor-pointer border-2 active:scale-96 ${
+            className={`shrink-0 md:w-full min-h-[42px] md:min-h-[54px] px-3 py-2 rounded-xl flex flex-row items-center gap-2 text-left transition-all cursor-pointer border active:scale-[0.98] ${
               isActive
-                ? "bg-[#A91B2E] text-white border-[#8F1626] shadow-lg shadow-red-900/25 ring-2 md:ring-3 ring-red-400/40"
-                : "bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-800 hover:border-red-300 dark:hover:border-red-500/50 hover:bg-red-50/40 dark:hover:bg-gray-800/80 shadow-xs"
+                ? "bg-slate-900 dark:bg-[#D9383A] text-white border-slate-900 dark:border-[#D9383A] shadow-sm"
+                : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-slate-200/85 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700 hover:bg-slate-50 dark:hover:bg-gray-800/80"
             }`}
           >
-            <div className={`p-0.5 md:p-1 rounded-xl md:mb-1 shrink-0 ${isActive ? "text-white" : "text-[#A91B2E]"}`}>
-              <FoodIcon name={catName} size={22} className="md:w-7 md:h-7" />
+            <div
+              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                isActive
+                  ? "bg-white/15 text-white"
+                  : "bg-slate-100 dark:bg-gray-800 text-[#D9383A] dark:text-red-400"
+              }`}
+            >
+              <FoodIcon name={catName} size={16} />
             </div>
-            <span className="text-xs sm:text-sm lg:text-base font-black leading-tight whitespace-nowrap md:whitespace-normal md:break-words">
+            <span className="text-xs font-extrabold leading-tight whitespace-nowrap md:whitespace-normal md:break-words">
               {catName}
             </span>
           </button>

@@ -1,46 +1,61 @@
-import React, { useMemo, useState, useEffect, useCallback, lazy, Suspense } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import {
-  ChefHat,
-  ArrowLeft,
-  Sparkles,
+  Search,
+  X,
   Utensils,
-  ShoppingBag
+  ShoppingCart,
+  Trash2,
+  Plus,
+  Minus,
+  Pencil,
+  Sliders,
+  Ban,
+  Split,
+  Sparkles,
+  ArrowRight,
+  Maximize2
 } from "lucide-react";
 import usePOS from "../hooks/usePOS";
 import KioskPromoCarousel from "../components/KioskPromoCarousel";
 import KioskCategoryRail from "../components/KioskCategoryRail";
 import KioskProductCard from "../components/KioskProductCard";
 import KioskBottomBar from "../components/KioskBottomBar";
-const KioskOrderReviewModal = lazy(() => import("../components/KioskOrderReviewModal"));
+const CartDrawer = lazy(() => import("@/features/cliente/componentes/CartDrawer"));
 const PosCheckoutModal = lazy(() => import("../components/PosCheckoutModal"));
 const KioskConfirmation = lazy(() => import("../components/KioskConfirmation"));
 const KioskCancelConfirmModal = lazy(() => import("../components/KioskCancelConfirmModal"));
 const FastFoodProductModal = lazy(() => import("@/shared/components/ui/FastFoodProductModal"));
+import { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
-import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
+import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
+import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
 import { buildStockLimitMessage } from "@/shared/utils/stockLimitUtils";
-export default function PosVendedor() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const { warning, error: notifyError } = useNotifications();
+import { matchesSmartSearch } from "@/shared/utils/searchUtils";
+import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
 
-  const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
-  const userRol = String(rawRol || "").toLowerCase().trim();
-  const isAdmin = userRol === "administrador" || userRol === "admin" || user?.idRol === 1;
+const formatCOP = (val) => `$${Math.round(Number(val || 0)).toLocaleString("es-CO")}`;
+
+export default function PosVendedor() {
+  const { warning, error: notifyError, success } = useNotifications();
 
   const {
     categorias,
     productos,
     categoriaActiva,
     setCategoriaActiva,
+    searchTerm,
+    setSearchTerm,
     cart,
     addProduct,
     updateCartItem,
+    replaceCartItem,
+    updateQuantity,
+    updateItemAdiciones,
+    getProductQuantityInCart,
     increment,
     decrement,
     removeItem,
@@ -63,66 +78,140 @@ export default function PosVendedor() {
       )
   });
 
-  // Kiosk State: Inicia directamente en "catalog" (sección de crear venta)
   const [kioskStep, setKioskStep] = useState("catalog");
-  const [orderMode, setOrderMode] = useState("Comer aquí"); // "Comer aquí" | "Para llevar"
-
-  // Product Customization Modal (FastFoodProductModal anterior con mise en place, adiciones, gaseosas y reseñas)
   const [customizingProduct, setCustomizingProduct] = useState(null);
   const [customizingFicha, setCustomizingFicha] = useState(null);
-  const [editingCartIndex, setEditingCartIndex] = useState(null);
+  const [editingCartLineKey, setEditingCartLineKey] = useState(null);
+
   const [allAdiciones, setAllAdiciones] = useState([]);
   const [fichasCache, setFichasCache] = useState({});
+  const [fichasByVariant, setFichasByVariant] = useState({});
+  const [fichasLoaded, setFichasLoaded] = useState(false);
 
-  // Review & Checkout Modals
-  const [isReviewOpen, setIsReviewOpen] = useState(false);
+  // CartDrawer completo (con editar plato, separar 1 unidad, bebidas reales y toppings por categoría)
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [drawerInitialEdit, setDrawerInitialEdit] = useState({ lineId: null, mode: null });
+
+  // Checkout y confirmación
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+  const [confirmClearSidebar, setConfirmClearSidebar] = useState(false);
+  const clearSidebarRef = useRef(null);
 
-  // Animation bounce feedback
   const [isCartBouncing, setIsCartBouncing] = useState(false);
-
-  // Result of completed order
   const [lastCreatedOrder, setLastCreatedOrder] = useState(null);
   const [lastOrderData, setLastOrderData] = useState(null);
 
-  // Load additions
+  // Precargar adiciones y todas las fichas técnicas en paralelo (una sola petición cacheada, cero cascadas)
   useEffect(() => {
-    adicionesService
-      .getAdiciones()
-      .then((res) => {
-        if (Array.isArray(res)) {
-          setAllAdiciones(
-            res.filter(
-              (a) => a.estado === 1 || a.estado === "Activo" || a.estado === undefined
-            )
-          );
+    let active = true;
+    Promise.allSettled([
+      adicionesService.getAdiciones(),
+      fichasTecnicasService.getFichas()
+    ]).then(([adicRes, fichasRes]) => {
+      if (!active) return;
+      if (adicRes.status === "fulfilled" && Array.isArray(adicRes.value)) {
+        setAllAdiciones(
+          adicRes.value.filter(
+            (a) => a.estado === 1 || a.estado === "Activo" || a.estado === undefined
+          )
+        );
+      }
+      if (fichasRes.status === "fulfilled" && Array.isArray(fichasRes.value)) {
+        const byProd = {};
+        const byVar = {};
+        for (const f of fichasRes.value) {
+          if (f?.idVariante) byVar[f.idVariante] = f;
+          else if (f?.idProducto) byProd[f.idProducto] = f;
         }
-      })
-      .catch((err) => console.warn("Error cargando adiciones en POS:", err));
+        setFichasCache(byProd);
+        setFichasByVariant(byVar);
+      }
+      setFichasLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Bebidas para combos y acompañantes
-  const allBebidas = useMemo(() => {
-    return (productos || []).filter((p) => {
+  // Cerrar popover de confirmar vaciado al hacer clic fuera
+  useEffect(() => {
+    if (!confirmClearSidebar) return;
+    const onOutside = (e) => {
+      if (clearSidebarRef.current && !clearSidebarRef.current.contains(e.target)) {
+        setConfirmClearSidebar(false);
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") setConfirmClearSidebar(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [confirmClearSidebar]);
+
+  const handleEnsureFicha = useCallback(
+    async (prodId) => {
+      if (!prodId) return null;
+      if (fichasCache[prodId]) return fichasCache[prodId];
+      try {
+        const f = await fichasTecnicasService.getFichaByProducto(prodId);
+        if (f && (f.detalles || f.idFichaTecnica || f.idFicha || f.id)) {
+          setFichasCache((prev) => ({ ...prev, [prodId]: f }));
+          return f;
+        }
+      } catch (_) {
+        // continuar sin ficha
+      }
+      return null;
+    },
+    [fichasCache]
+  );
+
+  // Bebidas activas para combos
+  const allBebidas = useMemo(
+    () => (productos || []).filter((p) => isDrinkProduct(p)),
+    [productos]
+  );
+
+  // Recomendados rápidos para acompañar (papas Chazin y bebidas con stock, sin marcas externas)
+  const complementosOrden = useMemo(() => {
+    const inCartIds = new Set(cart.map((it) => Number(it.productoId)));
+    const candidates = (productos || []).filter((p) => {
+      const stock = Number(p.stock ?? 0);
+      if (p.agotado || stock <= 0) return false;
+      const pid = Number(p.id || p.idProducto);
+      if (inCartIds.has(pid)) return false;
       const cat = String(p.categoria || p.categoriaNombre || "").toLowerCase();
       const name = String(p.nombre || "").toLowerCase();
       return (
+        cat.includes("acompa") ||
         cat.includes("bebida") ||
-        cat.includes("gaseos") ||
-        cat.includes("refresco") ||
+        name.includes("papa") ||
         name.includes("gaseosa") ||
         name.includes("agua")
       );
     });
-  }, [productos]);
+    return candidates.slice(0, 6);
+  }, [productos, cart]);
 
-  // Total items in cart
-  const totalCartItems = useMemo(() => {
-    return cart.reduce((acc, it) => acc + (it.cantidad || 1), 0);
+  const totalCartItems = useMemo(
+    () => cart.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0),
+    [cart]
+  );
+
+  const inCartByProductId = useMemo(() => {
+    const map = new Map();
+    for (const it of cart) {
+      const pid = Number(it.productoId);
+      map.set(pid, (map.get(pid) || 0) + (Number(it.cantidad) || 1));
+    }
+    return map;
   }, [cart]);
 
-  // Count active event products
   const eventProductsCount = useMemo(() => {
     const nowMs = Date.now();
     return (productos || []).filter((p) => {
@@ -131,10 +220,26 @@ export default function PosVendedor() {
     }).length;
   }, [productos]);
 
-  // Filter products by selected category
+  // Filtro inteligente combinado (categoría + buscador instantáneo de mostrador)
   const visibleProducts = useMemo(() => {
     const nowMs = Date.now();
+    const q = searchTerm.trim();
+
     const list = (productos || []).filter((p) => {
+      if (q) {
+        const matchesQuery = matchesSmartSearch(
+          [
+            p.nombre,
+            p.descripcion,
+            p.categoria,
+            p.categoriaNombre,
+            ...(Array.isArray(p.variantes) ? p.variantes.map((v) => v.nombre) : [])
+          ],
+          q
+        );
+        if (!matchesQuery) return false;
+      }
+
       if (categoriaActiva === null) return true;
 
       if (categoriaActiva === "eventos") {
@@ -147,24 +252,25 @@ export default function PosVendedor() {
       );
       const catName = (selectedCatObj?.nombre || "").toLowerCase().trim();
       const prodCatName = (p.categoria || p.categoriaNombre || "").toLowerCase().trim();
-      const prodName = (p.nombre || "").toLowerCase().trim();
-
-      const pCatId = Number(p.idCategoriaProducto || p.categoriaId || (typeof p.categoria === "number" ? p.categoria : 0));
+      const pCatId = Number(
+        p.idCategoriaProducto || p.categoriaId || (typeof p.categoria === "number" ? p.categoria : 0)
+      );
       const targetCatId = Number(categoriaActiva);
-      const matchCatId = categoriaActiva !== null && pCatId > 0 && pCatId === targetCatId;
+      const matchCatId = pCatId > 0 && pCatId === targetCatId;
       const matchCatName = Boolean(
         catName &&
-        prodCatName &&
-        (prodCatName === catName ||
-          prodCatName.includes(catName) ||
-          catName.includes(prodCatName))
+          prodCatName &&
+          (prodCatName === catName || prodCatName.includes(catName) || catName.includes(prodCatName))
       );
 
       return matchCatId || matchCatName;
     });
 
-    // Priorizar productos con eventos de primero
     return [...list].sort((a, b) => {
+      const aAgotado = Boolean(a.agotado || Number(a.stock ?? 0) <= 0);
+      const bAgotado = Boolean(b.agotado || Number(b.stock ?? 0) <= 0);
+      if (aAgotado !== bAgotado) return aAgotado ? 1 : -1;
+
       const aEvts = Array.isArray(a.eventos) ? a.eventos : [];
       const bEvts = Array.isArray(b.eventos) ? b.eventos : [];
       const aHasEvent = aEvts.some((e) => isEventActiveInColombia(e, nowMs));
@@ -173,41 +279,53 @@ export default function PosVendedor() {
       if (!aHasEvent && bHasEvent) return 1;
       return 0;
     });
-  }, [productos, categoriaActiva, categorias]);
+  }, [productos, categoriaActiva, categorias, searchTerm]);
 
-  // Open FastFoodProductModal (el modal anterior completo)
   const handleOpenCustomize = async (producto) => {
     const prodStock = Number(producto?.stock !== undefined ? producto.stock : 0);
-    const isAgotado = Boolean(producto?.agotado || prodStock <= 0 || producto?.estado === "Inactivo" || producto?.estado === 0);
+    const isAgotado = Boolean(
+      producto?.agotado || prodStock <= 0 || producto?.estado === "Inactivo" || producto?.estado === 0
+    );
     if (isAgotado) {
       warning(
         "Producto agotado por el momento",
-        `El producto "${producto?.nombre || "seleccionado"}" está agotado en este momento y no está disponible.`
+        `El producto "${sanitizeBrandProductName(producto?.nombre || "seleccionado")}" está agotado en este momento.`
       );
       return;
     }
     setCustomizingProduct(producto);
     const prodId = producto.id || producto.idProducto;
-    if (fichasCache[prodId]) {
-      setCustomizingFicha(fichasCache[prodId]);
-      return;
-    }
+    const f = await handleEnsureFicha(prodId);
+    setCustomizingFicha(f || null);
+  };
 
-    try {
-      const f = await fichasTecnicasService.getFichaByProducto(prodId);
-      if (f) {
-        setFichasCache((prev) => ({ ...prev, [prodId]: f }));
-        setCustomizingFicha(f);
-      } else {
-        setCustomizingFicha(null);
-      }
-    } catch (e) {
-      console.warn("No se pudo cargar ficha técnica para producto:", prodId);
-      setCustomizingFicha(null);
+  const handleQuickAddComplemento = (comp) => {
+    if (!comp) return;
+    const res = addProduct({
+      productoId: comp.id || comp.idProducto,
+      varianteId: comp.idVarianteBase || null,
+      esVarianteBase: true,
+      nombre: sanitizeBrandProductName(comp.nombre),
+      precio: Number(comp.precio || 0),
+      imagen: isDrinkProduct(comp) ? resolveDrinkImage(comp) : comp.imagen || "",
+      adiciones: [],
+      observacion: "",
+      ingredientesRemovidos: [],
+      cantidad: 1,
+      stock: comp.stock
+    });
+    if (res?.success) {
+      setIsCartBouncing(true);
+      setTimeout(() => setIsCartBouncing(false), 500);
+      success("Agregado al pedido", sanitizeBrandProductName(comp.nombre));
     }
   };
 
-  // Confirm product customization from FastFoodProductModal
+  const handleOpenDrawerAtItem = (lineId = null, mode = null) => {
+    setDrawerInitialEdit({ lineId, mode });
+    setIsDrawerOpen(true);
+  };
+
   const handleModalConfirm = ({
     producto,
     cantidad,
@@ -221,52 +339,77 @@ export default function PosVendedor() {
     varianteDescripcion,
     varianteEspecificaciones,
     varianteCambios,
-    esVarianteDeEvento
+    esVarianteDeEvento,
+    splitFromOriginal = false
   }) => {
     const resolvedIsBase = Boolean(esVarianteBase ?? producto.esVarianteBase);
-    const displayName = producto.nombrePersonalizado || producto.nombre;
+    const displayName = sanitizeBrandProductName(producto.nombrePersonalizado || producto.nombre);
     const normalizedItemPayload = {
       productoId: producto.idProducto || producto.id,
-      varianteId: resolvedIsBase ? (producto.idVarianteBase || producto.idVariante || null) : (producto.idVariante || producto.id || producto.idProducto),
+      idProducto: producto.idProducto || producto.id,
+      id: producto.idProducto || producto.id,
+      varianteId: resolvedIsBase
+        ? (producto.idVarianteBase || producto.idVariante || null)
+        : (producto.idVariante || producto.id || producto.idProducto),
+      idVariante: resolvedIsBase
+        ? (producto.idVarianteBase || producto.idVariante || null)
+        : (producto.idVariante || producto.id || producto.idProducto),
       esVarianteBase: resolvedIsBase,
       varianteNombre: resolvedIsBase ? null : (varianteNombre || producto.varianteNombre || null),
       varianteDescripcion: resolvedIsBase ? null : (varianteDescripcion || producto.varianteDescripcion || null),
       varianteEspecificaciones: resolvedIsBase ? null : (varianteEspecificaciones || producto.varianteEspecificaciones || null),
-      varianteCambios: (!resolvedIsBase && Array.isArray(varianteCambios || producto.varianteCambios)) ? (varianteCambios || producto.varianteCambios) : [],
+      varianteCambios: !resolvedIsBase && Array.isArray(varianteCambios || producto.varianteCambios)
+        ? (varianteCambios || producto.varianteCambios)
+        : [],
       esVarianteDeEvento: Boolean(!resolvedIsBase && (esVarianteDeEvento || producto.esVarianteDeEvento)),
       nombre: displayName,
-      precio: producto.precio,
+      precio: Number(producto.precio || 0),
+      imagen: producto.imagen || "",
       adiciones: (adiciones || []).map((a) => ({
         idAdicion: a.idAdicion || a.id,
         id: a.idAdicion || a.id,
-        nombre: a.nombre,
+        nombre: sanitizeBrandProductName(a.nombre),
         precio: Number(a.precio || 0),
         cantidad: Number(a.cantidad || 1),
+        unidadMedida: a.unidadMedida,
+        porcionMinimaCantidad: a.porcionMinimaCantidad,
+        porcionMinimaUnidad: a.porcionMinimaUnidad,
         imagen: a.imagen || ""
       })),
       observacion,
+      observaciones: observacion,
       ingredientesRemovidos: Array.isArray(ingredientesRemovidos) ? ingredientesRemovidos : [],
       personalizaciones: personalizaciones || {},
       cantidad: Number(cantidad) || 1,
       stock: producto.stock,
       is2x1Promo: Boolean(producto.is2x1Promo),
-      cantidadCocina: producto.cantidadCocina || (producto.is2x1Promo ? (Number(cantidad) || 1) * 2 : (Number(cantidad) || 1))
+      cantidadCocina:
+        producto.cantidadCocina ||
+        (producto.is2x1Promo ? (Number(cantidad) || 1) * 2 : Number(cantidad) || 1)
     };
 
-    const wasEditing = editingCartIndex !== null;
-    if (wasEditing) {
-      updateCartItem(editingCartIndex, normalizedItemPayload);
+    if (editingCartLineKey) {
+      if (splitFromOriginal) {
+        replaceCartItem(editingCartLineKey, normalizedItemPayload, { splitFromOriginal: true });
+      } else {
+        updateCartItem(editingCartLineKey, normalizedItemPayload);
+      }
     } else {
       const addRes = addProduct(normalizedItemPayload);
       if (addRes && addRes.success === false) return;
     }
 
+    // Bebidas extra de combo
     let comboCfg = producto.configuracionCombo;
     if (typeof comboCfg === "string") {
-      try { comboCfg = JSON.parse(comboCfg); } catch (e) { comboCfg = null; }
+      try {
+        comboCfg = JSON.parse(comboCfg);
+      } catch (_) {
+        comboCfg = null;
+      }
     }
     const isComboProd = Boolean(comboCfg?.esCombo);
-    const requiredDrinks = isComboProd ? (Number(comboCfg.cantidadBebidas) || 1) : 0;
+    const requiredDrinks = isComboProd ? Number(comboCfg.cantidadBebidas) || 1 : 0;
     let includedQuotaRemaining = requiredDrinks;
 
     if (Array.isArray(bebidas) && bebidas.length > 0) {
@@ -279,9 +422,13 @@ export default function PosVendedor() {
         if (!isComboProd || extraQty > 0) {
           addProduct({
             productoId: b.id || b.idProducto,
-            varianteId: b.id || b.idProducto,
-            nombre: isComboProd ? `${b.nombre} (Bebida Extra)` : b.nombre,
+            varianteId: b.idVarianteBase || null,
+            esVarianteBase: true,
+            nombre: sanitizeBrandProductName(
+              isComboProd ? `${b.nombre} (Bebida Extra)` : b.nombre
+            ),
             precio: Number(b.precio || 0),
+            imagen: resolveDrinkImage(b),
             adiciones: [],
             observacion: isComboProd ? `Bebida extra de ${displayName}` : `Acompañante de ${displayName}`,
             cantidad: isComboProd ? extraQty : qty,
@@ -291,43 +438,25 @@ export default function PosVendedor() {
       }
     }
 
-    setEditingCartIndex(null);
+    setEditingCartLineKey(null);
     setCustomizingProduct(null);
     setCustomizingFicha(null);
 
-    // Bouncing animation on cart
     setIsCartBouncing(true);
-    setTimeout(() => setIsCartBouncing(false), 600);
-    if (wasEditing) {
-      setIsReviewOpen(true);
-    }
+    setTimeout(() => setIsCartBouncing(false), 550);
   };
 
-  const handleOpenEditCartItem = (idx) => {
-    const item = cart[idx];
-    if (!item) return;
-    const prod = (productos || []).find((p) => Number(p.id || p.idProducto) === Number(item.productoId));
-    if (!prod) {
-      warning("Producto no disponible", "Este producto ya no se encuentra activo en el catálogo.");
-      return;
-    }
-    setIsReviewOpen(false);
-    setEditingCartIndex(idx);
-    handleOpenCustomize(prod);
-  };
-
-  // Complete checkout via PosCheckoutModal (modal de pago anterior)
   const handleConfirmCheckout = async (checkoutData) => {
     try {
       const res = await submitOrder({
         ...checkoutData,
-        tipoEntrega: "En Mesa",
-        empaqueParaLlevar: false
+        tipoEntrega: checkoutData.tipoEntrega || "En Mesa",
+        empaqueParaLlevar: Boolean(checkoutData.empaqueParaLlevar)
       });
       setLastCreatedOrder(res);
       setLastOrderData(checkoutData);
       setIsCheckoutOpen(false);
-      setIsReviewOpen(false);
+      setIsDrawerOpen(false);
       setKioskStep("confirmation");
     } catch (err) {
       console.error("Error al registrar venta en POS:", err);
@@ -336,24 +465,18 @@ export default function PosVendedor() {
     }
   };
 
-  // Reset after order completion
   const handleResetKiosk = useCallback(() => {
     clearCart();
-    setOrderMode("Comer aquí");
+    setSearchTerm("");
     setKioskStep("catalog");
     setLastCreatedOrder(null);
     setLastOrderData(null);
-    setIsReviewOpen(false);
+    setIsDrawerOpen(false);
     setIsCheckoutOpen(false);
     setIsCancelConfirmOpen(false);
-  }, [clearCart]);
+    setConfirmClearSidebar(false);
+  }, [clearCart, setSearchTerm]);
 
-  // Staff discrete exit handler (volver a gestión de ventas)
-  const handleStaffExit = () => {
-    navigate("/ventas/gestion-ventas");
-  };
-
-  // Step 2: Confirmation Screen
   if (kioskStep === "confirmation") {
     const orderNumber =
       lastCreatedOrder?.codigoPedido ||
@@ -362,10 +485,18 @@ export default function PosVendedor() {
       lastCreatedOrder?.data?.codigoPedido ||
       lastCreatedOrder?.data?.numeroVenta ||
       lastCreatedOrder?.data?.codigo ||
-      (lastCreatedOrder?.idVenta ? `VEN-${String(lastCreatedOrder.idVenta).slice(-4).padStart(4, "0")}` : "VEN-0042");
+      (lastCreatedOrder?.idVenta
+        ? `VEN-${String(lastCreatedOrder.idVenta).slice(-4).padStart(4, "0")}`
+        : "VEN-0042");
 
     return (
-      <Suspense fallback={<div className="min-h-full w-full flex items-center justify-center p-8"><div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin" /></div>}>
+      <Suspense
+        fallback={
+          <div className="min-h-full w-full flex items-center justify-center p-8">
+            <div className="w-8 h-8 border-4 border-[#D9383A] border-t-transparent rounded-full animate-spin" />
+          </div>
+        }
+      >
         <KioskConfirmation
           orderId={orderNumber}
           orderData={lastOrderData}
@@ -375,102 +506,474 @@ export default function PosVendedor() {
     );
   }
 
-  // Step 1: Catalog & Ordering Screen (Entra de una vez a crear venta)
+  const editingCartItemObj = editingCartLineKey
+    ? cart.find((it) => String(it.uiLineId || it.cartItemId) === String(editingCartLineKey)) || null
+    : null;
+
   return (
-    <div className="relative min-h-full w-full bg-[#FAFAFA] dark:bg-gray-950 flex flex-col justify-between select-none pb-24 sm:pb-28">
-      {/* Main Kiosk Area: Horizontal Categories (< md) / Vertical Category Rail (md+) + Products Grid */}
-      <div className="w-full flex-1 flex flex-col md:flex-row gap-3 sm:gap-4 p-3 sm:p-4 lg:p-5 items-stretch md:items-start">
-        {/* Category Rail (horizontal scrollable bar on mobile, sticky left rail on md+) */}
-        <KioskCategoryRail
-          categorias={categorias}
-          categoriaActiva={categoriaActiva}
-          onSelectCategoria={setCategoriaActiva}
-          eventCount={eventProductsCount}
-        />
+    <div className="relative min-h-full w-full bg-[#F8FAFC] dark:bg-gray-950 flex flex-col select-none pb-24 lg:pb-0">
+      {/* ═══════════════════════════════════════════════════════════════════
+          LAYOUT DE MOSTRADOR (ESCRITORIO LG+):
+          [Categorías] + [Buscador + Catálogo] + [Panel Pedido Fijo Derecha]
+         ═══════════════════════════════════════════════════════════════════ */}
+      <div className="w-full flex-1 flex flex-col lg:flex-row gap-3.5 p-3 sm:p-4 items-stretch">
+        {/* Área Izquierda/Central: Categorías + Buscador + Catálogo */}
+        <div className="flex-1 min-w-0 flex flex-col md:flex-row gap-3 items-stretch md:items-start">
+          <KioskCategoryRail
+            categorias={categorias}
+            categoriaActiva={categoriaActiva}
+            onSelectCategoria={setCategoriaActiva}
+            eventCount={eventProductsCount}
+          />
 
-        {/* Right / Center Products Content Area */}
-        <section className="flex-1 min-w-0 flex flex-col">
-          {/* Top Promo Carousel or Skeleton */}
-          {loading ? (
-            <div className="w-full h-36 sm:h-48 rounded-2xl sm:rounded-3xl mb-4 bg-gray-100 dark:bg-gray-800/60 animate-pulse border-2 border-gray-200/50 dark:border-gray-700/40" />
-          ) : (
-            <KioskPromoCarousel
-              productos={productos}
-              onSelectProduct={handleOpenCustomize}
-            />
-          )}
+          <section className="flex-1 min-w-0 flex flex-col">
+            {/* Barra superior de búsqueda rápida + encabezado de categoría */}
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate">
+                  {searchTerm.trim()
+                    ? `Resultados para "${searchTerm.trim()}"`
+                    : categoriaActiva === null
+                      ? "Menú del Mostrador"
+                      : categoriaActiva === "eventos"
+                        ? "Promociones y Eventos"
+                        : stripEmojis(
+                            categorias.find(
+                              (c) => (c.id || c.idCategoriaProducto) === categoriaActiva
+                            )?.nombre || "Menú"
+                          )}
+                </h2>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-gray-400 bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                  {loading ? "…" : visibleProducts.length}
+                </span>
+              </div>
 
-          {/* Products Grid */}
-          <div className="flex-1">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg sm:text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight truncate">
-                {categoriaActiva === null
-                  ? "Todos los Productos"
-                  : categoriaActiva === "eventos"
-                  ? "Promociones y Ofertas"
-                  : stripEmojis(categorias.find((c) => (c.id || c.idCategoriaProducto) === categoriaActiva)?.nombre || "Menú")}
-              </h2>
-              <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2.5 sm:px-3 py-1 rounded-full shrink-0">
-                {loading ? "Cargando..." : `${visibleProducts.length} ${visibleProducts.length === 1 ? "producto" : "productos"}`}
-              </span>
+              {/* Buscador instantáneo para el cajero */}
+              <div className="relative w-full sm:w-72 md:w-80 shrink-0">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Buscar plato, bebida, combo..."
+                  className="w-full pl-9 pr-8 py-2 bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-800 rounded-xl text-xs sm:text-[13px] font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-slate-900 dark:focus:border-slate-400 transition shadow-2xs"
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    aria-label="Limpiar búsqueda"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-gray-200 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
+            {/* Banner compacto de eventos (oculto mientras busca para no estorbar) */}
+            {!searchTerm.trim() && (
+              loading ? (
+                <div className="w-full h-32 rounded-2xl mb-3 bg-slate-200/70 dark:bg-gray-800/60 animate-pulse" />
+              ) : (
+                <KioskPromoCarousel
+                  productos={productos}
+                  onSelectProduct={handleOpenCustomize}
+                />
+              )
+            )}
+
+            {/* Grilla de productos */}
             {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3">
                 {[...Array(8)].map((_, i) => (
                   <div
                     key={i}
-                    className="rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 bg-white dark:bg-gray-900 border-2 border-gray-100 dark:border-gray-800 animate-pulse flex flex-col justify-between min-h-[240px] sm:min-h-[310px]"
+                    className="rounded-2xl p-3 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 animate-pulse min-h-[220px] flex flex-col justify-between"
                   >
-                    <div className="w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl bg-gray-100 dark:bg-gray-800" />
-                    <div className="mt-2.5 sm:mt-3 flex-1 flex flex-col justify-between">
-                      <div className="h-4 sm:h-5 bg-gray-100 dark:bg-gray-800 rounded-lg w-3/4 mb-2" />
-                      <div className="mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                        <div className="h-5 sm:h-6 bg-gray-100 dark:bg-gray-800 rounded-lg w-1/3" />
-                        <div className="h-7 w-14 sm:w-16 bg-gray-100 dark:bg-gray-800 rounded-xl" />
-                      </div>
+                    <div className="w-full h-28 rounded-xl bg-slate-100 dark:bg-gray-800" />
+                    <div className="space-y-2 mt-2.5">
+                      <div className="h-4 bg-slate-100 dark:bg-gray-800 rounded w-3/4" />
+                      <div className="h-6 bg-slate-100 dark:bg-gray-800 rounded w-1/2" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : visibleProducts.length === 0 ? (
-              <div className="w-full py-12 sm:py-16 flex flex-col items-center justify-center rounded-2xl sm:rounded-3xl border-2 border-dashed border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-center p-6">
-                <Utensils className="w-10 h-10 sm:w-12 sm:h-12 text-gray-300 dark:text-gray-600 mb-2" />
-                <p className="text-base sm:text-lg font-black text-gray-700 dark:text-gray-200">No hay productos en esta categoría</p>
-                <p className="text-xs sm:text-sm font-semibold text-gray-400 dark:text-gray-500 mt-1">Selecciona otra categoría para continuar</p>
+              <div className="w-full py-12 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 dark:border-gray-800 bg-white dark:bg-gray-900 text-center p-6">
+                <Utensils className="w-9 h-9 text-slate-300 dark:text-gray-600 mb-2" />
+                <p className="text-sm font-extrabold text-slate-700 dark:text-gray-200">
+                  {searchTerm.trim()
+                    ? `No hay coincidencias para "${searchTerm.trim()}"`
+                    : "No hay productos en esta categoría"}
+                </p>
+                {searchTerm.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    className="mt-2.5 px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Ver todo el menú
+                  </button>
+                )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-4">
-                {visibleProducts.map((p) => (
-                  <KioskProductCard
-                    key={p.id || p.idProducto}
-                    producto={p}
-                    onSelect={handleOpenCustomize}
-                  />
-                ))}
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3">
+                {visibleProducts.map((p) => {
+                  const pid = Number(p.id || p.idProducto);
+                  return (
+                    <KioskProductCard
+                      key={pid}
+                      producto={p}
+                      inCartQty={inCartByProductId.get(pid) || 0}
+                      onSelect={handleOpenCustomize}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            COLUMNA DERECHA FIJA (ESCRITORIO LG+): PANEL DE PEDIDO EN MOSTRADOR
+           ═══════════════════════════════════════════════════════════════════ */}
+        <aside
+          aria-label="Pedido actual en mostrador"
+          className="hidden lg:flex lg:flex-col w-[360px] xl:w-[410px] shrink-0 lg:sticky lg:top-3 lg:h-[calc(100dvh-5.5rem)] bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/90 dark:border-gray-800 shadow-xs overflow-hidden"
+        >
+          {/* Header del pedido */}
+          <div className="px-4 py-3 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-[#D9383A]/10 dark:bg-red-950/60 text-[#D9383A] dark:text-red-400 flex items-center justify-center shrink-0">
+                <ShoppingCart className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                    Pedido actual
+                  </h2>
+                  {totalCartItems > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-slate-900 dark:bg-[#D9383A] text-white text-[10.5px] font-extrabold tabular-nums">
+                      {totalCartItems}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {cart.length > 0 && (
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleOpenDrawerAtItem(null, null)}
+                  title="Abrir vista ampliada del pedido"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-gray-800 transition cursor-pointer"
+                >
+                  <Maximize2 className="w-3 h-3" />
+                  <span>Ampliar</span>
+                </button>
+
+                {/* Botón Vaciar discreto con confirmación en 2 pasos */}
+                <div ref={clearSidebarRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearSidebar((p) => !p)}
+                    title="Vaciar pedido"
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                      confirmClearSidebar
+                        ? "bg-slate-100 dark:bg-gray-800 text-slate-900 dark:text-white"
+                        : "text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-gray-800"
+                    }`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+
+                  {confirmClearSidebar && (
+                    <div
+                      role="dialog"
+                      aria-label="Confirmar vaciado de pedido"
+                      className="absolute right-0 top-full mt-1.5 z-40 w-56 rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 shadow-xl p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150"
+                    >
+                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        ¿Vaciar pedido actual?
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-gray-400 leading-snug">
+                        Se quitarán {totalCartItems} {totalCartItems === 1 ? "producto" : "productos"}.
+                      </p>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearSidebar(false)}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200 text-[11px] font-bold cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearCart();
+                            setConfirmClearSidebar(false);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[#D9383A] hover:bg-[#B91C1C] text-white text-[11px] font-extrabold cursor-pointer"
+                        >
+                          Sí, vaciar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
-        </section>
+
+          {/* Lista de ítems del pedido */}
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5">
+            {cart.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center px-4 py-10">
+                <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-gray-800 flex items-center justify-center text-slate-400 mb-3">
+                  <ShoppingCart className="w-7 h-7" />
+                </div>
+                <p className="text-sm font-extrabold text-slate-800 dark:text-gray-200">
+                  Pedido vacío
+                </p>
+                <p className="text-xs text-slate-500 dark:text-gray-400 mt-1 leading-relaxed">
+                  Selecciona productos del catálogo para agregar al mostrador. Puedes personalizar toppings, quitar insumos o separar unidades.
+                </p>
+              </div>
+            ) : (
+              cart.map((item) => {
+                const lineKey = item.uiLineId || item.cartItemId;
+                const isItemDrink = isDrinkProduct(item);
+                const adds = Array.isArray(item.adiciones) ? item.adiciones : [];
+                const addsUnit = adds.reduce(
+                  (s, a) => s + (Number(a.precio) || 0) * (Number(a.cantidad) || 1),
+                  0
+                );
+                const lineTotal = ((Number(item.precio) || 0) + addsUnit) * (Number(item.cantidad) || 1);
+                const removedList = Array.isArray(item.ingredientesRemovidos)
+                  ? item.ingredientesRemovidos
+                  : [];
+                const thumbImg = isItemDrink
+                  ? resolveDrinkImage(item)
+                  : item.imagen
+                    ? getOptimizedImageUrl(item.imagen, 120)
+                    : "";
+
+                return (
+                  <div
+                    key={lineKey}
+                    className="rounded-xl border border-slate-200/85 dark:border-gray-800 bg-slate-50/50 dark:bg-gray-800/40 p-2.5 space-y-2"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-11 h-11 rounded-lg bg-white dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 overflow-hidden shrink-0 flex items-center justify-center">
+                        {thumbImg ? (
+                          <img
+                            src={thumbImg}
+                            alt={item.nombre}
+                            width="44"
+                            height="44"
+                            loading="lazy"
+                            decoding="async"
+                            className={`w-full h-full ${isItemDrink ? "object-contain p-1" : "object-cover"}`}
+                          />
+                        ) : (
+                          <FoodIconBadge name={item.nombre} size={20} />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <h4 className="text-xs font-extrabold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                            {sanitizeBrandProductName(item.nombre)}
+                          </h4>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(lineKey)}
+                            aria-label={`Quitar ${item.nombre}`}
+                            className="p-1 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                          {item.splitUnitId && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 text-[9.5px] font-extrabold">
+                              <Split className="w-2.5 h-2.5" /> Unidad separada
+                            </span>
+                          )}
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-gray-400 tabular-nums">
+                            {formatCOP((Number(item.precio) || 0) + addsUnit)} c/u
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Pills de adiciones, ingredientes removidos y nota */}
+                    {(adds.length > 0 || removedList.length > 0 || item.observacion) && (
+                      <div className="flex flex-wrap gap-1">
+                        {adds.map((a, aIdx) => (
+                          <span
+                            key={`ad-${aIdx}`}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 text-[10px] font-bold"
+                          >
+                            +{Number(a.cantidad || 1) > 1 ? `${a.cantidad}x ` : ""}
+                            {a.nombre}
+                          </span>
+                        ))}
+                        {removedList.map((rem, rIdx) => (
+                          <span
+                            key={`rem-${rIdx}`}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200/80 dark:border-red-900/60 text-[10px] font-bold"
+                          >
+                            <Ban className="w-2.5 h-2.5 shrink-0" />
+                            Sin {rem}
+                          </span>
+                        ))}
+                        {item.observacion && (
+                          <span className="text-[10.5px] text-amber-700 dark:text-amber-300 italic truncate max-w-full">
+                            Nota: {item.observacion}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Controles: stepper + Editar / Toppings + subtotal */}
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-gray-700/60">
+                      <div className="flex items-center gap-1.5">
+                        <div className="inline-flex items-center bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 rounded-lg p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => decrement(lineKey)}
+                            aria-label="Restar unidad"
+                            className="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-gray-800 flex items-center justify-center text-slate-700 dark:text-gray-200 cursor-pointer"
+                          >
+                            <Minus className="w-3 h-3 stroke-[2.75]" />
+                          </button>
+                          <span className="w-6 text-center text-xs font-black text-slate-900 dark:text-white tabular-nums">
+                            {item.cantidad}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => increment(lineKey)}
+                            aria-label="Sumar unidad"
+                            className="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-gray-800 flex items-center justify-center text-slate-700 dark:text-gray-200 cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3 stroke-[2.75]" />
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDrawerAtItem(lineKey, "dish")}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 hover:border-slate-400 text-[10.5px] font-bold text-slate-700 dark:text-gray-200 transition cursor-pointer"
+                          title={isItemDrink ? "Cambiar tamaño o sabor" : "Editar variantes, ingredientes, notas o separar unidad"}
+                        >
+                          <Pencil className="w-2.5 h-2.5" />
+                          <span>{isItemDrink ? "Tamaño/Sabor" : "Editar"}</span>
+                        </button>
+
+                        {!isItemDrink && allAdiciones.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenDrawerAtItem(lineKey, "toppings")}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 hover:border-[#D9383A]/60 text-[10.5px] font-bold text-slate-700 dark:text-gray-200 transition cursor-pointer"
+                            title="Personalizar toppings / adiciones"
+                          >
+                            <Sliders className="w-2.5 h-2.5 text-[#D9383A]" />
+                            <span>Toppings</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <span className="text-xs font-black text-slate-900 dark:text-white tabular-nums shrink-0">
+                        {formatCOP(lineTotal)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+
+            {/* Recomendados rápidos para acompañar (sin marcas externas) */}
+            {cart.length > 0 && complementosOrden.length > 0 && (
+              <div className="pt-2 border-t border-slate-200/70 dark:border-gray-800 space-y-1.5">
+                <p className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-gray-400 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-[#D9383A]" />
+                  <span>Sugerir acompañamiento</span>
+                </p>
+                <div className="space-y-1.5">
+                  {complementosOrden.slice(0, 3).map((comp) => (
+                    <div
+                      key={comp.id || comp.idProducto}
+                      className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-gray-800/60 border border-slate-200/80 dark:border-gray-800"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11.5px] font-bold text-slate-800 dark:text-gray-100 truncate">
+                          {sanitizeBrandProductName(comp.nombre)}
+                        </p>
+                        <p className="text-[10.5px] font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
+                          {formatCOP(comp.precio)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddComplemento(comp)}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-900 hover:text-white dark:bg-gray-700 dark:hover:bg-[#D9383A] text-slate-800 dark:text-gray-100 text-[11px] font-extrabold transition cursor-pointer shrink-0"
+                      >
+                        + Agregar
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Resumen y botón principal de cobro */}
+          <div className="p-3.5 bg-slate-50/80 dark:bg-gray-900 border-t border-slate-200/85 dark:border-gray-800 space-y-2.5 shrink-0">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs font-bold text-slate-600 dark:text-gray-400">
+                Total del pedido ({totalCartItems})
+              </span>
+              <span className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
+                {formatCOP(total)}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={cart.length === 0}
+              onClick={() => setIsCheckoutOpen(true)}
+              className="w-full py-3.5 px-4 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-500 text-white font-extrabold text-sm shadow-md shadow-[#D9383A]/20 disabled:shadow-none transition flex items-center justify-between gap-2 cursor-pointer disabled:cursor-not-allowed active:scale-[0.99]"
+            >
+              <span>Cobrar / Finalizar Venta</span>
+              <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-0.5 rounded-lg text-xs font-black tabular-nums">
+                <span>{formatCOP(total)}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
+          </div>
+        </aside>
       </div>
 
-      {/* Fixed Bottom Bar: Cart item count, total, "Ver mi pedido" and "Cancelar pedido" */}
+      {/* Barra inferior fija solo en móvil/tablet (< lg) */}
       <KioskBottomBar
         totalItems={totalCartItems}
         total={total}
-        orderMode={orderMode}
-        onOpenReview={() => setIsReviewOpen(true)}
+        onOpenReview={() => handleOpenDrawerAtItem(null, null)}
         onCancelOrder={() => setIsCancelConfirmOpen(true)}
         isBouncing={isCartBouncing}
       />
 
-      {/* Modal anterior completo: FastFoodProductModal (mise en place, adiciones, gaseosas y reseñas) */}
+      {/* Modal completo de producto (con tamaños/variantes reales de bebidas y validación dinámica de observaciones) */}
       {Boolean(customizingProduct) && (
         <Suspense fallback={null}>
           <FastFoodProductModal
             isOpen={Boolean(customizingProduct)}
             onClose={() => {
-              setEditingCartIndex(null);
+              setEditingCartLineKey(null);
               setCustomizingProduct(null);
               setCustomizingFicha(null);
             }}
@@ -480,49 +983,64 @@ export default function PosVendedor() {
             fichasMap={fichasCache}
             allAdiciones={allAdiciones}
             allBebidas={allBebidas}
-            editingCartItem={
-              editingCartIndex !== null && cart[editingCartIndex]
-                ? {
-                    ...cart[editingCartIndex],
-                    cartItemId: `pos-${editingCartIndex}`,
-                    idProducto: cart[editingCartIndex].productoId,
-                    idVariante: cart[editingCartIndex].varianteId,
-                    observaciones: cart[editingCartIndex].observacion || "",
-                    observacion: cart[editingCartIndex].observacion || ""
-                  }
-                : null
-            }
+            editingCartItem={editingCartItemObj}
             onConfirm={handleModalConfirm}
             mode="pos"
           />
         </Suspense>
       )}
 
-      {/* Order Review Modal "Mi Pedido" */}
-      {isReviewOpen && (
+      {/* CartDrawer completo adaptado al Mostrador (inline toppings, variantes, separar 1 unidad, bebidas reales y notas validadas) */}
+      {isDrawerOpen && (
         <Suspense fallback={null}>
-          <KioskOrderReviewModal
-            isOpen={isReviewOpen}
-            onClose={() => setIsReviewOpen(false)}
+          <CartDrawer
+            mode="pos"
+            isOpen={isDrawerOpen}
+            onClose={() => {
+              setIsDrawerOpen(false);
+              setDrawerInitialEdit({ lineId: null, mode: null });
+            }}
             cart={cart}
-            orderMode={orderMode}
-            onChangeOrderMode={setOrderMode}
-            onIncrement={increment}
-            onDecrement={decrement}
-            onRemoveItem={removeItem}
-            onEditItem={handleOpenEditCartItem}
-            subtotal={subtotal}
-            descuento={descuento}
-            total={total}
+            productosCatalogo={productos}
+            fichasMap={fichasCache}
+            onEnsureFicha={handleEnsureFicha}
+            foodAdiciones={allAdiciones}
+            complementosOrden={complementosOrden}
+            clientSubtotal={subtotal}
+            discountPercent={0}
+            clientDiscountMonto={descuento}
+            totalCheckout={total}
+            updateQuantity={updateQuantity}
+            updateItemAdiciones={updateItemAdiciones}
+            replaceCartItem={replaceCartItem}
+            removeFromCart={removeItem}
+            clearCart={clearCart}
+            getProductQuantityInCart={getProductQuantityInCart}
+            onAddComplemento={handleQuickAddComplemento}
             onProceedToCheckout={() => {
-              setIsReviewOpen(false);
+              setIsDrawerOpen(false);
+              setDrawerInitialEdit({ lineId: null, mode: null });
               setIsCheckoutOpen(true);
             }}
+            onStockLimitError={(name, max) =>
+              warning(
+                "Cantidad no disponible",
+                buildStockLimitMessage({
+                  productName: name,
+                  attemptedQty: (Number(max) || 0) + 1,
+                  maxOrderableQty: Number(max) || 0
+                })
+              )
+            }
+            isDrinkProduct={isDrinkProduct}
+            resolveDrinkImage={resolveDrinkImage}
+            initialEditLineId={drawerInitialEdit.lineId}
+            initialEditMode={drawerInitialEdit.mode}
           />
         </Suspense>
       )}
 
-      {/* Modal de Pago: PosCheckoutModal (clientes, fidelidad, pago en efectivo y cálculo de vuelto) */}
+      {/* Checkout 2 columnas de mostrador (modalidad mesa/llevar, observaciones validadas, fidelización y efectivo) */}
       {isCheckoutOpen && (
         <Suspense fallback={null}>
           <PosCheckoutModal
@@ -534,11 +1052,14 @@ export default function PosVendedor() {
             total={total}
             onConfirm={handleConfirmCheckout}
             loading={loading}
+            fichasByProduct={fichasCache}
+            fichasByVariant={fichasByVariant}
+            fichasLoaded={fichasLoaded}
           />
         </Suspense>
       )}
 
-      {/* Cancel Confirmation Modal */}
+      {/* Confirmación de cancelación móvil */}
       {isCancelConfirmOpen && (
         <Suspense fallback={null}>
           <KioskCancelConfirmModal
