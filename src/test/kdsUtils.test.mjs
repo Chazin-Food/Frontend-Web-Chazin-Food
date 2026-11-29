@@ -8,6 +8,7 @@ import {
   cleanKitchenItemNote,
   normalizeKitchenAdditions,
   extractRemovedIngredients,
+  extractOrderCriticalAlerts,
   resolveOrderChannelInfo,
   sortOrdersFIFO,
   distributeOrdersIntoFifoColumns,
@@ -67,6 +68,14 @@ test("parseKdsProductName elimina variantes repetidas como (Jitomate) (Jitomate)
   });
   assert.equal(resDrink.baseName, "Agua Cristal sin Gas (600 ml)");
   assert.equal(resDrink.variantLabel, "");
+
+  // Limpieza oficial de marca Chazin Food
+  const resBrand = parseKdsProductName({
+    nombre: "Papas Corral Grandes",
+    esVarianteBase: true
+  });
+  assert.equal(resBrand.baseName, "Papas Chazin Grandes");
+  assert.equal(resBrand.fullDisplayName, "Papas Chazin Grandes");
 });
 
 // 3. Conversión operativa kg/L -> g/ml + detección de Ajuste Variante
@@ -143,6 +152,7 @@ test("normalizeKitchenAdditions y extractRemovedIngredients normalizan correctam
 
   const removed = extractRemovedIngredients({
     ingredientesRemovidos: ["Tomate Chonto Maduro"],
+    observaciones: "Sin cebolla • Término 3/4 • Sin observaciones",
     receta: {
       ingredientes: [
         { nombre: "Tomate Chonto Maduro (OMITIR - pedido cliente)", omitido: true },
@@ -151,7 +161,24 @@ test("normalizeKitchenAdditions y extractRemovedIngredients normalizan correctam
       ]
     }
   });
-  assert.deepEqual(removed, ["Tomate Chonto Maduro", "Cebolla Roja"]);
+  assert.deepEqual(removed, ["Tomate Chonto Maduro", "Cebolla Roja", "cebolla"]);
+
+  const summary = extractOrderCriticalAlerts({
+    productos: [
+      { nombre: "Papas Corral Grandes" },
+      {
+        nombre: "Hamburguesa Clásica Chazin",
+        observaciones: "Sin pepinillos • Término 3/4",
+        varianteCambios: [{ texto: "▲ Carne: 0.3 kg" }]
+      }
+    ]
+  });
+  assert.deepEqual(summary.removedAll, ["pepinillos"]);
+  assert.equal(summary.dishesWithAlerts, 1);
+  assert.equal(summary.itemFlags[0].hasAlert, false);
+  assert.equal(summary.itemFlags[1].hasRemoval, true);
+  assert.equal(summary.itemFlags[1].hasChanges, true);
+  assert.equal(summary.itemFlags[1].hasNote, true);
 });
 
 // 7. Ordenamiento estricto FIFO

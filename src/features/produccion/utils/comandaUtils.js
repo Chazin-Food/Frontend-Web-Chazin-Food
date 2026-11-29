@@ -1,6 +1,7 @@
 import { resolveOrderTimings } from "./tiempoProduccionUtils";
 import { escapeHtml } from "@/shared/utils/htmlSanitizer";
 import { buildBrandTicketLogoHtml } from "@/shared/utils/reportBranding";
+import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 
 /**
  * Utilidad para imprimir la comanda de cocina (Ticket térmico o estándar de producción)
@@ -267,9 +268,9 @@ export function imprimirComanda(orden) {
         <tr class="item-row">
           <td class="item-qty">x${escapeHtml(qty)}</td>
           <td>
-            <div class="item-name">${escapeHtml(p.nombre)}</div>
+            <div class="item-name">${escapeHtml(sanitizeBrandProductName(p.nombre))}</div>
             ${removedIngs.length > 0 ? `<div class="item-omit">*** SIN / OMITIR: ${removedIngs.map(r => escapeHtml(r)).join(', ')} ***</div>` : ''}
-            ${p.varianteNombre && !p.esVarianteBase ? `<div class="item-adds">Variante: <strong>${escapeHtml(p.varianteNombre)}</strong>${p.esVarianteDeEvento ? " (Evento)" : ""}</div>` : ''}
+            ${p.varianteNombre && !p.esVarianteBase ? `<div class="item-adds">Variante: <strong>${escapeHtml(sanitizeBrandProductName(p.varianteNombre))}</strong>${p.esVarianteDeEvento ? " (Evento)" : ""}</div>` : ''}
             ${varCambios.length > 0 ? `<div class="item-adds">Cambios: ${varCambios.map(c => escapeHtml(c.texto || c.insumoNombre)).join(', ')}</div>` : ''}
             ${activeIngs.length > 0 ? `<div class="item-notes">Insumos: ${activeIngs.map(ing => `${escapeHtml(ing.nombre)} (${escapeHtml(ing.cantidad)})`).join(', ')}</div>` : ''}
             ${specsStr ? `<div class="item-notes">Specs: ${escapeHtml(specsStr)}</div>` : ''}
@@ -293,7 +294,7 @@ export function imprimirComanda(orden) {
     <div class="checklist-title">Checklist de Verificación (${orden.pedidoCompleto ? "COMPLETO ✅" : "INCOMPLETO ⚠️"})</div>
     ${orden.checklistPreparacion.map(c => `
       <div class="chk-item">
-        <span>${escapeHtml(c.cantidad)} ${escapeHtml(c.nombre)}</span>
+        <span>${escapeHtml(c.cantidad)} ${escapeHtml(sanitizeBrandProductName(c.nombre))}</span>
         <span>${c.completado ? "✅" : "❌"} ${!c.completado && c.motivo ? `(${escapeHtml(c.motivo)})` : ''}</span>
       </div>
     `).join('')}

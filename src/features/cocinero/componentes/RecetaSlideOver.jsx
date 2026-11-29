@@ -14,6 +14,7 @@ import {
   Flame
 } from "lucide-react";
 import { productosService } from "@/features/ventas/servicios/productosService";
+import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import {
   parseKdsProductName,
   formatKitchenIngredientQty,
@@ -206,7 +207,7 @@ export function RecetaSlideOver({
                   >
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
-                        {prod.nombre}
+                        {sanitizeBrandProductName(prod.nombre)}
                       </p>
                       <p className="text-[11px] font-semibold text-slate-500 dark:text-gray-400 truncate">
                         {prod.categoria || prod.categoriaNombre || "Menú Chazin"}

@@ -1,4 +1,5 @@
 import { getColombiaDateISO, getColombiaDateParts, extractDateOnlyISO } from "../../../shared/utils/dateUtils.js";
+import { sanitizeBrandProductName } from "../../../shared/utils/brandUtils.js";
 
 const VARIANT_TO_PRODUCT_MAP = {
   "clásica 150g": "Hamburguesa Clásica Chazin",
@@ -19,7 +20,7 @@ const VARIANT_TO_PRODUCT_MAP = {
   "familiar para compartir (2 personas)": "Salchipapa Criolla Chazin",
   "porción costeña grande": "Salchipapa Costeña Chazin",
   "porción individual 150g": "Porción Papas a la Francesa (150g)",
-  "porción individual": "Papas Corral Grandes",
+  "porción individual": "Papas Chazin Grandes",
   "sin azúcar / light 400ml": "Gaseosa Coca-Cola 400ml",
   "botella 1.5 litros": "Gaseosa Manzana Postobón 400ml"
 };
@@ -52,7 +53,7 @@ export function cleanProductName(rawName) {
     return null;
   }
 
-  let nombreLimpio = trimmed
+  let nombreLimpio = sanitizeBrandProductName(trimmed)
     .replace(/\s*\(.*?\)/g, "")
     .replace(/\s*-\s*base/i, "")
     .trim();

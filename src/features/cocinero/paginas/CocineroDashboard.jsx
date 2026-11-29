@@ -482,6 +482,24 @@ export function CocineroDashboard() {
     [pedidos, confirmAction, clearOrderChecklist, showUndoToast, success, fetchPedidos, notifyError]
   );
 
+  // Reabrir comanda desde Historial con confirmación rápida y clara
+  const handleReabrirComanda = useCallback(
+    async (id) => {
+      const pedObj = pedidos.find(
+        (p) => String(p.id) === String(id) || String(p.idVenta) === String(id)
+      );
+      const codigo = pedObj?.codigo || `VEN-${String(id).padStart(4, "0")}`;
+      const confirmed = await confirmAction(
+        "¿Devolver comanda al tablero?",
+        `¿Devolver comanda ${codigo} al tablero de cocina?`,
+        "Sí, devolver a cocina"
+      );
+      if (!confirmed) return;
+      await cambiarEstado(id, "En Preparación", { silentConfirm: true });
+    },
+    [pedidos, confirmAction, cambiarEstado]
+  );
+
   // ── Despachar / Entregar Comanda (Ficha SENA 3209616: Domicilio → Despachado, Local → Entregado) ──
   const despacharOrden = useCallback(
     async (orderId, options = {}) => {
@@ -1192,7 +1210,7 @@ export function CocineroDashboard() {
         {vistaPrincipal === "historial" ? (
           <HistorialComandasLista
             pedidos={pedidosHistorial}
-            onReabrir={(id) => cambiarEstado(id, "En Preparación")}
+            onReabrir={handleReabrirComanda}
             onVerReceta={verReceta}
             onVerDetalle={handleOpenDetalle}
             onVolverAlTablero={() => handleSwitchVista("tablero")}

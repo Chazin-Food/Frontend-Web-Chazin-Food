@@ -303,36 +303,36 @@ export function VerOrdenModal({
             </div>
           </div>
 
-          {/* Controles rápidos de cabecera */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Controles rápidos de cabecera (área táctil >= 44px y separación amplia para manos ocupadas/sucias) */}
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setShowAllGrams((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer inline-flex items-center gap-1.5 border ${
+              className={`min-h-[44px] sm:min-h-[46px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition cursor-pointer inline-flex items-center gap-2 border active:scale-[0.98] ${
                 showAllGrams
-                  ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white"
-                  : "bg-white dark:bg-gray-800 text-slate-700 dark:text-gray-200 border-slate-200 dark:border-gray-700 hover:border-[#D9383A]"
+                  ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs"
+                  : "bg-white dark:bg-gray-800 text-slate-800 dark:text-gray-100 border-slate-300 dark:border-gray-600 hover:border-[#D9383A]"
               }`}
               title="Mostrar u ocultar gramajes e insumos de todos los platillos"
             >
-              <Scale className="w-3.5 h-3.5" />
+              <Scale className="w-4 h-4 shrink-0" />
               <span>{showAllGrams ? "Ocultar gramajes" : "Ver gramajes"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => imprimirComanda(orden)}
-              className="px-2.5 py-1.5 text-slate-700 dark:text-gray-200 hover:text-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/40 bg-white dark:bg-gray-800 rounded-xl transition cursor-pointer border border-slate-200 dark:border-gray-700 inline-flex items-center gap-1.5 text-xs font-black"
+              className="min-h-[44px] sm:min-h-[46px] px-4 py-2 text-slate-800 dark:text-gray-100 hover:text-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/40 bg-white dark:bg-gray-800 rounded-xl transition cursor-pointer border border-slate-300 dark:border-gray-600 inline-flex items-center gap-2 text-xs sm:text-sm font-black active:scale-[0.98]"
               title="Imprimir comanda térmica"
             >
-              <Printer className="w-4 h-4 text-[#D9383A]" />
-              <span className="hidden sm:inline">Imprimir</span>
+              <Printer className="w-4 h-4 text-[#D9383A] shrink-0" />
+              <span>Imprimir</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-xl hover:bg-slate-200/70 dark:hover:bg-gray-700 transition cursor-pointer"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[46px] sm:min-w-[46px] flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white rounded-xl hover:bg-slate-200/80 dark:hover:bg-gray-700 border border-transparent hover:border-slate-300 dark:hover:border-gray-600 transition cursor-pointer"
               aria-label="Cerrar modal"
             >
               <X className="w-5 h-5" />
@@ -440,29 +440,37 @@ export function VerOrdenModal({
                   return (
                     <div
                       key={idx}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isDone}
                       onClick={(e) => togglePreparado(idx, e)}
-                      className={`rounded-2xl border-2 p-2.5 transition-all cursor-pointer select-none space-y-2 ${
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          togglePreparado(idx, e);
+                        }
+                      }}
+                      title={isDone ? "Tocar para desmarcar platillo" : "Tocar en cualquier parte de la fila para tachar como armado"}
+                      className={`rounded-2xl border-2 p-3 transition-all cursor-pointer select-none active:scale-[0.99] space-y-2 ${
                         isDone
                           ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-400 dark:border-emerald-700 opacity-75"
                           : removed.length > 0
-                            ? "bg-white dark:bg-gray-900 border-red-400 dark:border-red-700 shadow-xs"
-                            : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700 shadow-2xs"
+                            ? "bg-white dark:bg-gray-900 border-red-400 dark:border-red-700 hover:border-red-500 shadow-xs"
+                            : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-800 hover:border-emerald-400 dark:hover:border-emerald-600 shadow-2xs"
                       }`}
                     >
-                      {/* Fila principal: Check grande + Cantidad gigante + Nombre + Gramajes 1 toque */}
-                      <div className="flex items-start gap-2">
-                        <button
-                          type="button"
-                          onClick={(e) => togglePreparado(idx, e)}
-                          aria-label={isDone ? `Desmarcar ${baseName}` : `Marcar ${baseName} preparado`}
-                          className={`mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition border cursor-pointer ${
+                      {/* Fila principal táctil completa: Check grande + Cantidad gigante + Nombre + Gramajes/Receta 1 toque */}
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className={`mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition border ${
                             isDone
-                              ? "bg-emerald-600 border-emerald-600 text-white"
-                              : "bg-slate-50 dark:bg-gray-800 border-slate-300 dark:border-gray-600 text-transparent hover:border-emerald-500"
+                              ? "bg-emerald-600 border-emerald-600 text-white shadow-2xs"
+                              : "bg-slate-50 dark:bg-gray-800 border-slate-300 dark:border-gray-600 text-transparent"
                           }`}
                         >
                           <Check className="w-4 h-4 stroke-[3]" />
-                        </button>
+                        </span>
 
                         <span
                           className={`min-w-[36px] h-7 px-1.5 rounded-lg inline-flex items-center justify-center text-sm font-black tabular-nums shrink-0 ${
@@ -504,19 +512,20 @@ export function VerOrdenModal({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-2 shrink-0">
                           {recetaIngredientes.length > 0 && (
                             <button
                               type="button"
                               onClick={(e) => toggleItemGrams(idx, e)}
                               title={showItemGrams ? "Ocultar gramajes" : "Ver gramajes de este plato"}
-                              className={`p-1.5 rounded-lg border transition cursor-pointer ${
+                              aria-label={showItemGrams ? `Ocultar gramajes de ${baseName}` : `Ver gramajes de ${baseName}`}
+                              className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border transition cursor-pointer ${
                                 showItemGrams
                                   ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white"
-                                  : "bg-slate-50 dark:bg-gray-800 text-slate-500 dark:text-gray-300 border-slate-200 dark:border-gray-700 hover:text-[#D9383A] hover:border-[#D9383A]"
+                                  : "bg-slate-50 dark:bg-gray-800 text-slate-600 dark:text-gray-300 border-slate-300 dark:border-gray-600 hover:text-[#D9383A] hover:border-[#D9383A]"
                               }`}
                             >
-                              <Scale className="w-3.5 h-3.5" />
+                              <Scale className="w-4 h-4" />
                             </button>
                           )}
                           {onVerReceta && (
@@ -527,9 +536,10 @@ export function VerOrdenModal({
                                 onVerReceta(prod);
                               }}
                               title="Abrir ficha técnica paso a paso"
-                              className="p-1.5 rounded-lg border bg-slate-50 dark:bg-gray-800 text-slate-500 dark:text-gray-300 border-slate-200 dark:border-gray-700 hover:text-[#D9383A] hover:border-[#D9383A] transition cursor-pointer"
+                              aria-label={`Abrir ficha técnica de ${baseName}`}
+                              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border bg-slate-50 dark:bg-gray-800 text-slate-600 dark:text-gray-300 border-slate-300 dark:border-gray-600 hover:text-[#D9383A] hover:border-[#D9383A] transition cursor-pointer"
                             >
-                              <BookOpen className="w-3.5 h-3.5" />
+                              <BookOpen className="w-4 h-4" />
                             </button>
                           )}
                         </div>
@@ -674,20 +684,20 @@ export function VerOrdenModal({
                       key={idx}
                       type="button"
                       onClick={(e) => togglePreparado(idx, e)}
-                      className={`px-3 py-2 rounded-xl border-2 text-left transition cursor-pointer inline-flex items-center gap-2 ${
+                      className={`min-h-[46px] px-3.5 py-2.5 rounded-xl border-2 text-left transition cursor-pointer active:scale-[0.98] inline-flex items-center gap-2.5 ${
                         isDone
                           ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-700 opacity-75"
                           : "bg-white dark:bg-gray-900 border-sky-200 dark:border-sky-800 hover:border-sky-400 shadow-2xs"
                       }`}
                     >
                       <span
-                        className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
+                        className={`w-6 h-6 rounded-md flex items-center justify-center border shrink-0 ${
                           isDone
                             ? "bg-emerald-600 border-emerald-600 text-white"
                             : "bg-slate-50 dark:bg-gray-800 border-slate-300 dark:border-gray-600 text-transparent"
                         }`}
                       >
-                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        <Check className="w-4 h-4 stroke-[3]" />
                       </span>
                       <span className="px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-xs font-black tabular-nums shrink-0">
                         {qty}×

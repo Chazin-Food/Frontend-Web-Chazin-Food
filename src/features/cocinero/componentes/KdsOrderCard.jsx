@@ -30,7 +30,9 @@ import {
   parseKdsProductName,
   isKitchenDrinkItem,
   getKdsBatchKey,
+  formatInlineKitchenUnits,
   extractRemovedIngredients,
+  extractOrderCriticalAlerts,
   normalizeKitchenAdditions,
   cleanKitchenItemNote,
   resolveOrderChannelInfo,
@@ -112,11 +114,25 @@ export function KdsOrderCard({
   const remainingSec = Math.max(0, autoFadeSegundos - elapsedReadySec);
   const progressPercent = autoFadeSegundos > 0 ? Math.min(100, (elapsedReadySec / autoFadeSegundos) * 100) : 0;
 
-  // Mostrar todos si hay filtro batch activo, si está expandida o si tiene <= 6 ítems
+  // Alertas críticas de toda la comanda (exclusiones, cambios de ingredientes y términos de cocción)
+  const criticalAlerts = extractOrderCriticalAlerts(pedido);
+
+  // Mostrar todos si hay filtro batch activo, si está expandida o si tiene <= 5 ítems.
+  // Si está contraída, priorizar los platillos con exclusiones/cambios/términos para que NUNCA queden ocultos.
   const hasHiddenItems = !showAllItems && !filtroProductoBatchKey && effectiveItems.length > MAX_VISIBLE_ITEMS_COMPACT;
-  const visibleItems = hasHiddenItems
-    ? effectiveItems.slice(0, MAX_VISIBLE_ITEMS_COMPACT)
-    : effectiveItems;
+  const visibleItems = (() => {
+    if (!hasHiddenItems) return effectiveItems;
+    const prioritized = [...effectiveItems].sort((a, b) => {
+      const idxA = allItems.indexOf(a);
+      const idxB = allItems.indexOf(b);
+      const flagA = criticalAlerts.itemFlags[idxA] || {};
+      const flagB = criticalAlerts.itemFlags[idxB] || {};
+      const scoreA = (flagA.hasRemoval ? 4 : 0) + (flagA.hasChanges ? 2 : 0) + (flagA.hasNote ? 1 : 0);
+      const scoreB = (flagB.hasRemoval ? 4 : 0) + (flagB.hasChanges ? 2 : 0) + (flagB.hasNote ? 1 : 0);
+      return scoreB - scoreA || idxA - idxB;
+    });
+    return prioritized.slice(0, MAX_VISIBLE_ITEMS_COMPACT);
+  })();
   const hiddenCount = Math.max(0, effectiveItems.length - visibleItems.length);
 
   // Estilos semafóricos por estado y urgencia SLA
@@ -257,7 +273,20 @@ export function KdsOrderCard({
         )}
       </div>
 
-      {/* ── CUERPO DE PLATILLOS (Todo visible inline: Adiciones, SIN..., Término, 2×1, Receta en 1 toque) ── */}
+      {/* ── ALERTA CRÍTICA VISIBLE DE FRENTE EN LA TARJETA (SI HAY EXCLUSIONES SIN...) ── */}
+      {criticalAlerts.removedAll.length > 0 && (
+        <div className="px-3 py-1.5 bg-red-600 text-white flex flex-wrap items-center gap-1.5 text-[11px] font-black uppercase tracking-tight shrink-0">
+          <Ban className="w-3.5 h-3.5 shrink-0 stroke-[2.75]" />
+          <span>OMITIR:</span>
+          {criticalAlerts.removedAll.map((rem, idx) => (
+            <span key={idx} className="px-1.5 py-0.5 rounded bg-black/20">
+              SIN {rem}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* ── CUERPO DE PLATILLOS (Todo visible inline: Adiciones, SIN..., Cambios, Término, 2×1, Receta en 1 toque) ── */}
       <div className="p-2.5 space-y-1.5 flex-1">
         {hideDrinksInCard && drinkCountInOrder > 0 && filteredByStation.length > 0 && (
           <div className="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 text-[11px] font-bold text-sky-800 dark:text-sky-200 flex items-center gap-1.5">
@@ -291,35 +320,48 @@ export function KdsOrderCard({
               productName: baseName,
               removedIngredients: removedChips
             });
+            const variantChanges = Array.isArray(prod.varianteCambios) ? prod.varianteCambios : [];
+
+            const handleToggleDish = () => {
+              if (onToggleItemCheck) onToggleItemCheck(orderId, itemIdx);
+            };
 
             return (
               <div
                 key={itemIdx}
-                className={`rounded-xl border p-2 transition-all space-y-1.5 ${
+                role="button"
+                tabIndex={0}
+                aria-pressed={isChecked}
+                onClick={handleToggleDish}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleToggleDish();
+                  }
+                }}
+                title={isChecked ? "Tocar para desmarcar platillo" : "Tocar en cualquier parte para tachar como armado"}
+                className={`rounded-xl border p-2.5 transition-all space-y-1.5 cursor-pointer select-none active:scale-[0.99] ${
                   isChecked
                     ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/70 opacity-75"
                     : isBatchHighlighted
                       ? "bg-red-50/90 dark:bg-red-950/35 border-[#D9383A] ring-2 ring-red-400/40 shadow-2xs"
                       : removedChips.length > 0
-                        ? "bg-red-50/40 dark:bg-red-950/20 border-red-300/90 dark:border-red-800/70"
-                        : "bg-slate-50/80 dark:bg-gray-800/60 border-slate-200/80 dark:border-gray-700/80"
+                        ? "bg-red-50/40 dark:bg-red-950/20 border-red-300/90 dark:border-red-800/70 hover:border-red-500"
+                        : "bg-slate-50/80 dark:bg-gray-800/60 border-slate-200/80 dark:border-gray-700/80 hover:border-emerald-400 dark:hover:border-emerald-600"
                 }`}
               >
-                {/* Fila principal táctil: Check + Cantidad grande + Nombre limpio + Botón Receta */}
+                {/* Fila principal táctil completa: Check grande + Cantidad grande + Nombre limpio + Botón Receta */}
                 <div className="flex items-start gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onToggleItemCheck && onToggleItemCheck(orderId, itemIdx)}
-                    aria-label={isChecked ? `Desmarcar ${baseName}` : `Marcar ${baseName} como listo`}
-                    title={isChecked ? "Desmarcar platillo" : "Tocar para tachar como listo"}
-                    className={`mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition cursor-pointer border ${
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition border ${
                       isChecked
                         ? "bg-emerald-600 border-emerald-600 text-white shadow-2xs"
-                        : "bg-white dark:bg-gray-900 border-slate-300 dark:border-gray-600 text-transparent hover:border-emerald-500"
+                        : "bg-white dark:bg-gray-900 border-slate-300 dark:border-gray-600 text-transparent"
                     }`}
                   >
                     <Check className="w-4 h-4 stroke-[3]" />
-                  </button>
+                  </span>
 
                   {/* Cantidad en bloque grande de alto contraste */}
                   <span
@@ -335,10 +377,7 @@ export function KdsOrderCard({
                   </span>
 
                   {/* Nombre del platillo (hasta 2 líneas, legible a distancia) */}
-                  <div
-                    onClick={() => onToggleItemCheck && onToggleItemCheck(orderId, itemIdx)}
-                    className="min-w-0 flex-1 cursor-pointer select-none"
-                  >
+                  <div className="min-w-0 flex-1">
                     <p
                       className={`text-[14.5px] font-extrabold leading-snug line-clamp-2 ${
                         isChecked
@@ -375,7 +414,7 @@ export function KdsOrderCard({
                     )}
                   </div>
 
-                  {/* Acceso en 1 toque a Ficha Técnica / Receta (solo comida) */}
+                  {/* Acceso en 1 toque a Ficha Técnica / Receta (solo comida, área táctil amplia) */}
                   {!isDrink && onVerReceta && (
                     <button
                       type="button"
@@ -385,7 +424,7 @@ export function KdsOrderCard({
                       }}
                       title={`Ver receta de ${baseName}`}
                       aria-label={`Ver receta de ${baseName}`}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition cursor-pointer shrink-0"
+                      className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-slate-500 dark:text-gray-300 bg-white/80 dark:bg-gray-900/80 border border-slate-200 dark:border-gray-700 hover:text-[#D9383A] hover:border-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition cursor-pointer shrink-0"
                     >
                       <BookOpen className="w-4 h-4" />
                     </button>
@@ -394,7 +433,7 @@ export function KdsOrderCard({
 
                 {/* EXCLUSIONES CRÍTICAS (SIN ...) — Rojo sólido imposible de omitir */}
                 {removedChips.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pl-8">
+                  <div className="flex flex-wrap gap-1.5 pl-9">
                     {removedChips.map((rem, rIdx) => (
                       <span
                         key={rIdx}
@@ -407,9 +446,23 @@ export function KdsOrderCard({
                   </div>
                 )}
 
+                {/* CAMBIOS DE INGREDIENTES DE VARIANTE VISIBLES INLINE (sin abrir modal) */}
+                {variantChanges.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pl-9">
+                    {variantChanges.map((vc, vcIdx) => (
+                      <span
+                        key={vcIdx}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-200 border border-indigo-300/90 dark:border-indigo-700/80 text-[11px] font-extrabold"
+                      >
+                        <span>{formatInlineKitchenUnits(vc.texto || vc.insumoNombre)}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {/* ADICIONES VISIBLES INLINE (Cero clics para leer qué lleva extra) */}
                 {additions.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pl-8">
+                  <div className="flex flex-wrap gap-1.5 pl-9">
                     {additions.map((ad, aIdx) => (
                       <span
                         key={aIdx}
@@ -427,7 +480,7 @@ export function KdsOrderCard({
 
                 {/* NOTA DE COCCIÓN / TÉRMINO VISIBLE INLINE */}
                 {cookingNote && (
-                  <div className="ml-8 px-2.5 py-1 rounded-lg bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300/90 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 text-[11.5px] font-extrabold flex items-start gap-1.5 leading-snug">
+                  <div className="ml-9 px-2.5 py-1 rounded-lg bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300/90 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 text-[11.5px] font-extrabold flex items-start gap-1.5 leading-snug">
                     <FileText className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                     <span>{cookingNote}</span>
                   </div>
@@ -561,15 +614,15 @@ export function KdsOrderCard({
             </>
           )}
 
-          {/* Botones rápidos secundarios: Detalle completo & Imprimir en 1 toque */}
+          {/* Botones rápidos secundarios: Detalle completo & Imprimir en 1 toque (área táctil amplia) */}
           <button
             type="button"
             onClick={() => onVerDetalle(pedido)}
             title="Ver detalle completo e insumos"
             aria-label={`Ver detalle completo de ${pedido.codigo || orderId}`}
-            className="min-h-[46px] w-11 bg-white dark:bg-gray-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
+            className="min-h-[46px] min-w-[46px] bg-white dark:bg-gray-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
           >
-            <Eye className="w-4 h-4" />
+            <Eye className="w-4.5 h-4.5" />
           </button>
 
           <button
@@ -577,9 +630,9 @@ export function KdsOrderCard({
             onClick={() => imprimirComanda(pedido)}
             title="Imprimir comanda térmica"
             aria-label={`Imprimir comanda ${pedido.codigo || orderId}`}
-            className="min-h-[46px] w-11 bg-white dark:bg-gray-900 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-600 dark:text-gray-300 hover:text-[#D9383A] dark:hover:text-red-400 border border-slate-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
+            className="min-h-[46px] min-w-[46px] bg-white dark:bg-gray-900 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-600 dark:text-gray-300 hover:text-[#D9383A] dark:hover:text-red-400 border border-slate-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
           >
-            <Printer className="w-4 h-4" />
+            <Printer className="w-4.5 h-4.5" />
           </button>
         </div>
       </div>

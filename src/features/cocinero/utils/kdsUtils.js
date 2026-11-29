@@ -1,3 +1,5 @@
+import { sanitizeBrandProductName } from "../../../shared/utils/brandUtils.js";
+
 function getColombiaDateISOLocal(dateInput = new Date()) {
   const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (Number.isNaN(d.getTime())) return "";
@@ -32,8 +34,8 @@ const FOOD_KEYWORDS = [
   "salchipapa",
   "combo",
   "papa",
+  "papas chazin",
   "casco",
-  "corral",
   "espiral",
   "chili",
   "tocineta",
@@ -147,10 +149,12 @@ export function isKitchenDrinkItem(item) {
  * "Hamburguesa Clásica Chazin (Doble Carne (300g)) (Doble Carne (300g))" -> baseName + variantLabel limpio
  */
 export function parseKdsProductName(prod) {
-  let rawName = String(prod?.nombre || prod?.platilloNombre || "Platillo").trim();
+  let rawName = sanitizeBrandProductName(
+    String(prod?.nombre || prod?.platilloNombre || "Platillo").trim()
+  );
   const explicitVariant =
     prod?.varianteNombre && !prod?.esVarianteBase
-      ? String(prod.varianteNombre).trim()
+      ? sanitizeBrandProductName(String(prod.varianteNombre).trim())
       : "";
 
   // 1. Eliminar repeticiones consecutivas idénticas entre paréntesis al final: "(X) (X)" -> "(X)"
@@ -436,11 +440,29 @@ export function normalizeKitchenAdditions(adiciones = []) {
 }
 
 /**
- * Extrae de forma consolidada y sin duplicados la lista de ingredientes removidos de un platillo.
+ * Extrae de forma consolidada y sin duplicados la lista de ingredientes removidos de un platillo
+ * (desde ingredientesRemovidos, receta.ingredientes omitidos o cláusulas explícitas "Sin ..." en observaciones).
  */
 export function extractRemovedIngredients(prod) {
   const seen = new Set();
   const out = [];
+
+  const IGNORED_SIN_PHRASES = new Set([
+    "observaciones",
+    "observacion",
+    "novedad",
+    "novedades",
+    "comentarios",
+    "comentario",
+    "cambios",
+    "cambio",
+    "notas",
+    "nota",
+    "costo",
+    "cargo",
+    "problema",
+    "problemas"
+  ]);
 
   const fromList = Array.isArray(prod?.ingredientesRemovidos)
     ? prod.ingredientesRemovidos.map((r) => String(r || "").trim()).filter(Boolean)
@@ -458,7 +480,24 @@ export function extractRemovedIngredients(prod) {
         .filter(Boolean)
     : [];
 
-  for (const name of [...fromList, ...fromRecipe]) {
+  // También capturar cláusulas explícitas "Sin <ingrediente>" escritas en la observación libre del plato
+  const fromObs = [];
+  const rawObs = prod?.observaciones || prod?.observacion || prod?.nota || "";
+  if (typeof rawObs === "string" && rawObs.trim() && !rawObs.trim().startsWith("{")) {
+    const clauses = rawObs.split(/\s*(?:•|\||;|,|\n)\s*/);
+    for (const clause of clauses) {
+      const m = clause.trim().match(/^sin\s+([a-záéíóúñü0-9][a-záéíóúñü0-9\s/-]{1,36})$/i);
+      if (!m) continue;
+      const candidate = m[1].trim();
+      const normCand = normalizeCmp(candidate);
+      if (!normCand || IGNORED_SIN_PHRASES.has(normCand)) continue;
+      // Evitar frases largas que no son ingredientes (ej. "sin que se derrame...")
+      if (candidate.split(/\s+/).length > 4) continue;
+      fromObs.push(candidate);
+    }
+  }
+
+  for (const name of [...fromList, ...fromRecipe, ...fromObs]) {
     const key = normalizeCmp(name);
     if (!key || seen.has(key)) continue;
     seen.add(key);
@@ -466,6 +505,53 @@ export function extractRemovedIngredients(prod) {
   }
 
   return out;
+}
+
+/**
+ * Analiza todas las alertas críticas de una comanda (exclusiones SIN..., cambios de ingredientes
+ * de variante y notas/términos de cocción) para que siempre se vean en el tablero principal.
+ */
+export function extractOrderCriticalAlerts(pedido) {
+  const items = Array.isArray(pedido?.productos) ? pedido.productos : [];
+  const removedSeen = new Set();
+  const removedAll = [];
+  const itemFlags = [];
+  let dishesWithAlerts = 0;
+
+  for (const prod of items) {
+    const { baseName } = parseKdsProductName(prod);
+    const removed = extractRemovedIngredients(prod);
+    const cambios = Array.isArray(prod?.varianteCambios) ? prod.varianteCambios : [];
+    const rawObs = prod?.observaciones || prod?.observacion || prod?.nota || prod?.especificaciones || "";
+    const note = cleanKitchenItemNote(rawObs, {
+      productName: baseName,
+      removedIngredients: removed
+    });
+
+    const hasAlert = removed.length > 0 || cambios.length > 0 || Boolean(note);
+    if (hasAlert) dishesWithAlerts += 1;
+
+    for (const rem of removed) {
+      const k = normalizeCmp(rem);
+      if (k && !removedSeen.has(k)) {
+        removedSeen.add(k);
+        removedAll.push(rem);
+      }
+    }
+
+    itemFlags.push({
+      hasAlert,
+      hasRemoval: removed.length > 0,
+      hasChanges: cambios.length > 0,
+      hasNote: Boolean(note)
+    });
+  }
+
+  return {
+    removedAll,
+    dishesWithAlerts,
+    itemFlags
+  };
 }
 
 /**
