@@ -733,7 +733,8 @@ export function FastFoodProductModal({
   initialTab = "personalizar",
   asPage = false,
   editingCartItem = null,
-  onSwitchProduct = null
+  onSwitchProduct = null,
+  externalCartItems = null
 }) {
   const { warning } = useNotifications();
   const { user, isAuthenticated } = useAuth?.() || {};
@@ -1948,9 +1949,24 @@ export function FastFoodProductModal({
     };
   })();
 
-  // Stock disponible y descuento en vivo frente al carrito del cliente
+  // Stock disponible y descuento en vivo frente al carrito (cliente o POS)
   const cartCtx = useCart?.() || {};
-  const cartItems = mode === "pos" ? [] : (cartCtx.cart || []);
+  const hasExternalCart = mode === "pos" && Array.isArray(externalCartItems);
+  const cartItems = mode === "pos"
+    ? (hasExternalCart ? externalCartItems : [])
+    : (cartCtx.cart || []);
+  const getExternalProductQty = useCallback(
+    (pid) => {
+      if (!hasExternalCart || !pid) return 0;
+      return externalCartItems
+        .filter((it) => Number(it.productoId || it.idProducto || it.id) === Number(pid))
+        .reduce(
+          (sum, it) => sum + (it.is2x1Promo ? Number(it.cantidad || 1) * 2 : Number(it.cantidad || 1)),
+          0
+        );
+    },
+    [hasExternalCart, externalCartItems]
+  );
   const activeStockProdId = isDrink
     ? (selectedSizeObj?.idProducto || effectiveDrinkProduct?.id || effectiveDrinkProduct?.idProducto || producto?.id || producto?.idProducto)
     : (producto?.id || producto?.idProducto);
@@ -1973,7 +1989,7 @@ export function FastFoodProductModal({
       );
   const inCartMainQty =
     mode === "pos"
-      ? 0
+      ? (hasExternalCart ? Math.max(0, getExternalProductQty(activeStockProdId) - editingSameProdCredit) : 0)
       : Math.max(0, Number(cartCtx.getProductQuantityInCart?.(activeStockProdId) || 0) - editingSameProdCredit);
   const stockMax = getOrderableStockLimit({
     rawStock: stockMaxRaw,
@@ -2047,7 +2063,10 @@ export function FastFoodProductModal({
           const culinaryMax = resolveAdicionCulinaryLimit(catalogAd, producto);
           const noCtrl = catalogAd?.controlarStock === false || String(catalogAd?.descripcion || "").includes("[SIN_CONTROL_STOCK]");
           const totalPortions = noCtrl ? 99 : resolveAdicionMaxPortions(catalogAd);
-          const inCartPortions = noCtrl || mode === "pos" ? 0 : getAdicionQuantityInCart(cartItems, adId, editingExcludeCartId);
+          const inCartPortions =
+            noCtrl || (mode === "pos" && !hasExternalCart)
+              ? 0
+              : getAdicionQuantityInCart(cartItems, adId, editingExcludeCartId);
           const stockMaxPerDish = noCtrl
             ? 99
             : Math.floor(Math.max(0, totalPortions - inCartPortions) / Math.max(1, quantity));
@@ -2083,7 +2102,10 @@ export function FastFoodProductModal({
       const adId = ad?.idAdicion || ad?.id;
       const noCtrl = ad?.controlarStock === false || String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]");
       const totalPortions = noCtrl ? 99 : resolveAdicionMaxPortions(ad);
-      const inCartPortions = noCtrl || mode === "pos" ? 0 : getAdicionQuantityInCart(cartItems, adId, editingExcludeCartId);
+      const inCartPortions =
+        noCtrl || (mode === "pos" && !hasExternalCart)
+          ? 0
+          : getAdicionQuantityInCart(cartItems, adId, editingExcludeCartId);
       const availableBeforeThis = noCtrl ? 99 : Math.max(0, totalPortions - inCartPortions);
       const stockMaxPerDish = noCtrl ? 99 : Math.floor(availableBeforeThis / Math.max(1, quantity));
       const limitInfo = computeEffectiveAdicionMaxPerDish({
@@ -2173,10 +2195,13 @@ export function FastFoodProductModal({
     (drink) => {
       const dId = drink?.id || drink?.idProducto;
       const dStock = Math.max(0, Math.floor(Number(drink?.stock ?? 0)));
-      const inCartD = mode === "pos" ? 0 : Number(cartCtx.getProductQuantityInCart?.(dId) || 0);
+      const inCartD =
+        mode === "pos"
+          ? (hasExternalCart ? getExternalProductQty(dId) : 0)
+          : Number(cartCtx.getProductQuantityInCart?.(dId) || 0);
       return Math.max(0, dStock - inCartD);
     },
-    [cartCtx, mode]
+    [cartCtx, mode, hasExternalCart, getExternalProductQty]
   );
 
   // Toggle o cambiar bebida/acompañante
@@ -4748,23 +4773,25 @@ export function FastFoodProductModal({
                 <div className="min-w-0 flex-1 space-y-1.5">
                   {/* Meta chips */}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => scrollToConfigurator("resenas")}
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-750 text-slate-800 dark:text-gray-200 text-[11px] font-bold transition cursor-pointer border border-slate-200/80 dark:border-gray-700"
-                    >
-                      <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
-                      {hasRealRatings ? (
-                        <>
-                          <span className="font-black">{effectiveRating.toFixed(1)}</span>
-                          <span className="text-slate-500 dark:text-gray-400 font-medium">
-                            ({effectiveReviewsTotal})
-                          </span>
-                        </>
-                      ) : (
-                        <span>Calificar</span>
-                      )}
-                    </button>
+                    {!isPosMode && (
+                      <button
+                        type="button"
+                        onClick={() => scrollToConfigurator("resenas")}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-750 text-slate-800 dark:text-gray-200 text-[11px] font-bold transition cursor-pointer border border-slate-200/80 dark:border-gray-700"
+                      >
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
+                        {hasRealRatings ? (
+                          <>
+                            <span className="font-black">{effectiveRating.toFixed(1)}</span>
+                            <span className="text-slate-500 dark:text-gray-400 font-medium">
+                              ({effectiveReviewsTotal})
+                            </span>
+                          </>
+                        ) : (
+                          <span>Calificar</span>
+                        )}
+                      </button>
+                    )}
 
                     <span className="px-2.5 py-0.5 rounded-full bg-slate-100/80 dark:bg-gray-800/80 text-slate-600 dark:text-gray-300 text-[11px] font-bold border border-slate-200/60 dark:border-gray-700/70">
                       {isCustomVariantSelected && selectedVariant?.nombre
@@ -4853,23 +4880,25 @@ export function FastFoodProductModal({
                         </button>
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("resenas")}
-                        className={`flex-1 min-w-0 py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap ${
-                          activeTab === "resenas"
-                            ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
-                            : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
-                        }`}
-                      >
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                        <span>Reseñas</span>
-                        {effectiveReviewsTotal > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#D9383A] text-white text-[10px] font-black leading-none">
-                            {effectiveReviewsTotal}
-                          </span>
-                        )}
-                      </button>
+                      {!isPosMode && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("resenas")}
+                          className={`flex-1 min-w-0 py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap ${
+                            activeTab === "resenas"
+                              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
+                              : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
+                          }`}
+                        >
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                          <span>Reseñas</span>
+                          {effectiveReviewsTotal > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#D9383A] text-white text-[10px] font-black leading-none">
+                              {effectiveReviewsTotal}
+                            </span>
+                          )}
+                        </button>
+                      )}
                     </>
                   ) : (
                     <>
@@ -4945,23 +4974,25 @@ export function FastFoodProductModal({
                         </button>
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("resenas")}
-                        className={`flex-1 min-w-0 py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap ${
-                          activeTab === "resenas"
-                            ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
-                            : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
-                        }`}
-                      >
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                        <span>Reseñas</span>
-                        {effectiveReviewsTotal > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#D9383A] text-white text-[10px] font-black leading-none">
-                            {effectiveReviewsTotal}
-                          </span>
-                        )}
-                      </button>
+                      {!isPosMode && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("resenas")}
+                          className={`flex-1 min-w-0 py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap ${
+                            activeTab === "resenas"
+                              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
+                              : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
+                          }`}
+                        >
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                          <span>Reseñas</span>
+                          {effectiveReviewsTotal > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#D9383A] text-white text-[10px] font-black leading-none">
+                              {effectiveReviewsTotal}
+                            </span>
+                          )}
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -5224,14 +5255,18 @@ export function FastFoodProductModal({
                   <span>
                     {isSoldOut
                       ? "Agotado por el momento"
-                      : `${editingCartItem ? "Guardar Cambios" : "Agregar al Carrito"} · $${grandTotal.toLocaleString("es-CO")}`}
+                      : `${editingCartItem ? "Guardar Cambios" : isPosMode ? "Agregar al Pedido" : "Agregar al Carrito"} · $${grandTotal.toLocaleString("es-CO")}`}
                   </span>
                 </button>
               </div>
 
               <p className="text-[11px] text-slate-400 dark:text-gray-500 leading-snug flex items-start gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <span>Pago seguro con Wompi o al recibir. El valor del domicilio se cancela aparte al repartidor.</span>
+                <span>
+                  {isPosMode
+                    ? "Mostrador físico · Las exclusiones y adiciones se sincronizan con cocina e inventario."
+                    : "Pago seguro con Wompi o al recibir. El valor del domicilio se cancela aparte al repartidor."}
+                </span>
               </p>
             </div>
           </div>

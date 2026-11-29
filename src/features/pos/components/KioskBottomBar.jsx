@@ -1,5 +1,4 @@
-import { useAuth } from "@/features/autenticacion/hooks/useAuth";
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { ShoppingBag, ChevronRight, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 
@@ -10,71 +9,94 @@ export default function KioskBottomBar({
   onCancelOrder,
   isBouncing = false
 }) {
-  const { user } = useAuth();
-  const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
-  const userRol = String(rawRol || "").toLowerCase().trim();
-  const isAdmin = userRol === "administrador" || userRol === "admin" || user?.idRol === 1;
+  const [confirmClear, setConfirmClear] = useState(false);
   const formatPrice = (val) => `$${Number(val || 0).toLocaleString("es-CO")}`;
+
+  useEffect(() => {
+    if (totalItems === 0 && confirmClear) setConfirmClear(false);
+  }, [totalItems, confirmClear]);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const t = setTimeout(() => setConfirmClear(false), 4500);
+    return () => clearTimeout(t);
+  }, [confirmClear]);
 
   return (
     <nav
       aria-label="Barra de resumen del pedido"
-      className="lg:hidden fixed bottom-0 right-0 left-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-slate-200 dark:border-gray-800 shadow-[0_-8px_30px_rgba(0,0,0,0.1)] px-3 pt-2.5 sm:p-4 pb-safe select-none"
+      className="lg:hidden fixed bottom-0 right-0 left-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-slate-200 dark:border-gray-800 shadow-[0_-8px_30px_rgba(0,0,0,0.1)] px-3 pt-2.5 pb-3 select-none"
     >
-      <div className="w-full sm:px-4 flex items-center justify-between gap-2 sm:gap-6">
+      <div className="w-full sm:px-3 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Cart Counter & Total */}
-        <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <motion.div
-            animate={isBouncing ? { scale: [1, 1.35, 0.9, 1.2, 1], rotate: [0, -8, 8, 0] } : {}}
-            transition={{ duration: 0.5 }}
-            className="relative flex h-11 w-11 sm:h-15 sm:w-15 items-center justify-center rounded-2xl bg-[#A91B2E] text-white shadow-lg shadow-red-700/30 shrink-0"
+            animate={isBouncing ? { scale: [1, 1.25, 0.92, 1.12, 1] } : {}}
+            transition={{ duration: 0.45 }}
+            className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-[#D9383A] text-white shadow-md shadow-[#D9383A]/25 shrink-0"
           >
-            <ShoppingBag className="h-5 w-5 sm:h-7 sm:w-7" />
+            <ShoppingBag className="h-5 w-5" />
             {totalItems > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-amber-400 text-amber-950 text-[11px] sm:text-xs font-black border-2 border-white shadow-xs">
+              <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white text-[10.5px] font-black border-2 border-white shadow-xs tabular-nums">
                 {totalItems}
               </span>
             )}
           </motion.div>
 
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] sm:text-xs font-bold text-gray-500 dark:text-gray-400 truncate">
-                {totalItems} {totalItems === 1 ? "ítem" : "ítems"}
-                <span className="hidden sm:inline">{totalItems === 1 ? " agregado" : " agregados"}</span>
-              </span>
-            </div>
-            <p className="text-lg sm:text-3xl font-black text-gray-900 dark:text-gray-100 leading-tight truncate tabular-nums">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-gray-400 block truncate">
+              {totalItems} {totalItems === 1 ? "producto" : "productos"}
+            </span>
+            <p className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight truncate tabular-nums">
               {formatPrice(total)}
             </p>
           </div>
         </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Cancelar pedido button */}
-          <button
-            type="button"
-            onClick={onCancelOrder}
-            disabled={totalItems === 0}
-            aria-label="Cancelar pedido y comenzar de nuevo"
-            className="h-11 sm:h-14 px-2.5 sm:px-5 rounded-xl sm:rounded-2xl border-2 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 text-xs sm:text-sm font-black flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:pointer-events-none"
-          >
-            <Trash2 className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            <span className="hidden sm:inline">Cancelar</span>
-          </button>
+        {/* Right: Actions con confirmación rápida en 2 pasos (sin modal extra) */}
+        <div className="flex items-center gap-2 shrink-0">
+          {totalItems > 0 && (
+            confirmClear ? (
+              <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl p-1">
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="px-2 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 dark:text-gray-300 cursor-pointer"
+                >
+                  No
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmClear(false);
+                    onCancelOrder?.();
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#D9383A] text-white text-[11px] font-extrabold cursor-pointer"
+                >
+                  Sí, vaciar
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                aria-label="Vaciar pedido"
+                className="h-11 px-3 rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-500 hover:text-slate-800 dark:text-gray-400 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span className="hidden sm:inline">Vaciar</span>
+              </button>
+            )
+          )}
 
-          {/* Ver mi pedido primary button */}
           <button
             type="button"
             onClick={onOpenReview}
             disabled={totalItems === 0}
-            aria-label={`Ver mi pedido con ${totalItems} ítems por un total de ${formatPrice(total)}`}
-            className="h-11 sm:h-14 sm:min-w-[200px] px-3.5 sm:px-8 rounded-xl sm:rounded-2xl bg-linear-to-r from-[#A91B2E] to-red-600 hover:from-[#8F1626] hover:to-red-700 text-white disabled:opacity-40 text-sm sm:text-xl font-black shadow-lg shadow-red-700/30 flex items-center justify-center gap-1.5 sm:gap-2 transition-all active:scale-97 cursor-pointer disabled:pointer-events-none whitespace-nowrap"
+            className="h-11 px-4 sm:px-6 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white disabled:opacity-40 text-xs sm:text-sm font-extrabold shadow-md shadow-[#D9383A]/25 flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer disabled:pointer-events-none whitespace-nowrap"
           >
-            <span className="sm:hidden">Ver pedido</span>
-            <span className="hidden sm:inline">Ver mi pedido</span>
-            <ChevronRight className="w-4 h-4 sm:w-6 sm:h-6 stroke-[3]" />
+            <span>Ver pedido</span>
+            <ChevronRight className="w-4 h-4 stroke-[2.75]" />
           </button>
         </div>
       </div>

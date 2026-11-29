@@ -13,6 +13,7 @@ import {
   Split,
   Sparkles,
   ArrowRight,
+  ArrowLeft,
   Maximize2
 } from "lucide-react";
 import usePOS from "../hooks/usePOS";
@@ -23,7 +24,6 @@ import KioskBottomBar from "../components/KioskBottomBar";
 const CartDrawer = lazy(() => import("@/features/cliente/componentes/CartDrawer"));
 const PosCheckoutModal = lazy(() => import("../components/PosCheckoutModal"));
 const KioskConfirmation = lazy(() => import("../components/KioskConfirmation"));
-const KioskCancelConfirmModal = lazy(() => import("../components/KioskCancelConfirmModal"));
 const FastFoodProductModal = lazy(() => import("@/shared/components/ui/FastFoodProductModal"));
 import { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
@@ -78,6 +78,7 @@ export default function PosVendedor() {
       )
   });
 
+  // Vistas dedicadas del mostrador (cero modales pesados): "catalog" | "product" | "checkout" | "confirmation"
   const [kioskStep, setKioskStep] = useState("catalog");
   const [customizingProduct, setCustomizingProduct] = useState(null);
   const [customizingFicha, setCustomizingFicha] = useState(null);
@@ -88,19 +89,30 @@ export default function PosVendedor() {
   const [fichasByVariant, setFichasByVariant] = useState({});
   const [fichasLoaded, setFichasLoaded] = useState(false);
 
-  // CartDrawer completo (con editar plato, separar 1 unidad, bebidas reales y toppings por categoría)
+  // CartDrawer completo (edición inline de toppings, variantes, separar 1 unidad, bebidas reales y notas validadas)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerInitialEdit, setDrawerInitialEdit] = useState({ lineId: null, mode: null });
 
-  // Checkout y confirmación
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [confirmClearSidebar, setConfirmClearSidebar] = useState(false);
   const clearSidebarRef = useRef(null);
 
   const [isCartBouncing, setIsCartBouncing] = useState(false);
   const [lastCreatedOrder, setLastCreatedOrder] = useState(null);
   const [lastOrderData, setLastOrderData] = useState(null);
+
+  // Volver al menú si el carrito queda vacío estando en la vista dedicada de checkout
+  useEffect(() => {
+    if (kioskStep === "checkout" && cart.length === 0) {
+      setKioskStep("catalog");
+    }
+  }, [kioskStep, cart.length]);
+
+  // Subir scroll del contenedor principal al cambiar de vista dedicada
+  useEffect(() => {
+    const mainEl = document.querySelector("main");
+    if (mainEl) mainEl.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [kioskStep]);
 
   // Precargar adiciones y todas las fichas técnicas en paralelo (una sola petición cacheada, cero cascadas)
   useEffect(() => {
@@ -293,11 +305,22 @@ export default function PosVendedor() {
       );
       return;
     }
-    setCustomizingProduct(producto);
     const prodId = producto.id || producto.idProducto;
-    const f = await handleEnsureFicha(prodId);
-    setCustomizingFicha(f || null);
+    setCustomizingProduct(producto);
+    setCustomizingFicha(fichasCache[prodId] || null);
+    setKioskStep("product");
+    if (!fichasCache[prodId]) {
+      const f = await handleEnsureFicha(prodId);
+      setCustomizingFicha(f || null);
+    }
   };
+
+  const handleCloseProductView = useCallback(() => {
+    setEditingCartLineKey(null);
+    setCustomizingProduct(null);
+    setCustomizingFicha(null);
+    setKioskStep("catalog");
+  }, []);
 
   const handleQuickAddComplemento = (comp) => {
     if (!comp) return;
@@ -441,9 +464,11 @@ export default function PosVendedor() {
     setEditingCartLineKey(null);
     setCustomizingProduct(null);
     setCustomizingFicha(null);
+    setKioskStep("catalog");
 
     setIsCartBouncing(true);
     setTimeout(() => setIsCartBouncing(false), 550);
+    success("Agregado al pedido", displayName);
   };
 
   const handleConfirmCheckout = async (checkoutData) => {
@@ -455,7 +480,6 @@ export default function PosVendedor() {
       });
       setLastCreatedOrder(res);
       setLastOrderData(checkoutData);
-      setIsCheckoutOpen(false);
       setIsDrawerOpen(false);
       setKioskStep("confirmation");
     } catch (err) {
@@ -469,11 +493,12 @@ export default function PosVendedor() {
     clearCart();
     setSearchTerm("");
     setKioskStep("catalog");
+    setCustomizingProduct(null);
+    setCustomizingFicha(null);
+    setEditingCartLineKey(null);
     setLastCreatedOrder(null);
     setLastOrderData(null);
     setIsDrawerOpen(false);
-    setIsCheckoutOpen(false);
-    setIsCancelConfirmOpen(false);
     setConfirmClearSidebar(false);
   }, [clearCart, setSearchTerm]);
 
@@ -509,6 +534,175 @@ export default function PosVendedor() {
   const editingCartItemObj = editingCartLineKey
     ? cart.find((it) => String(it.uiLineId || it.cartItemId) === String(editingCartLineKey)) || null
     : null;
+
+  // Drawer compartido (disponible desde catálogo, vista de producto o vista de checkout)
+  const sharedCartDrawer = isDrawerOpen ? (
+    <Suspense fallback={null}>
+      <CartDrawer
+        mode="pos"
+        isOpen={isDrawerOpen}
+        onClose={() => {
+          setIsDrawerOpen(false);
+          setDrawerInitialEdit({ lineId: null, mode: null });
+        }}
+        cart={cart}
+        productosCatalogo={productos}
+        fichasMap={fichasCache}
+        onEnsureFicha={handleEnsureFicha}
+        foodAdiciones={allAdiciones}
+        complementosOrden={complementosOrden}
+        clientSubtotal={subtotal}
+        discountPercent={0}
+        clientDiscountMonto={descuento}
+        totalCheckout={total}
+        updateQuantity={updateQuantity}
+        updateItemAdiciones={updateItemAdiciones}
+        replaceCartItem={replaceCartItem}
+        removeFromCart={removeItem}
+        clearCart={clearCart}
+        getProductQuantityInCart={getProductQuantityInCart}
+        onAddComplemento={handleQuickAddComplemento}
+        onProceedToCheckout={() => {
+          setIsDrawerOpen(false);
+          setDrawerInitialEdit({ lineId: null, mode: null });
+          setKioskStep("checkout");
+        }}
+        onStockLimitError={(name, max) =>
+          warning(
+            "Cantidad no disponible",
+            buildStockLimitMessage({
+              productName: name,
+              attemptedQty: (Number(max) || 0) + 1,
+              maxOrderableQty: Number(max) || 0
+            })
+          )
+        }
+        isDrinkProduct={isDrinkProduct}
+        resolveDrinkImage={resolveDrinkImage}
+        initialEditLineId={drawerInitialEdit.lineId}
+        initialEditMode={drawerInitialEdit.mode}
+      />
+    </Suspense>
+  ) : null;
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // VISTA DEDICADA 1: PERSONALIZACIÓN DE PRODUCTO A PANTALLA COMPLETA (como /producto/:id)
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (kioskStep === "product" && customizingProduct) {
+    return (
+      <div className="min-h-full w-full bg-[#F8FAFC] dark:bg-gray-950 flex flex-col">
+        {/* Sub-barra superior fija con regreso al menú y resumen rápido del pedido */}
+        <div className="sticky top-0 z-20 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-gray-800 px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={handleCloseProductView}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-800 border border-slate-200/80 dark:border-gray-700/80 transition cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Volver al menú</span>
+            </button>
+            <span className="h-4 w-px bg-slate-200 dark:bg-gray-800 hidden sm:block shrink-0" />
+            <span className="text-xs font-semibold text-slate-500 dark:text-gray-400 hidden sm:inline shrink-0">
+              Menú del Mostrador
+            </span>
+            <span className="text-slate-300 dark:text-gray-700 hidden sm:inline">›</span>
+            <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
+              {sanitizeBrandProductName(stripEmojis(customizingProduct.nombre))}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleOpenDrawerAtItem(null, null)}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-800 dark:text-gray-100 text-xs font-bold transition cursor-pointer"
+            >
+              <ShoppingCart className="w-3.5 h-3.5 text-[#D9383A]" />
+              <span>Pedido ({totalCartItems})</span>
+              {total > 0 && (
+                <span className="hidden sm:inline font-black tabular-nums text-[#D9383A] dark:text-red-400">
+                  · {formatCOP(total)}
+                </span>
+              )}
+            </button>
+            {cart.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setKioskStep("checkout")}
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold transition cursor-pointer"
+              >
+                <span>Ir a cobrar</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-1">
+          <Suspense
+            fallback={
+              <div className="py-16 flex items-center justify-center">
+                <div className="w-8 h-8 border-4 border-[#D9383A] border-t-transparent rounded-full animate-spin" />
+              </div>
+            }
+          >
+            <FastFoodProductModal
+              asPage={true}
+              isOpen={true}
+              onClose={handleCloseProductView}
+              producto={customizingProduct}
+              ficha={customizingFicha}
+              productosList={productos}
+              fichasMap={fichasCache}
+              allAdiciones={allAdiciones}
+              allBebidas={allBebidas}
+              editingCartItem={editingCartItemObj}
+              externalCartItems={cart}
+              onConfirm={handleModalConfirm}
+              mode="pos"
+            />
+          </Suspense>
+        </div>
+
+        {sharedCartDrawer}
+      </div>
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // VISTA DEDICADA 2: FINALIZAR VENTA / COBRO EN CAJA A PANTALLA COMPLETA (2 COLUMNAS)
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (kioskStep === "checkout") {
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="min-h-full w-full flex items-center justify-center p-10">
+              <div className="w-8 h-8 border-4 border-[#D9383A] border-t-transparent rounded-full animate-spin" />
+            </div>
+          }
+        >
+          <PosCheckoutModal
+            asPage={true}
+            isOpen={true}
+            onClose={() => setKioskStep("catalog")}
+            onOpenCartDrawer={() => handleOpenDrawerAtItem(null, null)}
+            cart={cart}
+            subtotal={subtotal}
+            descuento={descuento}
+            total={total}
+            onConfirm={handleConfirmCheckout}
+            loading={loading}
+            fichasByProduct={fichasCache}
+            fichasByVariant={fichasByVariant}
+            fichasLoaded={fichasLoaded}
+          />
+        </Suspense>
+        {sharedCartDrawer}
+      </>
+    );
+  }
 
   return (
     <div className="relative min-h-full w-full bg-[#F8FAFC] dark:bg-gray-950 flex flex-col select-none pb-24 lg:pb-0">
@@ -945,7 +1139,7 @@ export default function PosVendedor() {
             <button
               type="button"
               disabled={cart.length === 0}
-              onClick={() => setIsCheckoutOpen(true)}
+              onClick={() => setKioskStep("checkout")}
               className="w-full py-3.5 px-4 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-500 text-white font-extrabold text-sm shadow-md shadow-[#D9383A]/20 disabled:shadow-none transition flex items-center justify-between gap-2 cursor-pointer disabled:cursor-not-allowed active:scale-[0.99]"
             >
               <span>Cobrar / Finalizar Venta</span>
@@ -958,120 +1152,16 @@ export default function PosVendedor() {
         </aside>
       </div>
 
-      {/* Barra inferior fija solo en móvil/tablet (< lg) */}
+      {/* Barra inferior fija solo en móvil/tablet (< lg) con confirmación inline */}
       <KioskBottomBar
         totalItems={totalCartItems}
         total={total}
         onOpenReview={() => handleOpenDrawerAtItem(null, null)}
-        onCancelOrder={() => setIsCancelConfirmOpen(true)}
+        onCancelOrder={handleResetKiosk}
         isBouncing={isCartBouncing}
       />
 
-      {/* Modal completo de producto (con tamaños/variantes reales de bebidas y validación dinámica de observaciones) */}
-      {Boolean(customizingProduct) && (
-        <Suspense fallback={null}>
-          <FastFoodProductModal
-            isOpen={Boolean(customizingProduct)}
-            onClose={() => {
-              setEditingCartLineKey(null);
-              setCustomizingProduct(null);
-              setCustomizingFicha(null);
-            }}
-            producto={customizingProduct}
-            ficha={customizingFicha}
-            productosList={productos}
-            fichasMap={fichasCache}
-            allAdiciones={allAdiciones}
-            allBebidas={allBebidas}
-            editingCartItem={editingCartItemObj}
-            onConfirm={handleModalConfirm}
-            mode="pos"
-          />
-        </Suspense>
-      )}
-
-      {/* CartDrawer completo adaptado al Mostrador (inline toppings, variantes, separar 1 unidad, bebidas reales y notas validadas) */}
-      {isDrawerOpen && (
-        <Suspense fallback={null}>
-          <CartDrawer
-            mode="pos"
-            isOpen={isDrawerOpen}
-            onClose={() => {
-              setIsDrawerOpen(false);
-              setDrawerInitialEdit({ lineId: null, mode: null });
-            }}
-            cart={cart}
-            productosCatalogo={productos}
-            fichasMap={fichasCache}
-            onEnsureFicha={handleEnsureFicha}
-            foodAdiciones={allAdiciones}
-            complementosOrden={complementosOrden}
-            clientSubtotal={subtotal}
-            discountPercent={0}
-            clientDiscountMonto={descuento}
-            totalCheckout={total}
-            updateQuantity={updateQuantity}
-            updateItemAdiciones={updateItemAdiciones}
-            replaceCartItem={replaceCartItem}
-            removeFromCart={removeItem}
-            clearCart={clearCart}
-            getProductQuantityInCart={getProductQuantityInCart}
-            onAddComplemento={handleQuickAddComplemento}
-            onProceedToCheckout={() => {
-              setIsDrawerOpen(false);
-              setDrawerInitialEdit({ lineId: null, mode: null });
-              setIsCheckoutOpen(true);
-            }}
-            onStockLimitError={(name, max) =>
-              warning(
-                "Cantidad no disponible",
-                buildStockLimitMessage({
-                  productName: name,
-                  attemptedQty: (Number(max) || 0) + 1,
-                  maxOrderableQty: Number(max) || 0
-                })
-              )
-            }
-            isDrinkProduct={isDrinkProduct}
-            resolveDrinkImage={resolveDrinkImage}
-            initialEditLineId={drawerInitialEdit.lineId}
-            initialEditMode={drawerInitialEdit.mode}
-          />
-        </Suspense>
-      )}
-
-      {/* Checkout 2 columnas de mostrador (modalidad mesa/llevar, observaciones validadas, fidelización y efectivo) */}
-      {isCheckoutOpen && (
-        <Suspense fallback={null}>
-          <PosCheckoutModal
-            isOpen={isCheckoutOpen}
-            onClose={() => setIsCheckoutOpen(false)}
-            cart={cart}
-            subtotal={subtotal}
-            descuento={descuento}
-            total={total}
-            onConfirm={handleConfirmCheckout}
-            loading={loading}
-            fichasByProduct={fichasCache}
-            fichasByVariant={fichasByVariant}
-            fichasLoaded={fichasLoaded}
-          />
-        </Suspense>
-      )}
-
-      {/* Confirmación de cancelación móvil */}
-      {isCancelConfirmOpen && (
-        <Suspense fallback={null}>
-          <KioskCancelConfirmModal
-            isOpen={isCancelConfirmOpen}
-            onClose={() => setIsCancelConfirmOpen(false)}
-            onConfirmCancel={() => {
-              setIsCancelConfirmOpen(false);
-              handleResetKiosk();
-            }}
-          />
-        </Suspense>
-      )}
+      {sharedCartDrawer}
     </div>
   );
 }

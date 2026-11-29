@@ -22,7 +22,9 @@ import {
   Lock,
   FileText,
   Split,
-  Ban
+  Ban,
+  ArrowLeft,
+  Pencil
 } from "lucide-react";
 import { clientesService } from "@/features/ventas/servicios/clientesService";
 import { FidelidadBadge } from "@/shared/components/ui/FidelidadBadge";
@@ -68,7 +70,9 @@ export function PosCheckoutModal({
   loading = false,
   fichasByProduct = {},
   fichasByVariant = {},
-  fichasLoaded = true
+  fichasLoaded = true,
+  asPage = false,
+  onOpenCartDrawer = null
 }) {
   const { user } = useAuth();
   const { warning } = useNotifications();
@@ -369,64 +373,108 @@ export function PosCheckoutModal({
     onConfirm(payload);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
-        onClick={() => !loading && onClose?.()}
-      />
-
-      {/* Contenedor 2 Columnas Sobrio (adaptado del Checkout de Landing a Mostrador POS) */}
-      <div className="relative z-10 w-full max-w-5xl bg-[#F8FAFC] dark:bg-gray-950 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] border border-slate-200 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-150">
-        {/* Loading Overlay */}
-        {loading && (
-          <div className="absolute inset-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm flex flex-col items-center justify-center animate-in fade-in duration-200">
-            <div className="relative flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full border-4 border-[#D9383A]/25 animate-ping" />
-              <div className="relative bg-white dark:bg-gray-800 p-4 rounded-full shadow-xl border border-slate-200 dark:border-gray-700">
-                <Flame className="w-10 h-10 text-[#D9383A] animate-bounce" />
-              </div>
+  const content = (
+    <div
+      className={
+        asPage
+          ? "relative w-full min-h-full bg-[#F8FAFC] dark:bg-gray-950 flex flex-col"
+          : "relative z-10 w-full max-w-5xl bg-[#F8FAFC] dark:bg-gray-950 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] border border-slate-200 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-150"
+      }
+    >
+      {/* Loading Overlay */}
+      {loading && (
+        <div className="fixed lg:absolute inset-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm flex flex-col items-center justify-center animate-in fade-in duration-200">
+          <div className="relative flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-4 border-[#D9383A]/25 animate-ping" />
+            <div className="relative bg-white dark:bg-gray-800 p-4 rounded-full shadow-xl border border-slate-200 dark:border-gray-700">
+              <Flame className="w-10 h-10 text-[#D9383A] animate-bounce" />
             </div>
-            <h3 className="mt-5 text-lg font-black text-slate-900 dark:text-white">
-              Registrando venta y enviando comanda...
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">
-              Descontando inventario FEFO y notificando a cocina
+          </div>
+          <h3 className="mt-5 text-lg font-black text-slate-900 dark:text-white">
+            Registrando venta y enviando comanda...
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">
+            Descontando inventario FEFO y notificando a cocina
+          </p>
+        </div>
+      )}
+
+      {/* Header limpio y sobrio (sticky cuando es vista completa) */}
+      <header
+        className={`${
+          asPage ? "sticky top-0 z-20" : ""
+        } bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/85 dark:border-gray-800 px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3 shrink-0`}
+      >
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          {asPage && (
+            <>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-800 border border-slate-200/80 dark:border-gray-700/80 transition cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Volver al menú</span>
+                <span className="sm:hidden">Menú</span>
+              </button>
+              <span className="h-4 w-px bg-slate-200 dark:bg-gray-800 shrink-0" />
+            </>
+          )}
+          <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 flex items-center justify-center text-[#D9383A] dark:text-red-400 shrink-0">
+            <Store className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
+              Finalizar venta en mostrador
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-gray-400 truncate">
+              Caja física · Responsable:{" "}
+              <strong className="text-slate-700 dark:text-gray-200">{responsableNombre}</strong> (
+              {responsableRol})
             </p>
           </div>
-        )}
+        </div>
 
-        {/* Header limpio y sobrio */}
-        <header className="bg-white dark:bg-gray-900 border-b border-slate-200/85 dark:border-gray-800 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 flex items-center justify-center text-[#D9383A] dark:text-red-400 shrink-0">
-              <Store className="w-4.5 h-4.5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate">
-                Finalizar venta en mostrador
-              </h2>
-              <p className="text-[11.5px] text-slate-500 dark:text-gray-400 truncate">
-                Caja física · Responsable: <strong className="text-slate-700 dark:text-gray-200">{responsableNombre}</strong> ({responsableRol})
-              </p>
-            </div>
-          </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {asPage && onOpenCartDrawer && (
+            <button
+              type="button"
+              onClick={onOpenCartDrawer}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Editar pedido</span>
+              <span className="sm:hidden">Editar</span>
+            </button>
+          )}
+          {!asPage && (
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-600 dark:text-gray-300 flex items-center justify-center transition cursor-pointer shrink-0"
+              aria-label="Cerrar ventana de cobro"
+            >
+              <X className="w-4.5 h-4.5" />
+            </button>
+          )}
+        </div>
+      </header>
 
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-600 dark:text-gray-300 flex items-center justify-center transition cursor-pointer shrink-0"
-            aria-label="Cerrar ventana de cobro"
-          >
-            <X className="w-4.5 h-4.5" />
-          </button>
-        </header>
-
-        {/* Cuerpo 2 Columnas */}
-        <form onSubmit={handleConfirm} className="flex-1 min-h-0 overflow-y-auto">
-          <div className="p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      {/* Cuerpo 2 Columnas */}
+      <form
+        onSubmit={handleConfirm}
+        className={asPage ? "flex-1 w-full" : "flex-1 min-h-0 overflow-y-auto"}
+      >
+        <div
+          className={
+            asPage
+              ? "w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+              : "p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
+          }
+        >
             {/* ══════════════════════════════════════════════════
                 COLUMNA IZQUIERDA (7 cols): MODALIDAD, CLIENTE Y CAJA
                ══════════════════════════════════════════════════ */}
@@ -1127,6 +1175,19 @@ export function PosCheckoutModal({
           </div>
         </form>
       </div>
+  );
+
+  if (asPage) {
+    return content;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <div
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+        onClick={() => !loading && onClose?.()}
+      />
+      {content}
     </div>
   );
 }

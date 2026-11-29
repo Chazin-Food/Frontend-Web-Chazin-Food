@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
-import { CheckCircle2, RotateCcw, UtensilsCrossed, Sparkles } from "lucide-react";
+import { CheckCircle2, RotateCcw, UtensilsCrossed, Banknote } from "lucide-react";
 import { motion } from "motion/react";
 
+const formatCOP = (val) => `$${Math.round(Number(val || 0)).toLocaleString("es-CO")}`;
+
 export default function KioskConfirmation({ orderId, orderData, onReset }) {
-  const [secondsLeft, setSecondsLeft] = useState(10);
+  const [secondsLeft, setSecondsLeft] = useState(12);
   const hasResetRef = useRef(false);
 
   useEffect(() => {
@@ -16,7 +18,6 @@ export default function KioskConfirmation({ orderId, orderData, onReset }) {
         return prev - 1;
       });
     }, 1000);
-
     return () => clearInterval(timer);
   }, []);
 
@@ -27,110 +28,121 @@ export default function KioskConfirmation({ orderId, orderData, onReset }) {
     }
   }, [secondsLeft, onReset]);
 
-  // Format order number cleanly and coherently with Ventas, Producción y Cocina (e.g. #VEN-0368)
   const rawOrderStr = String(orderId || "VEN-0001").trim().replace(/^#+/, "");
   const formattedNumber = rawOrderStr.toUpperCase().startsWith("VEN-")
     ? `#${rawOrderStr.toUpperCase()}`
     : `#VEN-${rawOrderStr.slice(-4).padStart(4, "0")}`;
   const shortTicketDigits = rawOrderStr.replace(/\D/g, "").slice(-4).padStart(4, "0") || "0001";
 
+  const totalCobrado = Number(orderData?.total || 0);
+  const efectivoRecibido = Number(orderData?.datosPago?.efectivoConCuanto || 0);
+  const cambioDevolver = Number(orderData?.datosPago?.vueltoEfectivo || 0);
+
   return (
-    <div className="relative min-h-[100dvh] w-full bg-linear-to-b from-emerald-50 via-white to-red-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex flex-col justify-between items-center p-4 sm:p-10 select-none overflow-hidden">
-      {/* Background ambient decorative shapes */}
-      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-emerald-200/40 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-red-200/30 blur-3xl pointer-events-none" />
+    <div className="min-h-full w-full bg-[#F8FAFC] dark:bg-gray-950 flex flex-col items-center justify-center p-4 sm:p-8 select-none">
+      <div className="w-full max-w-xl bg-white dark:bg-gray-900 rounded-3xl border border-slate-200/90 dark:border-gray-800 shadow-lg p-6 sm:p-8 text-center space-y-5">
+        <div className="flex flex-col items-center">
+          <motion.div
+            initial={{ scale: 0.7, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 280, damping: 20 }}
+            className="w-16 h-16 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/25 mb-4"
+          >
+            <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
+          </motion.div>
 
-      {/* Top Banner */}
-      <header className="relative z-10 w-full max-w-3xl flex justify-center">
-        <span className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 border border-emerald-300 px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-wider shadow-2xs">
-          <Sparkles className="w-4 h-4 text-emerald-600" />
-          ¡Orden enviada a cocina con éxito!
-        </span>
-      </header>
-
-      {/* Center Giant Ticket */}
-      <main className="relative z-10 w-full max-w-xl mx-auto my-auto flex flex-col items-center text-center">
-        {/* Animated Checkmark */}
-        <motion.div
-          initial={{ scale: 0, rotate: -45 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 260, damping: 20 }}
-          className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-emerald-500 text-white flex items-center justify-center shadow-2xl shadow-emerald-600/30 mb-6"
-        >
-          <CheckCircle2 className="w-14 h-14 sm:w-16 sm:h-16 stroke-[2.5]" />
-        </motion.div>
-
-        <h1 className="text-3xl sm:text-5xl font-black text-gray-900 tracking-tight leading-tight">
-          ¡Gracias por tu compra!
-        </h1>
-        <p className="mt-2 text-base sm:text-xl font-bold text-gray-600">
-          Tu pedido ya está siendo preparado en nuestra cocina
-        </p>
-
-        {/* GIANT ORDER NUMBER TICKET BOX */}
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="mt-6 w-full p-6 sm:p-8 rounded-3xl bg-white border-4 border-dashed border-[#A91B2E] shadow-2xl relative overflow-hidden"
-        >
-          <span className="text-xs sm:text-sm font-black uppercase tracking-[0.2em] text-[#A91B2E] bg-red-50 px-4 py-1 rounded-full border border-red-200">
-            NÚMERO DE ORDEN (CÓDIGO UNIFICADO)
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-extrabold uppercase tracking-wider">
+            Comanda enviada a cocina
           </span>
 
-          <div className="my-3 text-5xl sm:text-7xl font-black text-[#A91B2E] tracking-tight leading-none font-mono">
+          <h1 className="mt-3 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            Venta registrada con éxito
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-gray-400">
+            El pedido ya está en cola de preparación y el inventario fue actualizado.
+          </p>
+        </div>
+
+        {/* Código de orden unificado */}
+        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-gray-800/70 border-2 border-dashed border-slate-300 dark:border-gray-700 space-y-2">
+          <span className="text-[10.5px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-gray-400 block">
+            Número de orden
+          </span>
+          <div className="text-4xl sm:text-5xl font-black text-[#D9383A] dark:text-red-400 tracking-tight font-mono tabular-nums">
             {formattedNumber}
           </div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold mb-1">
-            <span>Turno en Barra / Cocina: #{shortTicketDigits}</span>
-          </div>
-
-          <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-extrabold text-gray-700 mt-2">
-            <UtensilsCrossed className="w-5 h-5 text-amber-500" />
-            <span>Retira en barra cuando tu código {formattedNumber} aparezca en pantalla</span>
-          </div>
-
-          {orderData?.clienteNombre && (
-            <p className="mt-2 text-xs font-bold text-gray-500">
-              Cliente: {orderData.clienteNombre} • {orderData.tipoEntrega || "En local"}
-            </p>
-          )}
-        </motion.div>
-
-        {/* 10-Second Auto-Reset Indicator */}
-        <div className="mt-8 w-full max-w-md">
-          <div className="flex items-center justify-between text-xs font-bold text-gray-500 mb-1.5">
-            <span>Regresando a pantalla de inicio...</span>
-            <span className="font-black text-[#A91B2E]">{secondsLeft}s</span>
-          </div>
-          <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
-            <motion.div
-              initial={{ width: "100%" }}
-              animate={{ width: "0%" }}
-              transition={{ duration: 10, ease: "linear" }}
-              className="h-full bg-linear-to-r from-[#A91B2E] to-amber-500"
-            />
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs font-bold text-slate-600 dark:text-gray-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700">
+              <UtensilsCrossed className="w-3.5 h-3.5 text-[#D9383A]" />
+              <span>Turno #{shortTicketDigits}</span>
+            </span>
+            {orderData?.clienteNombre && (
+              <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700">
+                {orderData.clienteNombre} · {orderData.tipoEntrega || "En Mesa"}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Instant Reset Button */}
-        <button
-          type="button"
-          onClick={onReset}
-          className="mt-6 min-h-[56px] px-8 rounded-2xl bg-gray-900 hover:bg-black text-white text-base sm:text-lg font-black shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
-        >
-          <RotateCcw className="w-5 h-5" />
-          <span>Hacer un nuevo pedido ahora</span>
-        </button>
-      </main>
+        {/* Resumen rápido de caja (Total, Recibido, Cambio) */}
+        {totalCobrado > 0 && (
+          <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-gray-800/50 border border-slate-200/80 dark:border-gray-800 text-center">
+            <div>
+              <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-gray-400 block">
+                Total
+              </span>
+              <span className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
+                {formatCOP(totalCobrado)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-gray-400 block">
+                Recibido
+              </span>
+              <span className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
+                {efectivoRecibido > 0 ? formatCOP(efectivoRecibido) : formatCOP(totalCobrado)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400 block flex items-center justify-center gap-0.5">
+                <Banknote className="w-3 h-3" /> Cambio
+              </span>
+              <span className="text-sm font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
+                {formatCOP(cambioDevolver)}
+              </span>
+            </div>
+          </div>
+        )}
 
-      {/* Footer */}
-      <footer className="relative z-10 w-full text-center pt-2">
-        <p className="text-xs font-extrabold text-gray-400">
-          Chazin Food • ¡Buen provecho!
-        </p>
-      </footer>
+        {/* Temporizador y botón inmediato para nueva venta */}
+        <div className="space-y-3 pt-1">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-gray-400">
+              <span>Volviendo al menú del mostrador...</span>
+              <span className="font-black text-slate-800 dark:text-gray-200 tabular-nums">
+                {secondsLeft}s
+              </span>
+            </div>
+            <div className="w-full h-2 bg-slate-200 dark:bg-gray-800 rounded-full overflow-hidden">
+              <motion.div
+                initial={{ width: "100%" }}
+                animate={{ width: "0%" }}
+                transition={{ duration: 12, ease: "linear" }}
+                className="h-full bg-[#D9383A]"
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onReset}
+            className="w-full py-3.5 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-sm font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>Nueva venta ahora</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
