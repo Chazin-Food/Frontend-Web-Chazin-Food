@@ -308,6 +308,9 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
     if (t.includes("domicilio") || t.includes("delivery")) {
       return { slug: "delivery", label: "Domicilio" };
     }
+    if (t.includes("recoger") || t.includes("tienda") || t.includes("llevar")) {
+      return { slug: "package", label: "Recoger en tienda" };
+    }
     return { slug: "table", label: "En Mesa" };
   };
 

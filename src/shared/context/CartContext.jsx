@@ -3,6 +3,7 @@ import { loadStoredCart, saveStoredCart, clearStoredCart } from "@/shared/utils/
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
 import { isVariantActive } from "@/shared/utils/productVariantUtils";
 import { sanitizeDishAdicionesList } from "@/shared/utils/adicionUtils";
+import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import {
   getLineKitchenUnits,
   getOrderableStockLimit,
@@ -126,6 +127,7 @@ export function CartProvider({ children }) {
             : [];
           const nextIt = {
             ...it,
+            nombre: sanitizeBrandProductName(it?.nombre),
             adiciones: cleanAds,
             uiLineId: ensureCartUiLineId(it?.uiLineId)
           };
@@ -197,9 +199,16 @@ export function CartProvider({ children }) {
 
     for (const rawItem of items) {
       if (!rawItem) continue;
-      const item = Array.isArray(rawItem.adiciones)
-        ? { ...rawItem, adiciones: sanitizeDishAdicionesList(rawItem.adiciones, rawItem) }
-        : rawItem;
+      const sanitizedNameItem = {
+        ...rawItem,
+        nombre: sanitizeBrandProductName(rawItem.nombre)
+      };
+      const item = Array.isArray(sanitizedNameItem.adiciones)
+        ? {
+            ...sanitizedNameItem,
+            adiciones: sanitizeDishAdicionesList(sanitizedNameItem.adiciones, sanitizedNameItem)
+          }
+        : sanitizedNameItem;
       const cartItemId = generateCartItemId(item);
       const prodId = item.id || item.idProducto;
       const stock = Number(item.stock !== undefined ? item.stock : (item.stockActual !== undefined ? item.stockActual : 0));
@@ -755,7 +764,9 @@ export function CartProvider({ children }) {
       usedQtyByProd.set(prodId, alreadyUsed + nextCocinaUnits);
 
       const nextVarianteNombre = matchedVariant ? (matchedVariant.nombre || item.varianteNombre) : item.varianteNombre;
-      const rawLiveProdName = String(liveProd.nombre || item.nombre || "");
+      const rawLiveProdName = sanitizeBrandProductName(
+        String(liveProd.nombre || item.nombre || "")
+      );
       const prodCatId = Number(liveProd.idCategoriaProducto ?? liveProd.categoria ?? 0);
       const isSizedDrinkProd =
         (prodCatId === 4 || /gaseosa|coca|postob|pepsi|colombiana|sprite|quatro|cuatro/i.test(rawLiveProdName)) &&

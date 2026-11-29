@@ -26,6 +26,7 @@ import {
 import { FoodIcon, FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
 import QuantityStepperInput, { AdicionAvatar } from "@/shared/components/ui/QuantityStepperInput";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
+import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import { getOrderableStockLimit } from "@/shared/utils/stockLimitUtils";
 import {
   resolveAdicionUnitMeta,
@@ -202,6 +203,25 @@ export function CartDrawer({
   const [undoToppingsSnapshot, setUndoToppingsSnapshot] = useState(null);
   const [toppingLimitHint, setToppingLimitHint] = useState("");
   const itemRefs = useRef({});
+  const clearPopoverRef = useRef(null);
+
+  useEffect(() => {
+    if (!confirmClearCart) return;
+    const handleOutsideClick = (event) => {
+      if (clearPopoverRef.current && !clearPopoverRef.current.contains(event.target)) {
+        setConfirmClearCart(false);
+      }
+    };
+    const handleEsc = (event) => {
+      if (event.key === "Escape") setConfirmClearCart(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [confirmClearCart]);
 
   useEffect(() => {
     if (!inlineFeedback) return;
@@ -301,7 +321,7 @@ export function CartDrawer({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 dark:text-gray-400 hidden sm:block mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-gray-400 hidden sm:block mt-0.5">
                 {totalUnits > 0
                   ? "Ajusta presentaciones, separa unidades individuales o personaliza toppings sin salir del carrito"
                   : "Tu orden artesanal comienza aquí"}
@@ -309,63 +329,90 @@ export function CartDrawer({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {cart.length > 0 && (
               <button
                 type="button"
                 onClick={handleCloseDrawer}
-                className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-800 transition cursor-pointer"
+                className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-800 transition cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Seguir comprando</span>
               </button>
             )}
 
-            {cart.length > 0 &&
-              (confirmClearCart ? (
-                <div className="inline-flex items-center gap-1.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 px-2.5 py-1.5 rounded-xl animate-in fade-in duration-150">
-                  <span className="text-xs font-bold text-[#B91C1C] dark:text-red-300 px-1">
-                    ¿Vaciar todo?
-                  </span>
+            {cart.length > 0 && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="hidden md:block h-5 w-px bg-slate-200/90 dark:bg-gray-800"
+                />
+                <div ref={clearPopoverRef} className="relative">
                   <button
                     type="button"
-                    onClick={() => {
-                      clearCart?.();
-                      setConfirmClearCart(false);
-                      setEditingCartToppingsLineId(null);
-                      setEditingCartDishLineId(null);
-                      setSplitDishDraft(null);
-                      setUndoToppingsSnapshot(null);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition"
+                    aria-haspopup="dialog"
+                    aria-expanded={confirmClearCart}
+                    onClick={() => setConfirmClearCart((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold transition cursor-pointer ${
+                      confirmClearCart
+                        ? "bg-slate-100 dark:bg-gray-800 text-slate-900 dark:text-white"
+                        : "text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 dark:text-gray-500 dark:hover:text-gray-300 dark:hover:bg-gray-800/70"
+                    }`}
+                    title="Vaciar carrito"
                   >
-                    Sí, vaciar
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Vaciar</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClearCart(false)}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 text-slate-600 dark:text-gray-300 text-xs font-bold cursor-pointer hover:bg-slate-100 transition"
-                  >
-                    Cancelar
-                  </button>
+
+                  {confirmClearCart && (
+                    <div
+                      role="dialog"
+                      aria-label="Confirmar vaciado de carrito"
+                      className="absolute right-0 top-full mt-2 z-40 w-64 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 shadow-xl p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150"
+                    >
+                      <div className="space-y-1">
+                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                          ¿Vaciar tu carrito?
+                        </p>
+                        <p className="text-[11.5px] text-slate-600 dark:text-gray-400 leading-snug">
+                          Se quitarán {totalUnits}{" "}
+                          {totalUnits === 1 ? "producto" : "productos"} de tu pedido actual.
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearCart(false)}
+                          className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 text-xs font-bold cursor-pointer transition"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearCart?.();
+                            setConfirmClearCart(false);
+                            setEditingCartToppingsLineId(null);
+                            setEditingCartDishLineId(null);
+                            setSplitDishDraft(null);
+                            setUndoToppingsSnapshot(null);
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition"
+                        >
+                          Sí, vaciar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmClearCart(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-[#D9383A] hover:bg-red-50 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition cursor-pointer"
-                  title="Vaciar carrito"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span className="hidden sm:inline">Vaciar</span>
-                </button>
-              ))}
+              </>
+            )}
 
             <button
               type="button"
               onClick={handleCloseDrawer}
               aria-label="Cerrar carrito de compras"
-              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-600 dark:text-gray-300 flex items-center justify-center transition cursor-pointer"
+              className="w-10 h-10 ml-0.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 flex items-center justify-center transition cursor-pointer"
               title="Cerrar carrito"
             >
               <X className="w-5 h-5 stroke-[2.25]" />
@@ -1337,8 +1384,9 @@ export function CartDrawer({
                   return true;
                 });
 
-                const cardDisplayTitle =
-                  isItemDrink && drinkProfile?.baseTitle ? drinkProfile.baseTitle : item.nombre;
+                const cardDisplayTitle = sanitizeBrandProductName(
+                  isItemDrink && drinkProfile?.baseTitle ? drinkProfile.baseTitle : item.nombre
+                );
 
                 const splitPreviewPrice = isSplitFoodMode
                   ? Number(effectiveVariantOpt?.precio || baseItemPrice) + splitAdditionsUnit
@@ -1390,17 +1438,17 @@ export function CartDrawer({
                                 {cardDisplayTitle}
                               </h3>
                               {Boolean(item.splitUnitId) && (
-                                <span className="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-white dark:bg-gray-800 dark:text-gray-200 inline-flex items-center gap-1">
-                                  <Split className="w-2.5 h-2.5" />
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/90 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700 inline-flex items-center gap-1">
+                                  <Split className="w-3 h-3 text-slate-500 dark:text-gray-400" />
                                   <span>Unidad separada</span>
                                 </span>
                               )}
                               {isItemDrink && drinkProfile?.flavorBadge && (
                                 <span
-                                  className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full border ${
+                                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                                     drinkProfile.isDiet
                                       ? "bg-slate-900 text-white border-slate-800 dark:bg-gray-800 dark:border-gray-700"
-                                      : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300 border-slate-200/80 dark:border-gray-700"
+                                      : "bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border-slate-200/80 dark:border-gray-700"
                                   }`}
                                 >
                                   {drinkProfile.flavorBadge}
@@ -1408,7 +1456,7 @@ export function CartDrawer({
                               )}
                             </div>
 
-                            <p className="text-xs text-slate-500 dark:text-gray-400 font-medium mt-0.5 tabular-nums">
+                            <p className="text-xs sm:text-[13px] text-slate-600 dark:text-gray-300 font-medium mt-1 tabular-nums">
                               {isItemDrink ? (
                                 <>
                                   {activeDrinkSizeMeta
@@ -1820,12 +1868,12 @@ export function CartDrawer({
                                   />
                                   {prodStock > 0 && (
                                     <span
-                                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full tabular-nums ${
+                                      className={`text-xs font-semibold px-2.5 py-1 rounded-full tabular-nums border ${
                                         liveRemainingProd === 0
-                                          ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300"
+                                          ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60"
                                           : liveRemainingProd <= 5
-                                            ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400"
-                                            : "bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400"
+                                            ? "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/50"
+                                            : "bg-slate-100/90 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border-slate-200/80 dark:border-gray-700"
                                       }`}
                                     >
                                       {liveRemainingProd} disp.
@@ -1960,7 +2008,7 @@ export function CartDrawer({
                           </div>
 
                           <div className="text-right shrink-0">
-                            <span className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500">
+                            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">
                               Subtotal ítem
                             </span>
                             <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white tabular-nums tracking-tight">
@@ -1990,7 +2038,7 @@ export function CartDrawer({
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5 py-0.5">
                             {DRINK_FLAVOR_FILTER_TABS.map((fTab) => {
                               const active = activeDrinkFlavorFilter === fTab.id;
                               return (
@@ -1998,10 +2046,10 @@ export function CartDrawer({
                                   key={fTab.id}
                                   type="button"
                                   onClick={() => setActiveDrinkFlavorFilter(fTab.id)}
-                                  className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
                                     active
                                       ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
-                                      : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-600 dark:text-gray-300 hover:border-slate-300"
+                                      : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-700 dark:text-gray-300 hover:border-slate-300"
                                   }`}
                                 >
                                   {fTab.label}
@@ -2105,14 +2153,14 @@ export function CartDrawer({
                           </div>
 
                           {Number(item.cantidad || 1) > 1 && (
-                            <div className="inline-flex items-center rounded-xl bg-white dark:bg-gray-900 p-1 border border-slate-200/90 dark:border-gray-700 text-xs font-extrabold self-start sm:self-auto shadow-2xs">
+                            <div className="inline-flex flex-wrap items-center rounded-xl bg-white dark:bg-gray-900 p-1 border border-slate-200/90 dark:border-gray-700 text-xs font-extrabold self-start sm:self-auto shadow-2xs shrink-0">
                               <button
                                 type="button"
                                 onClick={deactivateSplitFoodMode}
-                                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                                className={`px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                                   !isSplitFoodMode
                                     ? "bg-slate-900 text-white dark:bg-[#D9383A]"
-                                    : "text-slate-600 dark:text-gray-300"
+                                    : "text-slate-600 dark:text-gray-300 hover:text-slate-900"
                                 }`}
                               >
                                 Las {item.cantidad} unidades
@@ -2120,13 +2168,13 @@ export function CartDrawer({
                               <button
                                 type="button"
                                 onClick={activateSplitFoodMode}
-                                className={`px-3 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1 ${
+                                className={`px-3 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${
                                   isSplitFoodMode
                                     ? "bg-slate-900 text-white dark:bg-[#D9383A]"
-                                    : "text-slate-600 dark:text-gray-300"
+                                    : "text-slate-600 dark:text-gray-300 hover:text-slate-900"
                                 }`}
                               >
-                                <Split className="w-3 h-3" />
+                                <Split className="w-3 h-3 shrink-0" />
                                 <span>Separar 1 diferente</span>
                               </button>
                             </div>
@@ -2139,8 +2187,8 @@ export function CartDrawer({
                           aria-label="Opciones de edición del plato"
                           className={`grid ${
                             isSplitFoodMode && foodAdiciones.length > 0
-                              ? "grid-cols-2 sm:grid-cols-4"
-                              : "grid-cols-3"
+                              ? "grid-cols-2 xl:grid-cols-4"
+                              : "grid-cols-1 xs:grid-cols-3 sm:grid-cols-3"
                           } gap-1.5 p-1 rounded-2xl bg-slate-200/70 dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700/80`}
                         >
                           <button
@@ -2148,14 +2196,14 @@ export function CartDrawer({
                             role="tab"
                             aria-selected={activeDishEditTab === "receta"}
                             onClick={() => setActiveDishEditTab("receta")}
-                            className={`h-10 px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                            className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                               activeDishEditTab === "receta"
                                 ? "bg-white dark:bg-gray-800 text-slate-900 dark:text-white shadow-xs"
                                 : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                             }`}
                           >
                             <ChefHat className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
-                            <span className="truncate">Receta</span>
+                            <span>Receta</span>
                             {effectiveRemovedIngredients.length +
                               (effectiveVariantOpt && !effectiveVariantOpt.esVarianteBase
                                 ? 1
@@ -2176,14 +2224,14 @@ export function CartDrawer({
                               role="tab"
                               aria-selected={activeDishEditTab === "adiciones_split"}
                               onClick={() => setActiveDishEditTab("adiciones_split")}
-                              className={`h-10 px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                              className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                                 activeDishEditTab === "adiciones_split"
                                   ? "bg-white dark:bg-gray-800 text-slate-900 dark:text-white shadow-xs"
                                   : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                               }`}
                             >
                               <Flame className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
-                              <span className="truncate">Adiciones</span>
+                              <span>Adiciones</span>
                               {splitToppingsUnitsCount > 0 && (
                                 <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black leading-none shrink-0">
                                   {splitToppingsUnitsCount}
@@ -2198,17 +2246,17 @@ export function CartDrawer({
                               role="tab"
                               aria-selected={activeDishEditTab === "cambiar_plato"}
                               onClick={() => setActiveDishEditTab("cambiar_plato")}
-                              className={`h-10 px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                              className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                                 activeDishEditTab === "cambiar_plato"
                                   ? "bg-white dark:bg-gray-800 text-slate-900 dark:text-white shadow-xs"
                                   : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                               }`}
                             >
                               <RefreshCw className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
-                              <span className="truncate">Cambiar plato</span>
+                              <span>Cambiar plato</span>
                             </button>
                           ) : (
-                            <div className="h-10 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center text-slate-400 dark:text-gray-500 select-none">
+                            <div className="min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center text-slate-500 dark:text-gray-400 select-none whitespace-nowrap">
                               Oferta fija
                             </div>
                           )}
@@ -2218,14 +2266,14 @@ export function CartDrawer({
                             role="tab"
                             aria-selected={activeDishEditTab === "notas"}
                             onClick={() => setActiveDishEditTab("notas")}
-                            className={`h-10 px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                            className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                               activeDishEditTab === "notas"
                                 ? "bg-white dark:bg-gray-800 text-slate-900 dark:text-white shadow-xs"
                                 : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                             }`}
                           >
                             <FileText className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
-                            <span className="truncate">Notas chef</span>
+                            <span>Notas chef</span>
                             {String(effectiveNoteValue || "").trim() && (
                               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                             )}
@@ -2433,19 +2481,29 @@ export function CartDrawer({
                               </div>
                             )}
 
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                              <div className="relative sm:w-56 shrink-0">
+                            <div className="space-y-2.5">
+                              <div className="relative">
                                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input
                                   type="text"
                                   value={splitToppingSearch}
                                   onChange={(e) => setSplitToppingSearch(e.target.value)}
                                   placeholder="Buscar adición o salsa..."
-                                  className="w-full pl-8 pr-8 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-[#D9383A]"
+                                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-slate-900 dark:focus:border-slate-400"
                                 />
+                                {splitToppingSearch && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSplitToppingSearch("")}
+                                    aria-label="Limpiar búsqueda de adiciones"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                               </div>
 
-                              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 {TOPPING_CATEGORY_TABS.map((tab) => {
                                   const count = categoryCounts[tab.id] || 0;
                                   if (tab.id !== "todos" && count === 0) return null;
@@ -2455,13 +2513,22 @@ export function CartDrawer({
                                       key={tab.id}
                                       type="button"
                                       onClick={() => setSplitToppingCat(tab.id)}
-                                      className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
                                         isTabActive
                                           ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
-                                          : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-600 dark:text-gray-300"
+                                          : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-700 dark:text-gray-300 hover:border-slate-300"
                                       }`}
                                     >
-                                      {tab.label}
+                                      <span>{tab.label}</span>
+                                      <span
+                                        className={`text-[11px] px-1.5 py-0.2 rounded-full tabular-nums ${
+                                          isTabActive
+                                            ? "bg-white/20 dark:bg-slate-900/15"
+                                            : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400"
+                                        }`}
+                                      >
+                                        {count}
+                                      </span>
                                     </button>
                                   );
                                 })}
@@ -2575,16 +2642,16 @@ export function CartDrawer({
                               </div>
                             )}
 
-                            {/* Barra de búsqueda + Píldoras de categoría */}
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                              <div className="relative sm:w-60 shrink-0">
+                            {/* Barra de búsqueda + Píldoras de categoría sin recortes */}
+                            <div className="space-y-2.5">
+                              <div className="relative">
                                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input
                                   type="text"
                                   value={dishSwitchSearch}
                                   onChange={(e) => setDishSwitchSearch(e.target.value)}
                                   placeholder="Buscar hamburguesa o plato..."
-                                  className="w-full pl-8 pr-8 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-[#D9383A]"
+                                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-slate-900 dark:focus:border-slate-400"
                                 />
                                 {dishSwitchSearch && (
                                   <button
@@ -2597,14 +2664,14 @@ export function CartDrawer({
                                 )}
                               </div>
 
-                              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => setDishCategoryFilter("misma")}
-                                  className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
                                     dishCategoryFilter === "misma"
                                       ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
-                                      : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-600 dark:text-gray-300"
+                                      : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-700 dark:text-gray-300 hover:border-slate-300"
                                   }`}
                                 >
                                   Similares
@@ -2612,10 +2679,10 @@ export function CartDrawer({
                                 <button
                                   type="button"
                                   onClick={() => setDishCategoryFilter("todos")}
-                                  className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
                                     dishCategoryFilter === "todos"
                                       ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
-                                      : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-600 dark:text-gray-300"
+                                      : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-700 dark:text-gray-300 hover:border-slate-300"
                                   }`}
                                 >
                                   Todo el menú
@@ -2627,10 +2694,10 @@ export function CartDrawer({
                                       key={cat.id}
                                       type="button"
                                       onClick={() => setDishCategoryFilter(cat.id)}
-                                      className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
                                         dishCategoryFilter === cat.id
                                           ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
-                                          : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-600 dark:text-gray-300"
+                                          : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-700 dark:text-gray-300 hover:border-slate-300"
                                       }`}
                                     >
                                       {cat.label}
@@ -2689,7 +2756,7 @@ export function CartDrawer({
                                         )}
                                         <div className="min-w-0">
                                           <p className="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-gray-100 leading-snug line-clamp-2">
-                                            {altProd.nombre}
+                                            {sanitizeBrandProductName(altProd.nombre)}
                                           </p>
                                           <div className="flex items-center gap-1.5 flex-wrap mt-1">
                                             <span className="text-xs font-black text-slate-900 dark:text-white tabular-nums">
@@ -2896,10 +2963,10 @@ export function CartDrawer({
 
                         {/* Atajo directo si cantidad > 1 para separar 1 unidad y ponerle adiciones distintas */}
                         {Number(item.cantidad || 1) > 1 && replaceCartItem && (
-                          <div className="p-3 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/85 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <p className="text-xs text-slate-600 dark:text-gray-300 font-medium">
+                          <div className="p-3.5 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <p className="text-xs text-slate-700 dark:text-gray-300 font-medium leading-snug">
                               Estás aplicando toppings a las{" "}
-                              <strong className="text-slate-900 dark:text-white">
+                              <strong className="text-slate-900 dark:text-white font-bold">
                                 {item.cantidad} unidades
                               </strong>{" "}
                               de esta línea.
@@ -2907,9 +2974,9 @@ export function CartDrawer({
                             <button
                               type="button"
                               onClick={handleQuickSplitForToppings}
-                              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-[#D9383A] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
+                              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-[#D9383A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0 text-center leading-snug"
                             >
-                              <Split className="w-3.5 h-3.5" />
+                              <Split className="w-3.5 h-3.5 shrink-0" />
                               <span>Separar 1 unidad para sus propios toppings</span>
                             </button>
                           </div>
@@ -2928,16 +2995,16 @@ export function CartDrawer({
                           </div>
                         )}
 
-                        {/* Upselling contextual espacioso de 3 columnas */}
+                        {/* Upselling contextual amplio (2 columnas sin recortes ni aplastamientos) */}
                         {contextualRecommendedToppings.length > 0 &&
                           !normalizedQuery &&
                           activeToppingCat === "todos" && (
                             <div className="bg-white dark:bg-gray-900/90 rounded-2xl border border-slate-200/80 dark:border-gray-700/80 p-3.5 space-y-2.5">
-                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-gray-400 flex items-center gap-1.5">
+                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-gray-300 flex items-center gap-1.5">
                                 <Sparkles className="w-3.5 h-3.5 text-[#D9383A] dark:text-red-400" />
                                 <span>Recomendados para acompañar este plato</span>
                               </span>
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 {contextualRecommendedToppings.map((recAd) => {
                                   const recId = Number(recAd.idAdicion || recAd.id || recAd.idInsumo);
                                   const recUnit = resolveAdicionUnitMeta(recAd, 1);
@@ -2949,22 +3016,22 @@ export function CartDrawer({
                                       key={recId}
                                       type="button"
                                       onClick={() => handleToggleOrAddTopping(recAd)}
-                                      className="p-2.5 rounded-xl bg-slate-50/90 hover:bg-red-50/60 dark:bg-gray-800 dark:hover:bg-red-950/25 border border-slate-200/80 hover:border-[#D9383A]/40 dark:border-gray-700 text-left flex items-center justify-between gap-2.5 transition cursor-pointer group"
+                                      className="p-2.5 rounded-xl bg-slate-50/90 hover:bg-red-50/50 dark:bg-gray-800 dark:hover:bg-red-950/25 border border-slate-200/80 hover:border-[#D9383A]/40 dark:border-gray-700 text-left flex items-center justify-between gap-2.5 transition cursor-pointer group"
                                     >
                                       <AdicionAvatar adicion={recAd} size="sm" />
                                       <div className="min-w-0 flex-1">
-                                        <p className="text-xs font-bold text-slate-800 dark:text-gray-100 leading-snug line-clamp-2">
+                                        <p className="text-xs font-bold text-slate-900 dark:text-gray-100 leading-snug line-clamp-2 break-words">
                                           {recAd.nombre}
                                         </p>
                                         <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                                          <span className="text-[11px] font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
+                                          <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
                                             +{formatCOP(recAd.precio)}
                                           </span>
-                                          <span className="text-[10px] font-semibold text-slate-500 dark:text-gray-400">
+                                          <span className="text-[11px] font-medium text-slate-600 dark:text-gray-400">
                                             · {recUnit.badge}
                                           </span>
                                           {!noCtrl && (
-                                            <span className="text-[10px] font-semibold text-slate-400 dark:text-gray-500 tabular-nums">
+                                            <span className="text-[11px] font-medium text-slate-500 dark:text-gray-400 tabular-nums">
                                               · {availableBeforeThisLine} disp.
                                             </span>
                                           )}
@@ -2980,16 +3047,16 @@ export function CartDrawer({
                             </div>
                           )}
 
-                        {/* Barra horizontal unificada: Buscador + Pestañas de Categoría */}
-                        <div className="flex flex-col md:flex-row md:items-center gap-2.5">
-                          <div className="relative md:w-64 shrink-0">
+                        {/* Buscador y Pestañas de Categoría con ajuste fluido (sin recortes en Acompañamientos) */}
+                        <div className="space-y-2.5">
+                          <div className="relative">
                             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                             <input
                               type="text"
                               value={toppingSearch}
                               onChange={(e) => setToppingSearch(e.target.value)}
                               placeholder="Buscar topping o salsa..."
-                              className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-[#D9383A]"
+                              className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-slate-900 dark:focus:border-slate-400"
                             />
                             {toppingSearch && (
                               <button
@@ -3003,7 +3070,7 @@ export function CartDrawer({
                             )}
                           </div>
 
-                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {TOPPING_CATEGORY_TABS.map((tab) => {
                               const count = categoryCounts[tab.id] || 0;
                               if (tab.id !== "todos" && count === 0) return null;
@@ -3013,18 +3080,18 @@ export function CartDrawer({
                                   key={tab.id}
                                   type="button"
                                   onClick={() => setActiveToppingCat(tab.id)}
-                                  className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
                                     isTabActive
                                       ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900 shadow-2xs"
-                                      : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-600 dark:text-gray-300 hover:border-slate-300"
+                                      : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 text-slate-700 dark:text-gray-300 hover:border-slate-300"
                                   }`}
                                 >
                                   <span>{tab.label}</span>
                                   <span
-                                    className={`text-[10.5px] px-1.5 py-0.2 rounded-full ${
+                                    className={`text-[11px] px-1.5 py-0.2 rounded-full tabular-nums ${
                                       isTabActive
                                         ? "bg-white/20 dark:bg-slate-900/15"
-                                        : "bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400"
+                                        : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400"
                                     }`}
                                   >
                                     {count}
@@ -3101,10 +3168,10 @@ export function CartDrawer({
                                         {ad.nombre}
                                       </p>
                                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-200/80 dark:border-gray-700 text-[10.5px] font-bold">
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-200/80 dark:border-gray-700 text-[11px] font-semibold">
                                           {unitMeta.badge}
                                         </span>
-                                        <span className="text-[10px] font-semibold text-slate-500 dark:text-gray-400 tabular-nums">
+                                        <span className="text-[11px] font-medium text-slate-600 dark:text-gray-400 tabular-nums">
                                           · Máx. {culinaryMax}/plato
                                         </span>
                                         {isSelected && selectedQty > 1 && (
@@ -3268,50 +3335,55 @@ export function CartDrawer({
                     ref={complementosRef}
                     className="flex lg:flex-col items-stretch gap-2.5 overflow-x-auto lg:overflow-visible no-scrollbar py-0.5 scroll-smooth snap-x snap-mandatory"
                   >
-                    {complementosOrden.slice(0, 3).map((comp) => (
-                      <div
-                        key={comp.id}
-                        className="w-60 lg:w-full shrink-0 bg-slate-50/90 dark:bg-gray-800/70 hover:bg-slate-100/80 dark:hover:bg-gray-800 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-3 snap-start border border-slate-200/80 dark:border-gray-700/80 transition-colors"
-                      >
-                        <div className="w-11 h-11 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/70 dark:border-gray-700 flex items-center justify-center p-1 shrink-0">
-                          <img
-                            src={getOptimizedImageUrl(comp.imagen, 96)}
-                            alt={comp.nombre}
-                            width="40"
-                            height="40"
-                            loading="lazy"
-                            decoding="async"
-                            className="max-h-full max-w-full object-contain select-none"
-                          />
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-xs sm:text-[13px] text-slate-900 dark:text-gray-100 leading-snug line-clamp-1">
-                            {comp.nombre}
-                          </p>
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
-                              {formatCOP(comp.precio)}
-                            </span>
-                            {comp.tamano && (
-                              <span className="text-[11px] text-slate-400 dark:text-gray-500 truncate">
-                                · {comp.tamano}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => onAddComplemento?.(comp)}
-                          aria-label={`Agregar ${comp.nombre} al carrito`}
-                          className="px-3 py-2 rounded-xl bg-white dark:bg-gray-900 hover:bg-[#D9383A] hover:text-white text-slate-800 dark:text-gray-200 border border-slate-200 dark:border-gray-700 hover:border-[#D9383A] text-xs font-extrabold shadow-2xs active:scale-95 transition cursor-pointer shrink-0 inline-flex items-center gap-1"
+                    {complementosOrden.slice(0, 3).map((comp) => {
+                      const cleanCompName = sanitizeBrandProductName(comp.nombre);
+                      return (
+                        <div
+                          key={comp.id}
+                          className="w-64 lg:w-full shrink-0 bg-slate-50/90 dark:bg-gray-800/70 hover:bg-slate-100/80 dark:hover:bg-gray-800 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-3 snap-start border border-slate-200/80 dark:border-gray-700/80 transition-colors"
                         >
-                          <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
-                          <span>Agregar</span>
-                        </button>
-                      </div>
-                    ))}
+                          <div className="w-11 h-11 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/70 dark:border-gray-700 flex items-center justify-center p-1 shrink-0">
+                            <img
+                              src={getOptimizedImageUrl(comp.imagen, 96)}
+                              alt={cleanCompName}
+                              width="40"
+                              height="40"
+                              loading="lazy"
+                              decoding="async"
+                              className="max-h-full max-w-full object-contain select-none"
+                            />
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-xs sm:text-[13px] text-slate-900 dark:text-gray-100 leading-snug line-clamp-2 break-words">
+                              {cleanCompName}
+                            </p>
+                            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                              <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
+                                {formatCOP(comp.precio)}
+                              </span>
+                              {comp.tamano && (
+                                <span className="text-[11.5px] font-medium text-slate-600 dark:text-gray-400">
+                                  · {comp.tamano}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onAddComplemento?.({ ...comp, nombre: cleanCompName })
+                            }
+                            aria-label={`Agregar ${cleanCompName} al carrito`}
+                            className="px-3 py-2 rounded-xl bg-white dark:bg-gray-900 hover:bg-[#D9383A] hover:text-white text-slate-800 dark:text-gray-200 border border-slate-200 dark:border-gray-700 hover:border-[#D9383A] text-xs font-extrabold shadow-2xs active:scale-95 transition cursor-pointer shrink-0 inline-flex items-center gap-1"
+                          >
+                            <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
+                            <span>Agregar</span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -3325,17 +3397,17 @@ export function CartDrawer({
                 } mt-auto bg-white dark:bg-gray-900`}
               >
                 <div className="space-y-2.5">
-                  <h3 className="hidden lg:block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-gray-400">
+                  <h3 className="hidden lg:block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-gray-300">
                     Resumen de tu pedido
                   </h3>
 
                   <div
                     className={`${
                       isAnyStudioOpen ? "hidden lg:flex" : "flex"
-                    } justify-between items-center text-xs sm:text-sm text-slate-600 dark:text-gray-400`}
+                    } justify-between items-center text-xs sm:text-sm text-slate-700 dark:text-gray-300`}
                   >
                     <span>Subtotal de productos ({totalUnits})</span>
-                    <span className="font-bold text-slate-900 dark:text-gray-200 tabular-nums">
+                    <span className="font-bold text-slate-900 dark:text-gray-100 tabular-nums">
                       {formatCOP(clientSubtotal)}
                     </span>
                   </div>
@@ -3357,7 +3429,7 @@ export function CartDrawer({
                     <div
                       className={`${
                         isAnyStudioOpen ? "hidden lg:flex" : "flex"
-                      } justify-between items-center text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/45 px-3.5 py-2 rounded-xl border border-emerald-200/90 dark:border-emerald-800/60`}
+                      } justify-between items-center text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/45 px-3.5 py-2 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60`}
                     >
                       <span className="flex items-center gap-1.5">
                         <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -3369,15 +3441,15 @@ export function CartDrawer({
                     </div>
                   )}
 
-                  {/* Aviso de envío */}
+                  {/* Aviso de envío sobrio y legible */}
                   <div
                     className={`${
                       isAnyStudioOpen ? "hidden lg:flex" : "flex"
-                    } items-start gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/80 dark:border-gray-700/80 text-xs text-slate-600 dark:text-gray-300 leading-relaxed`}
+                    } items-start gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/85 dark:border-gray-700/80 text-xs text-slate-700 dark:text-gray-300 leading-relaxed`}
                   >
-                    <Truck className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0 mt-0.5" />
+                    <Truck className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
                     <span>
-                      <strong className="font-bold text-slate-800 dark:text-gray-100">
+                      <strong className="font-bold text-slate-900 dark:text-gray-100">
                         Sobre el envío:
                       </strong>{" "}
                       El costo del domicilio se cancela aparte al recibir tu pedido (o puedes recoger
@@ -3394,7 +3466,7 @@ export function CartDrawer({
                       <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                         Total del pedido
                       </span>
-                      <span className="lg:hidden block text-[11px] text-slate-400 dark:text-gray-500">
+                      <span className="lg:hidden block text-[11.5px] text-slate-500 dark:text-gray-400">
                         {discountPercent > 0
                           ? `Incluye ${discountPercent}% fidelidad · Domicilio aparte`
                           : "Domicilio aparte al recibir"}

@@ -1,16 +1,27 @@
 import { apiClient } from "@/shared/api/apiClient";
 import { notifyCatalogUpdated } from "@/shared/utils/secureStorage";
+import { sanitizeCatalogProduct } from "@/shared/utils/brandUtils";
+
+const sanitizeProductListResponse = (data) => {
+  if (Array.isArray(data)) return data.map(sanitizeCatalogProduct);
+  if (data && Array.isArray(data.data)) {
+    return { ...data, data: data.data.map(sanitizeCatalogProduct) };
+  }
+  return data;
+};
 
 export const productosService = {
   getProductos: async (params = null) => {
     const query = params && typeof params === "object"
       ? `?${new URLSearchParams(params).toString()}`
       : "";
-    return await apiClient.get(`/productos${query}`);
+    const res = await apiClient.get(`/productos${query}`);
+    return sanitizeProductListResponse(res);
   },
 
   getPapeleraProductos: async () => {
-    return await apiClient.get("/productos/papelera");
+    const res = await apiClient.get("/productos/papelera");
+    return sanitizeProductListResponse(res);
   },
 
   getCategorias: async () => {

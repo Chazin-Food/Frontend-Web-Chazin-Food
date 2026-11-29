@@ -83,6 +83,7 @@ function SmartPerfilRoute({ user, isCliente, staffHomePath = "/" }) {
 // ── ClienteLanding: lazy-loaded para reducir el bundle inicial (≈177KB menos) ──
 const ClienteLanding = lazy(() => import("@/features/cliente/paginas/ClienteLanding").then(m => ({ default: m.ClienteLanding })));
 const ProductoDetalleCliente = lazy(() => import("@/features/cliente/paginas/ProductoDetalleCliente").then(m => ({ default: m.ProductoDetalleCliente })));
+const ClienteCheckout = lazy(() => import("@/features/cliente/paginas/ClienteCheckout").then(m => ({ default: m.ClienteCheckout })));
 
 // ── Code Splitting con React.lazy para ChazinLoader y rutas secundarias ──
 const ChazinLoader = lazy(() => import("@/shared/components/ui/ChazinLoader").then(m => ({ default: m.ChazinLoader })));
@@ -151,6 +152,22 @@ export function AppRoutes() {
             </Suspense>
           }
         />
+        <Route
+          path="/checkout"
+          element={
+            <Suspense fallback={<ChazinLoader fullScreen size="lg" text="CARGANDO CHECKOUT..." />}>
+              <ClienteCheckout />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/finalizar-pedido"
+          element={
+            <Suspense fallback={<ChazinLoader fullScreen size="lg" text="CARGANDO CHECKOUT..." />}>
+              <ClienteCheckout />
+            </Suspense>
+          }
+        />
         <Route path="/perfil" element={<RedirectToLoginPreservingTarget />} />
         <Route
           path="/login"
@@ -207,6 +224,22 @@ export function AppRoutes() {
             </Suspense>
           }
         />
+        <Route
+          path="/checkout"
+          element={
+            <Suspense fallback={<ChazinLoader fullScreen size="lg" text="CARGANDO CHECKOUT..." />}>
+              <ClienteCheckout />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/finalizar-pedido"
+          element={
+            <Suspense fallback={<ChazinLoader fullScreen size="lg" text="CARGANDO CHECKOUT..." />}>
+              <ClienteCheckout />
+            </Suspense>
+          }
+        />
         <Route path="/perfil" element={<SmartPerfilRoute user={user} isCliente={true} />} />
         <Route
           path="/activar-cuenta"
@@ -246,6 +279,8 @@ export function AppRoutes() {
           <Route path="/" element={<CocineroDashboard />} />
           <Route path="/menu" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
           <Route path="/producto/:id" element={<ProductoDetalleCliente />} />
+          <Route path="/checkout" element={<ClienteCheckout />} />
+          <Route path="/finalizar-pedido" element={<ClienteCheckout />} />
           <Route path="/perfil" element={<SmartPerfilRoute user={user} isCliente={false} />} />
           <Route path="/fichas-tecnicas" element={<FichasTecnicas readOnly />} />
           <Route path="/activar-cuenta" element={<ActivarCuenta />} />
@@ -269,6 +304,8 @@ export function AppRoutes() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/menu" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
           <Route path="/producto/:id" element={<ProductoDetalleCliente />} />
+          <Route path="/checkout" element={<ClienteCheckout />} />
+          <Route path="/finalizar-pedido" element={<ClienteCheckout />} />
           <Route path="/tienda" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
           <Route path="/cliente" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
           <Route path="/perfil" element={<SmartPerfilRoute user={user} isCliente={false} />} />
@@ -350,6 +387,8 @@ export function AppRoutes() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/menu" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
         <Route path="/producto/:id" element={<ProductoDetalleCliente />} />
+        <Route path="/checkout" element={<ClienteCheckout />} />
+        <Route path="/finalizar-pedido" element={<ClienteCheckout />} />
         <Route
           path="/perfil"
           element={<SmartPerfilRoute user={user} isCliente={false} staffHomePath={defaultPath ? `/${defaultPath}` : "/"} />}

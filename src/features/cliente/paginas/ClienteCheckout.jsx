@@ -1,0 +1,1744 @@
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  Truck,
+  Store,
+  Package,
+  FileText,
+  Phone,
+  ShieldCheck,
+  Lock,
+  Info,
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  CreditCard,
+  MapPin,
+  Clock,
+  Sun,
+  Moon,
+  Sparkles,
+  Check,
+  ShoppingBag,
+  UserCheck,
+  Split
+} from "lucide-react";
+import { useAuth } from "@/features/autenticacion/hooks/useAuth";
+import { useCart } from "@/shared/context/CartContext";
+import { useDarkMode } from "@/shared/hooks/useDarkMode";
+import { useNotifications } from "@/shared/hooks/useNotifications";
+import { apiClient } from "@/shared/api/apiClient";
+import { ventasService } from "@/features/ventas/servicios/ventasService";
+import { wompiService } from "@/features/ventas/servicios/wompiService";
+import {
+  loadSessionUser,
+  getClientMeta,
+  setClientMeta
+} from "@/shared/utils/secureStorage";
+import {
+  validateNombre,
+  validateDocumento,
+  sanitizeDocumento,
+  validateTelefono,
+  sanitizeTelefono,
+  validateDireccionMedellin,
+  verifyDireccionMedellinRealtime,
+  getDocConfig
+} from "@/shared/utils/validationUtils";
+import {
+  MedellinAddressStatus,
+  useMedellinAddressValidation
+} from "@/shared/components/ui/MedellinAddressStatus";
+import { AceptacionLegalCheckbox } from "@/shared/components/ui/PoliticaDatosModal";
+import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
+import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
+import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
+import { resolveAdicionUnitMeta } from "@/shared/utils/adicionUtils";
+import logoImg from "@/shared/assets/logo_optimized.webp";
+
+const ClienteAuthModal = lazy(() =>
+  import("../componentes/ClienteAuthModal").then((m) => ({ default: m.ClienteAuthModal }))
+);
+
+const STORE_PICKUP_ADDRESS = "Cl. 21 #80-21, Belén, Medellín, Antioquia";
+const formatCOP = (value) => `$${Math.round(Number(value || 0)).toLocaleString("es-CO")}`;
+
+function parseStoredAddress(rawDir) {
+  if (!rawDir) return "";
+  if (typeof rawDir === "string" && rawDir.trim().startsWith("{")) {
+    try {
+      const parsed = JSON.parse(rawDir);
+      return parsed.direccion || "";
+    } catch (_) {
+      return rawDir;
+    }
+  }
+  return String(rawDir);
+}
+
+export function ClienteCheckout() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, refreshUser, updateProfile } = useAuth();
+  const { cart, clearCart, getTotalItems, getSubtotal } = useCart();
+  const [darkMode, toggleDarkMode] = useDarkMode();
+  const { success, error } = useNotifications();
+
+  const isStaffUser = useMemo(() => {
+    if (!isAuthenticated || !user) return false;
+    const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
+    const userRol = String(rawRol || "").toLowerCase().trim();
+    if (userRol === "cliente" || Number(user?.idRol) === 4) return false;
+    return Boolean(userRol || (user?.idRol !== undefined && user?.idRol !== null));
+  }, [isAuthenticated, user]);
+
+  const homePath = isStaffUser ? "/menu" : "/";
+  const isCompletingOrderRef = useRef(false);
+  const cartLengthRef = useRef(cart.length);
+  cartLengthRef.current = cart.length;
+
+  // Redirigir automáticamente al catálogo si el carrito está vacío al entrar o tras vaciarlo
+  useEffect(() => {
+    if (cart.length === 0 && !isCompletingOrderRef.current) {
+      navigate(homePath, { replace: true });
+    }
+  }, [cart.length, homePath, navigate]);
+
+  // Subir al inicio al entrar a la vista independiente de Checkout
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
+  // Estado del formulario de Checkout
+  const [checkoutEmpaqueParaLlevar, setCheckoutEmpaqueParaLlevar] = useState(false);
+  const [checkoutEspecificaciones, setCheckoutEspecificaciones] = useState("");
+  const [checkoutTipoEntrega, setCheckoutTipoEntrega] = useState("domicilio"); // "domicilio" | "recoger"
+  const [checkoutNombre, setCheckoutNombre] = useState("");
+  const [checkoutTipoDoc, setCheckoutTipoDoc] = useState("C.C.");
+  const [checkoutDocumento, setCheckoutDocumento] = useState("");
+  const [checkoutTelefono, setCheckoutTelefono] = useState("");
+  const [checkoutDireccion, setCheckoutDireccion] = useState("");
+  const [checkoutAceptaTerminos, setCheckoutAceptaTerminos] = useState(false);
+  const [checkoutErrors, setCheckoutErrors] = useState({});
+  const [checkoutDocCheck, setCheckoutDocCheck] = useState({ status: "idle", message: "" });
+  const [isProcessingWompi, setIsProcessingWompi] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [fallbackOrdersCount, setFallbackOrdersCount] = useState(null);
+
+  const isDomicilio = checkoutTipoEntrega === "domicilio";
+
+  const ownUserDocClean = useMemo(() => {
+    const raw = user?.numeroDocumento || user?.documento || "";
+    const trimmed = String(raw || "").trim();
+    return trimmed.length >= 6 ? trimmed : "";
+  }, [user?.numeroDocumento, user?.documento]);
+
+  const isCheckoutDocLocked = Boolean(isAuthenticated && ownUserDocClean);
+
+  // Abrir modal de autenticación si entra sin sesión con productos en el carrito
+  useEffect(() => {
+    if (!isAuthenticated && cart.length > 0) {
+      setShowAuthModal(true);
+    } else if (isAuthenticated) {
+      setShowAuthModal(false);
+    }
+  }, [isAuthenticated, cart.length]);
+
+  // Refrescar datos del usuario si falta documento o fidelidad
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if ((!ownUserDocClean || user?.fidelidad?.descuentoPorcentaje === undefined) && typeof refreshUser === "function") {
+      refreshUser().catch(() => {});
+    }
+  }, [isAuthenticated, ownUserDocClean, user?.fidelidad?.descuentoPorcentaje, refreshUser]);
+
+  // Respaldo para calcular nivel de fidelidad si aún no viene embebido en user.fidelidad
+  useEffect(() => {
+    if (!isAuthenticated || user?.fidelidad?.descuentoPorcentaje !== undefined) return;
+    let cancelled = false;
+    ventasService
+      .getMyOrders()
+      .then((orders) => {
+        if (cancelled || !Array.isArray(orders)) return;
+        const validCount = orders.filter((p) => {
+          const st = String(p.estado || "").toUpperCase();
+          const ap = String(p.estadoAprobacion || "").toUpperCase();
+          const pago = String(p.estadoPago || "").toUpperCase();
+          if (st.includes("ANULAD") || st.includes("CANCEL") || st.includes("RECHAZ")) return false;
+          if (ap === "PENDIENTE" || ap === "RECHAZADO") return false;
+          if (st.includes("POR APROBAR") || pago === "PENDIENTE") return false;
+          return true;
+        }).length;
+        setFallbackOrdersCount(validCount);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, user?.fidelidad?.descuentoPorcentaje]);
+
+  // Precargar automáticamente datos verificados de la cuenta del usuario
+  useEffect(() => {
+    let fallbackStored = null;
+    try {
+      fallbackStored = loadSessionUser();
+    } catch (_) {}
+    const sourceUser = user || fallbackStored;
+    if (!isAuthenticated || !sourceUser) return;
+
+    if (ownUserDocClean) {
+      setCheckoutTipoDoc(sourceUser?.tipoDocumento || "C.C.");
+      setCheckoutDocumento(ownUserDocClean);
+    }
+    setCheckoutNombre((prev) => {
+      if (prev && prev.trim()) return prev;
+      return sourceUser?.nombre
+        ? `${sourceUser.nombre} ${sourceUser.apellidos || ""}`.trim()
+        : "";
+    });
+    setCheckoutTelefono((prev) => {
+      if (prev && prev.trim()) return prev;
+      return sanitizeTelefono(sourceUser?.telefono || "");
+    });
+    setCheckoutDireccion((prev) => {
+      if (prev && prev.trim()) return prev;
+      return parseStoredAddress(sourceUser?.direccion || "");
+    });
+  }, [isAuthenticated, user, ownUserDocClean]);
+
+  // Validación en vivo de dirección en Medellín (solo cuando modalidad es Domicilio)
+  const checkoutAddressValidation = useMedellinAddressValidation(
+    isDomicilio ? checkoutDireccion : "",
+    { required: isDomicilio }
+  );
+
+  // Validación en vivo contra backend para documento duplicado
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setCheckoutDocCheck({ status: "idle", message: "" });
+      return;
+    }
+
+    const cleanDoc = sanitizeDocumento(checkoutDocumento, checkoutTipoDoc);
+    const valRes = validateDocumento(cleanDoc, checkoutTipoDoc);
+    if (!cleanDoc || !valRes.isValid) {
+      setCheckoutDocCheck({ status: "idle", message: "" });
+      return;
+    }
+
+    if (ownUserDocClean && cleanDoc === ownUserDocClean) {
+      setCheckoutDocCheck({ status: "own", message: "Documento verificado de tu cuenta" });
+      setCheckoutErrors((prev) => {
+        if (!prev.documento) return prev;
+        const next = { ...prev };
+        delete next.documento;
+        return next;
+      });
+      return;
+    }
+
+    let cancelled = false;
+    setCheckoutDocCheck({ status: "checking", message: "Verificando documento..." });
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await apiClient.get("/usuarios/verificar-documento", {
+          params: { numeroDocumento: cleanDoc },
+          noCache: true
+        });
+        if (cancelled) return;
+        if (res?.conflict) {
+          const msg =
+            res.message ||
+            `El número de documento "${cleanDoc}" ya pertenece a otro usuario registrado.`;
+          setCheckoutDocCheck({ status: "conflict", message: msg });
+          setCheckoutErrors((prev) => ({ ...prev, documento: msg }));
+        } else if (res?.isOwnDocument) {
+          setCheckoutDocCheck({ status: "own", message: "Documento verificado de tu cuenta" });
+          setCheckoutErrors((prev) => {
+            if (!prev.documento) return prev;
+            const next = { ...prev };
+            delete next.documento;
+            return next;
+          });
+        } else {
+          setCheckoutDocCheck({ status: "available", message: "Documento válido" });
+          setCheckoutErrors((prev) => {
+            if (!prev.documento) return prev;
+            const next = { ...prev };
+            delete next.documento;
+            return next;
+          });
+        }
+      } catch (_) {
+        if (!cancelled) {
+          setCheckoutDocCheck({ status: "idle", message: "" });
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isAuthenticated, checkoutDocumento, checkoutTipoDoc, ownUserDocClean]);
+
+  // Cálculos financieros coherentes con el carrito y fidelidad
+  const totalUnits = getTotalItems();
+  const clientSubtotal = getSubtotal();
+
+  const promoSavingsTotal = useMemo(() => {
+    return cart.reduce((acc, it) => {
+      const orig = Number(it.precioOriginal || 0);
+      const curr = Number(it.precio || 0);
+      if (orig > curr && curr > 0) {
+        return acc + (orig - curr) * Number(it.cantidad || 1);
+      }
+      return acc;
+    }, 0);
+  }, [cart]);
+
+  const fidelidadCliente = user?.fidelidad || {};
+  const pedidosCount = fallbackOrdersCount ?? 0;
+  const tipoFidelidad =
+    fidelidadCliente.tipo ||
+    (pedidosCount >= 9
+      ? "VIP"
+      : pedidosCount >= 6
+        ? "Frecuente"
+        : pedidosCount >= 3
+          ? "Regular"
+          : user?.tipo || "Nuevo");
+  const defaultTierDiscount =
+    tipoFidelidad === "VIP"
+      ? 15
+      : tipoFidelidad === "Frecuente"
+        ? 10
+        : tipoFidelidad === "Regular"
+          ? 5
+          : 0;
+  const discountPercent =
+    fidelidadCliente.descuentoPorcentaje !== undefined
+      ? Math.min(15, Math.max(0, Number(fidelidadCliente.descuentoPorcentaje || 0)))
+      : defaultTierDiscount;
+
+  const clientDiscountMonto =
+    discountPercent > 0 ? Math.round(clientSubtotal * (discountPercent / 100)) : 0;
+  const totalCheckout = Math.max(0, clientSubtotal - clientDiscountMonto);
+
+  // Evaluación reactiva para habilitar/deshabilitar el botón de pago con Wompi
+  const formReadiness = useMemo(() => {
+    const missing = [];
+    if (!isAuthenticated) missing.push("iniciar sesión");
+
+    const nameRes = validateNombre(checkoutNombre, "nombre del destinatario");
+    if (!nameRes.isValid) missing.push("nombre completo");
+
+    const docRes = validateDocumento(checkoutDocumento, checkoutTipoDoc);
+    if (!docRes.isValid || checkoutDocCheck.status === "conflict") {
+      missing.push("documento de identidad");
+    } else if (checkoutDocCheck.status === "checking") {
+      missing.push("verificación de documento");
+    }
+
+    const telRes = validateTelefono(checkoutTelefono);
+    if (!telRes.isValid) missing.push("teléfono de contacto");
+
+    if (isDomicilio) {
+      const dirRes = validateDireccionMedellin(checkoutDireccion, { required: true });
+      if (!dirRes.isValid || checkoutAddressValidation.status === "invalid") {
+        missing.push("dirección de entrega en Medellín");
+      } else if (checkoutAddressValidation.status === "checking") {
+        missing.push("verificación de dirección");
+      }
+    }
+
+    if (!checkoutAceptaTerminos) {
+      missing.push("términos y política de datos");
+    }
+
+    const isReady =
+      cart.length > 0 && totalCheckout > 0 && missing.length === 0;
+
+    return { isReady, missing };
+  }, [
+    isAuthenticated,
+    checkoutNombre,
+    checkoutDocumento,
+    checkoutTipoDoc,
+    checkoutDocCheck.status,
+    checkoutTelefono,
+    isDomicilio,
+    checkoutDireccion,
+    checkoutAddressValidation.status,
+    checkoutAceptaTerminos,
+    cart.length,
+    totalCheckout
+  ]);
+
+  const handleConfirmarPedido = async (e) => {
+    if (e) e.preventDefault();
+    if (!isAuthenticated) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    if (
+      user &&
+      (user.estado === "INACTIVO" ||
+        user.estado === 0 ||
+        user.estado === "0" ||
+        user.clienteEstado === "Inactivo" ||
+        user.estadoCuenta === "INACTIVO")
+    ) {
+      error(
+        "Cuenta Inactiva",
+        "Tu cuenta se encuentra inactiva y no tienes permitido realizar pedidos. Por favor comunícate con la administración de Chazin Food para reactivarla."
+      );
+      return;
+    }
+
+    const valNom = validateNombre(checkoutNombre, "nombre del destinatario");
+    if (!valNom.isValid) {
+      setCheckoutErrors((prev) => ({ ...prev, nombre: valNom.error }));
+      error("Nombre inválido", valNom.error);
+      return;
+    }
+
+    const valDoc = validateDocumento(checkoutDocumento, checkoutTipoDoc);
+    if (!valDoc.isValid) {
+      setCheckoutErrors((prev) => ({ ...prev, documento: valDoc.error }));
+      const msg = !checkoutDocumento?.trim()
+        ? "Tu cuenta aún no tiene un número de documento registrado. Por favor ingresa tu documento para emitir tu comprobante y procesar tu pedido."
+        : `El número de documento no es válido: ${valDoc.error}`;
+      error("Documento requerido", msg);
+      document.getElementById("checkout-documento-input")?.focus();
+      return;
+    }
+
+    const cleanSubmittedDoc = sanitizeDocumento(checkoutDocumento, checkoutTipoDoc);
+    if (checkoutDocCheck.status === "conflict") {
+      const conflictMsg =
+        checkoutDocCheck.message ||
+        `El número de documento "${cleanSubmittedDoc}" ya pertenece a otro usuario registrado.`;
+      setCheckoutErrors((prev) => ({ ...prev, documento: conflictMsg }));
+      error("Documento ya registrado", conflictMsg);
+      document.getElementById("checkout-documento-input")?.focus();
+      return;
+    }
+
+    if (!ownUserDocClean || cleanSubmittedDoc !== ownUserDocClean) {
+      try {
+        const liveCheck = await apiClient.get("/usuarios/verificar-documento", {
+          params: { numeroDocumento: cleanSubmittedDoc },
+          noCache: true
+        });
+        if (liveCheck?.conflict) {
+          const conflictMsg =
+            liveCheck.message ||
+            `El número de documento "${cleanSubmittedDoc}" ya pertenece a otro usuario registrado.`;
+          setCheckoutDocCheck({ status: "conflict", message: conflictMsg });
+          setCheckoutErrors((prev) => ({ ...prev, documento: conflictMsg }));
+          error("Documento ya registrado", conflictMsg);
+          document.getElementById("checkout-documento-input")?.focus();
+          return;
+        }
+      } catch (_) {
+        // El backend validará nuevamente en /wompi/crear-intencion
+      }
+    }
+
+    const valTel = validateTelefono(checkoutTelefono);
+    const cleanSubmittedTel = sanitizeTelefono(checkoutTelefono);
+    if (!valTel.isValid) {
+      setCheckoutErrors((prev) => ({ ...prev, telefono: valTel.error }));
+      error("Teléfono requerido", valTel.error);
+      document.getElementById("checkout-telefono-input")?.focus();
+      return;
+    }
+
+    let finalAddressToSend = `Recoger en tienda — ${STORE_PICKUP_ADDRESS}`;
+    if (isDomicilio) {
+      const syncDir = validateDireccionMedellin(checkoutDireccion, { required: true });
+      if (!syncDir.isValid) {
+        setCheckoutErrors((prev) => ({ ...prev, direccion: syncDir.error }));
+        error("Dirección inválida", syncDir.error);
+        document.getElementById("checkout-direccion-input")?.focus();
+        return;
+      }
+      const rtDir = await verifyDireccionMedellinRealtime(checkoutDireccion);
+      if (!rtDir.isValid) {
+        setCheckoutErrors((prev) => ({ ...prev, direccion: rtDir.error }));
+        error("Dirección no verificada", rtDir.error);
+        document.getElementById("checkout-direccion-input")?.focus();
+        return;
+      }
+      finalAddressToSend = checkoutDireccion.trim();
+    }
+
+    if (!checkoutAceptaTerminos) {
+      const legalMsg =
+        "Debes aceptar los Términos y Condiciones y la Política de Tratamiento de Datos (Ley 1581 de 2012) para continuar con el pago.";
+      setCheckoutErrors((prev) => ({ ...prev, terminos: legalMsg }));
+      error("Aceptación legal requerida", legalMsg);
+      document.getElementById("checkout-aceptacion-legal")?.focus();
+      return;
+    }
+
+    // Sincronizar documento/teléfono faltantes al perfil en segundo plano
+    if (user && typeof updateProfile === "function") {
+      const profileUpdates = {};
+      if (!ownUserDocClean && cleanSubmittedDoc) {
+        profileUpdates.tipoDocumento = checkoutTipoDoc;
+        profileUpdates.numeroDocumento = cleanSubmittedDoc;
+      }
+      if (!sanitizeTelefono(user?.telefono || "") && cleanSubmittedTel) {
+        profileUpdates.telefono = cleanSubmittedTel;
+      }
+      if (Object.keys(profileUpdates).length > 0) {
+        updateProfile(profileUpdates).catch((err) =>
+          console.warn("Sincronización en segundo plano de datos del cliente falló:", err)
+        );
+      }
+    }
+
+    if (cart.length === 0 || !(totalCheckout > 0)) {
+      navigate(homePath, { replace: true });
+      return;
+    }
+
+    const tiempoEstimadoCalculado = isDomicilio ? "35-45 min" : "15-20 min";
+    const tipoEntregaLabel = isDomicilio ? "Domicilio" : "Recoger en tienda";
+    const tipoVentaValue = isDomicilio ? "DOMICILIO" : "PUNTO_DE_VENTA";
+    const combinedSpecs = [
+      checkoutEmpaqueParaLlevar ? "EMPAQUE ESPECIAL PARA LLEVAR SOLICITADO" : "",
+      checkoutEspecificaciones.trim()
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
+    setIsProcessingWompi(true);
+    let intencion = null;
+    let redirectedToCheckoutWeb = false;
+    let hasTransactionId = false;
+
+    try {
+      const ventaPayload = {
+        idCliente: user?.idCliente || null,
+        idUsuario: user?.idUsuario || user?.id || user?._id,
+        subtotal: clientSubtotal,
+        descuentoAplicado: clientDiscountMonto,
+        total: totalCheckout,
+        tipoVenta: tipoVentaValue,
+        tipoEntrega: tipoEntregaLabel,
+        empaqueParaLlevar: checkoutEmpaqueParaLlevar,
+        metodoPago: "Wompi",
+        origen: "ONLINE",
+        origenNombre: "Venta Online (Web)",
+        tiempoEstimadoEntrega: tiempoEstimadoCalculado,
+        direccion: finalAddressToSend,
+        telefono: cleanSubmittedTel,
+        clienteTelefono: cleanSubmittedTel,
+        clienteDocumento: cleanSubmittedDoc,
+        documento: cleanSubmittedDoc,
+        tipoDocumento: checkoutTipoDoc,
+        estadoEntrega: "PENDIENTE",
+        observaciones: JSON.stringify({
+          tipoEntrega: tipoEntregaLabel,
+          metodoPago: "Wompi",
+          origen: "ONLINE",
+          domicilioPagadoAparte: isDomicilio,
+          empaqueParaLlevar: checkoutEmpaqueParaLlevar,
+          tiempoEstimadoEntrega: tiempoEstimadoCalculado,
+          horaEstado: new Date().toLocaleTimeString("es-CO", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+          }),
+          direccion: finalAddressToSend,
+          telefono: cleanSubmittedTel,
+          clienteTelefono: cleanSubmittedTel,
+          clienteDocumento: cleanSubmittedDoc,
+          tipoDocumento: checkoutTipoDoc,
+          especificaciones: combinedSpecs || "",
+          clienteNombre:
+            checkoutNombre ||
+            (user?.nombre ? `${user.nombre} ${user.apellidos || ""}`.trim() : "Cliente"),
+          productos: cart.map((item) => {
+            const cleanItemName = sanitizeBrandProductName(item.nombre);
+            const itemAdds = (item.adiciones || []).reduce(
+              (s, a) => s + (Number(a.precio) || 0) * Number(a.cantidad || 1),
+              0
+            );
+            const lineTotal = ((Number(item.precio) || 0) + itemAdds) * (item.cantidad || 1);
+            return {
+              id: item.id,
+              idProducto: item.idProducto || item.id,
+              idVariante: item.esVarianteBase ? null : item.idVariante || item.id,
+              esVarianteBase: Boolean(item.esVarianteBase),
+              varianteNombre: item.esVarianteBase ? null : item.varianteNombre || null,
+              varianteDescripcion: item.esVarianteBase ? null : item.varianteDescripcion || null,
+              varianteEspecificaciones: item.esVarianteBase
+                ? null
+                : item.varianteEspecificaciones || null,
+              varianteCambios:
+                !item.esVarianteBase && Array.isArray(item.varianteCambios)
+                  ? item.varianteCambios
+                  : [],
+              esVarianteDeEvento: Boolean(!item.esVarianteBase && item.esVarianteDeEvento),
+              nombre: cleanItemName,
+              cantidad: item.cantidad,
+              cantidadCocina: item.cantidadCocina || undefined,
+              is2x1Promo: Boolean(item.is2x1Promo),
+              precioUnitario: Number(item.precio) || 0,
+              total: lineTotal,
+              observaciones: item.observacion || item.observaciones || item.especificaciones || "",
+              ingredientesRemovidos: Array.isArray(item.ingredientesRemovidos)
+                ? item.ingredientesRemovidos
+                : [],
+              personalizaciones: item.personalizaciones || {},
+              adiciones: (item.adiciones || []).map((a) => ({
+                idAdicion: a.idAdicion || a.id,
+                nombre: a.nombre,
+                precio: Number(a.precio) || 0,
+                cantidad: Number(a.cantidad || 1)
+              }))
+            };
+          })
+        }),
+        detalles: cart.map((item) => {
+          const cleanItemName = sanitizeBrandProductName(item.nombre);
+          const itemAdds = (item.adiciones || []).reduce(
+            (s, a) => s + (Number(a.precio) || 0) * Number(a.cantidad || 1),
+            0
+          );
+          const lineTotal = ((Number(item.precio) || 0) + itemAdds) * (item.cantidad || 1);
+          const customNote = (item.observacion || item.observaciones || "").trim();
+          return {
+            idProducto: item.idProducto || item.id,
+            idVariante: item.esVarianteBase ? null : item.idVariante || item.id || 1,
+            esVarianteBase: Boolean(item.esVarianteBase),
+            varianteNombre: item.esVarianteBase ? null : item.varianteNombre || null,
+            varianteDescripcion: item.esVarianteBase ? null : item.varianteDescripcion || null,
+            varianteEspecificaciones: item.esVarianteBase
+              ? null
+              : item.varianteEspecificaciones || null,
+            varianteCambios:
+              !item.esVarianteBase && Array.isArray(item.varianteCambios)
+                ? item.varianteCambios
+                : [],
+            esVarianteDeEvento: Boolean(!item.esVarianteBase && item.esVarianteDeEvento),
+            nombre: cleanItemName,
+            cantidad: item.cantidad,
+            precioUnitario: Number(item.precio) || 0,
+            subtotal: lineTotal,
+            idAdiciones: (item.adiciones || []).map((a) => a.idAdicion || a.id),
+            adiciones: item.adiciones || [],
+            ingredientesRemovidos: Array.isArray(item.ingredientesRemovidos)
+              ? item.ingredientesRemovidos
+              : [],
+            personalizaciones: item.personalizaciones || {},
+            observacion: customNote,
+            observaciones:
+              customNote ||
+              cleanItemName +
+                (item.adiciones && item.adiciones.length > 0
+                  ? ` (+${item.adiciones.map((a) => a.nombre).join(", ")})`
+                  : "")
+          };
+        })
+      };
+
+      // 1. Crear intención y firma de integridad SHA-256 en el backend
+      intencion = await wompiService.crearIntencion(ventaPayload);
+
+      // 2. Abrir Widget oficial de Wompi (con fallback a Checkout Web directo)
+      let transaction = null;
+      try {
+        transaction = await wompiService.abrirWidget({
+          referencia: intencion.referencia,
+          montoEnCentavos: intencion.montoEnCentavos,
+          moneda: intencion.moneda,
+          firma: intencion.firma,
+          publicKey: intencion.publicKey,
+          customerData: {
+            email: user?.email || "",
+            nombre:
+              checkoutNombre ||
+              `${user?.nombre || ""} ${user?.apellidos || ""}`.trim() ||
+              "Cliente",
+            telefono: cleanSubmittedTel || user?.telefono || "",
+            documento: cleanSubmittedDoc || ""
+          }
+        });
+      } catch (widgetErr) {
+        console.warn(
+          "Widget embebido no disponible o bloqueado por navegador, activando Checkout Web:",
+          widgetErr
+        );
+        const directUrl = wompiService.generarUrlDirecta({
+          referencia: intencion.referencia,
+          montoEnCentavos: intencion.montoEnCentavos,
+          moneda: intencion.moneda,
+          firma: intencion.firma,
+          publicKey: intencion.publicKey,
+          redirectUrl: `${window.location.origin}/perfil?tab=pedidos`
+        });
+
+        let win = null;
+        try {
+          win = window.open(directUrl, "_blank", "noopener,noreferrer");
+        } catch (_) {
+          win = null;
+        }
+
+        if (win && !win.closed) {
+          redirectedToCheckoutWeb = true;
+          isCompletingOrderRef.current = true;
+          success(
+            "Pasarela Wompi Abierta",
+            "Se abrió la pasarela oficial de Wompi en una nueva pestaña para completar tu pago de forma segura."
+          );
+          clearCart();
+          navigate("/perfil?tab=pedidos", { state: { tab: "pedidos" }, replace: true });
+          return;
+        }
+
+        redirectedToCheckoutWeb = true;
+        isCompletingOrderRef.current = true;
+        clearCart();
+        window.location.href = directUrl;
+        return;
+      }
+
+      // 3. Evaluar transacción devuelta por Wompi
+      if (transaction && transaction.id) {
+        hasTransactionId = true;
+        const verificacion = await wompiService.verificarTransaccion(transaction.id);
+
+        if (verificacion.aprobado) {
+          const orderId = verificacion.ventaId || intencion.ventaId || Date.now();
+          const orderCode =
+            verificacion.numeroVenta ||
+            intencion.numeroVenta ||
+            `VEN-${String(orderId).padStart(4, "0")}`;
+
+          try {
+            const userId = user?.idUsuario || user?.id || user?._id;
+            const metaOrderKey = String(userId || "guest");
+            const prevHistory = getClientMeta("orders", metaOrderKey, []);
+            const localHistory = Array.isArray(prevHistory) ? [...prevHistory] : [];
+            localHistory.unshift({
+              id: orderId,
+              numeroVenta: orderCode,
+              fecha: new Date().toLocaleString("es-CO"),
+              tipoEntrega: tipoEntregaLabel,
+              items: cart.map((it) => ({
+                nombre:
+                  sanitizeBrandProductName(it.nombre) +
+                  (it.adiciones && it.adiciones.length > 0
+                    ? ` (+${it.adiciones.map((a) => a.nombre).join(", ")})`
+                    : ""),
+                cantidad: it.cantidad,
+                precio: it.precio
+              })),
+              total: totalCheckout,
+              estado: "En Preparación"
+            });
+            setClientMeta("orders", metaOrderKey, localHistory.slice(0, 50));
+          } catch (storageErr) {
+            console.warn("No se pudo guardar pedido en historial local:", storageErr);
+          }
+
+          isCompletingOrderRef.current = true;
+          success(
+            "¡Pago Aprobado con Wompi!",
+            `Tu pedido ${orderCode} fue aprobado y enviado a cocina. Puedes ver su estado en Mi Perfil.`
+          );
+          clearCart();
+          if (refreshUser) await refreshUser().catch(() => {});
+          navigate("/perfil?tab=pedidos", { state: { tab: "pedidos" }, replace: true });
+        } else if (verificacion.estado === "PENDING") {
+          isCompletingOrderRef.current = true;
+          success(
+            "Pago en Proceso",
+            "Tu pago está siendo verificado por tu banco. Puedes seguir su estado en Mi Perfil."
+          );
+          clearCart();
+          if (refreshUser) await refreshUser().catch(() => {});
+          navigate("/perfil?tab=pedidos", { state: { tab: "pedidos" }, replace: true });
+        } else {
+          if (intencion?.ventaId) {
+            ventasService.cancelarVenta(intencion.ventaId).catch(() => {});
+          }
+          if (refreshUser) refreshUser().catch(() => {});
+          error(
+            "Pago Rechazado",
+            `La transacción fue ${verificacion.estado || "rechazada"}. Puedes intentar con otro medio de pago.`
+          );
+        }
+      } else if (transaction && transaction.status === "REDIRECTED") {
+        return;
+      } else if (!transaction || transaction.status === "CLOSED_WITHOUT_RESULT") {
+        if (intencion?.ventaId) {
+          await ventasService.cancelarVenta(intencion.ventaId).catch(() => {});
+        }
+        if (refreshUser) await refreshUser().catch(() => {});
+        error("Pago cancelado", "Cerraste la pasarela antes de completar el pago.");
+      }
+    } catch (wompiErr) {
+      if (intencion?.ventaId && !redirectedToCheckoutWeb && !hasTransactionId) {
+        await ventasService.cancelarVenta(intencion.ventaId).catch(() => {});
+        if (refreshUser) await refreshUser().catch(() => {});
+      }
+      console.error("Error en flujo de Wompi:", wompiErr);
+      const detail = wompiErr?.message || "No se pudo conectar con Wompi o el servidor";
+      error("Error en Wompi", detail);
+    } finally {
+      setIsProcessingWompi(false);
+    }
+  };
+
+  if (cart.length === 0) {
+    return null;
+  }
+
+  const docConfig = getDocConfig(checkoutTipoDoc);
+
+  return (
+    <div className="min-h-[100dvh] bg-[#F8FAFC] dark:bg-gray-950 text-slate-900 dark:text-gray-100 transition-colors flex flex-col">
+      {/* ═══ BARRA SUPERIOR LIMPIA Y SOBRIA ═══ */}
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-gray-800">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate(`${homePath}?openCart=1`)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-800 border border-slate-200/80 dark:border-gray-700/80 transition cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden xs:inline sm:inline">Volver al carrito</span>
+              <span className="inline sm:hidden">Carrito</span>
+            </button>
+
+            <span className="h-5 w-px bg-slate-200 dark:bg-gray-800 hidden sm:block" />
+
+            <button
+              type="button"
+              onClick={() => navigate(homePath)}
+              className="flex items-center gap-2.5 min-w-0 group cursor-pointer"
+              title="Volver al catálogo de Chazin Food"
+            >
+              <div className="w-8 h-8 rounded-full overflow-hidden bg-white ring-1 ring-slate-200 dark:ring-gray-700 shrink-0">
+                <img
+                  src={logoImg}
+                  alt="Chazin Food"
+                  width="32"
+                  height="32"
+                  loading="eager"
+                  className="w-full h-full object-cover"
+                  style={{ objectPosition: "50% 56%" }}
+                />
+              </div>
+              <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate hidden sm:inline">
+                Chazin <span className="text-[#D9383A] dark:text-red-400">Food</span>
+              </span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-gray-300 bg-slate-100/90 dark:bg-gray-800/80 border border-slate-200/70 dark:border-gray-700/70 px-3 py-1.5 rounded-full">
+              <Lock className="w-3.5 h-3.5 text-slate-500 dark:text-gray-400" />
+              <span>Checkout seguro</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"}
+              className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-slate-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-700 flex items-center justify-center transition cursor-pointer"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ═══ CONTENIDO PRINCIPAL (2 COLUMNAS EN ESCRITORIO, 1 EN MÓVIL) ═══ */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10">
+        {/* Encabezado textual neutro sin banners de colores saturados */}
+        <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Finalizar pedido
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-gray-400 mt-1">
+              Completa tus datos de entrega, contacto y confirma tu pago seguro en línea.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(homePath)}
+            className="self-start sm:self-auto text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white underline underline-offset-4 cursor-pointer transition"
+          >
+            Seguir viendo el catálogo
+          </button>
+        </div>
+
+        {/* Aviso si el usuario aún no inicia sesión */}
+        {!isAuthenticated && (
+          <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0">
+                <UserCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Inicia sesión para completar tu compra
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-gray-400 mt-0.5">
+                  Así vinculamos tu pedido, factura electrónica y beneficios de fidelidad.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAuthModal(true)}
+              className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white text-xs font-bold transition cursor-pointer shrink-0"
+            >
+              Iniciar sesión o registrarme
+            </button>
+          </div>
+        )}
+
+        <form
+          onSubmit={handleConfirmarPedido}
+          noValidate
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
+        >
+          {/* ══════════════════════════════════════════════════════════════════
+              COLUMNA IZQUIERDA (LG: 7/8 COLS): DATOS DEL PEDIDO Y CLIENTE
+             ══════════════════════════════════════════════════════════════════ */}
+          <div className="lg:col-span-7 xl:col-span-8 space-y-5">
+            {/* ── SECCIÓN 1: ESPECIFICACIONES DE COCINA Y EMPAQUE (OPCIONAL) ── */}
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 sm:p-6 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">
+                    1
+                  </span>
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    Especificaciones de cocina y empaque
+                  </h2>
+                </div>
+                <span className="text-xs font-medium text-slate-500 dark:text-gray-400">
+                  Opcional
+                </span>
+              </div>
+
+              <label
+                className={`flex items-start gap-3 p-4 rounded-xl border transition-colors cursor-pointer select-none ${
+                  checkoutEmpaqueParaLlevar
+                    ? "bg-slate-50 dark:bg-gray-800/80 border-slate-900/40 dark:border-slate-500"
+                    : "bg-slate-50/60 dark:bg-gray-800/40 border-slate-200/90 dark:border-gray-700/80 hover:border-slate-300 dark:hover:border-gray-600"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={checkoutEmpaqueParaLlevar}
+                  onChange={(e) => setCheckoutEmpaqueParaLlevar(e.target.checked)}
+                  className="w-4 h-4 mt-0.5 rounded text-slate-900 focus:ring-slate-900 accent-[#D9383A] cursor-pointer shrink-0"
+                />
+                <div className="text-xs sm:text-[13px] min-w-0">
+                  <span className="font-bold text-slate-900 dark:text-gray-100 flex items-center gap-1.5">
+                    <Package className="w-4 h-4 text-slate-600 dark:text-gray-300 shrink-0" />
+                    <span>Empaque especial térmico para llevar / regalo</span>
+                  </span>
+                  <span className="text-xs text-slate-600 dark:text-gray-400 block mt-1 leading-relaxed">
+                    Envase sellado hermético que conserva la temperatura y frescura ideal durante el trayecto.
+                  </span>
+                </div>
+              </label>
+
+              <div>
+                <label
+                  htmlFor="checkout-especificaciones-input"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                >
+                  <FileText className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Notas para cocina o portería</span>
+                </label>
+                <textarea
+                  id="checkout-especificaciones-input"
+                  rows={2}
+                  maxLength={280}
+                  value={checkoutEspecificaciones}
+                  onChange={(e) => setCheckoutEspecificaciones(e.target.value)}
+                  placeholder="Ej: Sin cebolla, salsas aparte, dejar en portería, timbre 201..."
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 rounded-xl text-sm text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-slate-900 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 transition resize-none"
+                />
+              </div>
+            </section>
+
+            {/* ── SECCIÓN 2: MODALIDAD Y DATOS DE ENTREGA ── */}
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 sm:p-6 shadow-2xs space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">
+                  2
+                </span>
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  Modalidad y datos de entrega
+                </h2>
+              </div>
+
+              {/* Selector Sobrio Domicilio vs Punto de Venta / Recoger en tienda */}
+              <div
+                role="radiogroup"
+                aria-label="Modalidad de entrega"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isDomicilio}
+                  onClick={() => {
+                    setCheckoutTipoEntrega("domicilio");
+                  }}
+                  className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                    isDomicilio
+                      ? "bg-slate-50/90 dark:bg-gray-800/80 border-slate-900 dark:border-white ring-1 ring-slate-900/10 dark:ring-white/15"
+                      : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 hover:border-slate-300 dark:hover:border-gray-600"
+                  }`}
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        isDomicilio
+                          ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                          : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
+                      }`}
+                    >
+                      <Truck className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white block">
+                        Entrega a Domicilio
+                      </span>
+                      <span className="text-xs text-slate-600 dark:text-gray-400 block mt-0.5 leading-snug">
+                        Llevamos tu pedido hasta tu puerta
+                      </span>
+                      <span className="inline-flex items-center gap-1 mt-2 text-[11px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded-md">
+                        <Clock className="w-3 h-3 text-slate-500" />
+                        <span>35 - 45 min</span>
+                      </span>
+                    </div>
+                  </div>
+                  <span
+                    className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
+                      isDomicilio
+                        ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
+                        : "border-slate-300 dark:border-gray-600"
+                    }`}
+                  >
+                    {isDomicilio && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!isDomicilio}
+                  onClick={() => {
+                    setCheckoutTipoEntrega("recoger");
+                    setCheckoutErrors((prev) => {
+                      if (!prev.direccion) return prev;
+                      const next = { ...prev };
+                      delete next.direccion;
+                      return next;
+                    });
+                  }}
+                  className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                    !isDomicilio
+                      ? "bg-slate-50/90 dark:bg-gray-800/80 border-slate-900 dark:border-white ring-1 ring-slate-900/10 dark:ring-white/15"
+                      : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 hover:border-slate-300 dark:hover:border-gray-600"
+                  }`}
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        !isDomicilio
+                          ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                          : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
+                      }`}
+                    >
+                      <Store className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white block">
+                        Punto de Venta / Recoger
+                      </span>
+                      <span className="text-xs text-slate-600 dark:text-gray-400 block mt-0.5 leading-snug">
+                        Retiras en tienda sin costo de envío
+                      </span>
+                      <span className="inline-flex items-center gap-1 mt-2 text-[11px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded-md">
+                        <Clock className="w-3 h-3 text-slate-500" />
+                        <span>15 - 20 min</span>
+                      </span>
+                    </div>
+                  </div>
+                  <span
+                    className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
+                      !isDomicilio
+                        ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
+                        : "border-slate-300 dark:border-gray-600"
+                    }`}
+                  >
+                    {!isDomicilio && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
+                </button>
+              </div>
+
+              {isDomicilio ? (
+                <div className="space-y-4">
+                  {/* Aviso sobrio de domicilio por aparte */}
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-start gap-2.5 text-xs text-slate-700 dark:text-gray-300">
+                    <Info className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">
+                      <strong className="font-bold text-slate-900 dark:text-white">
+                        Importante sobre el envío:
+                      </strong>{" "}
+                      El valor del{" "}
+                      <strong className="font-bold text-slate-900 dark:text-white">
+                        domicilio se paga por aparte
+                      </strong>{" "}
+                      directamente al domiciliario al momento de recibir tu pedido.
+                    </span>
+                  </div>
+
+                  {/* Dirección de entrega Medellín */}
+                  <div>
+                    <label
+                      htmlFor="checkout-direccion-input"
+                      className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                    >
+                      Dirección de entrega (Medellín){" "}
+                      <span className="text-[#D9383A]">*</span>
+                    </label>
+                    <div className="relative">
+                      <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        id="checkout-direccion-input"
+                        type="text"
+                        value={checkoutDireccion}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCheckoutDireccion(val);
+                          const valDir = validateDireccionMedellin(val, { required: true });
+                          if (!valDir.isValid) {
+                            setCheckoutErrors((prev) => ({ ...prev, direccion: valDir.error }));
+                          } else {
+                            setCheckoutErrors((prev) => {
+                              const n = { ...prev };
+                              delete n.direccion;
+                              return n;
+                            });
+                          }
+                        }}
+                        className={`w-full pl-10 pr-4 py-3 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
+                          checkoutErrors.direccion ||
+                          (checkoutDireccion.trim() && checkoutAddressValidation.status === "invalid")
+                            ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
+                            : checkoutAddressValidation.status === "verified"
+                              ? "border-emerald-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10"
+                              : "border-slate-200 dark:border-gray-700 focus:border-slate-900 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
+                        }`}
+                        placeholder="Ej: Calle 45 # 12-30, Apto 201, El Poblado"
+                      />
+                    </div>
+                    <MedellinAddressStatus
+                      status={checkoutAddressValidation.status}
+                      error={
+                        checkoutErrors.direccion ||
+                        (checkoutDireccion.trim() ? checkoutAddressValidation.error : "")
+                      }
+                      verifiedInfo={checkoutAddressValidation.verifiedInfo}
+                      showError={Boolean(
+                        checkoutErrors.direccion ||
+                          (checkoutDireccion.trim() && checkoutAddressValidation.error)
+                      )}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs space-y-1">
+                    <p className="font-bold text-slate-900 dark:text-white text-sm">
+                      Chazin Food — Punto de Venta
+                    </p>
+                    <p className="text-slate-700 dark:text-gray-300 font-medium">
+                      {STORE_PICKUP_ADDRESS}
+                    </p>
+                    <p className="text-slate-500 dark:text-gray-400 leading-relaxed">
+                      Sin costo de envío. Al confirmarse tu pago iniciaremos la preparación y podrás
+                      retirarlo en mostrador indicando tu nombre o código de pedido.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* ── SECCIÓN 3: DATOS DE IDENTIFICACIÓN Y CONTACTO ── */}
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 sm:p-6 shadow-2xs space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">
+                  3
+                </span>
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  Datos de identificación y contacto
+                </h2>
+              </div>
+
+              {/* Tipo y Número de Documento */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label
+                    htmlFor="checkout-tipodoc-select"
+                    className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                  >
+                    Tipo Doc. <span className="text-[#D9383A]">*</span>
+                  </label>
+                  <select
+                    id="checkout-tipodoc-select"
+                    value={checkoutTipoDoc}
+                    disabled={isCheckoutDocLocked}
+                    onChange={(e) => {
+                      if (isCheckoutDocLocked) return;
+                      const newT = e.target.value;
+                      setCheckoutTipoDoc(newT);
+                      setCheckoutDocumento((prev) => sanitizeDocumento(prev, newT));
+                    }}
+                    className={`w-full px-3 py-3 border rounded-xl text-sm font-semibold outline-none transition ${
+                      isCheckoutDocLocked
+                        ? "bg-slate-100 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 cursor-not-allowed"
+                        : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 text-slate-900 dark:text-gray-100 focus:border-slate-900 dark:focus:border-slate-400 cursor-pointer"
+                    }`}
+                  >
+                    <option value="C.C.">C.C.</option>
+                    <option value="C.E.">C.E.</option>
+                    <option value="T.I.">T.I.</option>
+                    <option value="Pasaporte">Pasaporte</option>
+                    <option value="PPT">PPT</option>
+                    <option value="NIT">NIT</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="checkout-documento-input"
+                    className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5 flex-wrap"
+                  >
+                    <span>
+                      N.° de Cédula / Documento <span className="text-[#D9383A]">*</span>
+                      {!isCheckoutDocLocked && (
+                        <span className="ml-1 text-[11px] text-slate-500 font-normal">
+                          ({docConfig.helper})
+                        </span>
+                      )}
+                    </span>
+                    {isCheckoutDocLocked && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 text-[10.5px] font-semibold">
+                        <ShieldCheck className="w-3 h-3" />
+                        <span>Dato verificado</span>
+                      </span>
+                    )}
+                    {!isCheckoutDocLocked && checkoutDocCheck.status === "checking" && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Verificando...</span>
+                      </span>
+                    )}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="checkout-documento-input"
+                      type="text"
+                      inputMode={docConfig.numericOnly ? "numeric" : "text"}
+                      value={checkoutDocumento}
+                      readOnly={isCheckoutDocLocked}
+                      disabled={isCheckoutDocLocked}
+                      onChange={(e) => {
+                        if (isCheckoutDocLocked) return;
+                        const val = sanitizeDocumento(e.target.value, checkoutTipoDoc);
+                        setCheckoutDocumento(val);
+                        const valRes = validateDocumento(val, checkoutTipoDoc);
+                        if (!valRes.isValid) {
+                          setCheckoutErrors((prev) => ({ ...prev, documento: valRes.error }));
+                        } else {
+                          setCheckoutErrors((prev) => {
+                            const n = { ...prev };
+                            delete n.documento;
+                            return n;
+                          });
+                        }
+                      }}
+                      className={`w-full px-3.5 py-3 border rounded-xl text-sm font-medium outline-none transition ${
+                        isCheckoutDocLocked
+                          ? "pr-10 bg-slate-100 dark:bg-gray-800/80 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 cursor-not-allowed"
+                          : checkoutErrors.documento || checkoutDocCheck.status === "conflict"
+                            ? "bg-white dark:bg-gray-900 border-red-500 text-slate-900 dark:text-gray-100 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
+                            : checkoutDocCheck.status === "available"
+                              ? "bg-white dark:bg-gray-900 border-emerald-500 text-slate-900 dark:text-gray-100 focus:border-emerald-600"
+                              : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 text-slate-900 dark:text-gray-100 focus:border-slate-900 dark:focus:border-slate-400"
+                      }`}
+                      placeholder="Ej: 1020304050"
+                    />
+                    {isCheckoutDocLocked && (
+                      <Lock
+                        className="w-4 h-4 text-slate-400 dark:text-gray-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  {isCheckoutDocLocked ? (
+                    <p className="text-[11.5px] text-slate-500 dark:text-gray-400 mt-1">
+                      Por seguridad y validación fiscal, se utiliza el documento registrado en tu cuenta.
+                    </p>
+                  ) : (
+                    <>
+                      {(checkoutErrors.documento || checkoutDocCheck.status === "conflict") && (
+                        <p className="text-[11.5px] text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-start gap-1">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span>{checkoutErrors.documento || checkoutDocCheck.message}</span>
+                        </p>
+                      )}
+                      {!checkoutErrors.documento && checkoutDocCheck.status === "available" && (
+                        <p className="text-[11.5px] text-emerald-700 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Documento disponible — se vinculará a tu cuenta al confirmar.</span>
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Nombre y Teléfono de contacto obligatorio */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label
+                    htmlFor="checkout-nombre-input"
+                    className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                  >
+                    {isDomicilio ? "Nombre del destinatario" : "Nombre de quien recoge"}{" "}
+                    <span className="text-[#D9383A]">*</span>
+                  </label>
+                  <input
+                    id="checkout-nombre-input"
+                    type="text"
+                    value={checkoutNombre}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCheckoutNombre(val);
+                      const valRes = validateNombre(val, "nombre del destinatario");
+                      if (!valRes.isValid) {
+                        setCheckoutErrors((prev) => ({ ...prev, nombre: valRes.error }));
+                      } else {
+                        setCheckoutErrors((prev) => {
+                          const n = { ...prev };
+                          delete n.nombre;
+                          return n;
+                        });
+                      }
+                    }}
+                    className={`w-full px-3.5 py-3 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
+                      checkoutErrors.nombre
+                        ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
+                        : "border-slate-200 dark:border-gray-700 focus:border-slate-900 dark:focus:border-slate-400"
+                    }`}
+                    placeholder="Ej: María García"
+                  />
+                  {checkoutErrors.nombre && (
+                    <p className="text-[11.5px] text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{checkoutErrors.nombre}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="checkout-telefono-input"
+                    className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
+                  >
+                    <span>
+                      Teléfono de contacto <span className="text-[#D9383A]">*</span>
+                    </span>
+                    <span className="text-[11px] font-normal text-slate-500 dark:text-gray-400">
+                      10 dígitos (móvil) o 7 (fijo)
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="checkout-telefono-input"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      required
+                      value={checkoutTelefono}
+                      onChange={(e) => {
+                        const val = sanitizeTelefono(e.target.value);
+                        setCheckoutTelefono(val);
+                        const valRes = validateTelefono(val);
+                        if (!valRes.isValid) {
+                          setCheckoutErrors((prev) => ({ ...prev, telefono: valRes.error }));
+                        } else {
+                          setCheckoutErrors((prev) => {
+                            const n = { ...prev };
+                            delete n.telefono;
+                            return n;
+                          });
+                        }
+                      }}
+                      className={`w-full pl-10 pr-9 py-3 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
+                        checkoutErrors.telefono
+                          ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
+                          : validateTelefono(checkoutTelefono).isValid
+                            ? "border-emerald-500 focus:border-emerald-600"
+                            : "border-slate-200 dark:border-gray-700 focus:border-slate-900 dark:focus:border-slate-400"
+                      }`}
+                      placeholder="Ej: 3001234567"
+                    />
+                    {validateTelefono(checkoutTelefono).isValid && !checkoutErrors.telefono && (
+                      <CheckCircle2
+                        className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  {checkoutErrors.telefono ? (
+                    <p className="text-[11.5px] text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{checkoutErrors.telefono}</span>
+                    </p>
+                  ) : (
+                    <p className="text-[11.5px] text-slate-500 dark:text-gray-400 mt-1">
+                      {isDomicilio
+                        ? "Para coordinar la entrega con el domiciliario."
+                        : "Para avisarte cuando tu pedido esté listo en tienda."}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* ── SECCIÓN 4: LEGAL Y PRIVACIDAD ── */}
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 sm:p-6 shadow-2xs space-y-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">
+                  4
+                </span>
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  Legal y privacidad
+                </h2>
+              </div>
+
+              <AceptacionLegalCheckbox
+                id="checkout-aceptacion-legal"
+                checked={checkoutAceptaTerminos}
+                onChange={(val) => {
+                  setCheckoutAceptaTerminos(val);
+                  if (val) {
+                    setCheckoutErrors((prev) => {
+                      const n = { ...prev };
+                      delete n.terminos;
+                      return n;
+                    });
+                  }
+                }}
+                error={checkoutErrors.terminos}
+                context="checkout"
+              />
+            </section>
+          </div>
+
+          {/* ══════════════════════════════════════════════════════════════════
+              COLUMNA DERECHA (LG: 5/4 COLS, STICKY): RESUMEN Y PAGO WOMPI
+             ══════════════════════════════════════════════════════════════════ */}
+          <aside
+            aria-label="Resumen financiero y pago"
+            className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24"
+          >
+            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 shadow-xs overflow-hidden">
+              {/* Header del resumen */}
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-gray-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <ShoppingBag className="w-4 h-4 text-slate-600 dark:text-gray-400 shrink-0" />
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                    Resumen del pedido
+                  </h2>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 tabular-nums shrink-0">
+                    {totalUnits}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(`${homePath}?openCart=1`)}
+                  className="text-xs font-semibold text-slate-600 hover:text-[#D9383A] dark:text-gray-400 dark:hover:text-red-400 transition cursor-pointer shrink-0"
+                >
+                  Editar
+                </button>
+              </div>
+
+              {/* Listado compacto de productos del carrito */}
+              <div className="px-5 divide-y divide-slate-100 dark:divide-gray-800 max-h-[300px] overflow-y-auto scrollbar-thin">
+                {cart.map((item, idx) => {
+                  const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${idx}`;
+                  const displayName = sanitizeBrandProductName(item.nombre);
+                  const currentAdds = Array.isArray(item.adiciones) ? item.adiciones : [];
+                  const addsUnit = currentAdds.reduce(
+                    (s, a) => s + (Number(a.precio) || 0) * (Number(a.cantidad) || 1),
+                    0
+                  );
+                  const lineSubtotal =
+                    ((Number(item.precio) || 0) + addsUnit) * Number(item.cantidad || 1);
+                  const hasImg =
+                    typeof item.imagen === "string" &&
+                    (item.imagen.startsWith("http") ||
+                      item.imagen.startsWith("/") ||
+                      item.imagen.startsWith("data:"));
+                  const optImg = hasImg ? getOptimizedImageUrl(item.imagen, 96) : "";
+                  const removedIngs = Array.isArray(item.ingredientesRemovidos)
+                    ? item.ingredientesRemovidos
+                    : [];
+
+                  const isDrinkImg =
+                    Boolean(item.esBebida) ||
+                    /gaseosa|coca|pepsi|postob|sprite|quatro|cuatro|agua|cristal/i.test(
+                      displayName
+                    );
+
+                  return (
+                    <div key={lineKey} className="py-3.5 flex items-start gap-3">
+                      {optImg ? (
+                        <div
+                          className={`w-11 h-11 rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 overflow-hidden shrink-0 flex items-center justify-center ${
+                            isDrinkImg ? "p-1" : ""
+                          }`}
+                        >
+                          <img
+                            src={optImg}
+                            alt={displayName}
+                            width="44"
+                            height="44"
+                            loading="lazy"
+                            decoding="async"
+                            className={`w-full h-full ${
+                              isDrinkImg ? "object-contain" : "object-cover"
+                            }`}
+                          />
+                        </div>
+                      ) : (
+                        <FoodIconBadge name={displayName} size="sm" className="shrink-0 mt-0.5" />
+                      )}
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-gray-100 leading-snug break-words">
+                            <span className="text-slate-500 dark:text-gray-400 font-extrabold mr-1 tabular-nums">
+                              {item.cantidad}x
+                            </span>
+                            {displayName}
+                          </p>
+                          <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white tabular-nums shrink-0">
+                            {formatCOP(lineSubtotal)}
+                          </span>
+                        </div>
+
+                        {Boolean(item.splitUnitId) && (
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300">
+                            <Split className="w-2.5 h-2.5" />
+                            <span>Unidad separada</span>
+                          </span>
+                        )}
+
+                        {currentAdds.length > 0 && (
+                          <ul className="mt-1 space-y-0.5">
+                            {currentAdds.map((ad, aIdx) => {
+                              const adQty = Number(ad.cantidad || 1);
+                              const uMeta = resolveAdicionUnitMeta(ad, adQty, item);
+                              return (
+                                <li
+                                  key={`${ad.idAdicion || ad.id || aIdx}`}
+                                  className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug"
+                                >
+                                  + {uMeta.formattedQty} · {ad.nombre}{" "}
+                                  <span className="tabular-nums text-slate-500">
+                                    ({formatCOP(Number(ad.precio || 0) * adQty)})
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+
+                        {removedIngs.length > 0 && (
+                          <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400 leading-snug">
+                            Sin {removedIngs.map((i) => String(i).toLowerCase()).join(", ")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desglose financiero y botón Wompi */}
+              <div className="p-5 bg-slate-50/70 dark:bg-gray-900 border-t border-slate-200/80 dark:border-gray-800 space-y-4">
+                <div className="space-y-2 text-xs sm:text-sm">
+                  <div className="flex justify-between items-center text-slate-600 dark:text-gray-400">
+                    <span>Subtotal ({totalUnits} {totalUnits === 1 ? "producto" : "productos"})</span>
+                    <span className="font-semibold text-slate-900 dark:text-gray-100 tabular-nums">
+                      {formatCOP(clientSubtotal)}
+                    </span>
+                  </div>
+
+                  {promoSavingsTotal > 0 && (
+                    <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-400 font-medium">
+                      <span>Ahorro en ofertas</span>
+                      <span className="font-semibold tabular-nums">
+                        -{formatCOP(promoSavingsTotal)}
+                      </span>
+                    </div>
+                  )}
+
+                  {discountPercent > 0 && (
+                    <div className="flex justify-between items-center text-xs sm:text-[13px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/35 px-3 py-2 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+                      <span className="flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>Descuento Fidelidad ({discountPercent}%)</span>
+                      </span>
+                      <span className="font-bold tabular-nums">
+                        -{formatCOP(clientDiscountMonto)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between items-center text-slate-600 dark:text-gray-400">
+                    <span>{isDomicilio ? "Costo de domicilio" : "Recoger en tienda"}</span>
+                    <span className="font-semibold text-slate-800 dark:text-gray-200">
+                      {isDomicilio ? "Se paga por aparte" : "Sin costo ($0)"}
+                    </span>
+                  </div>
+
+                  <div className="pt-3 mt-1 border-t border-slate-200/90 dark:border-gray-800 flex justify-between items-baseline">
+                    <div>
+                      <span className="text-base font-extrabold text-slate-900 dark:text-white block">
+                        Total a pagar
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-gray-400">
+                        Precio sin IVA aplicado
+                      </span>
+                    </div>
+                    <span className="text-2xl font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
+                      {formatCOP(totalCheckout)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Nota informativa sobria de domicilio y pasarela Wompi */}
+                <div className="p-3 rounded-xl bg-white dark:bg-gray-800/70 border border-slate-200/80 dark:border-gray-700/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
+                      <CreditCard className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Pasarela Wompi (Bancolombia)</span>
+                    </span>
+                    <span className="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Cifrado SSL</span>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {["Nequi", "PSE", "Bancolombia", "Tarjetas C/D"].map((method) => (
+                      <span
+                        key={method}
+                        className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-900 text-slate-600 dark:text-gray-300 border border-slate-200/70 dark:border-gray-700"
+                      >
+                        {method}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug pt-0.5">
+                    {isDomicilio
+                      ? "El domicilio se paga por aparte directamente al repartidor al recibir."
+                      : "Recoges en tienda sin costo adicional de envío."}
+                  </p>
+                </div>
+
+                {/* Botón principal de pago con Wompi */}
+                <div className="space-y-2">
+                  <button
+                    type="submit"
+                    disabled={!formReadiness.isReady || isProcessingWompi}
+                    className="w-full py-3.5 px-4 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:bg-slate-300 dark:disabled:bg-gray-800 disabled:text-slate-500 dark:disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed"
+                  >
+                    {isProcessingWompi ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Conectando con Wompi...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-4 h-4" />
+                        <span>
+                          Pagar con Wompi en Línea ({formatCOP(totalCheckout)} COP)
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {!formReadiness.isReady && formReadiness.missing.length > 0 && (
+                    <p
+                      role="status"
+                      className="text-[11.5px] text-slate-500 dark:text-gray-400 text-center leading-snug"
+                    >
+                      Para habilitar el pago completa:{" "}
+                      <span className="font-semibold text-slate-700 dark:text-gray-300">
+                        {formReadiness.missing.join(", ")}
+                      </span>
+                      .
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </aside>
+        </form>
+      </main>
+
+      {/* Modal de autenticación si el cliente llegó sin sesión */}
+      {showAuthModal && !isAuthenticated && (
+        <Suspense fallback={null}>
+          <ClienteAuthModal
+            isOpen={showAuthModal}
+            onClose={() => {
+              setShowAuthModal(false);
+              navigate(`${homePath}?openCart=1`);
+            }}
+            onSuccess={() => {
+              setShowAuthModal(false);
+            }}
+            totalItems={totalUnits}
+            cartTotal={clientSubtotal}
+            initialView="choice"
+          />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+export default ClienteCheckout;
