@@ -18,14 +18,37 @@ import {
   AlertTriangle,
   Printer,
   Sparkles,
-  Ban
+  Ban,
+  Play,
+  CheckCheck
 } from "lucide-react";
 import { parseKitchenOrderNotes } from "@/shared/utils/orderUtils";
 import { FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
 import { imprimirComanda } from "../utils/comandaUtils";
 import { resolveOrderTimings } from "../utils/tiempoProduccionUtils";
+import {
+  parseKdsProductName,
+  formatKitchenIngredientQty,
+  dedupeSpecifications,
+  cleanKitchenItemNote,
+  extractRemovedIngredients,
+  normalizeKitchenAdditions,
+  resolveOrderChannelInfo
+} from "@/features/cocinero/utils/kdsUtils";
 
-export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
+function normalizeShortClock(str) {
+  if (!str || typeof str !== "string") return str || "";
+  return str.replace(/^(\d{1,2}:\d{2}):\d{2}(\s*[AP]M)$/i, "$1$2");
+}
+
+export function VerOrdenModal({
+  isOpen,
+  onClose,
+  orden,
+  onOpenChecklist,
+  onCambiarEstado,
+  onDespachar
+}) {
   // Early return movido después de los hooks para evitar React Error #310
 
   const timings = useMemo(() => (orden ? resolveOrderTimings(orden) : null), [orden]);
@@ -61,11 +84,15 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
     if (orden) {
       const initialExp = {};
       productos.forEach((p, idx) => {
-        const hasOmitted =
-          (Array.isArray(p?.ingredientesRemovidos) && p.ingredientesRemovidos.length > 0) ||
-          (Array.isArray(p?.receta?.ingredientes) && p.receta.ingredientes.some((i) => i?.omitido));
-        // Abrir los primeros 3, o siempre si tiene ingredientes omitidos por el cliente
-        initialExp[idx] = productos.length <= 3 || idx === 0 || hasOmitted;
+        const hasOmitted = extractRemovedIngredients(p).length > 0;
+        const hasAdds = Array.isArray(p?.adiciones) && p.adiciones.length > 0;
+        const hasNotes = Boolean(
+          cleanKitchenItemNote(p?.observaciones || p?.observacion || p?.especificaciones || p?.nota || "", {
+            productName: p?.nombre || ""
+          })
+        );
+        // Abrir todos si hay <= 8 ítems; en órdenes gigantes abrir primeros 4 y cualquier plato personalizado
+        initialExp[idx] = productos.length <= 8 || idx < 4 || hasOmitted || hasAdds || hasNotes;
       });
       setExpanded(initialExp);
       setPreparados({});
@@ -183,7 +210,7 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1 text-sm text-gray-900 dark:text-gray-100">
+        <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1 text-sm text-gray-900 dark:text-gray-100 custom-modal-scrollbar">
           
           {/* Info Grid (Sincronizado con Hora Colombia, Tiempo de Cocción y Estimado de Entrega) */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-gray-50/80 dark:bg-gray-800/50 p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-2xs">
@@ -282,7 +309,7 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
                       )}
                     </div>
                     <p className="font-mono font-extrabold text-xs">
-                      {st.reached && st.hora ? st.hora : "Pendiente"}
+                      {st.reached && st.hora ? normalizeShortClock(st.hora) : "Pendiente"}
                     </p>
                   </div>
                 ))}
@@ -321,45 +348,34 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
             <div className="space-y-2.5">
               {productos.map((prod, idx) => {
                 const qty = Number(prod.cantidad) || 1;
-                const itemAdds = Array.isArray(prod.adiciones) ? prod.adiciones : [];
-                const itemObs = prod.observaciones || prod.observacion || prod.especificaciones || prod.nota || "";
+                const { baseName, variantLabel } = parseKdsProductName(prod);
+                const itemAdds = normalizeKitchenAdditions(prod.adiciones);
+                const rawObs = prod.observaciones || prod.observacion || prod.especificaciones || prod.nota || "";
                 const isExpanded = !!expanded[idx];
                 const isListo = !!preparados[idx];
-
-                const removedList = (() => {
-                  const seen = new Set();
-                  const out = [];
-                  const fromArr = Array.isArray(prod.ingredientesRemovidos)
-                    ? prod.ingredientesRemovidos.map((r) => String(r || "").trim()).filter(Boolean)
-                    : [];
-                  const fromRec = Array.isArray(prod.receta?.ingredientes)
-                    ? prod.receta.ingredientes
-                        .filter((ing) => ing?.omitido)
-                        .map((ing) =>
-                          String(ing.nombre || "")
-                            .replace(/^[+🔄]\s*/, "")
-                            .replace(/\s*\(OMITIR.*\)\s*$/i, "")
-                            .trim()
-                        )
-                        .filter(Boolean)
-                    : [];
-                  for (const name of [...fromArr, ...fromRec]) {
-                    const k = name.toLowerCase();
-                    if (!seen.has(k)) {
-                      seen.add(k);
-                      out.push(name);
-                    }
-                  }
-                  return out;
-                })();
+                const removedList = extractRemovedIngredients(prod);
+                const itemObs = cleanKitchenItemNote(rawObs, {
+                  productName: baseName,
+                  removedIngredients: removedList
+                });
+                const isPromo2x1 = Boolean(
+                  prod.isPromo2x1 ||
+                    /2\s*[x×]\s*1/i.test(String(prod.nombre || "")) ||
+                    /2\s*[x×]\s*1/i.test(String(rawObs || ""))
+                );
+                const cleanSpecs = dedupeSpecifications(
+                  prod.varianteEspecificaciones,
+                  prod.receta?.especificaciones,
+                  prod.especificacionesProducto
+                );
 
                 // Insumos calculados para la cantidad exacta de este platillo
                 const recetaIngredientes = prod.receta?.ingredientes && prod.receta.ingredientes.length > 0
                   ? prod.receta.ingredientes
                   : [
-                      { nombre: "Pan / Base del platillo", cantidad: `${qty * 1} unidad${qty > 1 ? "es" : ""}` },
-                      { nombre: "Carne / Proteína principal", cantidad: `${qty * 1} porci${qty > 1 ? "ones" : "ón"}` },
-                      { nombre: "Aderezos, salsas y acompañamientos", cantidad: `${qty * 1} porci${qty > 1 ? "ones" : "ón"}` }
+                      { nombre: "Pan / Base del platillo", cantidad: `${qty * 1} und` },
+                      { nombre: "Carne / Proteína principal", cantidad: `${qty * 1} porción${qty > 1 ? "es" : ""}` },
+                      { nombre: "Aderezos, salsas y acompañamientos", cantidad: `${qty * 1} porción${qty > 1 ? "es" : ""}` }
                     ];
 
                 return (
@@ -394,87 +410,61 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
                         </button>
 
                         {/* Cantidad destacada */}
-                        <span className={`px-2.5 py-1 rounded-xl text-xs font-black shrink-0 ${
+                        <span className={`px-2.5 py-1 rounded-xl text-xs font-black shrink-0 tabular-nums ${
                           isListo
                             ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200"
-                            : "bg-[#F05454] text-white shadow-2xs"
+                            : "bg-[#D9383A] text-white shadow-2xs"
                         }`}>
-                          x{qty}
+                          {qty}×
                         </span>
 
-                        {/* Nombre del Platillo & Variante */}
+                        {/* Nombre del Platillo & Variante (sin duplicados) */}
                         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                          <span className={`font-bold text-sm truncate ${
+                          <span className={`font-extrabold text-sm leading-snug ${
                             isListo
                               ? "line-through text-gray-400 dark:text-gray-500"
                               : "text-gray-900 dark:text-gray-100"
                           }`}>
-                            {prod.nombre}
+                            {baseName}
                           </span>
-                          {prod.varianteNombre && !prod.esVarianteBase && (
-                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800">
+                          {variantLabel && (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800">
                               <Layers className="w-2.5 h-2.5" />
-                              {prod.varianteNombre}
+                              {variantLabel}
                             </span>
                           )}
-                          {prod.esVarianteDeEvento && (
+                          {prod.esVarianteDeEvento && !isPromo2x1 && (
                             <EventoTag size="xs" />
                           )}
-                          {(prod.isPromo2x1 || prod.nombre?.includes("2x1") || itemObs?.includes("2x1")) && (
-                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#881337] text-white border border-rose-300/35 shadow-2xs">
-                              <Tag className="w-3 h-3 stroke-[2.5]" /><span>2x1 (Preparar {qty})</span>
+                          {isPromo2x1 && (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black bg-[#881337] text-white border border-rose-300/35 shadow-2xs">
+                              <Tag className="w-3 h-3 stroke-[2.5]" /><span>2×1 · Preparar {qty}</span>
                             </span>
                           )}
                         </div>
 
-                        {/* Badges rápidos de resumen */}
-                        <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-                          {removedList.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleExpand(idx);
-                              }}
-                              className="px-2 py-0.5 rounded-md text-[10px] font-black bg-red-100 hover:bg-red-200 dark:bg-red-950/70 dark:hover:bg-red-900/70 text-red-800 dark:text-red-200 border border-red-300/80 dark:border-red-800 flex items-center gap-1 transition cursor-pointer shadow-2xs uppercase"
-                              title={`Omitir: ${removedList.join(", ")}`}
-                            >
-                              <Ban className="w-2.5 h-2.5" />
-                              <span>
-                                {removedList.length === 1
-                                  ? `Sin ${removedList[0]}`
-                                  : `Sin ${removedList.length} ing.`}
+                        {/* Badges rápidos cuando está colapsado */}
+                        {!isExpanded && (
+                          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                            {removedList.length > 0 && (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-red-600 text-white flex items-center gap-1 uppercase">
+                                <Ban className="w-2.5 h-2.5" />
+                                <span>{removedList.length === 1 ? `SIN ${removedList[0]}` : `SIN ${removedList.length}`}</span>
                               </span>
-                            </button>
-                          )}
-                          {itemAdds.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleExpand(idx);
-                              }}
-                              className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-[#F05454] dark:text-red-300 border border-red-200/60 dark:border-red-900/40 transition cursor-pointer shadow-2xs"
-                              title={isExpanded ? "Ocultar adiciones" : "Ver adiciones de este platillo"}
-                            >
-                              +{itemAdds.length} {itemAdds.length === 1 ? "adición" : "adiciones"}
-                            </button>
-                          )}
-                          {itemObs && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleExpand(idx);
-                              }}
-                              className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 flex items-center gap-1 transition cursor-pointer shadow-2xs"
-                              title={isExpanded ? "Ocultar notas" : "Ver notas del cliente"}
-                            >
-                              <FileText className="w-2.5 h-2.5" />
-                              <span>Nota</span>
-                            </button>
-                          )}
-                        </div>
+                            )}
+                            {itemAdds.length > 0 && (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
+                                +{itemAdds.length} adic.
+                              </span>
+                            )}
+                            {itemObs && (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 inline-flex items-center gap-1">
+                                <FileText className="w-2.5 h-2.5" />
+                                <span>Nota</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {/* Flecha Desplegable */}
@@ -494,13 +484,13 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
 
                     {/* Contenido Desplegable */}
                     {isExpanded && (
-                      <div className="px-4 pb-4 pt-1 border-t border-gray-100 dark:border-gray-800 space-y-3">
+                      <div className="px-4 pb-4 pt-2 border-t border-gray-100 dark:border-gray-800 space-y-3">
                         {/* Alerta prioritaria de ingredientes OMITIDOS por el cliente */}
                         {removedList.length > 0 && (
                           <div className="bg-red-50 dark:bg-red-950/40 border-2 border-red-300 dark:border-red-800 p-3 rounded-xl space-y-2">
                             <div className="text-[11px] font-black text-red-700 dark:text-red-300 uppercase tracking-wider flex items-center gap-1.5">
                               <Ban className="w-4 h-4 shrink-0" />
-                              <span>Omitir en preparación (No usar · No descontado de inventario):</span>
+                              <span>Omitir en preparación — No agregar al plato:</span>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
                               {removedList.map((rem, rIdx) => (
@@ -516,101 +506,114 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
                           </div>
                         )}
 
-                        {/* Observación / Instrucción del cliente */}
+                        {/* Observación real de cocción/término del cliente (sin repetir exclusiones ni 2x1) */}
                         {itemObs && (
-                          <div className="bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3 rounded-xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
-                            <div className="font-bold flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                          <div className="bg-amber-50/90 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 p-3 rounded-xl text-xs text-amber-950 dark:text-amber-200 space-y-1">
+                            <div className="font-black flex items-center gap-1.5 text-amber-800 dark:text-amber-300 uppercase tracking-wide text-[11px]">
                               <FileText className="w-3.5 h-3.5 shrink-0" />
-                              <span>Instrucciones Especiales del Cliente:</span>
+                              <span>Instrucción de Cocción / Cliente:</span>
                             </div>
-                            <p className="font-medium text-xs pl-5 italic leading-relaxed">
-                              "{itemObs}"
+                            <p className="font-bold text-xs pl-5 leading-relaxed">
+                              {itemObs}
                             </p>
                           </div>
                         )}
 
                         {/* Adiciones Extra */}
                         {itemAdds.length > 0 && (
-                          <div className="bg-red-50/60 dark:bg-red-950/25 border border-red-200/80 dark:border-red-900/40 p-3 rounded-xl space-y-1.5">
-                            <div className="text-[11px] font-black text-red-600 dark:text-red-400 uppercase tracking-wider flex items-center gap-1">
-                              <Plus className="w-3.5 h-3.5" />
+                          <div className="bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70 p-3 rounded-xl space-y-1.5">
+                            <div className="text-[11px] font-black text-emerald-700 dark:text-emerald-300 uppercase tracking-wider flex items-center gap-1">
+                              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                               <span>Adiciones a incluir ({itemAdds.length}):</span>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              {itemAdds.map((ad, aIdx) => {
-                                const adName = typeof ad === "object" ? (ad.nombre || ad.nombreAdicion) : String(ad);
-                                const adQty = typeof ad === "object" && ad.cantidad > 1 ? `x${ad.cantidad} ` : "";
-                                return (
-                                  <span
-                                    key={aIdx}
-                                    className="px-2.5 py-1 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-800/80 text-[#F05454] dark:text-red-300 text-xs font-bold rounded-lg shadow-2xs flex items-center gap-1"
-                                  >
-                                    <span>+ {adQty}{adName}</span>
-                                  </span>
-                                );
-                              })}
+                              {itemAdds.map((ad, aIdx) => (
+                                <span
+                                  key={aIdx}
+                                  className="px-2.5 py-1 bg-white dark:bg-gray-800 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 text-xs font-extrabold rounded-lg shadow-2xs inline-flex items-center gap-1"
+                                >
+                                  <span>+ {ad.qty > 1 ? `${ad.qty}× ` : ""}{ad.name}</span>
+                                </span>
+                              ))}
                             </div>
                           </div>
                         )}
 
-                        {/* Cambios de variante y Especificaciones */}
-                        {((Array.isArray(prod.varianteCambios) && prod.varianteCambios.length > 0) || prod.varianteEspecificaciones || prod.receta?.especificaciones || prod.especificacionesProducto) && (
+                        {/* Cambios de variante y Especificaciones (deduplicadas) */}
+                        {((Array.isArray(prod.varianteCambios) && prod.varianteCambios.length > 0) || cleanSpecs) && (
                           <div className="bg-purple-50/70 dark:bg-purple-950/25 border border-purple-200/80 dark:border-purple-900/40 p-3 rounded-xl space-y-1.5 text-xs">
                             {Array.isArray(prod.varianteCambios) && prod.varianteCambios.length > 0 && (
                               <div className="flex flex-wrap gap-1.5">
                                 {prod.varianteCambios.map((c, cIdx) => (
-                                  <span key={cIdx} className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-purple-200 text-purple-900 dark:text-purple-200 text-[11px] font-bold">
+                                  <span key={cIdx} className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-purple-200 dark:border-purple-700 text-purple-900 dark:text-purple-200 text-[11px] font-bold">
                                     {c.texto || c.insumoNombre}
                                   </span>
                                 ))}
                               </div>
                             )}
-                            {(prod.varianteEspecificaciones || prod.receta?.especificaciones || prod.especificacionesProducto) && (
-                              <p className="text-[11px] text-purple-950 dark:text-purple-200">
-                                <strong>Especificaciones:</strong>{" "}
-                                {[prod.varianteEspecificaciones, prod.receta?.especificaciones, prod.especificacionesProducto]
-                                  .filter((s) => s && String(s).trim())
-                                  .filter((v, i, a) => a.indexOf(v) === i)
-                                  .join(" • ")}
+                            {cleanSpecs && (
+                              <p className="text-[11.5px] text-purple-950 dark:text-purple-200 leading-relaxed">
+                                <strong>Especificaciones:</strong> {cleanSpecs}
                               </p>
                             )}
                           </div>
                         )}
 
-                        {/* Ingredientes / Ficha Técnica */}
+                        {/* Ingredientes / Ficha Técnica en unidades de cocina (g / ml) y sin truncamiento */}
                         {recetaIngredientes.length > 0 && (
                           <div className="space-y-1.5 pt-1">
                             <div className="flex items-center justify-between">
-                              <p className="text-[10px] font-bold text-gray-400 dark:text-gray-400 uppercase tracking-wider">
-                                Insumos e ingredientes requeridos (para x{qty}):
+                              <p className="text-[10.5px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                Insumos y gramajes requeridos (para {qty}×):
                               </p>
                               {prod.receta?.tiempoPreparacion && (
-                                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                                <span className="text-[10.5px] font-bold text-gray-500 dark:text-gray-400 flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
                                   <span>{prod.receta.tiempoPreparacion}</span>
                                 </span>
                               )}
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               {recetaIngredientes.map((ing, ingIdx) => {
                                 const isExtra = ing.tipo === "AGREGADO_VARIANTE" || ing.tipo === "REEMPLAZO_VARIANTE" || ing.tipo === "MODIFICADO_VARIANTE";
                                 const isOmitted = ing.tipo === "REMOVIDO_CLIENTE" || ing.omitido;
+                                const cleanIngName = String(ing.nombre || "")
+                                  .replace(/\s*\(OMITIR.*\)\s*$/i, "")
+                                  .trim();
+                                const qtyFormatted = formatKitchenIngredientQty(ing.cantidad);
+
                                 return (
                                   <div
                                     key={ingIdx}
-                                    className={`p-2.5 rounded-xl flex items-center justify-between text-xs border shadow-2xs ${
+                                    className={`p-2.5 rounded-xl flex items-center justify-between gap-2.5 text-xs border shadow-2xs ${
                                       isOmitted
-                                        ? "bg-rose-50 dark:bg-rose-950/30 border-rose-200 text-rose-700 line-through"
-                                        : isExtra
+                                        ? "bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300"
+                                        : isExtra || qtyFormatted.isVariantAdjustment
                                           ? "bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
-                                          : "bg-white dark:bg-gray-800 border-gray-150 dark:border-gray-700/80"
+                                          : "bg-white dark:bg-gray-800 border-gray-200/80 dark:border-gray-700/80"
                                     }`}
                                   >
-                                    <span className="text-gray-800 dark:text-gray-200 font-medium truncate pr-2">
-                                      {ing.nombre}
-                                    </span>
-                                    <span className="text-gray-500 dark:text-gray-400 font-mono text-[11px] font-bold bg-gray-50 dark:bg-gray-700/50 px-2 py-0.5 rounded-md shrink-0 border border-gray-200/50 dark:border-gray-600/50">
-                                      {ing.cantidad}
+                                    <div className="min-w-0 flex-1">
+                                      <span className={`font-bold leading-snug break-words block ${
+                                        isOmitted
+                                          ? "line-through text-red-700 dark:text-red-300"
+                                          : "text-gray-800 dark:text-gray-100"
+                                      }`}>
+                                        {cleanIngName}
+                                      </span>
+                                      {isOmitted && (
+                                        <span className="text-[10px] font-black uppercase text-red-600 dark:text-red-300">
+                                          Omitir
+                                        </span>
+                                      )}
+                                      {!isOmitted && (isExtra || qtyFormatted.isVariantAdjustment) && (
+                                        <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300">
+                                          Ajuste variante
+                                        </span>
+                                      )}
+                                    </div>
+                                    <span className="text-[#D9383A] dark:text-red-300 font-mono text-xs font-black bg-slate-50 dark:bg-gray-900 px-2.5 py-1 rounded-lg shrink-0 border border-slate-200 dark:border-gray-700 tabular-nums">
+                                      {qtyFormatted.display || ing.cantidad}
                                     </span>
                                   </div>
                                 );
@@ -718,25 +721,50 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-4 px-6 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-900 shrink-0">
+        {/* Footer (sin duplicar botón Imprimir; con CTA directo de cocina si aplica) */}
+        <div className="p-4 px-5 sm:px-6 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-900 shrink-0">
           <div className="text-xs text-gray-500 dark:text-gray-400">
             <span>Total a preparar: <strong>{totalUnidades} unidades</strong></span>
             {listosCount > 0 && (
               <span className="ml-2 font-bold text-emerald-600 dark:text-emerald-400">
-                ({listosCount}/{productos.length} listos)
+                ({listosCount}/{productos.length} revisados)
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => imprimirComanda(orden)}
-              className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5 border border-gray-200 dark:border-gray-700"
-            >
-              <Printer className="w-4 h-4 text-[#F05454]" />
-              <span>Imprimir Comanda</span>
-            </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {onCambiarEstado &&
+              (orden.estado === "En Cola" || orden.estado === "Pendiente" || orden.estadoEntrega === "PENDIENTE") && (
+                <button
+                  type="button"
+                  onClick={() => onCambiarEstado(orden.id || orden.idVenta, "En Preparación")}
+                  className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-2xl text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Iniciar Preparación</span>
+                </button>
+              )}
+            {onCambiarEstado &&
+              (orden.estado === "En Preparación" || orden.estadoEntrega === "PREPARANDO") && (
+                <button
+                  type="button"
+                  onClick={() => onCambiarEstado(orden.id || orden.idVenta, "Listo")}
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Marcar Listo</span>
+                </button>
+              )}
+            {onDespachar &&
+              (orden.estado === "Listo" || orden.estadoEntrega === "LISTO") && (
+                <button
+                  type="button"
+                  onClick={() => onDespachar(orden.id || orden.idVenta)}
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                >
+                  <CheckCheck className="w-4 h-4" />
+                  <span>{resolveOrderChannelInfo(orden).isDelivery ? "Despachar Domicilio" : "Marcar Entregado"}</span>
+                </button>
+              )}
             {onOpenChecklist && (orden.estado === "En Preparación" || orden.estado === "Listo") && (
               <button
                 type="button"
@@ -752,7 +780,7 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer"
+              className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer"
             >
               Cerrar
             </button>

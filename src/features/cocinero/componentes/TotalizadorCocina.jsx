@@ -1,116 +1,360 @@
 import { useState, useMemo } from "react";
-import { Flame, ChevronDown, ChevronUp, X, Filter, Sparkles } from "lucide-react";
+import { Flame, CupSoda, X, PanelRightClose, PanelRightOpen, Layers } from "lucide-react";
+import {
+  isKitchenDrinkItem,
+  parseKdsProductName,
+  getKdsBatchKey
+} from "../utils/kdsUtils";
 
+/**
+ * Totalizador All-Day profesional para KDS:
+ * - Separa estrictamente "Cocina Caliente" (parrilla/freidora) de "Bebidas / Empaque".
+ * - En escritorio (`variant="rail"`): panel lateral colapsable que nunca roba altura above-the-fold.
+ * - En tablet/móvil (`variant="strip"`): tira compacta de 1 sola fila deslizable horizontalmente.
+ * - Al tocar un ítem filtra las comandas y resalta exactamente ese platillo dentro de cada tarjeta.
+ */
 export function TotalizadorCocina({
   pedidosActivos = [],
-  filtroProductoSeleccionado = null,
-  onSeleccionarProducto
+  filtroProductoSeleccionado = null, // { key, label } | null
+  onSeleccionarProducto,
+  variant = "rail", // "rail" | "strip"
+  collapsed = false,
+  onToggleCollapse
 }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [stationTab, setStationTab] = useState("cocina"); // "cocina" | "bebidas"
 
-  // Aggregation of active items in kitchen
-  const itemsAgrupados = useMemo(() => {
-    const map = {};
+  const { cocinaItems, bebidaItems, totalCocina, totalBebidas } = useMemo(() => {
+    const cocinaMap = new Map();
+    const bebidaMap = new Map();
+
     for (const ped of pedidosActivos) {
-      // Only count pending or in-preparation orders (not completed ones)
       const isListo = ped.estado === "Listo" || ped.estadoEntrega === "LISTO";
       if (isListo) continue;
 
       for (const item of ped.productos || []) {
-        const rawName = (item.nombre || "Platillo").trim();
         const qty = Number(item.cantidad) || 1;
-        map[rawName] = (map[rawName] || 0) + qty;
+        const { baseName, variantLabel, fullDisplayName } = parseKdsProductName(item);
+        const key = getKdsBatchKey(item);
+        const isDrink = isKitchenDrinkItem(item);
+        const targetMap = isDrink ? bebidaMap : cocinaMap;
+
+        const existing = targetMap.get(key);
+        if (existing) {
+          existing.cantidad += qty;
+          existing.comandasCount += 1;
+        } else {
+          targetMap.set(key, {
+            key,
+            baseName,
+            variantLabel,
+            fullDisplayName,
+            cantidad: qty,
+            comandasCount: 1,
+            isDrink
+          });
+        }
       }
     }
 
-    return Object.entries(map)
-      .map(([nombre, cantidad]) => ({ nombre, cantidad }))
-      .sort((a, b) => b.cantidad - a.cantidad);
+    const sortFn = (a, b) => b.cantidad - a.cantidad || a.baseName.localeCompare(b.baseName);
+    const cList = Array.from(cocinaMap.values()).sort(sortFn);
+    const bList = Array.from(bebidaMap.values()).sort(sortFn);
+
+    return {
+      cocinaItems: cList,
+      bebidaItems: bList,
+      totalCocina: cList.reduce((acc, i) => acc + i.cantidad, 0),
+      totalBebidas: bList.reduce((acc, i) => acc + i.cantidad, 0)
+    };
   }, [pedidosActivos]);
 
-  const totalPlatillos = useMemo(() => {
-    return itemsAgrupados.reduce((acc, i) => acc + i.cantidad, 0);
-  }, [itemsAgrupados]);
+  const effectiveTab =
+    stationTab === "bebidas" && bebidaItems.length > 0
+      ? "bebidas"
+      : cocinaItems.length > 0
+        ? "cocina"
+        : "bebidas";
 
-  if (itemsAgrupados.length === 0) {
-    return null; // Nothing cooking right now
+  const activeItems = effectiveTab === "bebidas" ? bebidaItems : cocinaItems;
+  const selectedKey =
+    typeof filtroProductoSeleccionado === "string"
+      ? filtroProductoSeleccionado
+      : filtroProductoSeleccionado?.key || null;
+
+  const handleToggleItem = (it) => {
+    if (!onSeleccionarProducto) return;
+    if (selectedKey === it.key) {
+      onSeleccionarProducto(null);
+    } else {
+      onSeleccionarProducto({ key: it.key, label: it.fullDisplayName });
+    }
+  };
+
+  if (cocinaItems.length === 0 && bebidaItems.length === 0) {
+    return null;
   }
 
-  return (
-    <div className="bg-linear-to-r from-red-500/10 via-amber-500/10 to-orange-500/10 dark:from-red-950/40 dark:via-amber-950/30 dark:to-orange-950/40 border border-red-200/80 dark:border-red-900/40 rounded-2xl p-3 shadow-2xs transition-all">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div className="w-7 h-7 rounded-xl bg-red-500 text-white flex items-center justify-center shrink-0 shadow-xs animate-pulse">
-            <Flame className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <h3 className="text-xs font-black text-gray-900 dark:text-gray-100 tracking-tight">
-                Totalizador de Cocina (Batch)
-              </h3>
-              <span className="px-2 py-0.5 rounded-full bg-[#F05454] text-white text-[10px] font-black whitespace-nowrap">
-                {totalPlatillos} en marcha
-              </span>
-            </div>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium hidden sm:block">
-              Suma de todos los platillos activos para cocción en lote en parrilla y freidora
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {filtroProductoSeleccionado && (
-            <button
-              type="button"
-              onClick={() => onSeleccionarProducto(null)}
-              className="flex items-center gap-1 px-2.5 py-1 bg-white dark:bg-gray-800 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-xl text-[11px] font-black hover:bg-red-50 transition cursor-pointer max-w-[180px] sm:max-w-none"
-            >
-              <X className="w-3 h-3 shrink-0" />
-              <span className="truncate">Limpiar ({filtroProductoSeleccionado})</span>
-            </button>
-          )}
-
+  // ── MODO TIRA COMPACTA DE 1 SOLA FILA (Tablet < xl y móvil) ──
+  if (variant === "strip") {
+    return (
+      <div className="bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-800 rounded-2xl px-3 py-2 shadow-2xs flex items-center gap-2.5 overflow-hidden">
+        {/* Switcher compacto Cocina / Bebidas */}
+        <div className="flex items-center bg-slate-100 dark:bg-gray-800 p-0.5 rounded-xl shrink-0 border border-slate-200/70 dark:border-gray-700">
           <button
             type="button"
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer"
-            title={isCollapsed ? "Expandir totalizador" : "Minimizar totalizador"}
+            onClick={() => setStationTab("cocina")}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap ${
+              effectiveTab === "cocina"
+                ? "bg-[#D9383A] text-white shadow-2xs"
+                : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
+            }`}
           >
-            {isCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+            <Flame className="w-3.5 h-3.5 shrink-0" />
+            <span>Parrilla</span>
+            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${effectiveTab === "cocina" ? "bg-white/25" : "bg-slate-200 dark:bg-gray-700"}`}>
+              {totalCocina}
+            </span>
           </button>
+          {totalBebidas > 0 && (
+            <button
+              type="button"
+              onClick={() => setStationTab("bebidas")}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap ${
+                effectiveTab === "bebidas"
+                  ? "bg-sky-600 text-white shadow-2xs"
+                  : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              <CupSoda className="w-3.5 h-3.5 shrink-0" />
+              <span>Bebidas</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${effectiveTab === "bebidas" ? "bg-white/25" : "bg-slate-200 dark:bg-gray-700"}`}>
+                {totalBebidas}
+              </span>
+            </button>
+          )}
         </div>
-      </div>
 
-      {/* Expanded Chips List */}
-      {!isCollapsed && (
-        <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-2.5 sm:mt-3 pt-2.5 border-t border-red-200/50 dark:border-red-900/30">
-          {itemsAgrupados.map((it, idx) => {
-            const isSelected = filtroProductoSeleccionado === it.nombre;
+        {/* Tira scrollable horizontal de 1 sola línea */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-scroll-x flex-1 py-0.5">
+          {activeItems.map((it) => {
+            const isSelected = selectedKey === it.key;
             return (
               <button
-                key={idx}
+                key={it.key}
                 type="button"
-                onClick={() => onSeleccionarProducto(isSelected ? null : it.nombre)}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 sm:gap-2 select-none shadow-2xs max-w-full ${
+                onClick={() => handleToggleItem(it)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold transition cursor-pointer select-none shrink-0 whitespace-nowrap border ${
                   isSelected
-                    ? "bg-[#F05454] text-white ring-2 ring-red-400 scale-[1.02]"
-                    : "bg-white dark:bg-gray-800/90 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 hover:border-red-300 dark:hover:border-red-800 hover:bg-red-50/50 dark:hover:bg-gray-750"
+                    ? "bg-[#D9383A] text-white border-[#D9383A] shadow-xs"
+                    : "bg-slate-50 dark:bg-gray-800 text-slate-800 dark:text-gray-100 border-slate-200 dark:border-gray-700 hover:border-[#D9383A]/60"
                 }`}
-                title={`Haz clic para ver solo las comandas con ${it.nombre}`}
+                title={`Filtrar comandas con ${it.fullDisplayName}`}
               >
                 <span
-                  className={`px-1.5 py-0.5 rounded-md text-[11px] font-black shrink-0 ${
-                    isSelected ? "bg-white/30 text-white" : "bg-red-100 dark:bg-red-950/60 text-[#F05454]"
+                  className={`px-1.5 py-0.5 rounded-md text-[11px] font-black tabular-nums ${
+                    isSelected
+                      ? "bg-white/25 text-white"
+                      : effectiveTab === "bebidas"
+                        ? "bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-200"
+                        : "bg-red-100 dark:bg-red-900/60 text-[#D9383A] dark:text-red-200"
                   }`}
                 >
-                  {it.cantidad}x
+                  {it.cantidad}×
                 </span>
-                <span className="truncate max-w-[155px] sm:max-w-[200px]">{it.nombre}</span>
+                <span>{it.baseName}</span>
+                {it.variantLabel && (
+                  <span
+                    className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-md ${
+                      isSelected
+                        ? "bg-black/20 text-white"
+                        : "bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200"
+                    }`}
+                  >
+                    {it.variantLabel}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-      )}
-    </div>
+
+        {selectedKey && (
+          <button
+            type="button"
+            onClick={() => onSeleccionarProducto(null)}
+            className="p-1.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#D9383A] dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 transition cursor-pointer shrink-0"
+            title="Quitar filtro de platillo"
+            aria-label="Quitar filtro de platillo"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  // ── MODO RAIL LATERAL COLAPSABLE (Escritorio xl+) ──
+  if (collapsed) {
+    return (
+      <aside className="hidden xl:flex flex-col items-center py-3 px-2 bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-800 rounded-2xl shadow-xs sticky top-[68px] h-fit gap-3 shrink-0">
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          className="p-2 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#D9383A] dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer"
+          title="Expandir Resumen de Parrilla (All-Day)"
+          aria-label="Expandir Resumen de Parrilla"
+        >
+          <PanelRightOpen className="w-4 h-4" />
+        </button>
+        <div className="flex flex-col items-center gap-1 text-center">
+          <Flame className="w-4 h-4 text-[#D9383A]" />
+          <span className="text-xs font-black text-slate-900 dark:text-white tabular-nums">
+            {totalCocina}
+          </span>
+        </div>
+        {totalBebidas > 0 && (
+          <div className="flex flex-col items-center gap-1 text-center pt-2 border-t border-slate-100 dark:border-gray-800">
+            <CupSoda className="w-4 h-4 text-sky-500" />
+            <span className="text-xs font-black text-slate-700 dark:text-gray-300 tabular-nums">
+              {totalBebidas}
+            </span>
+          </div>
+        )}
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="hidden xl:flex flex-col w-[272px] 2xl:w-[292px] shrink-0 bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-800 rounded-2xl shadow-xs sticky top-[68px] max-h-[calc(100dvh-84px)] overflow-hidden">
+      {/* Cabecera All-Day Rail */}
+      <div className="px-3.5 py-3 border-b border-slate-100 dark:border-gray-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-gray-800/60 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-xl bg-[#D9383A] text-white flex items-center justify-center shrink-0 shadow-2xs">
+            <Flame className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white truncate">
+              En Marcha (All-Day)
+            </h2>
+            <p className="text-[10.5px] font-medium text-slate-500 dark:text-gray-400 truncate">
+              Toca un ítem para filtrar
+            </p>
+          </div>
+        </div>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-gray-200 hover:bg-slate-200/60 dark:hover:bg-gray-700 transition cursor-pointer shrink-0"
+            title="Ocultar panel lateral"
+            aria-label="Ocultar panel lateral"
+          >
+            <PanelRightClose className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Pestañas Cocina Caliente vs Bebidas */}
+      <div className="p-2 border-b border-slate-100 dark:border-gray-800 shrink-0">
+        <div className="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-gray-800 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setStationTab("cocina")}
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-black transition cursor-pointer ${
+              effectiveTab === "cocina"
+                ? "bg-[#D9383A] text-white shadow-2xs"
+                : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            <Flame className="w-3.5 h-3.5 shrink-0" />
+            <span>Cocina</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none tabular-nums ${
+              effectiveTab === "cocina" ? "bg-white/25 text-white" : "bg-slate-200 dark:bg-gray-700 text-slate-700 dark:text-gray-200"
+            }`}>
+              {totalCocina}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStationTab("bebidas")}
+            disabled={totalBebidas === 0}
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-black transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              effectiveTab === "bebidas"
+                ? "bg-sky-600 text-white shadow-2xs"
+                : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            <CupSoda className="w-3.5 h-3.5 shrink-0" />
+            <span>Bebidas</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none tabular-nums ${
+              effectiveTab === "bebidas" ? "bg-white/25 text-white" : "bg-slate-200 dark:bg-gray-700 text-slate-700 dark:text-gray-200"
+            }`}>
+              {totalBebidas}
+            </span>
+          </button>
+        </div>
+
+        {selectedKey && (
+          <button
+            type="button"
+            onClick={() => onSeleccionarProducto(null)}
+            className="mt-2 w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#D9383A] dark:text-red-300 border border-red-200 dark:border-red-800 text-[11px] font-black hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5 shrink-0" />
+            <span>Quitar filtro activo</span>
+          </button>
+        )}
+      </div>
+
+      {/* Lista vertical de ítems sin truncamientos agresivos */}
+      <div className="p-2.5 space-y-1.5 overflow-y-auto flex-1 custom-modal-scrollbar">
+        {activeItems.map((it) => {
+          const isSelected = selectedKey === it.key;
+          return (
+            <button
+              key={it.key}
+              type="button"
+              onClick={() => handleToggleItem(it)}
+              className={`w-full text-left p-2 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 select-none ${
+                isSelected
+                  ? "bg-[#D9383A] border-[#D9383A] text-white shadow-sm ring-2 ring-red-400/50"
+                  : "bg-slate-50/80 dark:bg-gray-800/70 border-slate-200/80 dark:border-gray-700/80 text-slate-900 dark:text-gray-100 hover:border-[#D9383A]/60 hover:bg-red-50/40 dark:hover:bg-gray-800"
+              }`}
+              title={`Clic para ver solo comandas con ${it.fullDisplayName}`}
+            >
+              <span
+                className={`min-w-[38px] h-8 px-1.5 rounded-lg flex items-center justify-center text-sm font-black tabular-nums shrink-0 ${
+                  isSelected
+                    ? "bg-white/20 text-white"
+                    : effectiveTab === "bebidas"
+                      ? "bg-sky-600 text-white shadow-2xs"
+                      : "bg-slate-900 dark:bg-[#D9383A] text-white shadow-2xs"
+                }`}
+              >
+                {it.cantidad}×
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold leading-snug line-clamp-2">
+                  {it.baseName}
+                </p>
+                {it.variantLabel && (
+                  <span
+                    className={`mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-tight ${
+                      isSelected
+                        ? "bg-black/20 text-white"
+                        : "bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200"
+                    }`}
+                  >
+                    <Layers className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate max-w-[165px]">{it.variantLabel}</span>
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </aside>
   );
 }

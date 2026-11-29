@@ -1,0 +1,225 @@
+import assert from "node:assert/strict";
+import {
+  isKitchenDrinkItem,
+  parseKdsProductName,
+  formatKitchenIngredientQty,
+  dedupeSpecifications,
+  cleanKitchenItemNote,
+  normalizeKitchenAdditions,
+  extractRemovedIngredients,
+  resolveOrderChannelInfo,
+  sortOrdersFIFO,
+  getKdsBatchKey,
+  getLiveKitchenTimer
+} from "../features/cocinero/utils/kdsUtils.js";
+
+let passed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed += 1;
+    console.log(`✓ ${name}`);
+  } catch (err) {
+    console.error(`✗ ${name}`);
+    throw err;
+  }
+}
+
+// 1. Separación de bebidas vs cocina caliente
+test("isKitchenDrinkItem distingue bebidas embotelladas de comidas y combos", () => {
+  assert.equal(isKitchenDrinkItem({ nombre: "Coca-Cola Original 400ml" }), true);
+  assert.equal(isKitchenDrinkItem({ nombre: "Pepsi Light 400 ml" }), true);
+  assert.equal(isKitchenDrinkItem({ nombre: "Agua Cristal sin Gas 600ml" }), true);
+  assert.equal(isKitchenDrinkItem({ nombre: "Postobón Manzana 400ml" }), true);
+  assert.equal(isKitchenDrinkItem({ nombre: "Limonada Natural", categoria: "Bebidas" }), true);
+
+  assert.equal(isKitchenDrinkItem({ nombre: "Hamburguesa Clásica Chazin" }), false);
+  assert.equal(isKitchenDrinkItem({ nombre: "Combo Hamburguesa + Coca-Cola" }), false);
+  assert.equal(isKitchenDrinkItem({ nombre: "Papas en Casco" }), false);
+  assert.equal(isKitchenDrinkItem({ nombre: "Perro Caliente Especial Americano" }), false);
+});
+
+// 2. Deduplicación de variantes repetidas en nombres de platillos
+test("parseKdsProductName elimina variantes repetidas como (Jitomate) (Jitomate)", () => {
+  const res1 = parseKdsProductName({
+    nombre: "Hamburguesa Clásica Chazin (Jitomate) (Jitomate)",
+    varianteNombre: "Jitomate",
+    esVarianteBase: false
+  });
+  assert.equal(res1.baseName, "Hamburguesa Clásica Chazin");
+  assert.equal(res1.variantLabel, "Jitomate");
+  assert.equal(res1.fullDisplayName, "Hamburguesa Clásica Chazin (Jitomate)");
+
+  const res2 = parseKdsProductName({
+    nombre: "Hamburguesa Clásica Chazin (Doble Carne Clásica (300g)) (Doble Carne Clásica (300g))",
+    varianteNombre: "Doble Carne Clásica (300g)",
+    esVarianteBase: false
+  });
+  assert.equal(res2.baseName, "Hamburguesa Clásica Chazin");
+  assert.equal(res2.variantLabel, "Doble Carne Clásica (300g)");
+  assert.equal(res2.fullDisplayName, "Hamburguesa Clásica Chazin (Doble Carne Clásica (300g))");
+
+  const resDrink = parseKdsProductName({
+    nombre: "Agua Cristal sin Gas (600 ml)",
+    esVarianteBase: true
+  });
+  assert.equal(resDrink.baseName, "Agua Cristal sin Gas (600 ml)");
+  assert.equal(resDrink.variantLabel, "");
+});
+
+// 3. Conversión operativa kg/L -> g/ml + detección de Ajuste Variante
+test("formatKitchenIngredientQty convierte decimales de kg/L a g/ml y separa Ajuste Variante", () => {
+  assert.deepEqual(formatKitchenIngredientQty("0.02 kg"), {
+    display: "20 g",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(formatKitchenIngredientQty("0.15 kg"), {
+    display: "150 g",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(formatKitchenIngredientQty("0.6 kg (Ajuste Variante)"), {
+    display: "600 g",
+    isVariantAdjustment: true
+  });
+  assert.deepEqual(formatKitchenIngredientQty("0.25 L"), {
+    display: "250 ml",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(formatKitchenIngredientQty("1.5 kg"), {
+    display: "1.5 kg",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(formatKitchenIngredientQty("4 unidad"), {
+    display: "4 und",
+    isVariantAdjustment: false
+  });
+});
+
+// 4. Deduplicación de especificaciones técnicas
+test("dedupeSpecifications elimina oraciones repetidas", () => {
+  const txt = dedupeSpecifications(
+    "Asar carne a fuego alto 4 min por lado • Servir caliente",
+    "Asar carne a fuego alto 4 min por lado",
+    "Servir caliente."
+  );
+  assert.equal(txt, "Asar carne a fuego alto 4 min por lado • Servir caliente");
+});
+
+// 5. Limpieza de notas de platillo sin perder instrucciones reales
+test("cleanKitchenItemNote conserva término/salsas y retira redundancias de exclusión o 2x1", () => {
+  const res = cleanKitchenItemNote(
+    "¡PROMO 2×1! Preparar 2 unidades • Sin tomate chonto maduro • Término 3/4 • Salsas aparte",
+    {
+      productName: "Hamburguesa Clásica Chazin",
+      removedIngredients: ["Tomate Chonto Maduro"]
+    }
+  );
+  assert.equal(res, "Término 3/4 · Salsas aparte");
+
+  const onlyExcluded = cleanKitchenItemNote("Sin cebolla cabezona", {
+    removedIngredients: ["Cebolla Cabezona"]
+  });
+  assert.equal(onlyExcluded, "");
+});
+
+// 6. Adiciones normalizadas y exclusiones consolidadas
+test("normalizeKitchenAdditions y extractRemovedIngredients normalizan correctamente", () => {
+  const adds = normalizeKitchenAdditions([
+    { nombre: "+ 2x Tocineta", cantidad: 1 },
+    { nombre: "Queso Cheddar", cantidad: 2 },
+    "3x Salsa de Ajo"
+  ]);
+  assert.deepEqual(adds, [
+    { name: "Tocineta", qty: 2 },
+    { name: "Queso Cheddar", qty: 2 },
+    { name: "Salsa de Ajo", qty: 3 }
+  ]);
+
+  const removed = extractRemovedIngredients({
+    ingredientesRemovidos: ["Tomate Chonto Maduro"],
+    receta: {
+      ingredientes: [
+        { nombre: "Tomate Chonto Maduro (OMITIR - pedido cliente)", omitido: true },
+        { nombre: "Cebolla Roja", omitido: true },
+        { nombre: "Pan Brioche", omitido: false }
+      ]
+    }
+  });
+  assert.deepEqual(removed, ["Tomate Chonto Maduro", "Cebolla Roja"]);
+});
+
+// 7. Ordenamiento estricto FIFO
+test("sortOrdersFIFO posiciona Turno #1 primero y deja Listo al final", () => {
+  const input = [
+    { id: 105, prioridad: 5, estado: "En Cola", fechaVenta: "2026-11-29T15:05:00-05:00" },
+    { id: 102, prioridad: 2, estado: "Listo", fechaVenta: "2026-11-29T14:50:00-05:00" },
+    { id: 103, prioridad: 3, estado: "En Preparación", fechaVenta: "2026-11-29T15:01:00-05:00" },
+    { id: 101, prioridad: 1, estado: "En Cola", fechaVenta: "2026-11-29T15:00:00-05:00" },
+    { id: 104, prioridad: 4, estado: "En Cola", fechaVenta: "2026-11-29T15:02:00-05:00" }
+  ];
+  const sorted = sortOrdersFIFO(input);
+  assert.deepEqual(
+    sorted.map((o) => o.prioridad),
+    [1, 3, 4, 5, 2]
+  );
+});
+
+// 8. Resolución de canal y origen POS/WEB
+test("resolveOrderChannelInfo identifica Mesa, Para Llevar, Domicilio y POS/WEB", () => {
+  assert.equal(resolveOrderChannelInfo({ tipoEntrega: "Domicilio", origen: "ONLINE" }).channelKey, "domicilio");
+  assert.equal(resolveOrderChannelInfo({ tipoEntrega: "Domicilio", origen: "ONLINE" }).originLabel, "WEB");
+  assert.equal(resolveOrderChannelInfo({ tipoEntrega: "Para Llevar", origen: "POS" }).channelKey, "llevar");
+  assert.equal(resolveOrderChannelInfo({ mesa: "Mesa 4", origen: "POS" }).badgeLabel, "Mesa 4");
+  assert.equal(resolveOrderChannelInfo({ mesa: "En Local", origen: "POS" }).badgeLabel, "En Mesa");
+});
+
+// 9. Batch key unifica nombres con variantes duplicadas
+test("getKdsBatchKey genera la misma clave para variantes con o sin duplicación", () => {
+  const k1 = getKdsBatchKey({ nombre: "Hamburguesa Clásica Chazin (Jitomate) (Jitomate)", varianteNombre: "Jitomate" });
+  const k2 = getKdsBatchKey({ nombre: "Hamburguesa Clásica Chazin", varianteNombre: "Jitomate" });
+  assert.equal(k1, k2);
+});
+
+// 10. Cronómetro vivo MM:SS y semáforo SLA
+test("getLiveKitchenTimer calcula MM:SS y semáforo fresh/warning/critical", () => {
+  const baseMs = new Date("2026-11-29T15:30:00-05:00").getTime();
+
+  const fresh = getLiveKitchenTimer(
+    { estado: "En Cola", fechaVenta: "2026-11-29T15:24:30-05:00" },
+    baseMs,
+    false,
+    { tiempoMinutos: 12, esDeHoy: true, horaPedido: "03:24 PM" }
+  );
+  assert.equal(fresh.timerText, "05:30");
+  assert.equal(fresh.level, "fresh");
+
+  const warning = getLiveKitchenTimer(
+    { estado: "En Preparación", fechaInicioPreparacion: "2026-11-29T15:16:00-05:00" },
+    baseMs,
+    false,
+    { tiempoMinutos: 12, esDeHoy: true, horaPedido: "03:15 PM" }
+  );
+  assert.equal(warning.timerText, "14:00");
+  assert.equal(warning.level, "warning");
+
+  const critical = getLiveKitchenTimer(
+    { estado: "En Preparación", fechaInicioPreparacion: "2026-11-29T15:10:00-05:00" },
+    baseMs,
+    false,
+    { tiempoMinutos: 12, esDeHoy: true, horaPedido: "03:09 PM" }
+  );
+  assert.equal(critical.timerText, "20:00");
+  assert.equal(critical.level, "critical");
+
+  const done = getLiveKitchenTimer(
+    { estado: "Listo", fechaVenta: "2026-11-29T15:10:00-05:00" },
+    baseMs,
+    true,
+    { tiempoMinutos: 12, esDeHoy: true, horaListo: "03:22 PM" }
+  );
+  assert.equal(done.timerText, "03:22 PM");
+  assert.equal(done.level, "completed");
+  assert.equal(done.isCompleted, true);
+});
+
+console.log(`\n✅ Todas las pruebas KDS pasaron (${passed}/${passed}).`);

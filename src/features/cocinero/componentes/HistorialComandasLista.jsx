@@ -26,9 +26,9 @@ import {
   BookOpen,
   Sparkles,
   CheckCheck,
-  MapPin
+  MapPin,
+  Ban
 } from "lucide-react";
-import { getAdditionEmoji } from "@/shared/utils/foodEmojiUtils";
 import { parseKitchenOrderNotes } from "@/shared/utils/orderUtils";
 import {
   getColombiaDateISO,
@@ -36,14 +36,37 @@ import {
   getColombiaDateParts,
   formatTime12h
 } from "@/shared/utils/dateUtils";
+import {
+  parseKdsProductName,
+  extractRemovedIngredients,
+  dedupeSpecifications,
+  resolveOrderChannelInfo,
+  cleanKitchenItemNote,
+  normalizeKitchenAdditions
+} from "../utils/kdsUtils";
+
+function normalizeShortClock(str) {
+  if (!str || typeof str !== "string") return str || "";
+  return str.replace(/^(\d{1,2}:\d{2}):\d{2}(\s*[AP]M)$/i, "$1$2");
+}
+
+function resolveHistorialStatusBadge(ped, todayStr) {
+  const rawDate = ped.fechaVenta || ped.fecha;
+  const orderDateStr = rawDate ? getColombiaDateISO(rawDate) : "";
+  const isListo = ped.estado === "Listo" || ped.estadoEntrega === "LISTO";
+  if (isListo && orderDateStr && todayStr && orderDateStr < todayStr) {
+    return { label: "Listo (día anterior)", tone: "amber" };
+  }
+  return { label: ped.estado || "Despachado", tone: "emerald" };
+}
 
 function formatComandaDateAndTime(ped) {
   const raw = ped.fechaVenta || ped.fecha;
   const parts = raw ? getColombiaDateParts(raw) : null;
-  let timeStr = ped.horaInicio || "";
+  let timeStr = normalizeShortClock(ped.horaInicio || "");
   let dateStr = "";
   if (parts) {
-    timeStr = formatTime12h(raw, timeStr || "12:00 PM");
+    timeStr = normalizeShortClock(formatTime12h(raw, timeStr || "12:00 PM"));
     dateStr = `${parts.day}/${parts.month}/${parts.year}`;
   }
   return { timeStr, dateStr };
@@ -97,8 +120,10 @@ export function HistorialComandasLista({
 
         // 2. Channel filter
         if (filtroCanal !== "todos") {
-          const canal = (p.tipoEntrega || p.mesa || "").toLowerCase();
-          if (!canal.includes(filtroCanal.toLowerCase())) return false;
+          const ch = resolveOrderChannelInfo(p);
+          if (filtroCanal === "Mesa" && !ch.isMesa) return false;
+          if (filtroCanal === "Para Llevar" && !ch.isTakeaway) return false;
+          if (filtroCanal === "Domicilio" && !ch.isDelivery) return false;
         }
       }
 
@@ -148,26 +173,22 @@ export function HistorialComandasLista({
     return { total, totalPlatillos };
   }, [filteredOrders]);
 
+  const todayColombiaStr = getColombiaDateISO();
+
   return (
     <div className="space-y-4 flex-1 flex flex-col">
-      {/* ── Top Bar: Back to Board & Controls ── */}
+      {/* ── Top Bar: Título y métricas del historial (sin botón duplicado de Volver) ── */}
       <div className="bg-white dark:bg-gray-900 p-4 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onVolverAlTablero}
-            className="flex items-center gap-2 px-3.5 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-750 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-black transition cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 text-[#F05454]" />
-            <span>Volver al Tablero de Cocina</span>
-          </button>
+          <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#D9383A] dark:text-red-400 border border-red-100 dark:border-red-900/50 flex items-center justify-center shrink-0">
+            <Layers className="w-5 h-5" />
+          </div>
           <div>
-            <h2 className="font-black text-gray-900 dark:text-gray-100 text-base flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#F05454]" />
+            <h2 className="font-black text-gray-900 dark:text-gray-100 text-base">
               Historial de Comandas Despachadas
             </h2>
-            <p className="text-xs text-gray-400 font-medium">
-              Registro completo de órdenes entregadas y archivadas
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+              Registro de órdenes entregadas y comandas listas de jornadas anteriores
             </p>
           </div>
         </div>
@@ -279,9 +300,8 @@ export function HistorialComandasLista({
               const orderId = ped.id || ped.idVenta;
               const isExpanded = Boolean(expandedOrders[orderId]);
               const items = Array.isArray(ped.productos) ? ped.productos : [];
-              const isDomicilio = String(ped.tipoEntrega || ped.mesa || "").toLowerCase().includes("domicilio");
-              const isLlevar = String(ped.tipoEntrega || ped.mesa || "").toLowerCase().includes("llevar");
-              const badgeLabel = ped.mesa || ped.tipoEntrega || "En Local";
+              const channel = resolveOrderChannelInfo(ped);
+              const statusBadge = resolveHistorialStatusBadge(ped, todayColombiaStr);
               const { timeStr, dateStr } = formatComandaDateAndTime(ped);
 
               return (
@@ -296,14 +316,14 @@ export function HistorialComandasLista({
                           {ped.codigo || `VEN-${orderId}`}
                         </span>
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                          isDomicilio
+                          channel.isDelivery
                             ? "bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300"
-                            : isLlevar
+                            : channel.isTakeaway
                             ? "bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300"
                             : "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300"
                         }`}>
-                          {isDomicilio ? <Bike className="w-2.5 h-2.5" /> : isLlevar ? <ShoppingBag className="w-2.5 h-2.5" /> : <UtensilsCrossed className="w-2.5 h-2.5" />}
-                          <span>{badgeLabel}</span>
+                          {channel.isDelivery ? <Bike className="w-2.5 h-2.5" /> : channel.isTakeaway ? <ShoppingBag className="w-2.5 h-2.5" /> : <UtensilsCrossed className="w-2.5 h-2.5" />}
+                          <span>{channel.badgeLabel}</span>
                         </span>
                       </div>
                       <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300 flex-wrap">
@@ -329,36 +349,43 @@ export function HistorialComandasLista({
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {items.slice(0, isExpanded ? items.length : 3).map((it, idx) => (
-                      <div
-                        key={idx}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-bold max-w-full"
-                      >
-                        <span className="text-[#F05454] font-black shrink-0">{it.cantidad}x</span>
-                        <span className="truncate">{it.nombre}</span>
-                        {isExpanded && onVerReceta && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onVerReceta(ped, it);
-                            }}
-                            className="ml-1 text-[10px] text-[#F05454] underline font-black shrink-0 cursor-pointer"
-                          >
-                            Ficha
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                    {items.slice(0, isExpanded ? items.length : 3).map((it, idx) => {
+                      const parsed = parseKdsProductName(it);
+                      return (
+                        <div
+                          key={idx}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-bold max-w-full"
+                        >
+                          <span className="text-[#D9383A] font-black shrink-0">{it.cantidad}×</span>
+                          <span className="truncate">{parsed.fullDisplayName}</span>
+                          {isExpanded && onVerReceta && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onVerReceta(ped, it);
+                              }}
+                              className="ml-1 text-[10px] text-[#D9383A] underline font-black shrink-0 cursor-pointer"
+                            >
+                              Receta
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                     {!isExpanded && items.length > 3 && (
                       <span className="text-[11px] font-bold text-gray-400 self-center">+{items.length - 3} más</span>
                     )}
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black border ${
+                      statusBadge.tone === "amber"
+                        ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800"
+                        : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                    }`}>
                       <Check className="w-3 h-3" />
-                      {ped.estado || "Despachado"}
+                      {statusBadge.label}
                     </span>
                     <button
                       type="button"
@@ -366,10 +393,10 @@ export function HistorialComandasLista({
                         e.stopPropagation();
                         onReabrir(orderId);
                       }}
-                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white rounded-xl text-xs font-black transition cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                      className="px-3 py-1.5 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white dark:bg-amber-950/40 dark:hover:bg-amber-600 dark:text-amber-200 dark:hover:text-white border border-amber-300 dark:border-amber-700 rounded-xl text-xs font-black transition cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Reabrir a Cocina</span>
+                      <span>Reabrir</span>
                     </button>
                   </div>
                 </div>
@@ -382,12 +409,12 @@ export function HistorialComandasLista({
             <table className="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/40 text-[11px] font-black text-gray-400 uppercase tracking-wider">
-                  <th className="py-3 px-3 w-[18%]">Comanda / Canal</th>
-                  <th className="py-3 px-3 w-[18%]">Cliente</th>
-                  <th className="py-3 px-3 w-[15%]">Fecha & Hora</th>
-                  <th className="py-3 px-3 w-[27%]">Platillos Principales</th>
-                  <th className="py-3 px-3 w-[12%] text-center">Estado</th>
-                  <th className="py-3 px-3 w-[10%] text-right">Acciones</th>
+                  <th className="py-3 px-3 w-[16%]">Comanda / Canal</th>
+                  <th className="py-3 px-3 w-[15%]">Cliente</th>
+                  <th className="py-3 px-3 w-[12%]">Fecha & Hora</th>
+                  <th className="py-3 px-3 w-[34%]">Platillos Principales</th>
+                  <th className="py-3 px-3 w-[14%] text-center">Estado & Tiempos</th>
+                  <th className="py-3 px-3 w-[9%] text-right">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs font-medium">
@@ -395,14 +422,10 @@ export function HistorialComandasLista({
                   const orderId = ped.id || ped.idVenta;
                   const isExpanded = Boolean(expandedOrders[orderId]);
                   const items = Array.isArray(ped.productos) ? ped.productos : [];
-                  const totalPlatillos = items.reduce((s, i) => s + (i.cantidad || 1), 0);
                   const parsedNotes = parseKitchenOrderNotes(ped.observaciones);
                   const timings = resolveOrderTimings(ped);
-
-                  // Delivery badge styling
-                  const isDomicilio = String(ped.tipoEntrega || ped.mesa || "").toLowerCase().includes("domicilio");
-                  const isLlevar = String(ped.tipoEntrega || ped.mesa || "").toLowerCase().includes("llevar");
-                  const badgeLabel = ped.mesa || ped.tipoEntrega || "En Local";
+                  const channel = resolveOrderChannelInfo(ped);
+                  const statusBadge = resolveHistorialStatusBadge(ped, todayColombiaStr);
 
                   // Date and time display (Colombia)
                   const { timeStr, dateStr } = formatComandaDateAndTime(ped);
@@ -417,7 +440,7 @@ export function HistorialComandasLista({
                       title="Clic para ver u ocultar el detalle de la comanda"
                     >
                       {/* Code & Channel */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -425,68 +448,72 @@ export function HistorialComandasLista({
                               e.stopPropagation();
                               toggleExpand(orderId);
                             }}
-                            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-400 hover:text-gray-600 transition cursor-pointer"
+                            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-400 hover:text-gray-600 transition cursor-pointer shrink-0"
                             title="Desplegar platillos de la comanda"
                           >
-                            {isExpanded ? <ChevronUp className="w-4 h-4 text-[#F05454]" /> : <ChevronDown className="w-4 h-4" />}
+                            {isExpanded ? <ChevronUp className="w-4 h-4 text-[#D9383A]" /> : <ChevronDown className="w-4 h-4" />}
                           </button>
-                          <div>
-                            <span className="font-black text-sm text-gray-900 dark:text-gray-100 block font-mono">
+                          <div className="min-w-0">
+                            <span className="font-black text-sm text-gray-900 dark:text-gray-100 block font-mono truncate">
                               {ped.codigo || `VEN-${orderId}`}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold mt-0.5 ${
-                                isDomicilio
+                                channel.isDelivery
                                   ? "bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300"
-                                  : isLlevar
+                                  : channel.isTakeaway
                                   ? "bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300"
                                   : "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300"
                               }`}
                             >
-                              {isDomicilio ? (
-                                <Bike className="w-2.5 h-2.5" />
-                              ) : isLlevar ? (
-                                <ShoppingBag className="w-2.5 h-2.5" />
+                              {channel.isDelivery ? (
+                                <Bike className="w-2.5 h-2.5 shrink-0" />
+                              ) : channel.isTakeaway ? (
+                                <ShoppingBag className="w-2.5 h-2.5 shrink-0" />
                               ) : (
-                                <UtensilsCrossed className="w-2.5 h-2.5" />
+                                <UtensilsCrossed className="w-2.5 h-2.5 shrink-0" />
                               )}
-                              <span>{badgeLabel}</span>
+                              <span className="truncate">{channel.badgeLabel}</span>
                             </span>
                           </div>
                         </div>
                       </td>
 
                       {/* Customer */}
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-1.5 font-bold text-gray-800 dark:text-gray-200">
-                          <User className="w-3.5 h-3.5 text-gray-400" />
-                          <span>{ped.cliente || ped.responsable || "Cliente Mostrador"}</span>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-1.5 font-bold text-gray-800 dark:text-gray-200 min-w-0">
+                          <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                          <span className="truncate">{ped.cliente || ped.responsable || "Cliente Mostrador"}</span>
                         </div>
                       </td>
 
                       {/* Date & Time */}
-                      <td className="py-3 px-4 text-gray-500 dark:text-gray-400 text-xs">
-                        <div className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300">
-                          <Clock className="w-3 h-3 text-[#F05454]" />
+                      <td className="py-3 px-3 text-gray-500 dark:text-gray-400 text-xs">
+                        <div className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                          <Clock className="w-3 h-3 text-[#D9383A] shrink-0" />
                           <span>{timeStr}</span>
                         </div>
-                        {dateStr && <span className="text-[10px] text-gray-400 block">{dateStr}</span>}
+                        {dateStr && <span className="text-[10.5px] text-gray-400 block">{dateStr}</span>}
                       </td>
 
-                      {/* Products Summary */}
-                      <td className="py-3 px-4">
-                        <div className="flex flex-wrap gap-1 max-w-md">
-                          {items.slice(0, 3).map((it, idx) => (
-                            <span
-                              key={idx}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-[11px] font-bold"
-                            >
-                              <span className="text-[#F05454] font-black">{it.cantidad}x</span>
-                              <span className="truncate max-w-[130px]">{it.nombre}</span>
-                            </span>
-                          ))}
+                      {/* Products Summary (wider chips, deduplicated variant names) */}
+                      <td className="py-3 px-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          {items.slice(0, 3).map((it, idx) => {
+                            const parsed = parseKdsProductName(it);
+                            return (
+                              <span
+                                key={idx}
+                                title={parsed.fullDisplayName}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-[11px] font-bold"
+                              >
+                                <span className="text-[#D9383A] font-black shrink-0">{it.cantidad}×</span>
+                                <span className="truncate max-w-[230px]">{parsed.fullDisplayName}</span>
+                              </span>
+                            );
+                          })}
                           {items.length > 3 && (
-                            <span className="text-[10px] font-bold text-gray-400 self-center">
+                            <span className="text-[10.5px] font-bold text-gray-400 self-center">
                               +{items.length - 3} más
                             </span>
                           )}
@@ -502,25 +529,35 @@ export function HistorialComandasLista({
                               Detalle de platillos despachados:
                             </p>
                             {items.map((it, idx) => {
-                              const itemNote = (
+                              const parsed = parseKdsProductName(it);
+                              const removed = extractRemovedIngredients(it);
+                              const adds = normalizeKitchenAdditions(it.adiciones);
+                              const rawNote =
                                 it.observaciones ||
                                 it.observacion ||
                                 it.especificaciones ||
-                                parsedNotes.productosObs.find(p => p.nombre === it.nombre)?.obs ||
-                                ""
-                              ).trim();
+                                parsedNotes.productosObs.find((p) => p.nombre === it.nombre)?.obs ||
+                                "";
+                              const itemNote = cleanKitchenItemNote(rawNote, {
+                                productName: parsed.baseName,
+                                removedIngredients: removed
+                              });
+                              const cleanSpecs = dedupeSpecifications(
+                                it.varianteEspecificaciones,
+                                it.receta?.especificaciones
+                              );
 
                               return (
                                 <div key={idx} className="py-1.5 border-b border-gray-200/50 dark:border-gray-700/50 last:border-0 space-y-1">
                                   <div className="flex items-center justify-between gap-2 text-xs">
                                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                       <span className="font-bold text-gray-800 dark:text-gray-200">
-                                        {it.cantidad}x {it.nombre}
+                                        {it.cantidad}× {parsed.baseName}
                                       </span>
-                                      {it.varianteNombre && !it.esVarianteBase && (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-200 text-[10px] font-bold">
+                                      {parsed.variantLabel && (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800 text-[10px] font-bold">
                                           <Layers className="w-2.5 h-2.5" />
-                                          {it.varianteNombre}
+                                          {parsed.variantLabel}
                                         </span>
                                       )}
                                       {it.esVarianteDeEvento && (
@@ -537,42 +574,54 @@ export function HistorialComandasLista({
                                           e.stopPropagation();
                                           onVerReceta(ped, it);
                                         }}
-                                        className="text-[10px] text-[#F05454] font-bold hover:underline cursor-pointer flex items-center gap-1 shrink-0"
+                                        className="text-[10.5px] text-[#D9383A] font-bold hover:underline cursor-pointer flex items-center gap-1 shrink-0"
                                       >
                                         <BookOpen className="w-3 h-3" />
-                                        Ficha Técnica
+                                        Receta
                                       </button>
                                     )}
                                   </div>
 
+                                  {removed.length > 0 && (
+                                    <div className="flex flex-wrap gap-1 pl-3">
+                                      {removed.map((rem, rIdx) => (
+                                        <span
+                                          key={rIdx}
+                                          className="inline-flex items-center gap-1 text-[10px] font-black text-white bg-red-600 px-1.5 py-0.5 rounded uppercase"
+                                        >
+                                          <Ban className="w-2.5 h-2.5" />
+                                          SIN {rem}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+
                                   {Array.isArray(it.varianteCambios) && it.varianteCambios.length > 0 && (
                                     <div className="flex flex-wrap gap-1 pl-3">
                                       {it.varianteCambios.map((vc, vcIdx) => (
-                                        <span key={vcIdx} className="text-[10px] font-bold text-indigo-800 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 px-1.5 py-0.5 rounded">
+                                        <span key={vcIdx} className="text-[10px] font-bold text-indigo-800 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 px-1.5 py-0.5 rounded">
                                           {vc.texto || vc.insumoNombre}
                                         </span>
                                       ))}
                                     </div>
                                   )}
 
-                                  {(it.varianteEspecificaciones || it.receta?.especificaciones) && (
+                                  {cleanSpecs && (
                                     <p className="text-[10.5px] text-blue-800 dark:text-blue-200 pl-3">
-                                      <strong>Specs:</strong> {it.varianteEspecificaciones || it.receta?.especificaciones}
+                                      <strong>Specs:</strong> {cleanSpecs}
                                     </p>
                                   )}
 
-                                  {/* Adiciones si existen */}
-                                  {Array.isArray(it.adiciones) && it.adiciones.length > 0 && (
+                                  {adds.length > 0 && (
                                     <div className="flex flex-wrap gap-1 pl-3">
-                                      {it.adiciones.map((ad, aIdx) => (
-                                        <span key={aIdx} className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-gray-200/60 dark:bg-gray-700/60 px-1.5 py-0.5 rounded">
-                                          + {typeof ad === "object" ? ad.nombre : ad}
+                                      {adds.map((ad, aIdx) => (
+                                        <span key={aIdx} className="text-[10px] font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded">
+                                          + {ad.qty > 1 ? `${ad.qty}× ` : ""}{ad.name}
                                         </span>
                                       ))}
                                     </div>
                                   )}
 
-                                  {/* Nota individual del plato si existe */}
                                   {itemNote && (
                                     <p className="text-[10.5px] text-amber-800 dark:text-amber-300 pl-3 italic flex items-center gap-1">
                                       <span>↳</span>
@@ -610,20 +659,24 @@ export function HistorialComandasLista({
                       </td>
 
                       {/* Status & Timing Bar / Timeline por cada estado */}
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3 px-3 text-center">
                         <div className="flex flex-col items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800 text-[11px] font-black">
-                            <CheckCircle2 className="w-3 h-3" />
-                            {ped.estado || "Despachado"}
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10.5px] font-black whitespace-nowrap ${
+                            statusBadge.tone === "amber"
+                              ? "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-800"
+                              : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                          }`}>
+                            <CheckCircle2 className="w-3 h-3 shrink-0" />
+                            <span>{statusBadge.label}</span>
                           </span>
 
-                          {/* Barra acumulativa con horas en que se actualizó cada estado (Gestión de Producción) */}
-                          <div className="flex flex-col items-stretch gap-0.5 bg-gray-50/90 dark:bg-gray-800/70 px-2 py-1 rounded-lg border border-gray-200/70 dark:border-gray-700/70 min-w-[130px] text-left">
+                          {/* Barra acumulativa con horas normalizadas (sin segundos inconsistentes) */}
+                          <div className="flex flex-col items-stretch gap-0.5 bg-gray-50/90 dark:bg-gray-800/70 px-2 py-1 rounded-lg border border-gray-200/70 dark:border-gray-700/70 min-w-[128px] text-left">
                             {Array.isArray(timings.estadosAlcanzados) && timings.estadosAlcanzados.length > 0 ? (
                               timings.estadosAlcanzados.map((st) => (
                                 <div
                                   key={st.key}
-                                  className={`flex items-center justify-between gap-1.5 text-[9.5px] font-mono leading-tight ${
+                                  className={`flex items-center justify-between gap-1.5 text-[10px] font-mono leading-tight ${
                                     st.current
                                       ? "font-extrabold text-emerald-700 dark:text-emerald-300"
                                       : "font-semibold text-gray-500 dark:text-gray-400"
@@ -633,32 +686,32 @@ export function HistorialComandasLista({
                                     <Check className="w-2.5 h-2.5 text-emerald-500 shrink-0 stroke-[2.5]" />
                                     <span>{st.label}:</span>
                                   </span>
-                                  <span>{st.hora}</span>
+                                  <span>{normalizeShortClock(st.hora)}</span>
                                 </div>
                               ))
                             ) : (
                               <span className="text-[10px] font-mono font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
                                 <Clock className="w-2.5 h-2.5 text-gray-400" />
-                                <span>{timeStr || timings.horaPedido || "Despachado"}</span>
+                                <span>{timeStr || normalizeShortClock(timings.horaPedido) || "Despachado"}</span>
                               </span>
                             )}
                           </div>
                         </div>
                       </td>
 
-                      {/* Action: Reabrir */}
-                      <td className="py-3 px-4 text-right">
+                      {/* Action: Reabrir (estilo discreto con confirmación) */}
+                      <td className="py-3 px-3 text-right">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             onReabrir(orderId);
                           }}
-                          className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 ml-auto shadow-2xs"
+                          className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white dark:bg-amber-950/40 dark:hover:bg-amber-600 dark:text-amber-200 dark:hover:text-white border border-amber-300 dark:border-amber-700 rounded-xl text-[11px] font-black transition cursor-pointer inline-flex items-center gap-1 ml-auto whitespace-nowrap"
                           title="Devolver comanda a cocina si el cliente solicitó cambios"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          <span>Reabrir a Cocina</span>
+                          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                          <span>Reabrir</span>
                         </button>
                       </td>
                     </tr>
