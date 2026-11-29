@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Truck,
-  Store,
   Package,
   FileText,
   Phone,
@@ -19,7 +18,6 @@ import {
   Sun,
   Moon,
   Sparkles,
-  Check,
   ShoppingBag,
   UserCheck,
   Split
@@ -61,7 +59,6 @@ const ClienteAuthModal = lazy(() =>
   import("../componentes/ClienteAuthModal").then((m) => ({ default: m.ClienteAuthModal }))
 );
 
-const STORE_PICKUP_ADDRESS = "Cl. 21 #80-21, Belén, Medellín, Antioquia";
 const formatCOP = (value) => `$${Math.round(Number(value || 0)).toLocaleString("es-CO")}`;
 
 function parseStoredAddress(rawDir) {
@@ -112,7 +109,6 @@ export function ClienteCheckout() {
   // Estado del formulario de Checkout
   const [checkoutEmpaqueParaLlevar, setCheckoutEmpaqueParaLlevar] = useState(false);
   const [checkoutEspecificaciones, setCheckoutEspecificaciones] = useState("");
-  const [checkoutTipoEntrega, setCheckoutTipoEntrega] = useState("domicilio"); // "domicilio" | "recoger"
   const [checkoutNombre, setCheckoutNombre] = useState("");
   const [checkoutTipoDoc, setCheckoutTipoDoc] = useState("C.C.");
   const [checkoutDocumento, setCheckoutDocumento] = useState("");
@@ -124,8 +120,6 @@ export function ClienteCheckout() {
   const [isProcessingWompi, setIsProcessingWompi] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [fallbackOrdersCount, setFallbackOrdersCount] = useState(null);
-
-  const isDomicilio = checkoutTipoEntrega === "domicilio";
 
   const ownUserDocClean = useMemo(() => {
     const raw = user?.numeroDocumento || user?.documento || "";
@@ -206,10 +200,10 @@ export function ClienteCheckout() {
     });
   }, [isAuthenticated, user, ownUserDocClean]);
 
-  // Validación en vivo de dirección en Medellín (solo cuando modalidad es Domicilio)
+  // Validación en vivo de dirección en Medellín
   const checkoutAddressValidation = useMedellinAddressValidation(
-    isDomicilio ? checkoutDireccion : "",
-    { required: isDomicilio }
+    checkoutDireccion,
+    { required: true }
   );
 
   // Validación en vivo contra backend para documento duplicado
@@ -344,13 +338,11 @@ export function ClienteCheckout() {
     const telRes = validateTelefono(checkoutTelefono);
     if (!telRes.isValid) missing.push("teléfono de contacto");
 
-    if (isDomicilio) {
-      const dirRes = validateDireccionMedellin(checkoutDireccion, { required: true });
-      if (!dirRes.isValid || checkoutAddressValidation.status === "invalid") {
-        missing.push("dirección de entrega en Medellín");
-      } else if (checkoutAddressValidation.status === "checking") {
-        missing.push("verificación de dirección");
-      }
+    const dirRes = validateDireccionMedellin(checkoutDireccion, { required: true });
+    if (!dirRes.isValid || checkoutAddressValidation.status === "invalid") {
+      missing.push("dirección de entrega en Medellín");
+    } else if (checkoutAddressValidation.status === "checking") {
+      missing.push("verificación de dirección");
     }
 
     if (!checkoutAceptaTerminos) {
@@ -368,7 +360,6 @@ export function ClienteCheckout() {
     checkoutTipoDoc,
     checkoutDocCheck.status,
     checkoutTelefono,
-    isDomicilio,
     checkoutDireccion,
     checkoutAddressValidation.status,
     checkoutAceptaTerminos,
@@ -457,24 +448,21 @@ export function ClienteCheckout() {
       return;
     }
 
-    let finalAddressToSend = `Recoger en tienda — ${STORE_PICKUP_ADDRESS}`;
-    if (isDomicilio) {
-      const syncDir = validateDireccionMedellin(checkoutDireccion, { required: true });
-      if (!syncDir.isValid) {
-        setCheckoutErrors((prev) => ({ ...prev, direccion: syncDir.error }));
-        error("Dirección inválida", syncDir.error);
-        document.getElementById("checkout-direccion-input")?.focus();
-        return;
-      }
-      const rtDir = await verifyDireccionMedellinRealtime(checkoutDireccion);
-      if (!rtDir.isValid) {
-        setCheckoutErrors((prev) => ({ ...prev, direccion: rtDir.error }));
-        error("Dirección no verificada", rtDir.error);
-        document.getElementById("checkout-direccion-input")?.focus();
-        return;
-      }
-      finalAddressToSend = checkoutDireccion.trim();
+    const syncDir = validateDireccionMedellin(checkoutDireccion, { required: true });
+    if (!syncDir.isValid) {
+      setCheckoutErrors((prev) => ({ ...prev, direccion: syncDir.error }));
+      error("Dirección inválida", syncDir.error);
+      document.getElementById("checkout-direccion-input")?.focus();
+      return;
     }
+    const rtDir = await verifyDireccionMedellinRealtime(checkoutDireccion);
+    if (!rtDir.isValid) {
+      setCheckoutErrors((prev) => ({ ...prev, direccion: rtDir.error }));
+      error("Dirección no verificada", rtDir.error);
+      document.getElementById("checkout-direccion-input")?.focus();
+      return;
+    }
+    const finalAddressToSend = checkoutDireccion.trim();
 
     if (!checkoutAceptaTerminos) {
       const legalMsg =
@@ -507,9 +495,9 @@ export function ClienteCheckout() {
       return;
     }
 
-    const tiempoEstimadoCalculado = isDomicilio ? "35-45 min" : "15-20 min";
-    const tipoEntregaLabel = isDomicilio ? "Domicilio" : "Recoger en tienda";
-    const tipoVentaValue = isDomicilio ? "DOMICILIO" : "PUNTO_DE_VENTA";
+    const tiempoEstimadoCalculado = "35-45 min";
+    const tipoEntregaLabel = "Domicilio";
+    const tipoVentaValue = "DOMICILIO";
     const combinedSpecs = [
       checkoutEmpaqueParaLlevar ? "EMPAQUE ESPECIAL PARA LLEVAR SOLICITADO" : "",
       checkoutEspecificaciones.trim()
@@ -547,7 +535,7 @@ export function ClienteCheckout() {
           tipoEntrega: tipoEntregaLabel,
           metodoPago: "Wompi",
           origen: "ONLINE",
-          domicilioPagadoAparte: isDomicilio,
+          domicilioPagadoAparte: true,
           empaqueParaLlevar: checkoutEmpaqueParaLlevar,
           tiempoEstimadoEntrega: tiempoEstimadoCalculado,
           horaEstado: new Date().toLocaleTimeString("es-CO", {
@@ -809,7 +797,7 @@ export function ClienteCheckout() {
     <div className="min-h-[100dvh] bg-[#F8FAFC] dark:bg-gray-950 text-slate-900 dark:text-gray-100 transition-colors flex flex-col">
       {/* ═══ BARRA SUPERIOR COMPACTA CON TÍTULO INTEGRADO ═══ */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-gray-800">
-        <div className="w-full max-w-[1480px] mx-auto px-3 sm:px-5 lg:px-6 h-13 sm:h-14 flex items-center justify-between gap-3">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-13 sm:h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -883,8 +871,8 @@ export function ClienteCheckout() {
         </div>
       </header>
 
-      {/* ═══ CONTENIDO PRINCIPAL AMPLIO (APROVECHANDO LATERALES Y ALTURA) ═══ */}
-      <main className="flex-1 w-full max-w-[1480px] mx-auto px-3 sm:px-5 lg:px-6 py-3 sm:py-4">
+      {/* ═══ CONTENIDO PRINCIPAL AMPLIO (ANCHO COMPLETO SIN DESPERDICIO LATERAL) ═══ */}
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
         {/* Aviso si el usuario aún no inicia sesión */}
         {!isAuthenticated && (
           <div className="mb-3 p-3.5 sm:px-4 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
@@ -917,9 +905,9 @@ export function ClienteCheckout() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-5 items-start"
         >
           {/* ══════════════════════════════════════════════════════════════════
-              COLUMNA IZQUIERDA (LG: 8 COLS): FORMULARIOS COMPACTOS EN HORIZONTAL
+              COLUMNA IZQUIERDA (LG: 7 COLS): FORMULARIOS COMPACTOS EN HORIZONTAL
              ══════════════════════════════════════════════════════════════════ */}
-          <div className="lg:col-span-8 space-y-3">
+          <div className="lg:col-span-7 space-y-3">
             {/* ── SECCIÓN 1: ESPECIFICACIONES DE COCINA Y EMPAQUE (2 COLS EN MD+) ── */}
             <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -986,213 +974,94 @@ export function ClienteCheckout() {
 
             {/* ── SECCIÓN 2: MODALIDAD Y DATOS DE ENTREGA ── */}
             <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold flex items-center justify-center shrink-0">
-                  2
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold flex items-center justify-center shrink-0">
+                    2
+                  </span>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Modalidad y datos de entrega
+                  </h2>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 px-2.5 py-1 rounded-full">
+                  <Truck className="w-3.5 h-3.5 text-slate-600 dark:text-gray-300" />
+                  <span>Entrega a Domicilio</span>
+                  <span className="text-slate-400">·</span>
+                  <Clock className="w-3 h-3 text-slate-500" />
+                  <span>35 - 45 min</span>
                 </span>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Modalidad y datos de entrega
-                </h2>
               </div>
 
-              {/* Selector Sobrio Domicilio vs Punto de Venta / Recoger */}
-              <div
-                role="radiogroup"
-                aria-label="Modalidad de entrega"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={isDomicilio}
-                  onClick={() => setCheckoutTipoEntrega("domicilio")}
-                  className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
-                    isDomicilio
-                      ? "bg-slate-50/90 dark:bg-gray-800/80 border-slate-900 dark:border-white ring-1 ring-slate-900/10 dark:ring-white/15"
-                      : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 hover:border-slate-300 dark:hover:border-gray-600"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                        isDomicilio
-                          ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                          : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
-                      }`}
-                    >
-                      <Truck className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
-                          Entrega a Domicilio
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md">
-                          <Clock className="w-2.5 h-2.5 text-slate-500" />
-                          <span>35 - 45 min</span>
-                        </span>
-                      </div>
-                      <span className="text-[11.5px] text-slate-600 dark:text-gray-400 block leading-snug">
-                        Llevamos tu pedido hasta tu puerta
-                      </span>
-                    </div>
-                  </div>
-                  <span
-                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                      isDomicilio
-                        ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
-                        : "border-slate-300 dark:border-gray-600"
-                    }`}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                {/* Dirección de entrega Medellín */}
+                <div className="md:col-span-7">
+                  <label
+                    htmlFor="checkout-direccion-input"
+                    className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
-                    {isDomicilio && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!isDomicilio}
-                  onClick={() => {
-                    setCheckoutTipoEntrega("recoger");
-                    setCheckoutErrors((prev) => {
-                      if (!prev.direccion) return prev;
-                      const next = { ...prev };
-                      delete next.direccion;
-                      return next;
-                    });
-                  }}
-                  className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
-                    !isDomicilio
-                      ? "bg-slate-50/90 dark:bg-gray-800/80 border-slate-900 dark:border-white ring-1 ring-slate-900/10 dark:ring-white/15"
-                      : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 hover:border-slate-300 dark:hover:border-gray-600"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                        !isDomicilio
-                          ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                          : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
+                    Dirección de entrega (Medellín){" "}
+                    <span className="text-[#D9383A]">*</span>
+                  </label>
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="checkout-direccion-input"
+                      type="text"
+                      value={checkoutDireccion}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCheckoutDireccion(val);
+                        const valDir = validateDireccionMedellin(val, { required: true });
+                        if (!valDir.isValid) {
+                          setCheckoutErrors((prev) => ({ ...prev, direccion: valDir.error }));
+                        } else {
+                          setCheckoutErrors((prev) => {
+                            const n = { ...prev };
+                            delete n.direccion;
+                            return n;
+                          });
+                        }
+                      }}
+                      className={`w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
+                        checkoutErrors.direccion ||
+                        (checkoutDireccion.trim() && checkoutAddressValidation.status === "invalid")
+                          ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
+                          : checkoutAddressValidation.status === "verified"
+                            ? "border-emerald-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10"
+                            : "border-slate-200 dark:border-gray-700 focus:border-slate-900 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
                       }`}
-                    >
-                      <Store className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
-                          Punto de Venta / Recoger
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md">
-                          <Clock className="w-2.5 h-2.5 text-slate-500" />
-                          <span>15 - 20 min</span>
-                        </span>
-                      </div>
-                      <span className="text-[11.5px] text-slate-600 dark:text-gray-400 block leading-snug">
-                        Retiras en tienda sin costo de envío
-                      </span>
-                    </div>
-                  </div>
-                  <span
-                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                      !isDomicilio
-                        ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900"
-                        : "border-slate-300 dark:border-gray-600"
-                    }`}
-                  >
-                    {!isDomicilio && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                  </span>
-                </button>
-              </div>
-
-              {isDomicilio ? (
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                  {/* Dirección de entrega Medellín */}
-                  <div className="md:col-span-7">
-                    <label
-                      htmlFor="checkout-direccion-input"
-                      className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
-                    >
-                      Dirección de entrega (Medellín){" "}
-                      <span className="text-[#D9383A]">*</span>
-                    </label>
-                    <div className="relative">
-                      <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        id="checkout-direccion-input"
-                        type="text"
-                        value={checkoutDireccion}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setCheckoutDireccion(val);
-                          const valDir = validateDireccionMedellin(val, { required: true });
-                          if (!valDir.isValid) {
-                            setCheckoutErrors((prev) => ({ ...prev, direccion: valDir.error }));
-                          } else {
-                            setCheckoutErrors((prev) => {
-                              const n = { ...prev };
-                              delete n.direccion;
-                              return n;
-                            });
-                          }
-                        }}
-                        className={`w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-gray-900 border rounded-xl text-sm font-medium text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
-                          checkoutErrors.direccion ||
-                          (checkoutDireccion.trim() && checkoutAddressValidation.status === "invalid")
-                            ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/10"
-                            : checkoutAddressValidation.status === "verified"
-                              ? "border-emerald-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10"
-                              : "border-slate-200 dark:border-gray-700 focus:border-slate-900 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
-                        }`}
-                        placeholder="Ej: Calle 45 # 12-30, Apto 201, El Poblado"
-                      />
-                    </div>
-                    <MedellinAddressStatus
-                      status={checkoutAddressValidation.status}
-                      error={
-                        checkoutErrors.direccion ||
-                        (checkoutDireccion.trim() ? checkoutAddressValidation.error : "")
-                      }
-                      verifiedInfo={checkoutAddressValidation.verifiedInfo}
-                      showError={Boolean(
-                        checkoutErrors.direccion ||
-                          (checkoutDireccion.trim() && checkoutAddressValidation.error)
-                      )}
+                      placeholder="Ej: Calle 45 # 12-30, Apto 201, El Poblado"
                     />
                   </div>
+                  <MedellinAddressStatus
+                    status={checkoutAddressValidation.status}
+                    error={
+                      checkoutErrors.direccion ||
+                      (checkoutDireccion.trim() ? checkoutAddressValidation.error : "")
+                    }
+                    verifiedInfo={checkoutAddressValidation.verifiedInfo}
+                    showError={Boolean(
+                      checkoutErrors.direccion ||
+                        (checkoutDireccion.trim() && checkoutAddressValidation.error)
+                    )}
+                  />
+                </div>
 
-                  {/* Aviso sobrio de domicilio por aparte al lado derecho */}
-                  <div className="md:col-span-5 md:mt-5 p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-start gap-2 text-[11.5px] text-slate-700 dark:text-gray-300">
-                    <Info className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
-                    <span className="leading-snug">
-                      <strong className="font-bold text-slate-900 dark:text-white">
-                        Envío por aparte:
-                      </strong>{" "}
-                      El valor del{" "}
-                      <strong className="font-bold text-slate-900 dark:text-white">
-                        domicilio se paga aparte
-                      </strong>{" "}
-                      al domiciliario al recibir.
-                    </span>
-                  </div>
+                {/* Aviso sobrio de domicilio por aparte al lado derecho */}
+                <div className="md:col-span-5 md:mt-5 p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-start gap-2 text-[11.5px] text-slate-700 dark:text-gray-300">
+                  <Info className="w-4 h-4 text-slate-500 dark:text-gray-400 shrink-0 mt-0.5" />
+                  <span className="leading-snug">
+                    <strong className="font-bold text-slate-900 dark:text-white">
+                      Importante sobre el envío:
+                    </strong>{" "}
+                    El valor del{" "}
+                    <strong className="font-bold text-slate-900 dark:text-white">
+                      domicilio se paga por aparte
+                    </strong>{" "}
+                    al domiciliario al recibir tu pedido.
+                  </span>
                 </div>
-              ) : (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/90 dark:border-gray-700/80 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <div className="text-xs min-w-0">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      Chazin Food — Punto de Venta ·{" "}
-                      <span className="font-medium text-slate-700 dark:text-gray-300">
-                        {STORE_PICKUP_ADDRESS}
-                      </span>
-                    </p>
-                    <p className="text-[11.5px] text-slate-500 dark:text-gray-400 mt-0.5">
-                      Sin costo de envío. Retira en mostrador presentando tu nombre o código de pedido.
-                    </p>
-                  </div>
-                </div>
-              )}
+              </div>
             </section>
 
             {/* ── SECCIÓN 3: DATOS DE IDENTIFICACIÓN Y CONTACTO (FILA HORIZONTAL EN XL) ── */}
@@ -1325,8 +1194,7 @@ export function ClienteCheckout() {
                     htmlFor="checkout-nombre-input"
                     className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
-                    {isDomicilio ? "Nombre del destinatario" : "Nombre de quien recoge"}{" "}
-                    <span className="text-[#D9383A]">*</span>
+                    Nombre del destinatario <span className="text-[#D9383A]">*</span>
                   </label>
                   <input
                     id="checkout-nombre-input"
@@ -1454,11 +1322,11 @@ export function ClienteCheckout() {
           </div>
 
           {/* ══════════════════════════════════════════════════════════════════
-              COLUMNA DERECHA (LG: 4 COLS, STICKY Y AJUSTADA AL VIEWPORT)
+              COLUMNA DERECHA (LG: 5 COLS, AMPLIA HACIA LA DERECHA Y STICKY)
              ══════════════════════════════════════════════════════════════════ */}
           <aside
             aria-label="Resumen financiero y pago"
-            className="lg:col-span-4 lg:sticky lg:top-[68px]"
+            className="lg:col-span-5 lg:sticky lg:top-[68px]"
           >
             <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 shadow-xs overflow-hidden lg:max-h-[calc(100dvh-84px)] lg:flex lg:flex-col">
               {/* Header compacto del resumen */}
@@ -1618,9 +1486,9 @@ export function ClienteCheckout() {
                   )}
 
                   <div className="flex justify-between items-center text-slate-600 dark:text-gray-400">
-                    <span>{isDomicilio ? "Costo de domicilio" : "Recoger en tienda"}</span>
+                    <span>Costo de domicilio</span>
                     <span className="font-semibold text-slate-800 dark:text-gray-200">
-                      {isDomicilio ? "Se paga por aparte" : "Sin costo ($0)"}
+                      Se paga por aparte
                     </span>
                   </div>
 
@@ -1630,7 +1498,7 @@ export function ClienteCheckout() {
                         Total a pagar
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-gray-400">
-                        Sin IVA · {isDomicilio ? "Domicilio aparte" : "Recogida sin costo"}
+                        Sin IVA · El domicilio se paga por aparte
                       </span>
                     </div>
                     <span className="text-xl sm:text-2xl font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
