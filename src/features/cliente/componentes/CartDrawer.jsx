@@ -2137,50 +2137,62 @@ export function CartDrawer({
                     {!isItemDrink && isEditingDishInline && (
                       <div className="border-t border-slate-200/80 dark:border-gray-800 bg-slate-50/95 dark:bg-gray-800/40 p-4 sm:p-6 space-y-4 animate-in fade-in duration-150">
                         {/* Encabezado + Conmutador inteligente cuando cantidad > 1 */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                          <div>
-                            <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                              <ChefHat className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0" />
-                              <span>
+                        <div className="space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div>
+                              <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <ChefHat className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0" />
+                                <span>
+                                  {isSplitFoodMode
+                                    ? `Separando 1 unidad de tus ${item.cantidad} para editarla aparte`
+                                    : Number(item.cantidad || 1) > 1
+                                      ? `Tienes ${item.cantidad} unidades en tu carrito · Editando las ${item.cantidad} a la vez`
+                                      : "Personaliza o cambia tu plato"}
+                                </span>
+                              </h4>
+                              <p className="text-xs text-slate-600 dark:text-gray-300 mt-0.5 leading-relaxed">
                                 {isSplitFoodMode
-                                  ? "Configurando 1 unidad por separado"
-                                  : "Personaliza o cambia tu plato"}
-                              </span>
-                            </h4>
-                            <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                              {isSplitFoodMode
-                                ? "Personaliza su receta, sus propias adiciones o cámbiala de plato y confirma abajo"
-                                : "Cada cambio actualiza tu plato y el total al instante"}
-                            </p>
-                          </div>
-
-                          {Number(item.cantidad || 1) > 1 && (
-                            <div className="inline-flex flex-wrap items-center rounded-xl bg-white dark:bg-gray-900 p-1 border border-slate-200/90 dark:border-gray-700 text-xs font-extrabold self-start sm:self-auto shadow-2xs shrink-0">
-                              <button
-                                type="button"
-                                onClick={deactivateSplitFoodMode}
-                                className={`px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
-                                  !isSplitFoodMode
-                                    ? "bg-slate-900 text-white dark:bg-[#D9383A]"
-                                    : "text-slate-600 dark:text-gray-300 hover:text-slate-900"
-                                }`}
-                              >
-                                Las {item.cantidad} unidades
-                              </button>
-                              <button
-                                type="button"
-                                onClick={activateSplitFoodMode}
-                                className={`px-3 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${
-                                  isSplitFoodMode
-                                    ? "bg-slate-900 text-white dark:bg-[#D9383A]"
-                                    : "text-slate-600 dark:text-gray-300 hover:text-slate-900"
-                                }`}
-                              >
-                                <Split className="w-3 h-3 shrink-0" />
-                                <span>Separar 1 diferente</span>
-                              </button>
+                                  ? `Personaliza su receta, sus propias adiciones o cámbiala de plato; las otras ${Math.max(1, Number(item.cantidad || 1) - 1)} conservarán su configuración actual.`
+                                  : Number(item.cantidad || 1) > 1
+                                    ? `¿Deseas editar las ${item.cantidad} unidades al mismo tiempo o separar 1 para personalizarla diferente?`
+                                    : "Cada cambio actualiza tu plato y el total al instante"}
+                              </p>
                             </div>
-                          )}
+
+                            {Number(item.cantidad || 1) > 1 && (
+                              <div
+                                role="group"
+                                aria-label="Modo de edición para múltiples unidades"
+                                className="inline-flex flex-wrap items-center rounded-xl bg-white dark:bg-gray-900 p-1 border border-slate-200/90 dark:border-gray-700 text-xs font-extrabold self-start sm:self-auto shadow-2xs shrink-0"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={deactivateSplitFoodMode}
+                                  aria-pressed={!isSplitFoodMode}
+                                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
+                                    !isSplitFoodMode
+                                      ? "bg-slate-900 text-white dark:bg-[#D9383A]"
+                                      : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
+                                  }`}
+                                >
+                                  Editar las {item.cantidad} juntas
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={activateSplitFoodMode}
+                                  aria-pressed={isSplitFoodMode}
+                                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                                    isSplitFoodMode
+                                      ? "bg-slate-900 text-white dark:bg-[#D9383A]"
+                                      : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
+                                  }`}
+                                >
+                                  <Split className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Separar 1 aparte</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         {/* Barra de Pestañas Segmentadas (incluye "Adiciones" exclusivas cuando está en "Separar 1 diferente") */}
@@ -2967,11 +2979,15 @@ export function CartDrawer({
                         {Number(item.cantidad || 1) > 1 && replaceCartItem && (
                           <div className="p-3.5 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <p className="text-xs text-slate-700 dark:text-gray-300 font-medium leading-snug">
-                              Estás aplicando toppings a las{" "}
+                              Tienes{" "}
                               <strong className="text-slate-900 dark:text-white font-bold">
                                 {item.cantidad} unidades
                               </strong>{" "}
-                              de esta línea.
+                              en tu carrito: los toppings se aplican a las{" "}
+                              <strong className="text-slate-900 dark:text-white font-bold">
+                                {item.cantidad} al mismo tiempo
+                              </strong>
+                              . Si prefieres personalizar solo una, sepárala aparte.
                             </p>
                             <button
                               type="button"
@@ -3454,8 +3470,7 @@ export function CartDrawer({
                       <strong className="font-bold text-slate-900 dark:text-gray-100">
                         Sobre el envío:
                       </strong>{" "}
-                      El costo del domicilio se cancela aparte al recibir tu pedido (o puedes recoger
-                      en tienda sin costo).
+                      El costo del domicilio se cancela aparte al recibir tu pedido.
                     </span>
                   </div>
 
