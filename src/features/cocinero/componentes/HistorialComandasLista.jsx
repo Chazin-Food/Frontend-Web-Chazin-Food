@@ -1,6 +1,7 @@
-import { useState, useMemo, useEffect } from "react";
-import { matchesSmartSearch, formatStatusTokens, extractKitchenSearchTokens } from "@/shared/utils/searchUtils";
+import { useState, useMemo, useEffect, Fragment } from "react";
+import { matchesSmartSearch, extractKitchenSearchTokens } from "@/shared/utils/searchUtils";
 import { resolveOrderTimings } from "@/features/produccion/utils/tiempoProduccionUtils";
+import { imprimirComanda } from "@/features/produccion/utils/comandaUtils";
 import { EventoTag } from "@/shared/components/ui/FoodIcon";
 import {
   Search,
@@ -19,15 +20,16 @@ import {
   ChevronsRight,
   FileText,
   Bike,
-  ShoppingBag,
-  ArrowLeft,
   Filter,
   Layers,
   BookOpen,
-  Sparkles,
   CheckCheck,
   MapPin,
-  Ban
+  Ban,
+  Eye,
+  Printer,
+  Flame,
+  CupSoda
 } from "lucide-react";
 import { parseKitchenOrderNotes } from "@/shared/utils/orderUtils";
 import {
@@ -38,9 +40,9 @@ import {
 } from "@/shared/utils/dateUtils";
 import {
   parseKdsProductName,
+  isKitchenDrinkItem,
   formatInlineKitchenUnits,
   extractRemovedIngredients,
-  dedupeSpecifications,
   resolveOrderChannelInfo,
   cleanKitchenItemNote,
   normalizeKitchenAdditions
@@ -105,12 +107,13 @@ export function HistorialComandasLista({
   pedidos = [],
   onReabrir,
   onVerReceta,
+  onVerDetalle,
   onVolverAlTablero,
   isLoading = false
 }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [filtroFecha, setFiltroFecha] = useState("todos"); // 'hoy' | 'ayer' | 'semana' | 'todos'
-  const [filtroCanal, setFiltroCanal] = useState("todos"); // 'todos' | 'Mesa' | 'Para Llevar' | 'Domicilio'
+  const [filtroCanal, setFiltroCanal] = useState("todos"); // 'todos' | 'En Mesa' | 'Domicilio'
   const [expandedOrders, setExpandedOrders] = useState({});
 
   // Pagination state
@@ -147,11 +150,10 @@ export function HistorialComandasLista({
         if (filtroFecha === "ayer" && orderDateStr !== yesterdayStr) return false;
         if (filtroFecha === "semana" && (!orderDateStr || orderDateStr < weekStartStr)) return false;
 
-        // 2. Channel filter
+        // 2. Channel filter (solo En Mesa o Domicilio según regla de negocio)
         if (filtroCanal !== "todos") {
           const ch = resolveOrderChannelInfo(p);
-          if (filtroCanal === "Mesa" && !ch.isMesa) return false;
-          if (filtroCanal === "Para Llevar" && !ch.isTakeaway) return false;
+          if (filtroCanal === "En Mesa" && !ch.isMesa) return false;
           if (filtroCanal === "Domicilio" && !ch.isDelivery) return false;
         }
       }
@@ -280,13 +282,13 @@ export function HistorialComandasLista({
           ))}
         </div>
 
-        {/* Channel Filter */}
+        {/* Channel Filter (Regla de negocio: solo En Mesa y Domicilio) */}
         <div className="flex items-center gap-1.5">
           <span className="text-xs font-bold text-gray-400 flex items-center gap-1 mr-1">
             <Filter className="w-3.5 h-3.5" />
             Canal:
           </span>
-          {["todos", "Mesa", "Para Llevar", "Domicilio"].map((canal) => (
+          {["todos", "En Mesa", "Domicilio"].map((canal) => (
             <button
               key={canal}
               type="button"
@@ -348,11 +350,9 @@ export function HistorialComandasLista({
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
                           channel.isDelivery
                             ? "bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300"
-                            : channel.isTakeaway
-                            ? "bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300"
                             : "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300"
                         }`}>
-                          {channel.isDelivery ? <Bike className="w-2.5 h-2.5" /> : channel.isTakeaway ? <ShoppingBag className="w-2.5 h-2.5" /> : <UtensilsCrossed className="w-2.5 h-2.5" />}
+                          {channel.isDelivery ? <Bike className="w-2.5 h-2.5" /> : <UtensilsCrossed className="w-2.5 h-2.5" />}
                           <span>{channel.badgeLabel}</span>
                         </span>
                       </div>
@@ -439,12 +439,12 @@ export function HistorialComandasLista({
             <table className="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/40 text-[11px] font-black text-gray-400 uppercase tracking-wider">
-                  <th className="py-3 px-3 w-[16%]">Comanda / Canal</th>
+                  <th className="py-3 px-3 w-[15%]">Comanda / Canal</th>
                   <th className="py-3 px-3 w-[15%]">Cliente</th>
-                  <th className="py-3 px-3 w-[12%]">Fecha & Hora</th>
+                  <th className="py-3 px-3 w-[11%]">Fecha & Hora</th>
                   <th className="py-3 px-3 w-[34%]">Platillos Principales</th>
                   <th className="py-3 px-3 w-[14%] text-center">Estado & Tiempos</th>
-                  <th className="py-3 px-3 w-[9%] text-right">Acción</th>
+                  <th className="py-3 px-3 w-[11%] text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs font-medium">
@@ -452,299 +452,370 @@ export function HistorialComandasLista({
                   const orderId = ped.id || ped.idVenta;
                   const isExpanded = Boolean(expandedOrders[orderId]);
                   const items = Array.isArray(ped.productos) ? ped.productos : [];
+                  const hotItems = items.filter((it) => !isKitchenDrinkItem(it));
+                  const drinkItems = items.filter((it) => isKitchenDrinkItem(it));
                   const parsedNotes = parseKitchenOrderNotes(ped.observaciones);
                   const timings = resolveOrderTimings(ped);
                   const channel = resolveOrderChannelInfo(ped);
                   const statusBadge = resolveHistorialStatusBadge(ped, todayColombiaStr, timings);
+                  const generalNote =
+                    cleanKitchenItemNote(ped.observacionCocina) || cleanKitchenItemNote(parsedNotes.notaCliente);
 
                   // Date and time display (Colombia)
                   const { timeStr, dateStr } = formatComandaDateAndTime(ped);
 
                   return (
-                    <tr
-                      key={orderId}
-                      onClick={() => toggleExpand(orderId)}
-                      className={`hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors group cursor-pointer ${
-                        isExpanded ? "bg-gray-50/50 dark:bg-gray-800/30" : ""
-                      }`}
-                      title="Clic para ver u ocultar el detalle de la comanda"
-                    >
-                      {/* Code & Channel */}
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleExpand(orderId);
-                            }}
-                            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-400 hover:text-gray-600 transition cursor-pointer shrink-0"
-                            title="Desplegar platillos de la comanda"
-                          >
-                            {isExpanded ? <ChevronUp className="w-4 h-4 text-[#D9383A]" /> : <ChevronDown className="w-4 h-4" />}
-                          </button>
-                          <div className="min-w-0">
-                            <span className="font-black text-sm text-gray-900 dark:text-gray-100 block font-mono truncate">
-                              {ped.codigo || `VEN-${orderId}`}
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold mt-0.5 ${
-                                channel.isDelivery
-                                  ? "bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300"
-                                  : channel.isTakeaway
-                                  ? "bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300"
-                                  : "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300"
-                              }`}
+                    <Fragment key={orderId}>
+                      <tr
+                        onClick={() => toggleExpand(orderId)}
+                        className={`hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors group cursor-pointer ${
+                          isExpanded ? "bg-slate-50/90 dark:bg-gray-800/50" : ""
+                        }`}
+                        title="Clic para desplegar todos los platillos a ancho completo"
+                      >
+                        {/* Code & Channel */}
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleExpand(orderId);
+                              }}
+                              className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-400 hover:text-gray-600 transition cursor-pointer shrink-0"
+                              title="Desplegar platillos de la comanda"
                             >
-                              {channel.isDelivery ? (
-                                <Bike className="w-2.5 h-2.5 shrink-0" />
-                              ) : channel.isTakeaway ? (
-                                <ShoppingBag className="w-2.5 h-2.5 shrink-0" />
-                              ) : (
-                                <UtensilsCrossed className="w-2.5 h-2.5 shrink-0" />
-                              )}
-                              <span className="truncate">{channel.badgeLabel}</span>
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Customer */}
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-1.5 font-bold text-gray-800 dark:text-gray-200 min-w-0">
-                          <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                          <span className="truncate">{ped.cliente || ped.responsable || "Cliente Mostrador"}</span>
-                        </div>
-                      </td>
-
-                      {/* Date & Time */}
-                      <td className="py-3 px-3 text-gray-500 dark:text-gray-400 text-xs">
-                        <div className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                          <Clock className="w-3 h-3 text-[#D9383A] shrink-0" />
-                          <span>{timeStr}</span>
-                        </div>
-                        {dateStr && <span className="text-[10.5px] text-gray-400 block">{dateStr}</span>}
-                      </td>
-
-                      {/* Products Summary (wider chips, deduplicated variant names) */}
-                      <td className="py-3 px-3">
-                        <div className="flex flex-wrap gap-1.5">
-                          {items.slice(0, 3).map((it, idx) => {
-                            const parsed = parseKdsProductName(it);
-                            return (
-                              <span
-                                key={idx}
-                                title={parsed.fullDisplayName}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-[11px] font-bold"
-                              >
-                                <span className="text-[#D9383A] font-black shrink-0">{it.cantidad}×</span>
-                                <span className="truncate max-w-[230px]">{parsed.fullDisplayName}</span>
+                              {isExpanded ? <ChevronUp className="w-4 h-4 text-[#D9383A]" /> : <ChevronDown className="w-4 h-4" />}
+                            </button>
+                            <div className="min-w-0">
+                              <span className="font-black text-sm text-gray-900 dark:text-gray-100 block font-mono truncate">
+                                {ped.codigo || `VEN-${orderId}`}
                               </span>
-                            );
-                          })}
-                          {items.length > 3 && (
-                            <span className="text-[10.5px] font-bold text-gray-400 self-center">
-                              +{items.length - 3} más
-                            </span>
-                          )}
-                        </div>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold mt-0.5 ${
+                                  channel.isDelivery
+                                    ? "bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300"
+                                    : "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300"
+                                }`}
+                              >
+                                {channel.isDelivery ? (
+                                  <Bike className="w-2.5 h-2.5 shrink-0" />
+                                ) : (
+                                  <UtensilsCrossed className="w-2.5 h-2.5 shrink-0" />
+                                )}
+                                <span className="truncate">{channel.badgeLabel}</span>
+                              </span>
+                            </div>
+                          </div>
+                        </td>
 
-                        {/* Collapsible expanded detail */}
-                        {isExpanded && (
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="mt-3 p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700 space-y-2 cursor-default"
-                          >
-                            <p className="font-bold text-[11px] text-gray-500 uppercase tracking-wide">
-                              Detalle de platillos despachados:
-                            </p>
-                            {items.map((it, idx) => {
+                        {/* Customer */}
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-1.5 font-bold text-gray-800 dark:text-gray-200 min-w-0">
+                            <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            <span className="truncate">{ped.cliente || ped.responsable || "Cliente Mostrador"}</span>
+                          </div>
+                        </td>
+
+                        {/* Date & Time */}
+                        <td className="py-3 px-3 text-gray-500 dark:text-gray-400 text-xs">
+                          <div className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                            <Clock className="w-3 h-3 text-[#D9383A] shrink-0" />
+                            <span>{timeStr}</span>
+                          </div>
+                          {dateStr && <span className="text-[10.5px] text-gray-400 block">{dateStr}</span>}
+                        </td>
+
+                        {/* Products Summary (compact preview; full width grid opens below) */}
+                        <td className="py-3 px-3">
+                          <div className="flex flex-wrap gap-1.5 items-center">
+                            {items.slice(0, 3).map((it, idx) => {
                               const parsed = parseKdsProductName(it);
-                              const removed = extractRemovedIngredients(it);
-                              const adds = normalizeKitchenAdditions(it.adiciones);
-                              const rawNote =
-                                it.observaciones ||
-                                it.observacion ||
-                                it.especificaciones ||
-                                parsedNotes.productosObs.find((p) => p.nombre === it.nombre)?.obs ||
-                                "";
-                              const itemNote = cleanKitchenItemNote(rawNote, {
-                                productName: parsed.baseName,
-                                removedIngredients: removed
-                              });
-                              const cleanSpecs = dedupeSpecifications(
-                                it.varianteEspecificaciones,
-                                it.receta?.especificaciones
-                              );
-
                               return (
-                                <div key={idx} className="py-1.5 border-b border-gray-200/50 dark:border-gray-700/50 last:border-0 space-y-1">
-                                  <div className="flex items-center justify-between gap-2 text-xs">
-                                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                      <span className="font-bold text-gray-800 dark:text-gray-200">
-                                        {it.cantidad}× {parsed.baseName}
-                                      </span>
-                                      {parsed.variantLabel && (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800 text-[10px] font-bold">
-                                          <Layers className="w-2.5 h-2.5" />
-                                          {parsed.variantLabel}
-                                        </span>
-                                      )}
-                                      {it.esVarianteDeEvento && (
-                                        <EventoTag
-                                          size="xs"
-                                          label={it.eventoOrigenNombre ? `Evento: ${it.eventoOrigenNombre}` : "Evento"}
-                                        />
-                                      )}
-                                    </div>
-                                    {onVerReceta && (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          onVerReceta(ped, it);
-                                        }}
-                                        className="text-[10.5px] text-[#D9383A] font-bold hover:underline cursor-pointer flex items-center gap-1 shrink-0"
-                                      >
-                                        <BookOpen className="w-3 h-3" />
-                                        Receta
-                                      </button>
-                                    )}
-                                  </div>
-
-                                  {removed.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 pl-3">
-                                      {removed.map((rem, rIdx) => (
-                                        <span
-                                          key={rIdx}
-                                          className="inline-flex items-center gap-1 text-[10px] font-black text-white bg-red-600 px-1.5 py-0.5 rounded uppercase"
-                                        >
-                                          <Ban className="w-2.5 h-2.5" />
-                                          SIN {rem}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  )}
-
-                                  {Array.isArray(it.varianteCambios) && it.varianteCambios.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 pl-3">
-                                      {it.varianteCambios.map((vc, vcIdx) => (
-                                        <span key={vcIdx} className="text-[10px] font-bold text-indigo-800 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 px-1.5 py-0.5 rounded">
-                                          {formatInlineKitchenUnits(vc.texto || vc.insumoNombre)}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  )}
-
-                                  {cleanSpecs && (
-                                    <p className="text-[10.5px] text-blue-800 dark:text-blue-200 pl-3">
-                                      <strong>Specs:</strong> {cleanSpecs}
-                                    </p>
-                                  )}
-
-                                  {adds.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 pl-3">
-                                      {adds.map((ad, aIdx) => (
-                                        <span key={aIdx} className="text-[10px] font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded">
-                                          + {ad.qty > 1 ? `${ad.qty}× ` : ""}{ad.name}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  )}
-
-                                  {itemNote && (
-                                    <p className="text-[10.5px] text-amber-800 dark:text-amber-300 pl-3 italic flex items-center gap-1">
-                                      <span>↳</span>
-                                      <span>Nota: "{itemNote}"</span>
-                                    </p>
-                                  )}
-                                </div>
+                                <span
+                                  key={idx}
+                                  title={parsed.fullDisplayName}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-[11px] font-bold"
+                                >
+                                  <span className="text-[#D9383A] font-black shrink-0">{it.cantidad}×</span>
+                                  <span className="truncate max-w-[210px]">{parsed.fullDisplayName}</span>
+                                </span>
                               );
                             })}
-
-                            {/* Observaciones generales de cocina y entrega */}
-                            {parsedNotes.hasNotes && (
-                              <div className="mt-2 pt-2 border-t border-gray-200/60 dark:border-gray-700/60 space-y-1.5">
-                                {parsedNotes.notaCliente && (
-                                  <div className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg flex items-start gap-1.5">
-                                    <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                                    <div>
-                                      <span className="font-black">Nota de Cocina: </span>
-                                      <span className="italic font-medium">"{parsedNotes.notaCliente}"</span>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {parsedNotes.direccion && (
-                                  <div className="text-[11px] text-purple-800 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 p-2 rounded-lg flex items-center gap-1.5">
-                                    <MapPin className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                                    <span className="font-bold">Dirección de Entrega: </span>
-                                    <span className="font-medium">{parsedNotes.direccion}</span>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Status & Timing Bar / Timeline por cada estado */}
-                      <td className="py-3 px-3 text-center">
-                        <div className="flex flex-col items-center gap-1.5">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10.5px] font-black whitespace-nowrap ${
-                            statusBadge.tone === "amber"
-                              ? "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-800"
-                              : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                          }`}>
-                            <CheckCircle2 className="w-3 h-3 shrink-0" />
-                            <span>{statusBadge.label}</span>
-                          </span>
-
-                          {/* Barra acumulativa con horas normalizadas (sin segundos inconsistentes) */}
-                          <div className="flex flex-col items-stretch gap-0.5 bg-gray-50/90 dark:bg-gray-800/70 px-2 py-1 rounded-lg border border-gray-200/70 dark:border-gray-700/70 min-w-[128px] text-left">
-                            {Array.isArray(timings.estadosAlcanzados) && timings.estadosAlcanzados.length > 0 ? (
-                              timings.estadosAlcanzados.map((st) => (
-                                <div
-                                  key={st.key}
-                                  className={`flex items-center justify-between gap-1.5 text-[10px] font-mono leading-tight ${
-                                    st.current
-                                      ? "font-extrabold text-emerald-700 dark:text-emerald-300"
-                                      : "font-semibold text-gray-500 dark:text-gray-400"
-                                  }`}
-                                >
-                                  <span className="inline-flex items-center gap-1">
-                                    <Check className="w-2.5 h-2.5 text-emerald-500 shrink-0 stroke-[2.5]" />
-                                    <span>{st.label}:</span>
-                                  </span>
-                                  <span>{normalizeShortClock(st.hora)}</span>
-                                </div>
-                              ))
-                            ) : (
-                              <span className="text-[10px] font-mono font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                                <Clock className="w-2.5 h-2.5 text-gray-400" />
-                                <span>{timeStr || normalizeShortClock(timings.horaPedido) || "Despachado"}</span>
+                            {items.length > 3 && (
+                              <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-[10.5px] font-black">
+                                +{items.length - 3} más
                               </span>
                             )}
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Action: Reabrir (estilo discreto con confirmación) */}
-                      <td className="py-3 px-3 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onReabrir(orderId);
-                          }}
-                          className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white dark:bg-amber-950/40 dark:hover:bg-amber-600 dark:text-amber-200 dark:hover:text-white border border-amber-300 dark:border-amber-700 rounded-xl text-[11px] font-black transition cursor-pointer inline-flex items-center gap-1 ml-auto whitespace-nowrap"
-                          title="Devolver comanda a cocina si el cliente solicitó cambios"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                          <span>Reabrir</span>
-                        </button>
-                      </td>
-                    </tr>
+                        {/* Status & Timing Bar / Timeline por cada estado */}
+                        <td className="py-3 px-3 text-center">
+                          <div className="flex flex-col items-center gap-1.5">
+                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10.5px] font-black whitespace-nowrap ${
+                              statusBadge.tone === "amber"
+                                ? "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-800"
+                                : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                            }`}>
+                              <CheckCircle2 className="w-3 h-3 shrink-0" />
+                              <span>{statusBadge.label}</span>
+                            </span>
+
+                            {/* Barra acumulativa con horas normalizadas (sin segundos inconsistentes) */}
+                            <div className="flex flex-col items-stretch gap-0.5 bg-gray-50/90 dark:bg-gray-800/70 px-2 py-1 rounded-lg border border-gray-200/70 dark:border-gray-700/70 min-w-[128px] text-left">
+                              {Array.isArray(timings.estadosAlcanzados) && timings.estadosAlcanzados.length > 0 ? (
+                                timings.estadosAlcanzados.map((st) => (
+                                  <div
+                                    key={st.key}
+                                    className={`flex items-center justify-between gap-1.5 text-[10px] font-mono leading-tight ${
+                                      st.current
+                                        ? "font-extrabold text-emerald-700 dark:text-emerald-300"
+                                        : "font-semibold text-gray-500 dark:text-gray-400"
+                                    }`}
+                                  >
+                                    <span className="inline-flex items-center gap-1">
+                                      <Check className="w-2.5 h-2.5 text-emerald-500 shrink-0 stroke-[2.5]" />
+                                      <span>{st.label}:</span>
+                                    </span>
+                                    <span>{normalizeShortClock(st.hora)}</span>
+                                  </div>
+                                ))
+                              ) : (
+                                <span className="text-[10px] font-mono font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                                  <Clock className="w-2.5 h-2.5 text-gray-400" />
+                                  <span>{timeStr || normalizeShortClock(timings.horaPedido) || "Despachado"}</span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Actions: Ver panorámico + Reabrir */}
+                        <td className="py-3 px-3 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {onVerDetalle && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onVerDetalle(ped);
+                                }}
+                                title="Abrir vista panorámica completa"
+                                className="p-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 dark:bg-gray-800 dark:hover:bg-blue-950/50 text-slate-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-gray-700 transition cursor-pointer shrink-0"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onReabrir(orderId);
+                              }}
+                              className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white dark:bg-amber-950/40 dark:hover:bg-amber-600 dark:text-amber-200 dark:hover:text-white border border-amber-300 dark:border-amber-700 rounded-xl text-[11px] font-black transition cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                              title="Devolver comanda a cocina si el cliente solicitó cambios"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                              <span>Reabrir</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* ── DETALLE DESPLEGADO A ANCHO COMPLETO (100% DE LA TABLA EN GRILLA MULTI-COLUMNA) ── */}
+                      {isExpanded && (
+                        <tr className="bg-slate-50/95 dark:bg-gray-900/80">
+                          <td colSpan={6} className="p-3.5 border-t border-slate-200/80 dark:border-gray-800">
+                            <div className="space-y-2.5">
+                              {/* Cabecera rápida del panel expandido */}
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-gray-300 inline-flex items-center gap-1.5">
+                                    <Flame className="w-3.5 h-3.5 text-[#D9383A]" />
+                                    <span>Detalle completo ({items.length} ítem{items.length === 1 ? "" : "s"})</span>
+                                  </span>
+
+                                  {generalNote && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100 text-[11px] font-black">
+                                      <FileText className="w-3 h-3 text-amber-700 dark:text-amber-300 shrink-0" />
+                                      <span>{generalNote}</span>
+                                    </span>
+                                  )}
+
+                                  {parsedNotes.direccion && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 text-[11px] font-bold">
+                                      <MapPin className="w-3 h-3 text-purple-600 shrink-0" />
+                                      <span>{parsedNotes.direccion}</span>
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {onVerDetalle && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onVerDetalle(ped)}
+                                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 hover:border-blue-400 hover:text-blue-600 text-[11px] font-black transition cursor-pointer inline-flex items-center gap-1"
+                                    >
+                                      <Eye className="w-3.5 h-3.5" />
+                                      <span>Vista panorámica</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => imprimirComanda(ped)}
+                                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 hover:border-[#D9383A] hover:text-[#D9383A] text-[11px] font-black transition cursor-pointer inline-flex items-center gap-1"
+                                  >
+                                    <Printer className="w-3.5 h-3.5 text-[#D9383A]" />
+                                    <span>Imprimir</span>
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Grilla panorámica de platillos calientes (3-4 columnas = cero scroll en órdenes de 18 platos) */}
+                              {hotItems.length > 0 && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2">
+                                  {hotItems.map((it, idx) => {
+                                    const parsed = parseKdsProductName(it);
+                                    const removed = extractRemovedIngredients(it);
+                                    const adds = normalizeKitchenAdditions(it.adiciones);
+                                    const rawNote =
+                                      it.observaciones ||
+                                      it.observacion ||
+                                      it.especificaciones ||
+                                      parsedNotes.productosObs.find((p) => p.nombre === it.nombre)?.obs ||
+                                      "";
+                                    const itemNote = cleanKitchenItemNote(rawNote, {
+                                      productName: parsed.baseName,
+                                      removedIngredients: removed
+                                    });
+
+                                    return (
+                                      <div
+                                        key={idx}
+                                        className={`p-2.5 rounded-xl border bg-white dark:bg-gray-900 space-y-1.5 ${
+                                          removed.length > 0
+                                            ? "border-red-300 dark:border-red-800"
+                                            : "border-slate-200 dark:border-gray-800"
+                                        }`}
+                                      >
+                                        <div className="flex items-start justify-between gap-2">
+                                          <div className="flex items-start gap-1.5 min-w-0">
+                                            <span className="px-1.5 py-0.5 rounded-md bg-[#D9383A] text-white text-[11px] font-black tabular-nums shrink-0">
+                                              {it.cantidad}×
+                                            </span>
+                                            <div className="min-w-0">
+                                              <p className="font-extrabold text-xs text-slate-900 dark:text-white leading-snug">
+                                                {parsed.baseName}
+                                              </p>
+                                              {(parsed.variantLabel || it.esVarianteDeEvento) && (
+                                                <div className="flex flex-wrap gap-1 mt-0.5">
+                                                  {parsed.variantLabel && (
+                                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-[10px] font-black">
+                                                      <Layers className="w-2.5 h-2.5 shrink-0" />
+                                                      {parsed.variantLabel}
+                                                    </span>
+                                                  )}
+                                                  {it.esVarianteDeEvento && (
+                                                    <EventoTag
+                                                      size="xs"
+                                                      label={it.eventoOrigenNombre ? it.eventoOrigenNombre : "Evento"}
+                                                    />
+                                                  )}
+                                                </div>
+                                              )}
+                                            </div>
+                                          </div>
+                                          {onVerReceta && (
+                                            <button
+                                              type="button"
+                                              onClick={() => onVerReceta(ped, it)}
+                                              title="Ver receta"
+                                              className="p-1 rounded-lg text-slate-400 hover:text-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer shrink-0 transition"
+                                            >
+                                              <BookOpen className="w-3.5 h-3.5" />
+                                            </button>
+                                          )}
+                                        </div>
+
+                                        {removed.length > 0 && (
+                                          <div className="flex flex-wrap gap-1">
+                                            {removed.map((rem, rIdx) => (
+                                              <span
+                                                key={rIdx}
+                                                className="inline-flex items-center gap-1 text-[10px] font-black text-white bg-red-600 px-1.5 py-0.5 rounded uppercase"
+                                              >
+                                                <Ban className="w-2.5 h-2.5" />
+                                                SIN {rem}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+
+                                        {adds.length > 0 && (
+                                          <div className="flex flex-wrap gap-1">
+                                            {adds.map((ad, aIdx) => (
+                                              <span
+                                                key={aIdx}
+                                                className="text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded"
+                                              >
+                                                + {ad.qty > 1 ? `${ad.qty}× ` : ""}{ad.name}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+
+                                        {Array.isArray(it.varianteCambios) && it.varianteCambios.length > 0 && (
+                                          <div className="flex flex-wrap gap-1">
+                                            {it.varianteCambios.map((vc, vcIdx) => (
+                                              <span
+                                                key={vcIdx}
+                                                className="text-[10px] font-bold text-indigo-800 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 px-1.5 py-0.5 rounded"
+                                              >
+                                                {formatInlineKitchenUnits(vc.texto || vc.insumoNombre)}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+
+                                        {itemNote && (
+                                          <p className="text-[10.5px] font-bold text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-2 py-1 rounded-lg leading-snug">
+                                            {itemNote}
+                                          </p>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              {/* Tira compacta de bebidas si existen */}
+                              {drinkItems.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                  <span className="inline-flex items-center gap-1 text-[10.5px] font-black uppercase text-sky-700 dark:text-sky-300 mr-1">
+                                    <CupSoda className="w-3.5 h-3.5" />
+                                    Bebidas:
+                                  </span>
+                                  {drinkItems.map((it, idx) => {
+                                    const parsed = parseKdsProductName(it);
+                                    return (
+                                      <span
+                                        key={idx}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 text-[11px] font-bold"
+                                      >
+                                        <span className="font-black text-sky-700 dark:text-sky-300">{it.cantidad}×</span>
+                                        <span>{parsed.fullDisplayName}</span>
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>

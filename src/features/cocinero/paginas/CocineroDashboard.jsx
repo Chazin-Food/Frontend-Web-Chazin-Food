@@ -15,7 +15,6 @@ import {
   RefreshCw,
   Flame,
   UtensilsCrossed,
-  ShoppingBag,
   Bike,
   RotateCcw,
   CheckCheck,
@@ -48,6 +47,7 @@ import { KdsOrderCard } from "../componentes/KdsOrderCard";
 import { RecetaSlideOver } from "../componentes/RecetaSlideOver";
 import {
   sortOrdersFIFO,
+  distributeOrdersIntoFifoColumns,
   resolveOrderChannelInfo,
   getKdsBatchKey,
   dedupeSpecifications
@@ -153,13 +153,23 @@ export function CocineroDashboard() {
   // ── Navegación & Filtros operativos KDS ──
   const [vistaPrincipal, setVistaPrincipal] = useState("tablero"); // "tablero" | "historial"
   const [filtroEstado, setFiltroEstado] = useState("Todos");
-  const [filtroCanal, setFiltroCanal] = useState("todos"); // "todos" | "mesa" | "llevar" | "domicilio"
+  const [filtroCanal, setFiltroCanal] = useState("todos"); // "todos" | "mesa" | "domicilio"
   const [searchTerm, setSearchTerm] = useState("");
   const [filtroProductoBatch, setFiltroProductoBatch] = useState(null); // { key, label } | null
   const [soloCocinaCaliente, setSoloCocinaCaliente] = useState(() => {
     const prefs = loadPrefs();
     return Boolean(prefs.kdsSoloCocina);
   });
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1440
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   // ── Preferencias ergonómicas de estación KDS ──
   const [soundEnabled, setSoundEnabled] = useState(() => {
@@ -771,7 +781,7 @@ export function CocineroDashboard() {
     let prep = 0;
     let list = 0;
     let units = 0;
-    const ch = { mesa: 0, llevar: 0, domicilio: 0 };
+    const ch = { mesa: 0, domicilio: 0 };
 
     for (const p of pedidosActivos) {
       const isListo = p.estado === "Listo" || p.estadoEntrega === "LISTO";
@@ -830,6 +840,20 @@ export function CocineroDashboard() {
 
     return sortOrdersFIFO(filtered);
   }, [pedidosActivos, filtroEstado, filtroCanal, searchTerm, filtroProductoBatch]);
+
+  // Columnas responsivas FIFO sin huecos verticales (aprovechamiento total del monitor de cocina)
+  const boardColumnCount = useMemo(() => {
+    if (viewportWidth < 768) return 1;
+    if (viewportWidth < 1280) return 2;
+    if (viewportWidth < 1536) return railCollapsed ? 3 : 3;
+    if (viewportWidth >= 1760) return 4;
+    return railCollapsed ? 4 : 3;
+  }, [viewportWidth, railCollapsed]);
+
+  const fifoColumns = useMemo(
+    () => distributeOrdersIntoFifoColumns(pedidosOrdenadosFIFO, boardColumnCount),
+    [pedidosOrdenadosFIFO, boardColumnCount]
+  );
 
   const hasActiveFilters = Boolean(
     searchTerm.trim() || filtroEstado !== "Todos" || filtroCanal !== "todos" || filtroProductoBatch
@@ -1164,13 +1188,14 @@ export function CocineroDashboard() {
       </header>
 
       {/* ── CUERPO PRINCIPAL KDS ── */}
-      <main className="p-3 sm:p-4 lg:p-5 w-full max-w-[1920px] mx-auto space-y-3.5 flex-1 flex flex-col">
+      <main className="p-2.5 sm:p-3.5 lg:p-4 w-full max-w-[1920px] mx-auto space-y-3 flex-1 flex flex-col">
         {vistaPrincipal === "historial" ? (
           <HistorialComandasLista
             pedidos={pedidosHistorial}
             onReabrir={(id) => cambiarEstado(id, "En Preparación")}
             onVerReceta={verReceta}
-            onVolverAlTablero={() => setVistaPrincipal("tablero")}
+            onVerDetalle={handleOpenDetalle}
+            onVolverAlTablero={() => handleSwitchVista("tablero")}
             isLoading={loading}
           />
         ) : (
@@ -1230,12 +1255,11 @@ export function CocineroDashboard() {
 
               {/* Controles operativos: Canal + Estación + Despachar todas + Métrica */}
               <div className="flex items-center gap-2 flex-wrap">
-                {/* Filtro rápido por canal */}
+                {/* Filtro rápido por canal (Regla de negocio: solo En Mesa y Domicilio) */}
                 <div className="flex items-center bg-slate-100 dark:bg-gray-800 p-0.5 rounded-xl border border-slate-200/70 dark:border-gray-700">
                   {[
-                    { id: "todos", label: "Canal: Todos", short: "Todos", icon: null, count: pedidosActivos.length },
-                    { id: "mesa", label: "Mesa", short: "Mesa", icon: UtensilsCrossed, count: channelCounts.mesa },
-                    { id: "llevar", label: "Llevar", short: "Llevar", icon: ShoppingBag, count: channelCounts.llevar },
+                    { id: "todos", label: "Todos", short: "Todos", icon: null, count: pedidosActivos.length },
+                    { id: "mesa", label: "En Mesa", short: "Mesa", icon: UtensilsCrossed, count: channelCounts.mesa },
                     { id: "domicilio", label: "Domicilio", short: "Domic.", icon: Bike, count: channelCounts.domicilio }
                   ].map((ch) => {
                     const Icon = ch.icon;
@@ -1350,38 +1374,38 @@ export function CocineroDashboard() {
                     )}
                   </div>
                 ) : (
-                  <div
-                    className={`grid grid-cols-1 md:grid-cols-2 gap-4 items-start ${
-                      railCollapsed ? "xl:grid-cols-3 2xl:grid-cols-4" : "xl:grid-cols-2 2xl:grid-cols-3"
-                    }`}
-                  >
-                    {pedidosOrdenadosFIFO.map((pedido) => {
-                      const orderId = pedido.id || pedido.idVenta;
-                      const timings = resolveOrderTimings(pedido);
+                  <div className="flex items-start gap-3">
+                    {fifoColumns.map((colOrders, colIdx) => (
+                      <div key={colIdx} className="flex-1 min-w-0 flex flex-col gap-3">
+                        {colOrders.map((pedido) => {
+                          const orderId = pedido.id || pedido.idVenta;
+                          const timings = resolveOrderTimings(pedido);
 
-                      return (
-                        <KdsOrderCard
-                          key={orderId}
-                          pedido={pedido}
-                          nowMs={nowMs}
-                          timings={timings}
-                          checkedItemsMap={checkedItemsByOrder[String(orderId)] || {}}
-                          onToggleItemCheck={handleToggleItemCheck}
-                          onCambiarEstado={cambiarEstado}
-                          onDespachar={despacharOrden}
-                          onVerDetalle={handleOpenDetalle}
-                          onVerReceta={verReceta}
-                          filtroProductoBatchKey={filtroProductoBatch?.key || null}
-                          hideDrinksInCard={soloCocinaCaliente}
-                          isFading={Boolean(fadingOrders[orderId])}
-                          autoFadeSegundos={autoFadeSegundos}
-                          readyTimestamp={readyTimestamps.current[orderId] || null}
-                          isPaused={Boolean(pausedOrderIds[orderId])}
-                          pausedAt={pausedAtRef.current[orderId] || null}
-                          onTogglePauseCountdown={togglePauseCountdown}
-                        />
-                      );
-                    })}
+                          return (
+                            <KdsOrderCard
+                              key={orderId}
+                              pedido={pedido}
+                              nowMs={nowMs}
+                              timings={timings}
+                              checkedItemsMap={checkedItemsByOrder[String(orderId)] || {}}
+                              onToggleItemCheck={handleToggleItemCheck}
+                              onCambiarEstado={cambiarEstado}
+                              onDespachar={despacharOrden}
+                              onVerDetalle={handleOpenDetalle}
+                              onVerReceta={verReceta}
+                              filtroProductoBatchKey={filtroProductoBatch?.key || null}
+                              hideDrinksInCard={soloCocinaCaliente}
+                              isFading={Boolean(fadingOrders[orderId])}
+                              autoFadeSegundos={autoFadeSegundos}
+                              readyTimestamp={readyTimestamps.current[orderId] || null}
+                              isPaused={Boolean(pausedOrderIds[orderId])}
+                              pausedAt={pausedAtRef.current[orderId] || null}
+                              onTogglePauseCountdown={togglePauseCountdown}
+                            />
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>
@@ -1454,7 +1478,7 @@ export function CocineroDashboard() {
         onClose={handleCloseRecetaDrawer}
       />
 
-      {/* ── MODAL DE DETALLE COMPLETO DE COMANDA ── */}
+      {/* ── MODAL PANORÁMICO DE COMANDA PARA COCINA (SIN SCROLL, 1 SOLO VISTAZO) ── */}
       {activeDetalleOrden && (
         <Suspense fallback={null}>
           <VerOrdenModal
@@ -1464,6 +1488,8 @@ export function CocineroDashboard() {
               setOrdenDetalleFallback(null);
             }}
             orden={activeDetalleOrden}
+            kitchenMode={true}
+            onVerReceta={(prod) => verReceta(activeDetalleOrden, prod)}
             onCambiarEstado={(id, nuevoEstado) => {
               cambiarEstado(id, nuevoEstado, { oneTap: true });
               setOrdenDetalleId(null);

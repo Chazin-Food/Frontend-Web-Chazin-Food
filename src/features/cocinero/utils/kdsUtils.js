@@ -469,7 +469,8 @@ export function extractRemovedIngredients(prod) {
 }
 
 /**
- * Resuelve canal operativo (Mesa / Para Llevar / Domicilio) y origen (POS / WEB) de una comanda.
+ * Resuelve canal operativo según regla de negocio de Chazin Food (solo "En Mesa" o "Domicilio")
+ * y origen (POS / WEB) de una comanda.
  */
 export function resolveOrderChannelInfo(ped) {
   const rawTipo = String(ped?.tipo || ped?.tipoEntrega || "").toLowerCase();
@@ -479,12 +480,6 @@ export function resolveOrderChannelInfo(ped) {
 
   const isDelivery =
     rawTipo.includes("domicilio") || rawVenta.includes("domicilio") || rawMesa.includes("domicilio");
-  const isTakeaway =
-    !isDelivery &&
-    (rawTipo.includes("llevar") ||
-      rawTipo.includes("recoger") ||
-      rawMesa.includes("llevar") ||
-      rawMesa.includes("recoger"));
 
   let channelKey = "mesa";
   let badgeLabel = "En Mesa";
@@ -492,20 +487,25 @@ export function resolveOrderChannelInfo(ped) {
   if (isDelivery) {
     channelKey = "domicilio";
     badgeLabel = "Domicilio";
-  } else if (isTakeaway) {
-    channelKey = "llevar";
-    badgeLabel = "Para Llevar";
-  } else if (ped?.mesa && !["en local", "mesa", "en mesa", ""].includes(rawMesa.trim())) {
-    badgeLabel = rawMesa.trim().startsWith("mesa") ? String(ped.mesa).trim() : `Mesa ${String(ped.mesa).trim()}`;
+  } else {
+    const cleanMesa = String(ped?.mesa || "").trim();
+    const lowerMesa = cleanMesa.toLowerCase();
+    const isGenericMesa =
+      !cleanMesa ||
+      ["en local", "mesa", "en mesa", "para llevar", "llevar", "recoger", "mostrador"].includes(lowerMesa) ||
+      lowerMesa.includes("llevar") ||
+      lowerMesa.includes("recoger");
+    if (!isGenericMesa) {
+      badgeLabel = lowerMesa.startsWith("mesa") ? cleanMesa : `Mesa ${cleanMesa}`;
+    }
   }
 
   const isOnline = rawOrigen === "ONLINE" || (!rawOrigen && isDelivery);
   const originLabel = isOnline ? "WEB" : "POS";
 
   return {
-    channelKey, // "mesa" | "llevar" | "domicilio"
+    channelKey, // "mesa" | "domicilio"
     isDelivery,
-    isTakeaway,
     isMesa: channelKey === "mesa",
     badgeLabel,
     originLabel
@@ -550,6 +550,60 @@ export function sortOrdersFIFO(orders = []) {
 
     return Number(a?.id || a?.idVenta || 0) - Number(b?.id || b?.idVenta || 0);
   });
+}
+
+/**
+ * Estima el peso visual relativo de una tarjeta de comanda para equilibrar columnas
+ * y evitar huecos blancos verticales debajo de tarjetas cortas.
+ */
+function estimateOrderCardWeight(order, maxCompactItems = 6) {
+  const items = Array.isArray(order?.productos) ? order.productos : [];
+  const visible = items.slice(0, maxCompactItems);
+  let weight = 3; // cabecera + footer
+  for (const prod of visible) {
+    weight += 1.6;
+    if (Array.isArray(prod?.adiciones) && prod.adiciones.length > 0) weight += 0.6;
+    if (Array.isArray(prod?.ingredientesRemovidos) && prod.ingredientesRemovidos.length > 0) weight += 0.6;
+    if (prod?.observaciones || prod?.observacion || prod?.nota) weight += 0.5;
+  }
+  if (items.length > maxCompactItems) weight += 1;
+  if (order?.observacionCocina || order?.observaciones) weight += 0.8;
+  return weight;
+}
+
+/**
+ * Distribuye comandas ordenadas en FIFO dentro de N columnas flex independientes:
+ * - La primera fila visual SIEMPRE respeta FIFO de izquierda a derecha (#1 col 0, #2 col 1, #3 col 2...).
+ * - Las siguientes comandas se apilan inmediatamente en la columna más corta disponible,
+ *   eliminando por completo los huecos blancos debajo de tarjetas pequeñas.
+ */
+export function distributeOrdersIntoFifoColumns(orders = [], columnCount = 3) {
+  const safeCols = Math.max(1, Math.min(4, Math.floor(Number(columnCount) || 1)));
+  const columns = Array.from({ length: safeCols }, () => []);
+  const heights = Array.from({ length: safeCols }, () => 0);
+
+  const list = Array.isArray(orders) ? orders : [];
+  list.forEach((order, idx) => {
+    let targetCol = 0;
+    if (idx < safeCols) {
+      // Primera fila estrictamente FIFO de izquierda a derecha
+      targetCol = idx;
+    } else {
+      // Siguientes filas: columna con menor altura acumulada (desempate por izquierda)
+      let minHeight = heights[0];
+      targetCol = 0;
+      for (let c = 1; c < safeCols; c += 1) {
+        if (heights[c] < minHeight) {
+          minHeight = heights[c];
+          targetCol = c;
+        }
+      }
+    }
+    columns[targetCol].push(order);
+    heights[targetCol] += estimateOrderCardWeight(order);
+  });
+
+  return columns;
 }
 
 /**

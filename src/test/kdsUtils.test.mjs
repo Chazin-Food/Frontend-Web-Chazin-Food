@@ -10,6 +10,7 @@ import {
   extractRemovedIngredients,
   resolveOrderChannelInfo,
   sortOrdersFIFO,
+  distributeOrdersIntoFifoColumns,
   getKdsBatchKey,
   getLiveKitchenTimer
 } from "../features/cocinero/utils/kdsUtils.js";
@@ -169,13 +170,39 @@ test("sortOrdersFIFO posiciona Turno #1 primero y deja Listo al final", () => {
   );
 });
 
-// 8. Resolución de canal y origen POS/WEB
-test("resolveOrderChannelInfo identifica Mesa, Para Llevar, Domicilio y POS/WEB", () => {
+// 8. Resolución de canal según regla de negocio (solo En Mesa / Domicilio) y origen POS/WEB
+test("resolveOrderChannelInfo solo clasifica En Mesa o Domicilio (sin Llevar)", () => {
   assert.equal(resolveOrderChannelInfo({ tipoEntrega: "Domicilio", origen: "ONLINE" }).channelKey, "domicilio");
   assert.equal(resolveOrderChannelInfo({ tipoEntrega: "Domicilio", origen: "ONLINE" }).originLabel, "WEB");
-  assert.equal(resolveOrderChannelInfo({ tipoEntrega: "Para Llevar", origen: "POS" }).channelKey, "llevar");
+  assert.equal(resolveOrderChannelInfo({ tipoEntrega: "Para Llevar", origen: "POS" }).channelKey, "mesa");
+  assert.equal(resolveOrderChannelInfo({ tipoEntrega: "Para Llevar", origen: "POS" }).badgeLabel, "En Mesa");
   assert.equal(resolveOrderChannelInfo({ mesa: "Mesa 4", origen: "POS" }).badgeLabel, "Mesa 4");
   assert.equal(resolveOrderChannelInfo({ mesa: "En Local", origen: "POS" }).badgeLabel, "En Mesa");
+});
+
+// 8b. Distribución FIFO en columnas sin huecos blancos
+test("distributeOrdersIntoFifoColumns ubica #1-#3 arriba en orden FIFO y apila #4 debajo de la columna más corta", () => {
+  const o1 = { id: 1, prioridad: 1, productos: [{ nombre: "Hamburguesa" }] };
+  const o2 = {
+    id: 2,
+    prioridad: 2,
+    productos: [
+      { nombre: "Hamburguesa", adiciones: [{ nombre: "Tocineta" }], observaciones: "3/4" },
+      { nombre: "Perro" },
+      { nombre: "Papas" },
+      { nombre: "Coca" }
+    ]
+  };
+  const o3 = { id: 3, prioridad: 3, productos: [{ nombre: "Perro" }, { nombre: "Papas" }] };
+  const o4 = { id: 4, prioridad: 4, productos: [{ nombre: "Agua" }] };
+
+  const cols = distributeOrdersIntoFifoColumns([o1, o2, o3, o4], 3);
+  assert.equal(cols.length, 3);
+  assert.equal(cols[0][0].prioridad, 1);
+  assert.equal(cols[1][0].prioridad, 2);
+  assert.equal(cols[2][0].prioridad, 3);
+  // o1 es la tarjeta más corta, así que o4 se apila justo debajo de o1 sin dejar hueco blanco
+  assert.equal(cols[0][1].prioridad, 4);
 });
 
 // 9. Batch key unifica nombres con variantes duplicadas

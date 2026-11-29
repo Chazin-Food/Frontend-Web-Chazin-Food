@@ -225,7 +225,7 @@ export function TotalizadorCocina({
   }
 
   return (
-    <aside className="hidden xl:flex flex-col w-[272px] 2xl:w-[292px] shrink-0 bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-800 rounded-2xl shadow-xs sticky top-[68px] max-h-[calc(100dvh-84px)] overflow-hidden">
+    <aside className="hidden xl:flex flex-col w-[244px] 2xl:w-[258px] shrink-0 bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-800 rounded-2xl shadow-xs sticky top-[64px] max-h-[calc(100dvh-76px)] overflow-hidden">
       {/* Cabecera All-Day Rail */}
       <div className="px-3.5 py-3 border-b border-slate-100 dark:border-gray-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-gray-800/60 shrink-0">
         <div className="flex items-center gap-2 min-w-0">

@@ -5,7 +5,6 @@ import {
   CheckCheck,
   RotateCcw,
   Bike,
-  ShoppingBag,
   UtensilsCrossed,
   User,
   FileText,
@@ -38,7 +37,7 @@ import {
   getLiveKitchenTimer
 } from "../utils/kdsUtils";
 
-const MAX_VISIBLE_ITEMS_COMPACT = 6;
+const MAX_VISIBLE_ITEMS_COMPACT = 5;
 
 function formatCleanClientName(name) {
   if (!name || typeof name !== "string") return "Cliente Mostrador";
@@ -152,9 +151,7 @@ export function KdsOrderCard({
 
   const channelBadgeClass = channel.isDelivery
     ? "bg-purple-600 text-white"
-    : channel.isTakeaway
-      ? "bg-orange-600 text-white"
-      : "bg-blue-600 text-white";
+    : "bg-blue-600 text-white";
 
   return (
     <article
@@ -163,10 +160,10 @@ export function KdsOrderCard({
       }`}
     >
       {/* Barra superior semafórica */}
-      <div className={`h-2 w-full shrink-0 ${topAccentClass}`} />
+      <div className={`h-1.5 w-full shrink-0 ${topAccentClass}`} />
 
-      {/* ── CABECERA DE ALTO IMPACTO (Legible a 1.5 - 2 metros) ── */}
-      <div className="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-gray-800 bg-slate-50/90 dark:bg-gray-800/60 space-y-2 shrink-0">
+      {/* ── CABECERA DE ALTO IMPACTO (Legible a 1.5 - 2 metros, compacta) ── */}
+      <div className="px-3 py-2 border-b border-slate-200/80 dark:border-gray-800 bg-slate-50/90 dark:bg-gray-800/60 space-y-1.5 shrink-0">
         {/* Fila 1: Turno FIFO + Código + Canal sólido + Origen */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -200,8 +197,6 @@ export function KdsOrderCard({
             >
               {channel.isDelivery ? (
                 <Bike className="w-3 h-3 shrink-0" />
-              ) : channel.isTakeaway ? (
-                <ShoppingBag className="w-3 h-3 shrink-0" />
               ) : (
                 <UtensilsCrossed className="w-3 h-3 shrink-0" />
               )}
@@ -263,7 +258,7 @@ export function KdsOrderCard({
       </div>
 
       {/* ── CUERPO DE PLATILLOS (Todo visible inline: Adiciones, SIN..., Término, 2×1, Receta en 1 toque) ── */}
-      <div className="p-3 space-y-2 flex-1">
+      <div className="p-2.5 space-y-1.5 flex-1">
         {hideDrinksInCard && drinkCountInOrder > 0 && filteredByStation.length > 0 && (
           <div className="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 text-[11px] font-bold text-sky-800 dark:text-sky-200 flex items-center gap-1.5">
             <CupSoda className="w-3.5 h-3.5 shrink-0" />
@@ -300,7 +295,7 @@ export function KdsOrderCard({
             return (
               <div
                 key={itemIdx}
-                className={`rounded-xl border p-2.5 transition-all space-y-2 ${
+                className={`rounded-xl border p-2 transition-all space-y-1.5 ${
                   isChecked
                     ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/70 opacity-75"
                     : isBatchHighlighted
@@ -444,42 +439,53 @@ export function KdsOrderCard({
 
         {/* Banner explícito e imposible de ignorar cuando una comanda grande tiene más ítems */}
         {(hasHiddenItems || (showAllItems && effectiveItems.length > MAX_VISIBLE_ITEMS_COMPACT)) && (
-          <button
-            type="button"
-            onClick={() => setShowAllItems((v) => !v)}
-            className={`w-full py-2 px-3 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer border ${
-              hasHiddenItems
-                ? "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700"
-                : "bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 border-slate-200 dark:border-gray-700"
-            }`}
-          >
-            {hasHiddenItems ? (
-              <>
-                <ChevronDown className="w-4 h-4 stroke-[2.5]" />
-                <span>
-                  Ver {hiddenCount} platillo{hiddenCount === 1 ? "" : "s"} más ({allItems.length} ítems · {totalUnits} und)
-                </span>
-              </>
-            ) : (
-              <>
-                <ChevronUp className="w-4 h-4 stroke-[2.5]" />
-                <span>Contraer lista ({allItems.length} ítems)</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowAllItems((v) => !v)}
+              className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-black transition flex items-center justify-center gap-1 cursor-pointer border ${
+                hasHiddenItems
+                  ? "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700"
+                  : "bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 border-slate-200 dark:border-gray-700"
+              }`}
+            >
+              {hasHiddenItems ? (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+                  <span>
+                    +{hiddenCount} más ({allItems.length} ítems · {totalUnits} und)
+                  </span>
+                </>
+              ) : (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+                  <span>Contraer ({allItems.length})</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => onVerDetalle(pedido)}
+              className="py-1.5 px-2.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800 transition cursor-pointer shrink-0 inline-flex items-center gap-1"
+              title="Ver todos los platillos en pantalla panorámica sin scroll"
+            >
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span>Todo</span>
+            </button>
+          </div>
         )}
       </div>
 
       {/* NOTA GENERAL / EMPAQUE ESPECIAL — SIEMPRE VISIBLE ENCIMA DEL FOOTER */}
       {generalKitchenNote && (
-        <div className="mx-3 mb-2.5 px-3 py-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 border-2 border-amber-400/90 dark:border-amber-700 text-amber-950 dark:text-amber-100 text-xs font-extrabold flex items-start gap-2 leading-snug shrink-0">
+        <div className="mx-2.5 mb-2 px-2.5 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 border-2 border-amber-400/90 dark:border-amber-700 text-amber-950 dark:text-amber-100 text-xs font-extrabold flex items-start gap-2 leading-snug shrink-0">
           <FileText className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
           <span className="break-words">{generalKitchenNote}</span>
         </div>
       )}
 
       {/* ── FOOTER ERGONÓMICO (Acción principal en 1 toque + Detalle/Imprimir) ── */}
-      <div className="p-3 bg-slate-50/90 dark:bg-gray-800/60 border-t border-slate-200/80 dark:border-gray-800 space-y-2 shrink-0">
+      <div className="p-2.5 bg-slate-50/90 dark:bg-gray-800/60 border-t border-slate-200/80 dark:border-gray-800 space-y-2 shrink-0">
         {isListo && autoFadeSegundos > 0 && (
           <div className="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl p-2">
             <div className="flex items-center justify-between text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
