@@ -1463,21 +1463,6 @@ export function CocineroDashboard() {
         </div>
       )}
 
-      {/* ── DRAWER LATERAL DE RECETAS / FICHAS TÉCNICAS (SIN SALIR DEL KDS) ── */}
-      <RecetaSlideOver
-        isOpen={recetaDrawerOpen}
-        mode={recetaDrawerMode}
-        producto={productoSeleccionado}
-        recetaData={modalRecetaData}
-        loadingReceta={loadingReceta}
-        onSelectCatalogProduct={(prod) => verReceta(null, prod)}
-        onBackToCatalog={() => {
-          setProductoSeleccionado(null);
-          setRecetaDrawerMode("catalog");
-        }}
-        onClose={handleCloseRecetaDrawer}
-      />
-
       {/* ── MODAL PANORÁMICO DE COMANDA PARA COCINA (SIN SCROLL, 1 SOLO VISTAZO) ── */}
       {activeDetalleOrden && (
         <Suspense fallback={null}>
@@ -1489,6 +1474,7 @@ export function CocineroDashboard() {
             }}
             orden={activeDetalleOrden}
             kitchenMode={true}
+            disableEscape={recetaDrawerOpen}
             onVerReceta={(prod) => verReceta(activeDetalleOrden, prod)}
             onCambiarEstado={(id, nuevoEstado) => {
               cambiarEstado(id, nuevoEstado, { oneTap: true });
@@ -1503,6 +1489,21 @@ export function CocineroDashboard() {
           />
         </Suspense>
       )}
+
+      {/* ── DRAWER LATERAL DE RECETAS / FICHAS TÉCNICAS (SIEMPRE POR ENCIMA DEL MODAL DE DETALLE) ── */}
+      <RecetaSlideOver
+        isOpen={recetaDrawerOpen}
+        mode={recetaDrawerMode}
+        producto={productoSeleccionado}
+        recetaData={modalRecetaData}
+        loadingReceta={loadingReceta}
+        onSelectCatalogProduct={(prod) => verReceta(null, prod)}
+        onBackToCatalog={() => {
+          setProductoSeleccionado(null);
+          setRecetaDrawerMode("catalog");
+        }}
+        onClose={handleCloseRecetaDrawer}
+      />
 
       {/* ── MODAL DE MI PERFIL ── */}
       {perfilOpen && (

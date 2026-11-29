@@ -93,7 +93,7 @@ export function RecetaSlideOver({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex justify-end animate-in fade-in duration-150"
+      className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px] flex justify-end animate-in fade-in duration-150"
     >
       <div className="w-full max-w-lg bg-white dark:bg-gray-900 h-full shadow-2xl border-l border-slate-200 dark:border-gray-800 flex flex-col animate-in slide-in-from-right duration-200">
         {/* Header del Drawer */}

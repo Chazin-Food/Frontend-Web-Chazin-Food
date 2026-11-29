@@ -52,7 +52,8 @@ export function VerOrdenModal({
   onCambiarEstado,
   onDespachar,
   onVerReceta,
-  kitchenMode = false
+  kitchenMode = false,
+  disableEscape = false
 }) {
   const timings = useMemo(() => (orden ? resolveOrderTimings(orden) : null), [orden]);
 
@@ -125,13 +126,13 @@ export function VerOrdenModal({
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape" && isOpen) {
+      if (e.key === "Escape" && isOpen && !disableEscape) {
         onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, disableEscape, onClose]);
 
   // Columnas flex equilibradas sin huecos verticales para que incluso órdenes de 18+ ítems quepan sin scroll
   const hotColCount = useMemo(() => {
@@ -214,6 +215,13 @@ export function VerOrdenModal({
   const hotTotalUnits = hotEntries.reduce((s, e) => s + (Number(e.prod.cantidad) || 1), 0);
   const drinkTotalUnits = drinkEntries.reduce((s, e) => s + (Number(e.prod.cantidad) || 1), 0);
 
+  const modalMaxWidthClass =
+    productos.length <= 2
+      ? "max-w-3xl w-[94vw]"
+      : productos.length <= 6
+        ? "max-w-5xl w-[95vw]"
+        : "max-w-[1380px] w-[96vw]";
+
   return (
     <div
       onClick={(e) => {
@@ -221,7 +229,7 @@ export function VerOrdenModal({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-black/65 backdrop-blur-[2px]"
     >
-      <div className="relative bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl max-w-[1380px] w-[96vw] shadow-2xl overflow-hidden border border-slate-200 dark:border-gray-800 flex flex-col max-h-[94dvh] animate-in fade-in zoom-in-95 duration-150">
+      <div className={`relative bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl ${modalMaxWidthClass} shadow-2xl overflow-hidden border border-slate-200 dark:border-gray-800 flex flex-col max-h-[94dvh] animate-in fade-in zoom-in-95 duration-150`}>
         {/* ── HEADER PANORÁMICO ULTRACOMPACTO (1 SOLA BARRA) ── */}
         <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-gray-800 bg-slate-50/95 dark:bg-gray-800/70 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
