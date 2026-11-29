@@ -103,6 +103,16 @@ export function VerOrdenModal({
   const [showAllGrams, setShowAllGrams] = useState(!kitchenMode);
   const [expandedGrams, setExpandedGrams] = useState({});
   const [preparados, setPreparados] = useState({});
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1440
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     if (orden) {
@@ -122,6 +132,46 @@ export function VerOrdenModal({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
+
+  // Columnas flex equilibradas sin huecos verticales para que incluso órdenes de 18+ ítems quepan sin scroll
+  const hotColCount = useMemo(() => {
+    const count = hotEntries.length;
+    if (count <= 1 || viewportWidth < 768) return 1;
+    if (count === 2 || viewportWidth < 1024) return 2;
+    if (count >= 10 && viewportWidth >= 1400) return 4;
+    if (viewportWidth >= 1200) return 3;
+    return 2;
+  }, [hotEntries.length, viewportWidth]);
+
+  const hotColumns = useMemo(() => {
+    const cols = Array.from({ length: hotColCount }, () => []);
+    const weights = Array.from({ length: hotColCount }, () => 0);
+
+    hotEntries.forEach((entry, orderIdx) => {
+      const { prod, removed } = entry;
+      const addsCount = Array.isArray(prod?.adiciones) ? prod.adiciones.length : 0;
+      const hasNote = Boolean(prod?.observaciones || prod?.observacion || prod?.nota);
+      const hasVar = Boolean(prod?.varianteNombre && !prod?.esVarianteBase);
+      const itemWeight = 2 + removed.length * 1.1 + addsCount * 0.65 + (hasNote ? 0.9 : 0) + (hasVar ? 0.6 : 0);
+
+      let targetCol = 0;
+      if (orderIdx < hotColCount) {
+        targetCol = orderIdx;
+      } else {
+        let minW = weights[0];
+        for (let c = 1; c < hotColCount; c += 1) {
+          if (weights[c] < minW) {
+            minW = weights[c];
+            targetCol = c;
+          }
+        }
+      }
+      cols[targetCol].push(entry);
+      weights[targetCol] += itemWeight;
+    });
+
+    return cols;
+  }, [hotEntries, hotColCount]);
 
   if (!isOpen || !orden) return null;
 
@@ -160,15 +210,6 @@ export function VerOrdenModal({
 
   const generalNote =
     cleanKitchenItemNote(orden.observacionCocina) || cleanKitchenItemNote(parsedNotes.notaCliente);
-
-  const hotGridClass =
-    hotEntries.length >= 10
-      ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
-      : hotEntries.length >= 3
-        ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-        : hotEntries.length === 2
-          ? "grid-cols-1 md:grid-cols-2"
-          : "grid-cols-1";
 
   const hotTotalUnits = hotEntries.reduce((s, e) => s + (Number(e.prod.cantidad) || 1), 0);
   const drinkTotalUnits = drinkEntries.reduce((s, e) => s + (Number(e.prod.cantidad) || 1), 0);
@@ -354,13 +395,15 @@ export function VerOrdenModal({
                 </h4>
                 {!showAllGrams && (
                   <span className="text-[11px] font-semibold text-slate-400 hidden sm:inline">
-                    Toca un plato para tacharlo · icono 📖 para ver sus gramajes
+                    Toca un plato para tacharlo · ⚖️ gramajes · 📖 ficha completa
                   </span>
                 )}
               </div>
 
-              <div className={`grid gap-2.5 items-start ${hotGridClass}`}>
-                {hotEntries.map(({ prod, idx, removed }) => {
+              <div className="flex items-start gap-2.5">
+                {hotColumns.map((colEntries, colIdx) => (
+                  <div key={colIdx} className="flex-1 min-w-0 flex flex-col gap-2.5">
+                    {colEntries.map(({ prod, idx, removed }) => {
                   const qty = Number(prod.cantidad) || 1;
                   const { baseName, variantLabel } = parseKdsProductName(prod);
                   const itemAdds = normalizeKitchenAdditions(prod.adiciones);
@@ -591,6 +634,8 @@ export function VerOrdenModal({
                     </div>
                   );
                 })}
+                  </div>
+                ))}
               </div>
             </section>
           )}
