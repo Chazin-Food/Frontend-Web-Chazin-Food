@@ -1722,6 +1722,8 @@ export function InsumoModal({
                             <option value="ml">Mililitros (ml)</option>
                             <option value="lt">Litros (lt)</option>
                             <option value="und">Unidad (und)</option>
+                            <option value="porcion">Porción</option>
+                            <option value="paq">Paquete (paq)</option>
                             <option value="otro">Otro</option>
                           </select>
                         </div>

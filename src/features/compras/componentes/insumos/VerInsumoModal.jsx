@@ -42,6 +42,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
   const [lotes, setLotes] = useState([]);
   const [fichaTecnica, setFichaTecnica] = useState(null);
   const [loadingExtra, setLoadingExtra] = useState(false);
+  const [stockOverride, setStockOverride] = useState(null);
 
   const esPreparado = insumo?.tipo === "Preparado" || Boolean(insumo?.fichaTecnica) || (insumo?.ingredientes && insumo.ingredientes.length > 0);
   const insumoId = insumo?.idInsumo || insumo?.id;
@@ -60,6 +61,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
 
 
     setLotes(Array.isArray(insumo.lotes) ? insumo.lotes : []);
+    setStockOverride(null);
     const id = insumo.idInsumo || insumo.id;
     setFichaTecnica(
       insumo.fichaTecnica
@@ -118,11 +120,15 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
     return { fechaVenc, diasPorVencer, estaVencido, cantDisp };
   };
 
-  const expiredLotes = lotes.filter((lot) => getLoteExpiryInfo(lot).estaVencido);
+  const expiredLotes = lotes.filter((lot) => {
+    const est = String(lot?.estado || "").toUpperCase();
+    return est !== "AGOTADO" && getLoteExpiryInfo(lot).estaVencido;
+  });
 
   const lotesSinFecha = lotes.filter((lot) => {
     const info = getLoteExpiryInfo(lot);
-    return !info.fechaVenc && !info.estaVencido && info.cantDisp > 0;
+    const est = String(lot?.estado || "").toUpperCase();
+    return !info.fechaVenc && !info.estaVencido && info.cantDisp > 0 && est !== "AGOTADO";
   });
 
   const totalTrackedInLotes = Number(
@@ -134,7 +140,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
       }, 0)
       .toFixed(3)
   );
-  const stockNum = parseFloat(insumo.stock ?? 0);
+  const stockNum = stockOverride !== null ? stockOverride : parseFloat(insumo.stock ?? 0);
   const stockMin = parseFloat(insumo.stockMinimo ?? 0);
   const stockSinLote =
     !esPreparado && insumo.controlarStock !== false
@@ -174,6 +180,12 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
       if (res?.insumo && Array.isArray(res.insumo.lotes)) {
         setLotes(res.insumo.lotes);
       }
+      if (res?.insumo?.stock !== undefined) {
+        setStockOverride(parseFloat(res.insumo.stock));
+      }
+      if (res?.insumo?.stock !== undefined) {
+        setStockOverride(parseFloat(res.insumo.stock));
+      }
       setDiscardConfirm(null);
       setDiscardObservacion("");
       setDiscardQuantities({});
@@ -190,6 +202,12 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
       const res = await onDeleteLoteVencido(insumoId, idLote, lot?.numeroLote);
       if (res?.insumo && Array.isArray(res.insumo.lotes)) {
         setLotes(res.insumo.lotes);
+      }
+      if (res?.insumo?.stock !== undefined) {
+        setStockOverride(parseFloat(res.insumo.stock));
+      }
+      if (res?.insumo?.stock !== undefined) {
+        setStockOverride(parseFloat(res.insumo.stock));
       } else if (res) {
         setLotes((prev) => prev.filter((item) => (item.idLote || item.id) !== idLote));
       }
@@ -205,6 +223,12 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
       const res = await onDeleteLotesVencidos(insumoId, insumo?.nombre);
       if (res?.insumo && Array.isArray(res.insumo.lotes)) {
         setLotes(res.insumo.lotes);
+      }
+      if (res?.insumo?.stock !== undefined) {
+        setStockOverride(parseFloat(res.insumo.stock));
+      }
+      if (res?.insumo?.stock !== undefined) {
+        setStockOverride(parseFloat(res.insumo.stock));
       } else if (res) {
         setLotes((prev) => prev.filter((item) => !getLoteExpiryInfo(item).estaVencido));
       }

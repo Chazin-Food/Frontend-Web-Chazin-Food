@@ -96,7 +96,6 @@ export function useInsumos() {
             ? Number(ent.precioUnitario)
             : (p.precioVenta || p.costoTotal || 0);
         const mirror =
-          baseById.get(Number(p.id)) ||
           baseByName.get(String(p.nombre || "").trim().toLowerCase()) ||
           null;
         if (mirror) {

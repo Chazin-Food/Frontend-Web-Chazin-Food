@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { FoodIcon } from "@/shared/components/ui/FoodIcon";
 import { getColombiaDateISO, extractDateOnlyISO } from "@/shared/utils/dateUtils";
+import { parsePaqueteSize } from "@/features/fichas-tecnicas/utils/costoUtils";
 
 export function InsumosTable({
   insumos = [],
@@ -227,7 +228,15 @@ export function InsumosTable({
                     <span className="block text-[10px] text-gray-400 uppercase font-bold">Stock</span>
                     {controlarStock ? (
                       <span className="text-xs font-black text-gray-900 dark:text-gray-100">
-                        {i.stock ?? 0} <span className="font-normal text-gray-500">{i.unidadMedida || "und"}</span>
+                        {String(i.unidadMedida || "").toLowerCase().includes("paq") && i.tamanioPaquete ? (
+                          <>
+                            {i.stock ?? 0} <span className="font-normal text-gray-500">Paq ({Number(((Number(i.stock ?? 0)) * parsePaqueteSize(i.tamanioPaquete)).toFixed(2))} und)</span>
+                          </>
+                        ) : (
+                          <>
+                            {i.stock ?? 0} <span className="font-normal text-gray-500">{i.unidadMedida || "und"}</span>
+                          </>
+                        )}
                       </span>
                     ) : (
                       <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Sin control</span>
@@ -455,10 +464,21 @@ export function InsumosTable({
                     <td className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap text-xs">
                       {controlarStock ? (
                         <>
-                          {i.stock ?? 0}{" "}
-                          <span className="text-[10px] text-gray-500 font-normal">
-                            {i.unidadMedida || "und"}
-                          </span>
+                          {String(i.unidadMedida || "").toLowerCase().includes("paq") && i.tamanioPaquete ? (
+                          <>
+                            {i.stock ?? 0}{" "}
+                            <span className="text-[10px] text-gray-500 font-normal">
+                              Paq ({Number(((Number(i.stock ?? 0)) * parsePaqueteSize(i.tamanioPaquete)).toFixed(2))} und)
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            {i.stock ?? 0}{" "}
+                            <span className="text-[10px] text-gray-500 font-normal">
+                              {i.unidadMedida || "und"}
+                            </span>
+                          </>
+                        )}
                         </>
                       ) : (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
