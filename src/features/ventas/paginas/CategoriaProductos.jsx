@@ -1,11 +1,18 @@
 import { useState, useMemo } from "react";
 import { Plus, Search } from "lucide-react";
+import { useAuth } from "@/features/autenticacion/hooks/useAuth";
+import { hasPrivilege } from "@/shared/utils/privilegiosUtils";
 import { useCategoriaProductos } from "../hooks/useCategoriaProductos";
 import { CategoriaProductosTable } from "../componentes/categorias/CategoriaProductosTable";
 import { CategoriaProductoModal } from "../componentes/categorias/CategoriaProductoModal";
 import { ChazinLoader } from "@/shared/components/ui/ChazinLoader";
 
 export function CategoriaProductos() {
+  const { user } = useAuth();
+  const canCreate = hasPrivilege(user, "Categoría Productos", "crear");
+  const canEdit = hasPrivilege(user, "Categoría Productos", "editar");
+  const canDelete = hasPrivilege(user, "Categoría Productos", "eliminar");
+
   const {
     categorias,
     filteredCategorias,
@@ -31,16 +38,20 @@ export function CategoriaProductos() {
   }, [categorias]);
 
   const handleOpenCreate = () => {
+    if (!canCreate) return;
     setEditingCategoria(null);
     setModalOpen(true);
   };
 
   const handleOpenEdit = (cat) => {
+    if (!canEdit) return;
     setEditingCategoria(cat);
     setModalOpen(true);
   };
 
   const handleSave = async (form) => {
+    if (editingCategoria && !canEdit) return;
+    if (!editingCategoria && !canCreate) return;
     let ok = false;
     if (editingCategoria) {
       ok = await updateCategoria(editingCategoria.id, form);
@@ -102,13 +113,15 @@ export function CategoriaProductos() {
               className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-[#F05454] focus:border-transparent transition-colors"
             />
           </div>
-          <button
-            onClick={handleOpenCreate}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#F05454] hover:bg-[#d84343] text-white font-medium rounded-xl shadow-md transition-colors shrink-0"
-          >
-            <Plus className="w-5 h-5" />
-            <span>Nueva Categoría</span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={handleOpenCreate}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#F05454] hover:bg-[#d84343] text-white font-medium rounded-xl shadow-md transition-colors shrink-0 cursor-pointer"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Nueva Categoría</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -120,6 +133,8 @@ export function CategoriaProductos() {
           categorias={filteredCategorias}
           onEdit={handleOpenEdit}
           onDelete={deleteCategoria}
+          canEdit={canEdit}
+          canDelete={canDelete}
         />
       )}
 

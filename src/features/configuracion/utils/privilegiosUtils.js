@@ -108,24 +108,29 @@ export function hasPrivilege(user, modulo, accion = "ver") {
   const accionNorm = String(accion || "ver").toLowerCase().trim();
   const accionKey = accionNorm.charAt(0).toUpperCase() + accionNorm.slice(1); // "Ver", "Crear", "Editar", "Eliminar"
 
-  // Compatibilidad para Punto de Venta integrado en Gestión de Ventas (Ítem #40)
-  const modulosEquivalentes = [modulo];
+  // Equivalencias estrictas sin fuga entre módulos independientes
+  // (Devoluciones y Empleados se evalúan estrictamente por su propio permiso;
+  // Punto de Venta corresponde a "Gestión de Ventas:Crear" o al permiso legado "Punto de Venta").
+  const checks = [];
   if (modulo === "Punto de Venta") {
-    modulosEquivalentes.push("Gestión de Ventas", "Vendedor");
+    checks.push({ mod: "Punto de Venta", key: accionKey });
+    checks.push({ mod: "Gestión de Ventas", key: "Crear" });
   } else if (modulo === "Gestión de Ventas" && (accionNorm === "ver" || accionNorm === "crear")) {
-    modulosEquivalentes.push("Punto de Venta");
-  } else if (modulo === "Devoluciones") {
-    modulosEquivalentes.push("Gestión de Ventas", "Ventas");
+    checks.push({ mod: "Gestión de Ventas", key: accionKey });
+    checks.push({ mod: "Punto de Venta", key: accionKey });
   } else if (modulo === "Fichas Técnicas") {
-    modulosEquivalentes.push("Productos", "Insumos");
+    checks.push({ mod: "Fichas Técnicas", key: accionKey });
+    checks.push({ mod: "Productos", key: accionKey });
+    checks.push({ mod: "Insumos", key: accionKey });
   } else if (modulo === "Empleados" || modulo === "Gestión de Empleados") {
-    modulosEquivalentes.push("Empleados", "Gestión de Empleados");
-  } else if (modulo === "Producción") {
-    modulosEquivalentes.push("Gestión de Producción");
+    checks.push({ mod: "Empleados", key: accionKey });
+    checks.push({ mod: "Gestión de Empleados", key: accionKey });
+  } else {
+    checks.push({ mod: modulo, key: accionKey });
   }
 
-  for (const mod of modulosEquivalentes) {
-    if (permisos.includes(`${mod}:${accionKey}`)) {
+  for (const { mod, key } of checks) {
+    if (permisos.includes(`${mod}:${key}`)) {
       return true;
     }
     const hasGranularForMod = permisos.some((p) => typeof p === "string" && p.startsWith(`${mod}:`));
@@ -135,6 +140,15 @@ export function hasPrivilege(user, modulo, accion = "ver") {
   }
 
   return false;
+}
+
+/**
+ * Determina si el usuario puede acceder al Punto de Venta (POS / crear venta física).
+ * Requiere privilegio "Crear" en "Gestión de Ventas" (o el permiso legado "Punto de Venta").
+ */
+export function canAccessPosModule(user) {
+  if (!user) return false;
+  return hasPrivilege(user, "Gestión de Ventas", "crear") || hasPrivilege(user, "Punto de Venta", "crear");
 }
 
 /**
@@ -154,10 +168,19 @@ export function parsePermisosYPrivilegios(permisosArray = []) {
       };
     } else {
       g.subPermisos.forEach((sub) => {
-        let isActivo = permisosArray.includes(sub.id);
         let hasGranular = permisosArray.some((p) => typeof p === "string" && p.startsWith(`${sub.id}:`));
+        let isActivo = permisosArray.includes(sub.id) || hasGranular;
 
-        // Retrocompatibilidad: roles que tenían "Punto de Venta" heredan acceso a "Gestión de Ventas"
+        // Compatibilidad con alias "Gestión de Empleados"
+        if (!isActivo && sub.id === "Empleados") {
+          const aliasGranular = permisosArray.some((p) => typeof p === "string" && p.startsWith("Gestión de Empleados:"));
+          if (permisosArray.includes("Gestión de Empleados") || aliasGranular) {
+            isActivo = true;
+            hasGranular = aliasGranular;
+          }
+        }
+
+        // Retrocompatibilidad: roles que tenían solo "Punto de Venta" heredan acceso a "Gestión de Ventas"
         if (!isActivo && sub.id === "Gestión de Ventas" && permisosArray.includes("Punto de Venta")) {
           isActivo = true;
           hasGranular = false;
@@ -174,13 +197,18 @@ export function parsePermisosYPrivilegios(permisosArray = []) {
             }
           };
         } else if (isActivo && hasGranular) {
+          const prefix =
+            sub.id === "Empleados" &&
+            !permisosArray.some((p) => typeof p === "string" && p.startsWith("Empleados:"))
+              ? "Gestión de Empleados"
+              : sub.id;
           result[sub.id] = {
             activo: true,
             privilegios: {
-              ver: permisosArray.includes(`${sub.id}:Ver`),
-              crear: permisosArray.includes(`${sub.id}:Crear`),
-              editar: permisosArray.includes(`${sub.id}:Editar`),
-              eliminar: permisosArray.includes(`${sub.id}:Eliminar`)
+              ver: permisosArray.includes(`${prefix}:Ver`),
+              crear: permisosArray.includes(`${prefix}:Crear`),
+              editar: permisosArray.includes(`${prefix}:Editar`),
+              eliminar: permisosArray.includes(`${prefix}:Eliminar`)
             }
           };
         } else {

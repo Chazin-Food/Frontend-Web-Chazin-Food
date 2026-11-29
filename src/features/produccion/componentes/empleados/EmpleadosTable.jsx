@@ -235,13 +235,24 @@ export function EmpleadosTable({
 
               <div className="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-1.5">
                 {isTrash ? (
-                  <button
-                    onClick={() => onRestore && onRestore(emp)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Restaurar</span>
-                  </button>
+                  <>
+                    <button
+                      onClick={() => onView && onView(emp)}
+                      title="Ver detalle del empleado"
+                      className="p-2 text-gray-600 hover:text-blue-600 bg-gray-100 dark:bg-gray-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-colors cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    {onRestore && (
+                      <button
+                        onClick={() => onRestore(emp)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Restaurar</span>
+                      </button>
+                    )}
+                  </>
                 ) : (
                   <>
                     <button
@@ -439,13 +450,24 @@ export function EmpleadosTable({
                   <td className="py-3 px-2 sm:px-3 text-center">
                     <div className="flex items-center justify-center gap-1">
                       {isTrash ? (
-                        <button
-                          onClick={() => onRestore && onRestore(emp)}
-                          title="Restaurar empleado"
-                          className="p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-lg transition-colors cursor-pointer"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                        </button>
+                        <>
+                          <button
+                            onClick={() => onView && onView(emp)}
+                            title="Ver detalle del empleado"
+                            className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                          {onRestore && (
+                            <button
+                              onClick={() => onRestore(emp)}
+                              title="Restaurar empleado"
+                              className="p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </>
                       ) : (
                         <>
                           {/* Ver Detalle */}

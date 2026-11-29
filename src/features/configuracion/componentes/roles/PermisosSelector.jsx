@@ -64,11 +64,24 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
   };
 
   // Alternar un privilegio específico dentro de un módulo
+  // Regla coherente: activar Crear/Editar/Eliminar activa Ver automáticamente;
+  // desactivar Ver desactiva el módulo completo para evitar permisos huérfanos sin visibilidad.
   const togglePrivilegio = (moduloId, accionId) => {
     const current = stateMap[moduloId] || { activo: false, privilegios: {} };
     const curPrivs = { ...(current.privilegios || {}) };
     const nextVal = !curPrivs[accionId];
-    curPrivs[accionId] = nextVal;
+
+    if (accionId === "ver" && !nextVal) {
+      curPrivs.ver = false;
+      curPrivs.crear = false;
+      curPrivs.editar = false;
+      curPrivs.eliminar = false;
+    } else {
+      curPrivs[accionId] = nextVal;
+      if (nextVal && accionId !== "ver") {
+        curPrivs.ver = true;
+      }
+    }
 
     // Verificar si queda al menos un privilegio activo
     const hasAnyActive = Object.values(curPrivs).some(Boolean);

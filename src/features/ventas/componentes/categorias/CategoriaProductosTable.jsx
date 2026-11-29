@@ -13,8 +13,11 @@ import { FoodIcon } from "@/shared/components/ui/FoodIcon";
 export function CategoriaProductosTable({
   categorias = [],
   onEdit,
-  onDelete
+  onDelete,
+  canEdit = true,
+  canDelete = true
 }) {
+  const hasActions = canEdit || canDelete;
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
 
@@ -115,22 +118,28 @@ export function CategoriaProductosTable({
                   <span className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-bold">
                     {c.cantidad || c.productosCount || 0} platillos
                   </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => onEdit(c)}
-                      title="Editar categoría"
-                      className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 cursor-pointer"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => onDelete(c.id, c.nombre)}
-                      title="Eliminar categoría"
-                      className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {hasActions && (
+                    <div className="flex items-center gap-2">
+                      {canEdit && (
+                        <button
+                          onClick={() => onEdit(c)}
+                          title="Editar categoría"
+                          className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 cursor-pointer"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => onDelete(c.id, c.nombre)}
+                          title="Eliminar categoría"
+                          className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -143,18 +152,18 @@ export function CategoriaProductosTable({
         <table className="w-full table-fixed text-left border-collapse">
           <thead>
             <tr className="bg-gray-50/50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-800 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              <th className="px-5 py-4 w-[28%]">Categoría</th>
-              <th className="px-5 py-4 w-[32%]">Descripción</th>
-              <th className="px-4 py-4 w-[16%]">Productos en Menú</th>
-              <th className="px-4 py-4 w-[12%]">Estado</th>
-              <th className="px-5 py-4 w-[12%] text-right">Acciones</th>
+              <th className={`px-5 py-4 ${hasActions ? "w-[28%]" : "w-[32%]"}`}>Categoría</th>
+              <th className={`px-5 py-4 ${hasActions ? "w-[32%]" : "w-[36%]"}`}>Descripción</th>
+              <th className={`px-4 py-4 ${hasActions ? "w-[16%]" : "w-[18%]"}`}>Productos en Menú</th>
+              <th className={`px-4 py-4 ${hasActions ? "w-[12%]" : "w-[14%]"}`}>Estado</th>
+              {hasActions && <th className="px-5 py-4 w-[12%] text-right">Acciones</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
             {totalRecords === 0 ? (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={hasActions ? 5 : 4}
                   className="px-6 py-12 text-center text-gray-500 dark:text-gray-400"
                 >
                   <UtensilsCrossed className="w-8 h-8 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
@@ -223,24 +232,30 @@ export function CategoriaProductosTable({
                           : c.estado || "Activo"}
                       </span>
                     </td>
-                    <td className="px-6 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => onEdit(c)}
-                          title="Editar categoría"
-                          className="p-2 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => onDelete(c.id, c.nombre)}
-                          title="Eliminar categoría"
-                          className="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+                    {hasActions && (
+                      <td className="px-6 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {canEdit && (
+                            <button
+                              onClick={() => onEdit(c)}
+                              title="Editar categoría"
+                              className="p-2 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              onClick={() => onDelete(c.id, c.nombre)}
+                              title="Eliminar categoría"
+                              className="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })

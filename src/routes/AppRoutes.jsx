@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
-import { hasPrivilege } from "@/features/configuracion/utils/privilegiosUtils";
+import { hasPrivilege, canAccessPosModule } from "@/features/configuracion/utils/privilegiosUtils";
 
 function safeInternalRedirect(raw) {
   if (typeof raw !== "string") return "/";
@@ -334,49 +334,55 @@ export function AppRoutes() {
     );
   }
 
-  // ── Any other role (e.g. Vendedor): privilege-based access ──
+  // ── Any other role (Vendedor u otros roles personalizados): 100% basado en permisos y privilegios reales ──
   const allowedRoutesMap = new Map();
   for (const [perm, routeConfig] of Object.entries(PERMISSION_ROUTE_MAP)) {
+    if (perm === "Punto de Venta" || perm === "Vendedor") continue;
     if (hasPrivilege(user, perm, "ver") && !allowedRoutesMap.has(routeConfig.path)) {
       allowedRoutesMap.set(routeConfig.path, routeConfig);
     }
   }
-  const isVendedor = userRol === "vendedor" || userRol.includes("vendedor") || user?.idRol === 3;
-  if (isVendedor) {
-    // El rol Vendedor tiene acceso completo a los módulos de Ventas y Producción
-    const vendedorPerms = [
-      "Punto de Venta",
-      "Gestión de Ventas",
-      "Devoluciones",
-      "Clientes",
-      "Categoría Productos",
-      "Productos",
-      "Gestión de Producción"
-    ];
-    for (const perm of vendedorPerms) {
-      if (PERMISSION_ROUTE_MAP[perm] && !allowedRoutesMap.has(PERMISSION_ROUTE_MAP[perm].path)) {
-        allowedRoutesMap.set(PERMISSION_ROUTE_MAP[perm].path, PERMISSION_ROUTE_MAP[perm]);
-      }
-    }
-  } else if (
-    (hasPrivilege(user, "Gestión de Ventas", "crear") || hasPrivilege(user, "Gestión de Ventas", "ver")) &&
-    !allowedRoutesMap.has("ventas/pos")
-  ) {
+  if (canAccessPosModule(user) && !allowedRoutesMap.has("ventas/pos")) {
     allowedRoutesMap.set("ventas/pos", PERMISSION_ROUTE_MAP["Punto de Venta"]);
   }
   const allowedRoutes = Array.from(allowedRoutesMap.values());
+  const nonIndexRoutes = allowedRoutes.filter((r) => r.path !== "");
 
-  const hasDashboard = hasPrivilege(user, "Dashboard", "ver");
-  // Para rol Vendedor, entrar de una vez a la sección de crear venta (/ventas/pos)
+  const isVendedor = userRol === "vendedor" || userRol.includes("vendedor") || Number(user?.idRol) === 3;
+  const hasDashboard = allowedRoutesMap.has("");
+  const hasPos = allowedRoutesMap.has("ventas/pos");
+  const hasGestionVentas = allowedRoutesMap.has("ventas/gestion-ventas");
+
   const defaultPath = isVendedor
-    ? "ventas/pos"
-    : hasPrivilege(user, "Gestión de Ventas", "ver")
-      ? "ventas/gestion-ventas"
-      : hasPrivilege(user, "Punto de Venta", "ver")
-        ? "ventas/pos"
-        : allowedRoutes.length > 0
-          ? allowedRoutes[0].path
-          : "";
+    ? hasPos
+      ? "ventas/pos"
+      : hasGestionVentas
+        ? "ventas/gestion-ventas"
+        : hasDashboard
+          ? ""
+          : nonIndexRoutes[0]?.path || ""
+    : hasDashboard
+      ? ""
+      : hasGestionVentas
+        ? "ventas/gestion-ventas"
+        : hasPos
+          ? "ventas/pos"
+          : nonIndexRoutes[0]?.path || "";
+
+  const fallbackHomeTarget = defaultPath ? `/${defaultPath}` : "/";
+
+  const noModulesFallback = (
+    <div className="p-6 sm:p-10 max-w-lg mx-auto text-center space-y-3">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 shadow-xs space-y-2">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
+          Sin módulos habilitados
+        </h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          Tu rol actual no tiene permisos de visualización activos. Solicita a un administrador habilitar los módulos correspondientes en Roles y Permisos.
+        </p>
+      </div>
+    </div>
+  );
 
   return (
     <Suspense fallback={<ChazinLoader fullScreen size="lg" text="CARGANDO..." />}>
@@ -391,23 +397,20 @@ export function AppRoutes() {
         <Route path="/finalizar-pedido" element={<ClienteCheckout />} />
         <Route
           path="/perfil"
-          element={<SmartPerfilRoute user={user} isCliente={false} staffHomePath={defaultPath ? `/${defaultPath}` : "/"} />}
+          element={<SmartPerfilRoute user={user} isCliente={false} staffHomePath={fallbackHomeTarget} />}
         />
         <Route path="/" element={<Layout />}>
-          {isVendedor ? (
-            <Route index element={<Navigate to="/ventas/pos" replace />} />
-          ) : hasDashboard ? (
+          {hasDashboard ? (
             <Route index element={<Dashboard />} />
           ) : defaultPath ? (
             <Route index element={<Navigate to={`/${defaultPath}`} replace />} />
           ) : (
-            <Route index element={<Dashboard />} />
+            <Route index element={noModulesFallback} />
           )}
-          {allowedRoutes.map(
-            (route) =>
-              route.path !== "" && <Route key={route.path} path={route.path} element={route.element} />
-          )}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {nonIndexRoutes.map((route) => (
+            <Route key={route.path} path={route.path} element={route.element} />
+          ))}
+          <Route path="*" element={<Navigate to={fallbackHomeTarget} replace />} />
         </Route>
       </Routes>
     </Suspense>

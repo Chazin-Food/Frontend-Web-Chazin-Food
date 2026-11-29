@@ -163,10 +163,7 @@ function CustomProductoTooltip({ active, payload }) {
 export function Dashboard() {
   const isDark = useDarkMode();
   const { user } = useAuth();
-  const canViewDevoluciones =
-    hasPrivilege(user, "Devoluciones", "ver") ||
-    hasPrivilege(user, "Gestión de Ventas", "ver") ||
-    hasPrivilege(user, "Ventas", "ver");
+  const canViewDevoluciones = hasPrivilege(user, "Devoluciones", "ver");
 
   useEffect(() => {
     if (hasPrivilege(user, "Insumos", "ver")) {

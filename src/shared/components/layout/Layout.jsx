@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
-import { hasPrivilege } from "@/features/configuracion/utils/privilegiosUtils";
+import { hasPrivilege, canAccessPosModule } from "@/features/configuracion/utils/privilegiosUtils";
 import { useDarkMode } from "@/shared/hooks/useDarkMode";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { prefetchRoute, prefetchRoutes } from "@/routes/routePrefetch";
@@ -200,15 +200,18 @@ export function Layout() {
     }
   };
 
-  // Filter nav items based on permissions
+  // Filter nav items strictly based on assigned role permissions & privileges
+  const hasDashboard = hasPerm("Dashboard");
+  const canAccessPos = canAccessPosModule(user);
+
   const allComprasItems = [
     { to: "/compras/categoria-insumos", label: "Categoría Insumos", perm: "Categoría Insumos" },
     { to: "/compras/insumos", label: "Insumos", perm: "Insumos" },
     { to: "/compras/proveedores", label: "Proveedores", perm: "Proveedores" },
     { to: "/compras/gestion", label: "Gestión de Compras", perm: "Gestión de Compras" }
   ];
-  const comprasItems = allComprasItems.filter(i => hasPerm(i.perm));
-  const showCompras = hasPerm("Compras") || comprasItems.length > 0;
+  const comprasItems = allComprasItems.filter((i) => hasPerm(i.perm));
+  const showCompras = comprasItems.length > 0;
 
   const allProduccionItems = [
     { to: "/ventas/categoria-productos", label: "Categoría Productos", perm: "Categoría Productos" },
@@ -216,10 +219,8 @@ export function Layout() {
     { to: "/produccion/empleados", label: "Gestión de Empleados", perm: "Empleados" },
     { to: "/produccion/gestion", label: "Gestión de Producción", perm: "Gestión de Producción" }
   ];
-  const produccionItems = isVendedor
-    ? allProduccionItems
-    : allProduccionItems.filter(i => hasPerm(i.perm) || (i.perm === "Empleados" && hasPerm("Producción")));
-  const showProduccion = isVendedor || hasPerm("Producción") || produccionItems.length > 0;
+  const produccionItems = allProduccionItems.filter((i) => hasPerm(i.perm));
+  const showProduccion = produccionItems.length > 0;
   const produccionPaths = produccionItems.map((i) => i.to);
 
   const allVentasItems = [
@@ -227,26 +228,23 @@ export function Layout() {
     { to: "/ventas/gestion-ventas", label: "Gestión de Ventas", perm: "Gestión de Ventas" },
     { to: "/ventas/devoluciones", label: "Devoluciones", perm: "Devoluciones" }
   ];
-  const ventasItems = isVendedor
-    ? allVentasItems
-    : allVentasItems.filter((i) =>
-        hasPerm(i.perm) ||
-        (i.perm === "Devoluciones" && (hasPerm("Gestión de Ventas") || hasPerm("Ventas")))
-      );
-  const showVentas = isVendedor || hasPerm("Ventas") || ventasItems.length > 0;
-  const ventasPaths = [...ventasItems.map((i) => i.to), "/ventas/pos"];
+  const ventasItems = allVentasItems.filter((i) => hasPerm(i.perm));
+  const showVentas = ventasItems.length > 0;
+  const ventasPaths = [...ventasItems.map((i) => i.to), ...(canAccessPos ? ["/ventas/pos"] : [])];
 
   const allConfigItems = [
     { to: "/configuracion/roles", label: "Roles", perm: "Roles" }
   ];
-  const configItems = allConfigItems.filter(i => hasPerm(i.perm));
-  const showConfig = hasPerm("Configuración") || configItems.length > 0;
+  const configItems = allConfigItems.filter((i) => hasPerm(i.perm));
+  const showConfig = configItems.length > 0;
 
   const allUsuariosItems = [
     { to: "/configuracion/usuarios", label: "Gestión de Usuarios", perm: "Usuarios" }
   ];
-  const usuariosItems = allUsuariosItems.filter(i => hasPerm(i.perm));
-  const showUsuarios = hasPerm("Usuarios") || usuariosItems.length > 0;
+  const usuariosItems = allUsuariosItems.filter((i) => hasPerm(i.perm));
+  const showUsuarios = usuariosItems.length > 0;
+
+  const adminTopItems = [...configItems, ...usuariosItems];
 
   const getPageTitle = (path) => {
     if (path === "/ventas/pos") return "Punto de Venta";
@@ -270,7 +268,7 @@ export function Layout() {
   const isPosView = location.pathname === "/ventas/pos";
   const showFullTopHeader = isVendedor || isPosView;
 
-  // Menús agrupados para la barra superior (POS / Vendedor) — reduce ruido visual de íconos sueltos
+  // Menús agrupados dinámicos para la barra superior (Vendedor) — aparecen y desaparecen según Roles y Permisos
   const topGroupedMenus = [
     {
       id: "ventas",
@@ -281,11 +279,7 @@ export function Layout() {
         p.startsWith("/ventas/detalle") ||
         p.startsWith("/ventas/clientes") ||
         p.startsWith("/ventas/devoluciones"),
-      items: [
-        { to: "/ventas/clientes", label: "Clientes" },
-        { to: "/ventas/gestion-ventas", label: "Gestión de Ventas" },
-        { to: "/ventas/devoluciones", label: "Devoluciones" }
-      ]
+      items: ventasItems
     },
     {
       id: "produccion",
@@ -295,13 +289,24 @@ export function Layout() {
         p.startsWith("/ventas/categoria-productos") ||
         p === "/ventas/productos" ||
         p.startsWith("/produccion"),
-      items: [
-        { to: "/ventas/categoria-productos", label: "Categoría Productos" },
-        { to: "/ventas/productos", label: "Productos Terminados" },
-        { to: "/produccion/gestion", label: "Gestión de Producción" }
-      ]
+      items: produccionItems
+    },
+    {
+      id: "compras",
+      label: "Compras",
+      icon: ShoppingCart,
+      isActive: (p) => p.startsWith("/compras"),
+      items: comprasItems
+    },
+    {
+      id: "administracion",
+      label: "Administración",
+      icon: Settings,
+      isActive: (p) => p.startsWith("/configuracion"),
+      items: adminTopItems
     }
-  ];
+  ].filter((group) => group.items.length > 0);
+  const hasAnyVendedorTopNav = hasDashboard || canAccessPos || topGroupedMenus.length > 0;
 
   return (
     <div className="flex h-[100dvh] bg-gray-50 dark:bg-gray-950 overflow-hidden">
@@ -773,7 +778,11 @@ export function Layout() {
                     </button>
                   )}
 
-                  <Link to={isPosView && !isVendedor ? "/ventas/gestion-ventas" : "/"} className="flex items-center gap-2 sm:gap-2.5 min-w-0 hover:opacity-90 transition-opacity" title={isPosView && !isVendedor ? "Volver a Gestión de Ventas" : "Ir al inicio"}>
+                  <Link
+                    to={isPosView && !isVendedor ? (hasPerm("Gestión de Ventas") ? "/ventas/gestion-ventas" : "/") : "/"}
+                    className="flex items-center gap-2 sm:gap-2.5 min-w-0 hover:opacity-90 transition-opacity"
+                    title={isPosView && !isVendedor ? (hasPerm("Gestión de Ventas") ? "Volver a Gestión de Ventas" : "Volver al inicio") : "Ir al inicio"}
+                  >
                     <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl overflow-hidden shrink-0 border border-slate-200 dark:border-gray-700 bg-white">
                       <img src={logoImg} alt="Chazin Food" width="36" height="36" loading="eager" decoding="async" className="w-full h-full object-contain" />
                     </div>
@@ -801,13 +810,15 @@ export function Layout() {
                       {darkMode ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4" />}
                     </button>
                     <Link
-                      to="/ventas/gestion-ventas"
+                      to={hasPerm("Gestión de Ventas") ? "/ventas/gestion-ventas" : "/"}
                       className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 shadow-xs transition-all active:scale-95 cursor-pointer shrink-0"
-                      title="Volver a Gestión de Ventas"
+                      title={hasPerm("Gestión de Ventas") ? "Volver a Gestión de Ventas" : "Volver al inicio"}
                     >
                       <ArrowLeft className="w-4 h-4 shrink-0" />
                       <span className="sm:hidden">Volver</span>
-                      <span className="hidden sm:inline">Volver a Gestión de Ventas</span>
+                      <span className="hidden sm:inline">
+                        {hasPerm("Gestión de Ventas") ? "Volver a Gestión de Ventas" : "Volver al inicio"}
+                      </span>
                     </Link>
                   </div>
                 )}
@@ -853,25 +864,42 @@ export function Layout() {
                 )}
               </div>
 
-              {/* Center: Navegación agrupada para Vendedor / POS (sin saturación de íconos sueltos) */}
-              {isVendedor && (
+              {/* Center: Navegación dinámica por Roles y Permisos para Vendedor */}
+              {isVendedor && hasAnyVendedorTopNav && (
                 <nav
                   ref={topNavRef}
                   aria-label="Módulos accesibles"
                   className="w-full xl:w-auto xl:min-w-0 flex flex-wrap items-center gap-1.5 bg-gray-100/90 dark:bg-gray-800/90 p-1 rounded-2xl border border-gray-200/80 dark:border-gray-700 shadow-2xs"
                 >
-                  <Link
-                    to="/ventas/pos"
-                    onMouseEnter={() => prefetchRoute("/ventas/pos")}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-                      location.pathname === "/ventas/pos"
-                        ? "bg-red-600 text-white shadow-xs font-bold"
-                        : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 font-semibold"
-                    }`}
-                  >
-                    <Store className="w-3.5 h-3.5 shrink-0" />
-                    <span>Punto de Venta</span>
-                  </Link>
+                  {hasDashboard && (
+                    <Link
+                      to="/"
+                      onMouseEnter={() => prefetchRoute("/")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-all shrink-0 cursor-pointer ${
+                        isActive("/")
+                          ? "bg-red-600 text-white shadow-xs font-bold"
+                          : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 font-semibold"
+                      }`}
+                    >
+                      <Home className="w-3.5 h-3.5 shrink-0" />
+                      <span>Dashboard</span>
+                    </Link>
+                  )}
+
+                  {canAccessPos && (
+                    <Link
+                      to="/ventas/pos"
+                      onMouseEnter={() => prefetchRoute("/ventas/pos")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-all shrink-0 cursor-pointer ${
+                        location.pathname === "/ventas/pos"
+                          ? "bg-red-600 text-white shadow-xs font-bold"
+                          : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 font-semibold"
+                      }`}
+                    >
+                      <Store className="w-3.5 h-3.5 shrink-0" />
+                      <span>Punto de Venta</span>
+                    </Link>
+                  )}
 
                   {topGroupedMenus.map((group) => {
                     const GroupIcon = group.icon;

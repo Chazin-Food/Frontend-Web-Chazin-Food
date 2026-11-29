@@ -13,7 +13,7 @@ import {
   Search
 } from "lucide-react";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
-import { hasPrivilege } from "@/shared/utils/privilegiosUtils";
+import { hasPrivilege, canAccessPosModule } from "@/shared/utils/privilegiosUtils";
 import { useGestionVentas } from "../hooks/useGestionVentas";
 import { VentasStatsCards } from "../componentes/gestion/VentasStatsCards";
 import { VentasTable } from "../componentes/gestion/VentasTable";
@@ -89,6 +89,7 @@ export function GestionVentas() {
   } = useGestionVentas();
 
   const { user } = useAuth();
+  const canCreate = canAccessPosModule(user);
   const canEdit = hasPrivilege(user, "Gestión de Ventas", "editar");
   const canCancel = hasPrivilege(user, "Gestión de Ventas", "eliminar");
 
@@ -447,13 +448,15 @@ export function GestionVentas() {
             Monitoreo de ventas, historial completo y análisis comercial
           </p>
         </div>
-        <button
-          onClick={() => navigate("/ventas/pos")}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#F05454] hover:bg-[#d84040] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Crear venta</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => navigate("/ventas/pos")}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#F05454] hover:bg-[#d84040] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span>Crear venta</span>
+          </button>
+        )}
       </div>
 
       {/* Top 4 Stats Cards */}

@@ -16,8 +16,8 @@ const NuevaDevolucionModal = lazy(() =>
 
 export default function Devoluciones() {
   const { user } = useAuth();
-  const canCreate = hasPrivilege(user, "Devoluciones", "crear") || hasPrivilege(user, "Gestión de Ventas", "crear");
-  const canManage = hasPrivilege(user, "Devoluciones", "editar") || hasPrivilege(user, "Gestión de Ventas", "editar");
+  const canCreate = hasPrivilege(user, "Devoluciones", "crear");
+  const canManage = hasPrivilege(user, "Devoluciones", "editar");
 
   const {
     devoluciones,

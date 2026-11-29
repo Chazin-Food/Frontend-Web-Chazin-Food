@@ -5,6 +5,8 @@ import { useNotifications } from "@/shared/hooks/useNotifications";
 import { matchVentaMultiCriteria } from "@/shared/utils/searchUtils";
 import { recordLocalDeliveryTimeMode } from "@/features/produccion/utils/tiempoProduccionUtils";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
+import { useAuth } from "@/features/autenticacion/hooks/useAuth";
+import { hasPrivilege } from "@/shared/utils/privilegiosUtils";
 
 const VENTAS_URL_DEFAULTS = {
   tab: "pedidos_pagados",
@@ -26,6 +28,8 @@ const VENTAS_URL_DEFAULTS = {
 };
 
 export function useGestionVentas() {
+  const { user } = useAuth();
+  const canViewDevoluciones = hasPrivilege(user, "Devoluciones", "ver");
   const notify = useNotifications();
   const { filters, setFilter, setFilters } = useUrlFilters(VENTAS_URL_DEFAULTS);
 
@@ -131,7 +135,7 @@ export function useGestionVentas() {
       const [resList, statsData, devsData] = await Promise.all([
         ventasService.getVentas(listParams),
         ventasService.getStats(baseQueryParams).catch(() => null),
-        devolucionesService.getDevoluciones().catch(() => [])
+        canViewDevoluciones ? devolucionesService.getDevoluciones().catch(() => []) : Promise.resolve([])
       ]);
 
       const devsArr = Array.isArray(devsData) ? devsData : (Array.isArray(devsData?.data) ? devsData.data : []);
@@ -167,7 +171,8 @@ export function useGestionVentas() {
     serverMetodoPago,
     serverPage,
     serverLimit,
-    shouldUseServerPagination
+    shouldUseServerPagination,
+    canViewDevoluciones
   ]);
 
   useEffect(() => {

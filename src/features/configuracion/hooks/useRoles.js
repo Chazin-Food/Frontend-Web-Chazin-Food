@@ -2,9 +2,19 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { rolesService } from "../servicios/rolesService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { useConfirm } from "@/shared/context/ConfirmContext";
+import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { matchesSmartSearch, formatStatusTokens, formatIdTokens } from "@/shared/utils/searchUtils";
 import { validateNombreRol } from "@/shared/utils/validationUtils";
 import { AlertTriangle, AlertCircle } from "lucide-react";
+
+const broadcastRolesUpdated = (roleId) => {
+  try {
+    localStorage.setItem(
+      "chazin_roles_sync",
+      JSON.stringify({ roleId: String(roleId || ""), ts: Date.now() })
+    );
+  } catch (_) {}
+};
 
 const isRolActivo = (estado) =>
   estado === "Activo" ||
@@ -16,6 +26,7 @@ const isRolActivo = (estado) =>
 export function useRoles() {
   const { success, error: notifError, confirmDelete } = useNotifications();
   const { confirm } = useConfirm();
+  const { refreshUser } = useAuth();
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -153,6 +164,8 @@ export function useRoles() {
       if (updated && updated.id) {
         setRoles((prev) => prev.map((r) => (String(r.id) === String(updated.id) ? { ...r, ...updated } : r)));
       }
+      broadcastRolesUpdated(id);
+      refreshUser?.({ force: true });
       await fetchRoles({ forceRefresh: true, silent: true });
       return true;
     } catch (err) {
@@ -177,6 +190,8 @@ export function useRoles() {
       if (updated && updated.id) {
         setRoles((prev) => prev.map((r) => (String(r.id) === String(updated.id) ? { ...r, ...updated } : r)));
       }
+      broadcastRolesUpdated(id);
+      refreshUser?.({ force: true });
       await fetchRoles({ forceRefresh: true, silent: true });
       return true;
     } catch (err) {
@@ -231,6 +246,8 @@ export function useRoles() {
         )
       );
       success("Estado Cambiado", `El rol "${rolActual.nombre}" ahora está ${estadoFinal}`);
+      broadcastRolesUpdated(rolActual.id);
+      refreshUser?.({ force: true });
       await fetchRoles({ forceRefresh: true, silent: true });
       return true;
     } catch (err) {

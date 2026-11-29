@@ -12,6 +12,8 @@ import {
   X,
   Activity
 } from "lucide-react";
+import { useAuth } from "@/features/autenticacion/hooks/useAuth";
+import { hasPrivilege } from "@/shared/utils/privilegiosUtils";
 import { useEmpleados } from "../hooks/useEmpleados";
 import { EmpleadosTable } from "../componentes/empleados/EmpleadosTable";
 import { EmpleadoModal } from "../componentes/empleados/EmpleadoModal";
@@ -23,6 +25,11 @@ import { getColombiaDateISO, extractDateOnlyISO } from "@/shared/utils/dateUtils
 import { exportTableToExcel } from "@/shared/utils/excelExport";
 
 export function Empleados() {
+  const { user } = useAuth();
+  const canCreate = hasPrivilege(user, "Empleados", "crear");
+  const canEdit = hasPrivilege(user, "Empleados", "editar");
+  const canDelete = hasPrivilege(user, "Empleados", "eliminar");
+
   const {
     empleados,
     papeleraEmpleados,
@@ -50,11 +57,13 @@ export function Empleados() {
   const [viewMode, setViewMode] = useState("activos"); // "activos" | "papelera"
 
   const handleOpenCreate = () => {
+    if (!canCreate) return;
     setSelectedEmpleado(null);
     setModalOpen(true);
   };
 
   const handleOpenEdit = (emp) => {
+    if (!canEdit) return;
     setSelectedEmpleado(emp);
     setModalOpen(true);
   };
@@ -65,6 +74,8 @@ export function Empleados() {
   };
 
   const handleSave = async (formData) => {
+    if (selectedEmpleado && !canEdit) return;
+    if (!selectedEmpleado && !canCreate) return;
     let ok = false;
     if (selectedEmpleado) {
       ok = await updateEmpleado(selectedEmpleado.idEmpleado, formData);
@@ -78,6 +89,7 @@ export function Empleados() {
   };
 
   const handleDelete = async (emp) => {
+    if (!canDelete) return;
     const confirmed = await confirm({
       title: "¿Enviar a la Papelera?",
       message: `El empleado ${emp.nombre} ${emp.apellidos} será trasladado a la papelera. Podrás restaurarlo en cualquier momento.`,
@@ -91,6 +103,7 @@ export function Empleados() {
   };
 
   const handleRestore = async (emp) => {
+    if (!canEdit) return;
     await restoreEmpleado(emp.idEmpleado);
   };
 
@@ -252,13 +265,15 @@ export function Empleados() {
             <span>Exportar Excel</span>
           </button>
 
-          <button
-            onClick={handleOpenCreate}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition-all shadow-md shadow-red-600/20 active:scale-95 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Nuevo Empleado</span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={handleOpenCreate}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition-all shadow-md shadow-red-600/20 active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Nuevo Empleado</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -411,9 +426,9 @@ export function Empleados() {
           <EmpleadosTable
             empleados={papeleraEmpleados}
             onView={handleOpenView}
-            onEdit={handleRestore}
-            onDelete={handleRestore}
-            onRestore={handleRestore}
+            onEdit={canEdit ? handleRestore : null}
+            onDelete={canEdit ? handleRestore : null}
+            onRestore={canEdit ? handleRestore : null}
             canEdit={false}
             canDelete={false}
             isTrash={true}
@@ -425,6 +440,8 @@ export function Empleados() {
           onView={handleOpenView}
           onEdit={handleOpenEdit}
           onDelete={handleDelete}
+          canEdit={canEdit}
+          canDelete={canDelete}
           isTrash={false}
         />
       )}
