@@ -4664,7 +4664,7 @@ export function FastFoodProductModal({
 
     return (
       <div className="w-full pb-24 sm:pb-2">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-5 items-start">
           {/* ═══ COLUMNA 1 — IZQUIERDA (3 COLS EN XL): FOTO + INDICADORES + PROMO ACTIVA ═══ */}
           <div className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 space-y-3">
             {/* 1. Escenario Fotográfico Sin Barras Negras */}
@@ -4733,7 +4733,7 @@ export function FastFoodProductModal({
               <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
                 <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/15 text-[10.5px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-sm">
                   <FoodIcon name={producto.nombre} category={producto.categoria} size={13} stroke={2} className="text-white shrink-0" />
-                  <span className="truncate max-w-[135px]">{producto.categoria || "Especialidad"}</span>
+                  <span className="truncate max-w-[180px]">{producto.categoria || "Especialidad"}</span>
                 </span>
 
                 {promoBadgeLabel && (
@@ -5185,7 +5185,7 @@ export function FastFoodProductModal({
                   <span className="text-[10px] text-slate-400 font-medium">Opcional</span>
                 </div>
 
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {(isDrink ? QUICK_DRINK_TAGS : QUICK_KITCHEN_TAGS).map((tag) => {
                     const active = customObservation.includes(tag);
                     return (

@@ -402,8 +402,8 @@ export function PosCheckoutModal({
       {/* Header limpio y sobrio (sticky cuando es vista completa) */}
       <header
         className={`${
-          asPage ? "sticky top-0 z-20" : ""
-        } bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/85 dark:border-gray-800 px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3 shrink-0`}
+          asPage ? "sticky top-0 z-20 px-3 sm:px-5 lg:px-6 py-2.5" : "px-4 sm:px-6 lg:px-8 py-3"
+        } bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/85 dark:border-gray-800 flex items-center justify-between gap-3 shrink-0`}
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {asPage && (
@@ -471,7 +471,7 @@ export function PosCheckoutModal({
         <div
           className={
             asPage
-              ? "w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+              ? "w-full max-w-[1960px] mx-auto px-3 sm:px-5 lg:px-6 py-3 sm:py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
               : "p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
           }
         >

@@ -592,7 +592,7 @@ export default function PosVendedor() {
     return (
       <div className="min-h-full w-full bg-[#F8FAFC] dark:bg-gray-950 flex flex-col">
         {/* Sub-barra superior fija con regreso al menú y resumen rápido del pedido */}
-        <div className="sticky top-0 z-20 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-gray-800 px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
+        <div className="sticky top-0 z-20 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-gray-800 px-3 sm:px-5 lg:px-6 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -639,7 +639,7 @@ export default function PosVendedor() {
           </div>
         </div>
 
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-1">
+        <div className="w-full max-w-[1960px] mx-auto px-3 sm:px-5 lg:px-6 py-3 sm:py-4 flex-1">
           <Suspense
             fallback={
               <div className="py-16 flex items-center justify-center">
