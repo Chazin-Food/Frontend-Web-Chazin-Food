@@ -38,8 +38,10 @@ import {
   Play,
   Check,
   Archive,
-  Eye
+  Eye,
+  Ban
 } from "lucide-react";
+import { doesTermMatchInsumo } from "@/shared/utils/observationInsumoUtils";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { useDarkMode } from "@/shared/hooks/useDarkMode";
 import { loadPrefs, savePref } from "@/shared/utils/secureStorage";
@@ -715,12 +717,20 @@ export function CocineroDashboard() {
           informacionNutricional: ft.informacionNutricional || "",
           condicionesAlmacenamiento: ft.condicionesAlmacenamiento || "",
           vidaUtil: ft.vidaUtil || "",
-          ingredientes: (ft.detalles || []).map((d) => ({
-            idInsumo: d.idInsumo,
-            nombre: d.insumo?.nombre || d.nombreInsumo || `Insumo #${d.idInsumo}`,
-            cantidad: `${d.cantidad || 1} ${d.unidadMedida || d.insumo?.unidadMedida || "und"}`,
-            tipo: "BASE"
-          })),
+          ingredientes: (ft.detalles || []).map((d) => {
+            const ingNombre = d.insumo?.nombre || d.nombreInsumo || `Insumo #${d.idInsumo}`;
+            const removedArr = Array.isArray(producto.ingredientesRemovidos)
+              ? producto.ingredientesRemovidos
+              : [];
+            const isOmitido = removedArr.some((rem) => doesTermMatchInsumo(rem, ingNombre));
+            return {
+              idInsumo: d.idInsumo,
+              nombre: isOmitido ? `${ingNombre} (OMITIR - pedido cliente)` : ingNombre,
+              cantidad: `${d.cantidad || 1} ${d.unidadMedida || d.insumo?.unidadMedida || "und"}`,
+              omitido: isOmitido,
+              tipo: isOmitido ? "REMOVIDO_CLIENTE" : "BASE"
+            };
+          }),
           pasos
         });
         return;
@@ -1423,40 +1433,93 @@ export function CocineroDashboard() {
 
                   {/* ── Card Body (Compact Summary — Full Details in Ver detalle) ── */}
                   {isExpanded && (
-                    <div className="p-3.5 space-y-1.5 max-h-60 overflow-y-auto flex-1">
+                    <div className="p-3.5 space-y-1.5 max-h-64 overflow-y-auto flex-1">
                       {items.length === 0 ? (
                         <p className="text-xs text-gray-400 italic text-center py-4">Sin platillos desglosados en orden</p>
                       ) : (
                         items.map((prod, idx) => {
                           const adCount = Array.isArray(prod.adiciones) ? prod.adiciones.length : 0;
-                          const hasNote = Boolean(
-                            cleanNote(prod.observaciones || prod.observacion || prod.nota || prod.especificaciones, prod.nombre)
+                          const prodCleanedNote = cleanNote(
+                            prod.observaciones || prod.observacion || prod.nota || prod.especificaciones,
+                            prod.nombre
                           );
+                          const hasNote = Boolean(prodCleanedNote);
+                          const removedFromList = Array.isArray(prod.ingredientesRemovidos)
+                            ? prod.ingredientesRemovidos.map((r) => String(r || "").trim()).filter(Boolean)
+                            : [];
+                          const removedFromRecipe = Array.isArray(prod.receta?.ingredientes)
+                            ? prod.receta.ingredientes
+                                .filter((ing) => ing?.omitido)
+                                .map((ing) =>
+                                  String(ing.nombre || "")
+                                    .replace(/^[+🔄]\s*/, "")
+                                    .replace(/\s*\(OMITIR.*\)\s*$/i, "")
+                                    .trim()
+                                )
+                                .filter(Boolean)
+                            : [];
+                          const removedSet = new Set();
+                          const removedChips = [];
+                          for (const name of [...removedFromList, ...removedFromRecipe]) {
+                            const k = name.toLowerCase();
+                            if (!removedSet.has(k)) {
+                              removedSet.add(k);
+                              removedChips.push(name);
+                            }
+                          }
 
                           return (
                             <div
                               key={idx}
-                              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-gray-50/80 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 text-xs"
+                              className={`px-2.5 py-1.5 rounded-xl border text-xs space-y-1.5 ${
+                                removedChips.length > 0
+                                  ? "bg-red-50/50 dark:bg-red-950/20 border-red-200/80 dark:border-red-900/50"
+                                  : "bg-gray-50/80 dark:bg-gray-800/40 border-gray-100 dark:border-gray-800"
+                              }`}
                             >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#F05454]/10 text-[#F05454] text-[11px] font-black shrink-0">
-                                  {prod.cantidad}x
-                                </span>
-                                <span className="font-bold text-gray-900 dark:text-gray-100 truncate">
-                                  {prod.nombre}
-                                  {prod.varianteNombre && !prod.esVarianteBase ? ` (${prod.varianteNombre})` : ""}
-                                </span>
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#F05454]/10 text-[#F05454] text-[11px] font-black shrink-0">
+                                    {prod.cantidad}x
+                                  </span>
+                                  <span className="font-bold text-gray-900 dark:text-gray-100 truncate">
+                                    {prod.nombre}
+                                    {prod.varianteNombre && !prod.esVarianteBase ? ` (${prod.varianteNombre})` : ""}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                                  {prod.esVarianteDeEvento && (
+                                    <EventoTag size="xs" />
+                                  )}
+                                  {adCount > 0 && <span>+{adCount} adic.</span>}
+                                  {hasNote && <span>· Nota</span>}
+                                </div>
                               </div>
-                              <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold text-gray-500 dark:text-gray-400">
-                                {prod.esVarianteDeEvento && (
-                                  <EventoTag size="xs" />
-                                )}
-                                {adCount > 0 && <span>+{adCount} adic.</span>}
-                                {hasNote && <span>· Nota</span>}
-                              </div>
+
+                              {removedChips.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1 pl-6">
+                                  {removedChips.map((rem, rIdx) => (
+                                    <span
+                                      key={rIdx}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-200 border border-red-300/80 dark:border-red-800 text-[10px] font-black uppercase tracking-tight"
+                                    >
+                                      <Ban className="w-2.5 h-2.5 shrink-0" />
+                                      <span>SIN {rem}</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                           );
                         })
+                      )}
+                      {cleanNote(ped.observacionCocina || ped.observaciones) && (
+                        <div className="px-2.5 py-1.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-1.5">
+                          <FileText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                          <span className="font-semibold leading-snug line-clamp-2">
+                            {cleanNote(ped.observacionCocina || ped.observaciones)}
+                          </span>
+                        </div>
                       )}
                     </div>
                   )}

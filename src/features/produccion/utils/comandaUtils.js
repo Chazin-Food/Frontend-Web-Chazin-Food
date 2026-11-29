@@ -129,6 +129,17 @@ export function imprimirComanda(orden) {
       margin-top: 2px;
       padding-left: 4px;
     }
+    .item-omit {
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      margin-top: 3px;
+      padding: 2px 5px;
+      border: 1.5px solid #000;
+      background: #000;
+      color: #fff;
+      display: inline-block;
+    }
     .checklist-box {
       border: 1px solid #000;
       border-radius: 4px;
@@ -228,6 +239,26 @@ export function imprimirComanda(orden) {
         const obs = p.observaciones || p.nota || "";
         const varCambios = Array.isArray(p.varianteCambios) ? p.varianteCambios : [];
         const ings = Array.isArray(p.receta?.ingredientes) ? p.receta.ingredientes : [];
+        const activeIngs = ings.filter(ing => !ing?.omitido);
+        const removedIngsSet = new Set();
+        const removedIngs = [];
+        for (const r of [
+          ...(Array.isArray(p.ingredientesRemovidos) ? p.ingredientesRemovidos : []),
+          ...ings
+            .filter(ing => ing?.omitido)
+            .map(ing =>
+              String(ing.nombre || "")
+                .replace(/^[+🔄]\s*/, "")
+                .replace(/\s*\(OMITIR.*\)\s*$/i, "")
+                .trim()
+            )
+        ]) {
+          const clean = String(r || "").trim();
+          const key = clean.toLowerCase();
+          if (!clean || removedIngsSet.has(key)) continue;
+          removedIngsSet.add(key);
+          removedIngs.push(clean);
+        }
         const specsStr = [p.varianteEspecificaciones, p.receta?.especificaciones, p.especificacionesProducto]
           .filter((s) => s && String(s).trim())
           .filter((v, i, a) => a.indexOf(v) === i)
@@ -237,9 +268,10 @@ export function imprimirComanda(orden) {
           <td class="item-qty">x${escapeHtml(qty)}</td>
           <td>
             <div class="item-name">${escapeHtml(p.nombre)}</div>
+            ${removedIngs.length > 0 ? `<div class="item-omit">*** SIN / OMITIR: ${removedIngs.map(r => escapeHtml(r)).join(', ')} ***</div>` : ''}
             ${p.varianteNombre && !p.esVarianteBase ? `<div class="item-adds">Variante: <strong>${escapeHtml(p.varianteNombre)}</strong>${p.esVarianteDeEvento ? " (Evento)" : ""}</div>` : ''}
             ${varCambios.length > 0 ? `<div class="item-adds">Cambios: ${varCambios.map(c => escapeHtml(c.texto || c.insumoNombre)).join(', ')}</div>` : ''}
-            ${ings.length > 0 ? `<div class="item-notes">Insumos: ${ings.map(ing => `${escapeHtml(ing.nombre)} (${escapeHtml(ing.cantidad)})`).join(', ')}</div>` : ''}
+            ${activeIngs.length > 0 ? `<div class="item-notes">Insumos: ${activeIngs.map(ing => `${escapeHtml(ing.nombre)} (${escapeHtml(ing.cantidad)})`).join(', ')}</div>` : ''}
             ${specsStr ? `<div class="item-notes">Specs: ${escapeHtml(specsStr)}</div>` : ''}
             ${adds.length > 0 ? `
               <div class="item-adds">

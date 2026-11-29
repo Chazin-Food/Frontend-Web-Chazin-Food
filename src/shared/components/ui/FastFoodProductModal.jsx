@@ -64,6 +64,11 @@ import {
   buildDrinkDisplayDescription,
   detectDrinkSizeIdFromItem
 } from "@/shared/utils/drinkVariantUtils";
+import {
+  analyzeKitchenObservation,
+  extractAllDishInsumosForValidation,
+  mergeRemovedIngredientNames
+} from "@/shared/utils/observationInsumoUtils";
 import postobonUvaImg from "@/shared/assets/drinks/postobon_uva.jpg";
 import postobonNaranjaImg from "@/shared/assets/drinks/postobon_naranja.jpg";
 
@@ -1142,6 +1147,45 @@ export function FastFoodProductModal({
   const [customObservation, setCustomObservation] = useState("");
   const [imageError, setImageError] = useState(false);
   const [heroFallbackToBase, setHeroFallbackToBase] = useState(false);
+
+  // Validación dinámica de observaciones contra todos los insumos reales del plato (actuales y nuevos)
+  const dishValidationInsumos = useMemo(() => {
+    if (isDrink) return [];
+    const fromFicha = extractAllDishInsumosForValidation(
+      producto,
+      liveFicha,
+      selectedVariant && !selectedVariant.esOriginal && !selectedVariant.esVarianteBase
+        ? selectedVariant
+        : null,
+      fichasMap
+    );
+    const merged = [...fromFicha];
+    const seen = new Set(merged.map((i) => String(i.nombre || "").toLowerCase()));
+    for (const p of personalizables) {
+      const k = String(p?.nombre || "").toLowerCase();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      merged.push({
+        idInsumo: null,
+        nombre: p.nombre,
+        esencial: Boolean(p.esencial),
+        dishName: producto?.nombre || ""
+      });
+    }
+    return merged;
+  }, [isDrink, producto, liveFicha, selectedVariant, fichasMap, personalizables]);
+
+  const observationValidation = useMemo(
+    () =>
+      analyzeKitchenObservation(customObservation, dishValidationInsumos, {
+        isDrink,
+        insumosLoaded: Boolean(
+          isDrink || liveFicha || producto?.fichaTecnica || personalizables.length > 0
+        ),
+        scope: "item"
+      }),
+    [customObservation, dishValidationInsumos, isDrink, liveFicha, producto?.fichaTecnica, personalizables.length]
+  );
 
   // Reiniciar estado de error de imagen al cambiar presentación o variante
   useEffect(() => {
@@ -2312,6 +2356,14 @@ export function FastFoodProductModal({
       return;
     }
 
+    if (!observationValidation.isValid) {
+      warning(
+        "Observación no válida",
+        observationValidation.errorMessage || "Revisa la nota para cocina antes de agregar al carrito."
+      );
+      return;
+    }
+
     const baseTargetProd = isDrink ? (effectiveDrinkProduct || producto) : producto;
     let targetProdId = Number(baseTargetProd?.id || baseTargetProd?.idProducto || producto?.id || producto?.idProducto);
     let chosenVarId = selectedVariant?.idVariante || null;
@@ -2376,7 +2428,10 @@ export function FastFoodProductModal({
 
     const safeRemovedIngredients = isDrink
       ? []
-      : removedIngredients.filter((r) => !isEssentialIngredient(r, producto));
+      : mergeRemovedIngredientNames(
+          removedIngredients,
+          observationValidation.matchedRemovable.map((m) => m.nombre)
+        ).filter((r) => !isEssentialIngredient(r, producto));
 
     const isDrinkDietChip = Boolean(
       isDrink &&
@@ -4427,15 +4482,41 @@ export function FastFoodProductModal({
         <input
           type="text"
           maxLength={200}
-          placeholder={isDrink ? "Ej: Vaso con hielo adicional, sin pitillo..." : "Ej: Carne 3/4, servilletas extras, salsas en pote aparte..."}
+          placeholder={isDrink ? "Ej: Vaso con hielo adicional, sin pitillo..." : "Ej: Sin cebolla, carne 3/4, salsas en pote aparte..."}
           value={customObservation}
           onChange={(e) => setCustomObservation(e.target.value)}
           className={`w-full text-xs px-3.5 py-2.5 rounded-xl border outline-none transition ${
-            customObservation.length > 180
-              ? "border-amber-400 focus:border-amber-500"
-              : "border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-gray-800/80 text-slate-900 dark:text-gray-100 focus:border-[#D9383A] focus:bg-white dark:focus:bg-gray-900"
+            !observationValidation.isValid
+              ? "border-red-500 bg-red-50/40 dark:bg-red-950/20 text-slate-900 dark:text-gray-100 focus:border-red-600"
+              : observationValidation.matchedRemovable.length > 0
+                ? "border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20 text-slate-900 dark:text-gray-100 focus:border-emerald-600"
+                : customObservation.length > 180
+                  ? "border-amber-400 focus:border-amber-500"
+                  : "border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-gray-800/80 text-slate-900 dark:text-gray-100 focus:border-[#D9383A] focus:bg-white dark:focus:bg-gray-900"
           }`}
         />
+        {!observationValidation.isValid && observationValidation.errorMessage && (
+          <p role="alert" className="mt-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-start gap-1 leading-snug">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <span>{observationValidation.errorMessage}</span>
+          </p>
+        )}
+        {observationValidation.isValid && observationValidation.matchedRemovable.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {observationValidation.matchedRemovable.map((m) => (
+              <span
+                key={m.idInsumo || m.nombre}
+                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-2 py-0.5 rounded-full"
+              >
+                <Check className="w-3 h-3 shrink-0" />
+                <span>Sin {m.nombre}</span>
+              </span>
+            ))}
+            <span className="text-[10px] text-slate-500 dark:text-gray-400">
+              Se avisará en comanda y se omitirá del inventario
+            </span>
+          </div>
+        )}
         {customObservation.length > 0 && (
           <div className="flex justify-end mt-1">
             <span className={`text-[10px] ${customObservation.length > 180 ? "text-amber-500 font-bold" : "text-slate-400"}`}>
@@ -5034,11 +5115,36 @@ export function FastFoodProductModal({
                 <input
                   type="text"
                   maxLength={200}
-                  placeholder={isDrink ? "Ej: Hielo extra, sin pitillo..." : "Ej: Carne 3/4, salsas aparte..."}
+                  placeholder={isDrink ? "Ej: Hielo extra, sin pitillo..." : "Ej: Sin cebolla, carne 3/4, salsas aparte..."}
                   value={customObservation}
                   onChange={(e) => setCustomObservation(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-gray-800/80 text-slate-900 dark:text-gray-100 outline-none focus:border-[#D9383A] focus:bg-white dark:focus:bg-gray-900 transition"
+                  className={`w-full text-xs px-3 py-2 rounded-xl border outline-none transition ${
+                    !observationValidation.isValid
+                      ? "border-red-500 bg-red-50/40 dark:bg-red-950/20 text-slate-900 dark:text-gray-100 focus:border-red-600"
+                      : observationValidation.matchedRemovable.length > 0
+                        ? "border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20 text-slate-900 dark:text-gray-100 focus:border-emerald-600"
+                        : "border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-gray-800/80 text-slate-900 dark:text-gray-100 focus:border-[#D9383A] focus:bg-white dark:focus:bg-gray-900"
+                  }`}
                 />
+                {!observationValidation.isValid && observationValidation.errorMessage && (
+                  <p role="alert" className="text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-start gap-1 leading-snug">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <span>{observationValidation.errorMessage}</span>
+                  </p>
+                )}
+                {observationValidation.isValid && observationValidation.matchedRemovable.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {observationValidation.matchedRemovable.map((m) => (
+                      <span
+                        key={m.idInsumo || m.nombre}
+                        className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-2 py-0.5 rounded-full"
+                      >
+                        <Check className="w-3 h-3 shrink-0" />
+                        <span>Sin {m.nombre}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Desglose numérico */}

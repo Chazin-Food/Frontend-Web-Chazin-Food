@@ -29,6 +29,13 @@ import { useNotifications } from "@/shared/hooks/useNotifications";
 import { apiClient } from "@/shared/api/apiClient";
 import { ventasService } from "@/features/ventas/servicios/ventasService";
 import { wompiService } from "@/features/ventas/servicios/wompiService";
+import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
+import {
+  analyzeKitchenObservation,
+  extractAllDishInsumosForValidation,
+  mergeRemovedIngredientNames,
+  doesTermMatchInsumo
+} from "@/shared/utils/observationInsumoUtils";
 import {
   loadSessionUser,
   getClientMeta,
@@ -120,6 +127,78 @@ export function ClienteCheckout() {
   const [isProcessingWompi, setIsProcessingWompi] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [fallbackOrdersCount, setFallbackOrdersCount] = useState(null);
+  const [fichasLookup, setFichasLookup] = useState({
+    byProduct: {},
+    byVariant: {},
+    loaded: false
+  });
+
+  // Cargar fichas técnicas vigentes en una sola petición cacheada para validar observaciones contra TODOS los insumos reales (actuales y nuevos)
+  useEffect(() => {
+    let active = true;
+    fichasTecnicasService
+      .getFichas()
+      .then((list) => {
+        if (!active) return;
+        const byProduct = {};
+        const byVariant = {};
+        if (Array.isArray(list)) {
+          for (const f of list) {
+            if (f?.idVariante) byVariant[f.idVariante] = f;
+            else if (f?.idProducto) byProduct[f.idProducto] = f;
+          }
+        }
+        setFichasLookup({ byProduct, byVariant, loaded: true });
+      })
+      .catch(() => {
+        if (active) setFichasLookup((prev) => ({ ...prev, loaded: true }));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Construir mapa dinámico de insumos reales por ítem del carrito y consolidado del pedido
+  const { checkoutInsumosByLine, checkoutOrderInsumos } = useMemo(() => {
+    const byLine = new Map();
+    const allOrder = [];
+
+    cart.forEach((item, idx) => {
+      const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${idx}`;
+      const prodId = item.idProducto || item.id;
+      const varId = !item.esVarianteBase ? item.idVariante : null;
+      const prodFicha = (prodId && fichasLookup.byProduct[prodId]) || item.fichaTecnica || null;
+      const varFicha = varId ? fichasLookup.byVariant[varId] || null : null;
+      const activeVarOpt = varFicha
+        ? { fichaTecnica: varFicha, insumosModificados: item.varianteCambios || [] }
+        : Array.isArray(item.varianteCambios) && item.varianteCambios.length > 0
+          ? { insumosModificados: item.varianteCambios }
+          : null;
+
+      const dishInsumos = extractAllDishInsumosForValidation(
+        item,
+        prodFicha,
+        activeVarOpt,
+        fichasLookup.byProduct
+      );
+      byLine.set(lineKey, dishInsumos);
+      allOrder.push(...dishInsumos);
+    });
+
+    return {
+      checkoutInsumosByLine: byLine,
+      checkoutOrderInsumos: allOrder
+    };
+  }, [cart, fichasLookup]);
+
+  const checkoutObsValidation = useMemo(
+    () =>
+      analyzeKitchenObservation(checkoutEspecificaciones, checkoutOrderInsumos, {
+        scope: "order",
+        insumosLoaded: fichasLookup.loaded
+      }),
+    [checkoutEspecificaciones, checkoutOrderInsumos, fichasLookup.loaded]
+  );
 
   const ownUserDocClean = useMemo(() => {
     const raw = user?.numeroDocumento || user?.documento || "";
@@ -345,6 +424,10 @@ export function ClienteCheckout() {
       missing.push("verificación de dirección");
     }
 
+    if (!checkoutObsValidation.isValid) {
+      missing.push("observaciones válidas para cocina");
+    }
+
     if (!checkoutAceptaTerminos) {
       missing.push("términos y política de datos");
     }
@@ -362,6 +445,7 @@ export function ClienteCheckout() {
     checkoutTelefono,
     checkoutDireccion,
     checkoutAddressValidation.status,
+    checkoutObsValidation.isValid,
     checkoutAceptaTerminos,
     cart.length,
     totalCheckout
@@ -464,6 +548,16 @@ export function ClienteCheckout() {
     }
     const finalAddressToSend = checkoutDireccion.trim();
 
+    if (!checkoutObsValidation.isValid) {
+      const obsErr =
+        checkoutObsValidation.errorMessage ||
+        "Revisa las observaciones de cocina: contiene un insumo inexistente o texto no válido.";
+      setCheckoutErrors((prev) => ({ ...prev, especificaciones: obsErr }));
+      error("Observación no válida", obsErr);
+      document.getElementById("checkout-especificaciones-input")?.focus();
+      return;
+    }
+
     if (!checkoutAceptaTerminos) {
       const legalMsg =
         "Debes aceptar los Términos y Condiciones y la Política de Tratamiento de Datos (Ley 1581 de 2012) para continuar con el pago.";
@@ -552,7 +646,23 @@ export function ClienteCheckout() {
           clienteNombre:
             checkoutNombre ||
             (user?.nombre ? `${user.nombre} ${user.apellidos || ""}`.trim() : "Cliente"),
-          productos: cart.map((item) => {
+          productos: cart.map((item, idx) => {
+            const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${idx}`;
+            const lineInsumos = checkoutInsumosByLine.get(lineKey) || [];
+            const matchedFromOrderSpec = checkoutObsValidation.matchedRemovable
+              .filter((m) =>
+                lineInsumos.some(
+                  (li) =>
+                    !li.esencial &&
+                    ((m.idInsumo && li.idInsumo && Number(m.idInsumo) === Number(li.idInsumo)) ||
+                      doesTermMatchInsumo(m.nombre, li.nombre))
+                )
+              )
+              .map((m) => m.nombre);
+            const mergedRemovedForItem = mergeRemovedIngredientNames(
+              Array.isArray(item.ingredientesRemovidos) ? item.ingredientesRemovidos : [],
+              matchedFromOrderSpec
+            );
             const cleanItemName = sanitizeBrandProductName(item.nombre);
             const itemAdds = (item.adiciones || []).reduce(
               (s, a) => s + (Number(a.precio) || 0) * Number(a.cantidad || 1),
@@ -581,9 +691,7 @@ export function ClienteCheckout() {
               precioUnitario: Number(item.precio) || 0,
               total: lineTotal,
               observaciones: item.observacion || item.observaciones || item.especificaciones || "",
-              ingredientesRemovidos: Array.isArray(item.ingredientesRemovidos)
-                ? item.ingredientesRemovidos
-                : [],
+              ingredientesRemovidos: mergedRemovedForItem,
               personalizaciones: item.personalizaciones || {},
               adiciones: (item.adiciones || []).map((a) => ({
                 idAdicion: a.idAdicion || a.id,
@@ -594,7 +702,23 @@ export function ClienteCheckout() {
             };
           })
         }),
-        detalles: cart.map((item) => {
+        detalles: cart.map((item, idx) => {
+          const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${idx}`;
+          const lineInsumos = checkoutInsumosByLine.get(lineKey) || [];
+          const matchedFromOrderSpec = checkoutObsValidation.matchedRemovable
+            .filter((m) =>
+              lineInsumos.some(
+                (li) =>
+                  !li.esencial &&
+                  ((m.idInsumo && li.idInsumo && Number(m.idInsumo) === Number(li.idInsumo)) ||
+                    doesTermMatchInsumo(m.nombre, li.nombre))
+              )
+            )
+            .map((m) => m.nombre);
+          const mergedRemovedForItem = mergeRemovedIngredientNames(
+            Array.isArray(item.ingredientesRemovidos) ? item.ingredientesRemovidos : [],
+            matchedFromOrderSpec
+          );
           const cleanItemName = sanitizeBrandProductName(item.nombre);
           const itemAdds = (item.adiciones || []).reduce(
             (s, a) => s + (Number(a.precio) || 0) * Number(a.cantidad || 1),
@@ -622,9 +746,7 @@ export function ClienteCheckout() {
             subtotal: lineTotal,
             idAdiciones: (item.adiciones || []).map((a) => a.idAdicion || a.id),
             adiciones: item.adiciones || [],
-            ingredientesRemovidos: Array.isArray(item.ingredientesRemovidos)
-              ? item.ingredientesRemovidos
-              : [],
+            ingredientesRemovidos: mergedRemovedForItem,
             personalizaciones: item.personalizaciones || {},
             observacion: customNote,
             observaciones:
@@ -963,11 +1085,51 @@ export function ClienteCheckout() {
                       rows={2}
                       maxLength={280}
                       value={checkoutEspecificaciones}
-                      onChange={(e) => setCheckoutEspecificaciones(e.target.value)}
+                      onChange={(e) => {
+                        setCheckoutEspecificaciones(e.target.value);
+                        if (checkoutErrors.especificaciones) {
+                          setCheckoutErrors((prev) => {
+                            const next = { ...prev };
+                            delete next.especificaciones;
+                            return next;
+                          });
+                        }
+                      }}
                       placeholder="Notas para cocina o portería (Ej: Sin cebolla, salsas aparte, dejar en portería, timbre 201...)"
-                      className="w-full h-full min-h-[68px] pl-8 pr-3 py-2 bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 rounded-xl text-xs sm:text-[13px] text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-slate-900 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 transition resize-none leading-snug"
+                      className={`w-full h-full min-h-[68px] pl-8 pr-3 py-2 bg-white dark:bg-gray-900 border rounded-xl text-xs sm:text-[13px] text-slate-900 dark:text-gray-100 placeholder:text-slate-400 outline-none transition resize-none leading-snug ${
+                        !checkoutObsValidation.isValid || checkoutErrors.especificaciones
+                          ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/15"
+                          : checkoutObsValidation.matchedRemovable.length > 0
+                            ? "border-emerald-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15"
+                            : "border-slate-200 dark:border-gray-700 focus:border-slate-900 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
+                      }`}
                     />
                   </div>
+                  {!checkoutObsValidation.isValid && checkoutObsValidation.errorMessage && (
+                    <p
+                      role="alert"
+                      className="mt-1.5 text-[11.5px] font-semibold text-red-600 dark:text-red-400 flex items-start gap-1.5 leading-snug"
+                    >
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>{checkoutObsValidation.errorMessage}</span>
+                    </p>
+                  )}
+                  {checkoutObsValidation.isValid && checkoutObsValidation.matchedRemovable.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      {checkoutObsValidation.matchedRemovable.map((m) => (
+                        <span
+                          key={m.idInsumo || m.nombre}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-2 py-0.5 rounded-full"
+                        >
+                          <CheckCircle2 className="w-3 h-3 shrink-0" />
+                          <span>Sin {m.nombre}</span>
+                        </span>
+                      ))}
+                      <span className="text-[10.5px] text-slate-500 dark:text-gray-400">
+                        Se avisará en comanda y no se descontará de inventario
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </section>

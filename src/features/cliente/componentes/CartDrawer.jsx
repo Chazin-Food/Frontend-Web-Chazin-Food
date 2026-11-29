@@ -21,7 +21,8 @@ import {
   ChefHat,
   RefreshCw,
   FileText,
-  Split
+  Split,
+  AlertTriangle
 } from "lucide-react";
 import { FoodIcon, FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
 import QuantityStepperInput, { AdicionAvatar } from "@/shared/components/ui/QuantityStepperInput";
@@ -50,6 +51,11 @@ import {
   getCartDishRemovableIngredients,
   resolveCatalogDishPrice
 } from "@/shared/utils/cartItemEditUtils";
+import {
+  analyzeKitchenObservation,
+  extractAllDishInsumosForValidation,
+  mergeRemovedIngredientNames
+} from "@/shared/utils/observationInsumoUtils";
 
 /**
  * Clasifica cada topping/adición en una categoría gastronómica clara
@@ -533,6 +539,26 @@ export function CartDrawer({
                     )
                   : [];
 
+                const dishAllInsumos = !isItemDrink
+                  ? (() => {
+                      const fromFicha = extractAllDishInsumosForValidation(
+                        liveCatalogProd,
+                        itemFicha,
+                        effectiveVariantOpt && !effectiveVariantOpt.esVarianteBase
+                          ? effectiveVariantOpt
+                          : null,
+                        fichasMap
+                      );
+                      if (fromFicha.length > 0) return fromFicha;
+                      return dishRemovableIngredients.map((nombre) => ({
+                        idInsumo: null,
+                        nombre,
+                        esencial: false,
+                        dishName: liveCatalogProd?.nombre || item.nombre || ""
+                      }));
+                    })()
+                  : [];
+
                 const currentRemovedIngredients = Array.isArray(item.ingredientesRemovidos)
                   ? item.ingredientesRemovidos
                   : [];
@@ -560,6 +586,16 @@ export function CartDrawer({
                   : kitchenNoteDrafts[lineKey] !== undefined
                     ? kitchenNoteDrafts[lineKey]
                     : activeCustomNote;
+
+                const inlineNoteValidation = analyzeKitchenObservation(
+                  effectiveNoteValue,
+                  dishAllInsumos,
+                  {
+                    isDrink: isItemDrink,
+                    insumosLoaded: Boolean(isItemDrink || itemFicha || dishAllInsumos.length > 0),
+                    scope: "item"
+                  }
+                );
 
                 const hasCustomVariantActive = Boolean(
                   !isItemDrink &&
@@ -854,10 +890,36 @@ export function CartDrawer({
 
                 const handleApplyKitchenNoteInline = (noteValue, showToast = false) => {
                   const cleanNote = String(noteValue || "").trim();
+                  const validation = analyzeKitchenObservation(cleanNote, dishAllInsumos, {
+                    isDrink: isItemDrink,
+                    insumosLoaded: Boolean(isItemDrink || itemFicha || dishAllInsumos.length > 0),
+                    scope: "item"
+                  });
+                  if (!validation.isValid) {
+                    if (isSplitFoodMode) {
+                      setSplitDishDraft((prev) => ({
+                        ...prev,
+                        customNote: noteValue
+                      }));
+                    } else {
+                      setKitchenNoteDrafts((prev) => ({
+                        ...prev,
+                        [lineKey]: noteValue
+                      }));
+                    }
+                    return;
+                  }
+
+                  const matchedNames = validation.matchedRemovable.map((m) => m.nombre);
+
                   if (isSplitFoodMode) {
                     setSplitDishDraft((prev) => ({
                       ...prev,
-                      customNote: noteValue
+                      customNote: noteValue,
+                      removedIngredients:
+                        matchedNames.length > 0
+                          ? mergeRemovedIngredientNames(prev.removedIngredients, matchedNames)
+                          : prev.removedIngredients
                     }));
                     return;
                   }
@@ -865,19 +927,26 @@ export function CartDrawer({
                     ...prev,
                     [lineKey]: noteValue
                   }));
-                  if (cleanNote === activeCustomNote && !showToast) return;
+                  const mergedRemoved =
+                    matchedNames.length > 0
+                      ? mergeRemovedIngredientNames(currentRemovedIngredients, matchedNames)
+                      : currentRemovedIngredients;
+                  const removedChanged = mergedRemoved.length !== currentRemovedIngredients.length;
+                  if (cleanNote === activeCustomNote && !removedChanged && !showToast) return;
                   const nextPayload = buildFoodPayloadFromParams({
                     varOpt: effectiveVariantOpt,
-                    removedList: currentRemovedIngredients,
+                    removedList: mergedRemoved,
                     noteText: cleanNote
                   });
                   applyCartReplacement(
                     nextPayload,
                     false,
                     showToast
-                      ? cleanNote
-                        ? "Nota guardada para cocina"
-                        : "Nota de cocina eliminada"
+                      ? matchedNames.length > 0
+                        ? `Nota guardada · Sin ${matchedNames.join(", ")} aplicado`
+                        : cleanNote
+                          ? "Nota guardada para cocina"
+                          : "Nota de cocina eliminada"
                       : ""
                   );
                 };
@@ -989,14 +1058,28 @@ export function CartDrawer({
 
                 const handleCommitSplitFoodDraft = (openToppingsAfter = false) => {
                   if (!isSplitFoodMode) return;
+                  const splitNoteTrimmed = String(splitDishDraft.customNote || "").trim();
+                  const splitNoteCheck = analyzeKitchenObservation(splitNoteTrimmed, dishAllInsumos, {
+                    isDrink: isItemDrink,
+                    insumosLoaded: Boolean(isItemDrink || itemFicha || dishAllInsumos.length > 0),
+                    scope: "item"
+                  });
+                  if (!splitNoteCheck.isValid) {
+                    setActiveDishEditTab("notas");
+                    return;
+                  }
                   const chosenVar =
                     dishVariantOptions.find((v) => v.key === splitDishDraft.variantKey) ||
                     dishVariantOptions[0] ||
                     null;
+                  const mergedSplitRemoved = mergeRemovedIngredientNames(
+                    splitDishDraft.removedIngredients,
+                    splitNoteCheck.matchedRemovable.map((m) => m.nombre)
+                  );
                   const splitPayload = buildFoodPayloadFromParams({
                     varOpt: chosenVar,
-                    removedList: splitDishDraft.removedIngredients,
-                    noteText: String(splitDishDraft.customNote || "").trim(),
+                    removedList: mergedSplitRemoved,
+                    noteText: splitNoteTrimmed,
                     customAdiciones: splitDraftAdds
                   });
                   const res = applyCartReplacement(
@@ -2873,21 +2956,58 @@ export function CartDrawer({
                                     handleApplyKitchenNoteInline(e.currentTarget.value, true);
                                   }
                                 }}
-                                placeholder="Escribe una indicación especial (ej. poca salsa, partir a la mitad)..."
-                                className="flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-700 text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none focus:border-[#D9383A]"
+                                placeholder="Escribe una indicación especial (ej. Sin cebolla, poca salsa, partir a la mitad)..."
+                                className={`flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-gray-900 border text-xs text-slate-800 dark:text-gray-100 placeholder:text-slate-400 outline-none transition ${
+                                  !inlineNoteValidation.isValid
+                                    ? "border-red-500 focus:border-red-600"
+                                    : inlineNoteValidation.matchedRemovable.length > 0
+                                      ? "border-emerald-500 focus:border-emerald-600"
+                                      : "border-slate-200/90 dark:border-gray-700 focus:border-[#D9383A]"
+                                }`}
                               />
                               {!isSplitFoodMode && (
                                 <button
                                   type="button"
+                                  disabled={!inlineNoteValidation.isValid}
                                   onClick={() =>
                                     handleApplyKitchenNoteInline(effectiveNoteValue, true)
                                   }
-                                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition shrink-0"
+                                  className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition shrink-0 ${
+                                    !inlineNoteValidation.isValid
+                                      ? "bg-slate-200 text-slate-400 dark:bg-gray-800 dark:text-gray-500 cursor-not-allowed"
+                                      : "bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white cursor-pointer"
+                                  }`}
                                 >
                                   Guardar nota
                                 </button>
                               )}
                             </div>
+                            {!inlineNoteValidation.isValid && inlineNoteValidation.errorMessage && (
+                              <p
+                                role="alert"
+                                className="text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-start gap-1.5 leading-snug pt-0.5"
+                              >
+                                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                                <span>{inlineNoteValidation.errorMessage}</span>
+                              </p>
+                            )}
+                            {inlineNoteValidation.isValid &&
+                              inlineNoteValidation.matchedRemovable.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                  {inlineNoteValidation.matchedRemovable.map((m) => (
+                                    <span
+                                      key={m.idInsumo || m.nombre}
+                                      className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-2 py-0.5 rounded-full"
+                                    >
+                                      <Check className="w-3 h-3 shrink-0" />
+                                      <span>Sin {m.nombre}</span>
+                                    </span>
+                                  ))}
+                                  <span className="text-[10px] text-slate-500 dark:text-gray-400">
+                                    Al guardar se omitirá en cocina e inventario
+                                  </span>
+                                </div>
+                              )}
                           </div>
                         )}
 

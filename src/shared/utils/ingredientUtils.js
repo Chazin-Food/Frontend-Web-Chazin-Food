@@ -53,9 +53,8 @@ export const isEssentialIngredient = (ingredientName, producto) => {
   const isBurger = catName.includes("hamburguesa") || prodName.includes("hamburguesa") || prodName.includes("burger");
   if (isBurger) {
     if (
-      ingName.includes("pan") ||
+      /\bpan(es)?\b/.test(ingName) ||
       ingName.includes("brioche") ||
-      ingName.includes("artesanal") ||
       ingName.includes("carne") ||
       ingName.includes("de res") ||
       /\bres\b/.test(ingName) ||
@@ -72,7 +71,7 @@ export const isEssentialIngredient = (ingredientName, producto) => {
   const isHotDog = catName.includes("perro") || prodName.includes("perro") || prodName.includes("hot dog");
   if (isHotDog) {
     if (
-      ingName.includes("pan") ||
+      /\bpan(es)?\b/.test(ingName) ||
       ingName.includes("perro") ||
       ingName.includes("brioche") ||
       ingName.includes("salchicha") ||

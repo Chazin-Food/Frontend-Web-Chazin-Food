@@ -17,7 +17,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Printer,
-  Sparkles
+  Sparkles,
+  Ban
 } from "lucide-react";
 import { parseKitchenOrderNotes } from "@/shared/utils/orderUtils";
 import { FoodIconBadge, EventoTag } from "@/shared/components/ui/FoodIcon";
@@ -59,9 +60,12 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
   useEffect(() => {
     if (orden) {
       const initialExp = {};
-      productos.forEach((_, idx) => {
-        // Si son 3 o menos productos, abrirlos todos; si son más, dejar el primero abierto para orden inicial
-        initialExp[idx] = productos.length <= 3 ? true : idx === 0;
+      productos.forEach((p, idx) => {
+        const hasOmitted =
+          (Array.isArray(p?.ingredientesRemovidos) && p.ingredientesRemovidos.length > 0) ||
+          (Array.isArray(p?.receta?.ingredientes) && p.receta.ingredientes.some((i) => i?.omitido));
+        // Abrir los primeros 3, o siempre si tiene ingredientes omitidos por el cliente
+        initialExp[idx] = productos.length <= 3 || idx === 0 || hasOmitted;
       });
       setExpanded(initialExp);
       setPreparados({});
@@ -322,6 +326,33 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
                 const isExpanded = !!expanded[idx];
                 const isListo = !!preparados[idx];
 
+                const removedList = (() => {
+                  const seen = new Set();
+                  const out = [];
+                  const fromArr = Array.isArray(prod.ingredientesRemovidos)
+                    ? prod.ingredientesRemovidos.map((r) => String(r || "").trim()).filter(Boolean)
+                    : [];
+                  const fromRec = Array.isArray(prod.receta?.ingredientes)
+                    ? prod.receta.ingredientes
+                        .filter((ing) => ing?.omitido)
+                        .map((ing) =>
+                          String(ing.nombre || "")
+                            .replace(/^[+🔄]\s*/, "")
+                            .replace(/\s*\(OMITIR.*\)\s*$/i, "")
+                            .trim()
+                        )
+                        .filter(Boolean)
+                    : [];
+                  for (const name of [...fromArr, ...fromRec]) {
+                    const k = name.toLowerCase();
+                    if (!seen.has(k)) {
+                      seen.add(k);
+                      out.push(name);
+                    }
+                  }
+                  return out;
+                })();
+
                 // Insumos calculados para la cantidad exacta de este platillo
                 const recetaIngredientes = prod.receta?.ingredientes && prod.receta.ingredientes.length > 0
                   ? prod.receta.ingredientes
@@ -398,6 +429,24 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
 
                         {/* Badges rápidos de resumen */}
                         <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                          {removedList.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleExpand(idx);
+                              }}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-black bg-red-100 hover:bg-red-200 dark:bg-red-950/70 dark:hover:bg-red-900/70 text-red-800 dark:text-red-200 border border-red-300/80 dark:border-red-800 flex items-center gap-1 transition cursor-pointer shadow-2xs uppercase"
+                              title={`Omitir: ${removedList.join(", ")}`}
+                            >
+                              <Ban className="w-2.5 h-2.5" />
+                              <span>
+                                {removedList.length === 1
+                                  ? `Sin ${removedList[0]}`
+                                  : `Sin ${removedList.length} ing.`}
+                              </span>
+                            </button>
+                          )}
                           {itemAdds.length > 0 && (
                             <button
                               type="button"
@@ -446,6 +495,27 @@ export function VerOrdenModal({ isOpen, onClose, orden, onOpenChecklist }) {
                     {/* Contenido Desplegable */}
                     {isExpanded && (
                       <div className="px-4 pb-4 pt-1 border-t border-gray-100 dark:border-gray-800 space-y-3">
+                        {/* Alerta prioritaria de ingredientes OMITIDOS por el cliente */}
+                        {removedList.length > 0 && (
+                          <div className="bg-red-50 dark:bg-red-950/40 border-2 border-red-300 dark:border-red-800 p-3 rounded-xl space-y-2">
+                            <div className="text-[11px] font-black text-red-700 dark:text-red-300 uppercase tracking-wider flex items-center gap-1.5">
+                              <Ban className="w-4 h-4 shrink-0" />
+                              <span>Omitir en preparación (No usar · No descontado de inventario):</span>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {removedList.map((rem, rIdx) => (
+                                <span
+                                  key={rIdx}
+                                  className="px-2.5 py-1 bg-red-600 text-white text-xs font-black rounded-lg shadow-2xs inline-flex items-center gap-1 uppercase"
+                                >
+                                  <Ban className="w-3 h-3 shrink-0" />
+                                  <span>SIN {rem}</span>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
                         {/* Observación / Instrucción del cliente */}
                         {itemObs && (
                           <div className="bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3 rounded-xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
