@@ -27,7 +27,8 @@ import {
   AlertCircle,
   Globe,
   Pencil,
-  Trash2
+  Trash2,
+  ArrowUpRight
 } from "lucide-react";
 import { getProductEmoji, getAdditionEmoji, stripEmojis, isDummyOrBaseVariant, parseEventoInsumos, formatEventoToppingsText } from "@/shared/utils/foodEmojiUtils";
 import { isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
@@ -47,7 +48,7 @@ import {
   computeEffectiveAdicionMaxPerDish
 } from "@/shared/utils/adicionUtils";
 import { FoodIcon, FoodIconBadge, EventoToppingsCard, EventoTag } from "@/shared/components/ui/FoodIcon";
-import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
+import { EVENT_UI_THEME, formatTipoEvento, resolveSameEventTypeProducts } from "@/shared/utils/eventoUtils";
 import { apiClient } from "@/shared/api/apiClient";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
@@ -1874,6 +1875,85 @@ export function FastFoodProductModal({
 
   const is2x1Promo = is2x1PromoEvent(eventInfo);
 
+  const sameEventTypeProducts = useMemo(
+    () =>
+      resolveSameEventTypeProducts({
+        currentProduct: producto,
+        currentEvent: eventInfo,
+        productosList,
+        isEventActiveFn: isEventActiveInColombia,
+        nowMs: eventTick
+      }),
+    [producto, eventInfo, productosList, eventTick]
+  );
+
+  const renderSameEventTypeTags = () => {
+    if (!eventInfo || sameEventTypeProducts.length === 0) return null;
+    const tipoLabel = formatTipoEvento(eventInfo.tipo);
+    const hasCrossEvents = sameEventTypeProducts.some((item) => !item.sameEvent);
+    const sectionHeading = hasCrossEvents
+      ? `Productos en ${tipoLabel}`
+      : `También en este evento (${tipoLabel})`;
+
+    return (
+      <div className="pt-2.5 border-t border-[#9F1239]/20 dark:border-rose-800/45 space-y-2">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#881337] dark:text-rose-300">
+          {sectionHeading}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {sameEventTypeProducts.map((item) => {
+            const cleanItemName = stripEmojis(item.nombre);
+            const tagPromoHint =
+              item.discountPercent > 0
+                ? `-${item.discountPercent}%`
+                : item.promoPrice > 0 && item.promoPrice < item.precio
+                  ? `$${item.promoPrice.toLocaleString("es-CO")}`
+                  : "";
+            const canRedirect = Boolean(onSwitchProduct);
+
+            return (
+              <button
+                key={item.idProducto}
+                type="button"
+                disabled={!canRedirect}
+                onClick={() => onSwitchProduct?.(item.producto)}
+                title={
+                  canRedirect
+                    ? `Ir a ${cleanItemName}${item.eventName ? ` · ${item.eventName}` : ""}`
+                    : cleanItemName
+                }
+                aria-label={`Ir al producto ${cleanItemName}`}
+                className={`group inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all text-left ${
+                  item.agotado
+                    ? "bg-white/60 dark:bg-gray-900/50 text-slate-500 dark:text-gray-400 border-slate-300/70 dark:border-gray-700"
+                    : "bg-white/95 dark:bg-gray-900/85 text-[#881337] dark:text-rose-200 border-[#9F1239]/30 dark:border-rose-700/60 shadow-2xs"
+                } ${
+                  canRedirect
+                    ? "hover:bg-[#881337] hover:text-white hover:border-[#881337] dark:hover:bg-[#9F1239] dark:hover:text-white cursor-pointer active:scale-95"
+                    : "cursor-default"
+                }`}
+              >
+                <FoodIcon name={item.nombre} category={item.categoria} size={12} stroke={2} className="shrink-0" />
+                <span className="leading-tight break-words">{cleanItemName}</span>
+                {tagPromoHint && !item.agotado && (
+                  <span className="text-[10px] font-black opacity-85 group-hover:opacity-100 shrink-0">
+                    {tagPromoHint}
+                  </span>
+                )}
+                {item.agotado && (
+                  <span className="text-[9.5px] font-bold uppercase opacity-80 shrink-0">(Agotado)</span>
+                )}
+                {canRedirect && (
+                  <ArrowUpRight className="w-3 h-3 shrink-0 opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   const resolveFoodVariantPrice = useCallback((vObj) => {
     const prodBase = Number(producto?.precio || 0);
     const raw = vObj && Number(vObj.precio) > 0 ? Number(vObj.precio) : prodBase;
@@ -2834,7 +2914,7 @@ export function FastFoodProductModal({
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="font-extrabold text-sm sm:text-base text-gray-900 dark:text-gray-100 truncate">
+                      <h4 className="font-extrabold text-sm sm:text-base text-gray-900 dark:text-gray-100 leading-snug break-words">
                         {eventInfo.nombre}
                       </h4>
                       <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full shrink-0 ${EVENT_UI_THEME.pillSolid}`}>
@@ -2851,7 +2931,7 @@ export function FastFoodProductModal({
                           : "ESPECIAL"}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 mt-0.5">
+                    <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words mt-1">
                       {eventInfo.descripcion && !/^(test|prueba|asdf)$/i.test(eventInfo.descripcion.trim())
                         ? eventInfo.descripcion
                         : "Receta conmemorativa de edición limitada con precio y presentación especial."}
@@ -2913,6 +2993,7 @@ export function FastFoodProductModal({
                   )}
                 </div>
               </div>
+              {renderSameEventTypeTags()}
             </div>
           )}
 
@@ -4793,21 +4874,21 @@ export function FastFoodProductModal({
               </div>
             </div>
 
-            {/* 3. Tarjeta de Evento Activo integrada bajo la foto (ahorra espacio vertical en el centro) */}
+            {/* 3. Tarjeta de Evento Activo integrada bajo la foto (descripción completa + etiquetas clicables por tipo de evento) */}
             {eventInfo && (
-              <div className={`rounded-2xl border p-3.5 shadow-2xs space-y-2 ${EVENT_UI_THEME.panelBox}`}>
+              <div className={`rounded-2xl border p-3.5 shadow-2xs space-y-2.5 ${EVENT_UI_THEME.panelBox}`}>
                 <div className="flex items-start gap-2.5">
                   <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs mt-0.5 ${EVENT_UI_THEME.iconBox}`}>
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <h2 className="font-extrabold text-xs text-slate-900 dark:text-white truncate" title={eventInfo.nombre}>
+                    <div className="flex items-start justify-between gap-1.5">
+                      <h2 className="font-extrabold text-xs sm:text-[13px] text-slate-900 dark:text-white leading-snug break-words">
                         {eventInfo.nombre}
                       </h2>
                       <EventoTag label="Evento" size="xs" />
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5 line-clamp-2 leading-snug">
+                    <p className="text-[11.5px] text-slate-600 dark:text-gray-300 mt-1 leading-relaxed break-words">
                       {eventInfo.descripcion && !/^(test|prueba|asdf)$/i.test(eventInfo.descripcion.trim())
                         ? eventInfo.descripcion
                         : "Beneficio especial aplicado automáticamente a este producto."}
@@ -4819,6 +4900,7 @@ export function FastFoodProductModal({
                     + {formatEventoToppingsText(eventToppingsList)}
                   </div>
                 )}
+                {renderSameEventTypeTags()}
               </div>
             )}
           </div>

@@ -648,6 +648,7 @@ export default function PosVendedor() {
             }
           >
             <FastFoodProductModal
+              key={customizingProduct.id || customizingProduct.idProducto}
               asPage={true}
               isOpen={true}
               onClose={handleCloseProductView}
@@ -659,6 +660,7 @@ export default function PosVendedor() {
               allBebidas={allBebidas}
               editingCartItem={editingCartItemObj}
               externalCartItems={cart}
+              onSwitchProduct={handleOpenCustomize}
               onConfirm={handleModalConfirm}
               mode="pos"
             />

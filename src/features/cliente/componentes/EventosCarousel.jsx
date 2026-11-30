@@ -666,7 +666,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                         </h3>
                       </div>
 
-                      <p className="text-xs sm:text-sm text-slate-200/95 leading-relaxed font-normal max-w-xl line-clamp-2 sm:line-clamp-3">
+                      <p className="text-xs sm:text-sm text-slate-200/95 leading-relaxed font-normal max-w-xl break-words">
                         {evt.descripcion && !/^(test|prueba|asdf)$/i.test(evt.descripcion.trim())
                           ? evt.descripcion
                           : "Disfruta de este plato seleccionado preparado con los ingredientes más frescos de la casa."}

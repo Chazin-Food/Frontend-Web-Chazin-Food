@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { ArrowLeft, ShoppingCart, Sun, Moon, ChevronRight, Sparkles, ArrowUpRight } from "lucide-react";
 import logoImg from "@/shared/assets/logo_optimized.webp";
@@ -198,6 +198,23 @@ export function ProductoDetalleCliente() {
 
     return [...sameCat, ...otherCat].slice(0, 5);
   }, [producto, productosList, categoryLabel]);
+
+  const handleNavigateToProduct = useCallback(
+    (targetProd) => {
+      const targetId = targetProd?.id || targetProd?.idProducto;
+      if (!targetId) return;
+      navigate(`/producto/${targetId}`, {
+        state: {
+          producto: targetProd,
+          productosList,
+          fichasMap,
+          allAdiciones,
+          allBebidas
+        }
+      });
+    },
+    [navigate, productosList, fichasMap, allAdiciones, allBebidas]
+  );
 
   const handleConfirmAdd = ({
     producto: prod,
@@ -431,6 +448,7 @@ export function ProductoDetalleCliente() {
               allBebidas={allBebidas}
               ratingsInfo={ratingsInfo}
               onConfirm={handleConfirmAdd}
+              onSwitchProduct={handleNavigateToProduct}
               mode="cliente"
               initialTab={state.initialTab || "personalizar"}
             />
@@ -481,17 +499,7 @@ export function ProductoDetalleCliente() {
                       <button
                         key={recId}
                         type="button"
-                        onClick={() =>
-                          navigate(`/producto/${recId}`, {
-                            state: {
-                              producto: rec,
-                              productosList,
-                              fichasMap,
-                              allAdiciones,
-                              allBebidas
-                            }
-                          })
-                        }
+                        onClick={() => handleNavigateToProduct(rec)}
                         className={`group text-left bg-white dark:bg-gray-900 rounded-2xl border shadow-2xs hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col cursor-pointer ${
                           hasRecPromo
                             ? EVENT_UI_THEME.cardFrame

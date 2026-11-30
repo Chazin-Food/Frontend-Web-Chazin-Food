@@ -2614,6 +2614,7 @@ export function ClienteLanding() {
       {showProductModal && productoSeleccionado && (
         <Suspense fallback={null}>
           <FastFoodProductModal
+            key={productoSeleccionado.producto?.id || productoSeleccionado.producto?.idProducto}
             isOpen={true}
             onClose={() => {
               const wasEditing = Boolean(editingCartItem);
