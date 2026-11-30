@@ -2467,25 +2467,23 @@ export function ClientePerfil() {
 
         <div
 
-          className={`rounded-3xl p-6 sm:p-8 border shadow-md relative overflow-hidden transition-all ${tipoFidelidad === "VIP"
+          className={`rounded-3xl p-6 sm:p-8 border shadow-sm relative overflow-hidden transition-all bg-white dark:bg-gray-900 ${tipoFidelidad === "VIP"
 
-              ? "bg-gradient-to-br from-amber-500/15 via-yellow-500/10 to-orange-500/20 border-amber-300 dark:border-amber-700/80"
+              ? "border-amber-300/90 dark:border-amber-700/70"
 
               : tipoFidelidad === "Frecuente"
 
-                ? "bg-gradient-to-br from-indigo-500/15 via-purple-500/10 to-pink-500/15 border-indigo-200 dark:border-indigo-800/80"
+                ? "border-slate-300 dark:border-slate-700"
 
                 : tipoFidelidad === "Regular"
 
-                  ? "bg-gradient-to-br from-emerald-500/15 via-teal-500/10 to-green-500/15 border-emerald-200 dark:border-emerald-800/80"
+                  ? "border-emerald-300/80 dark:border-emerald-800/70"
 
-                  : "bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-850 border-gray-200/90 dark:border-gray-800"
+                  : "border-gray-200/90 dark:border-gray-800"
 
             }`}
 
         >
-
-          <div className="absolute top-0 right-0 w-80 h-80 bg-white/40 dark:bg-white/5 rounded-full blur-3xl pointer-events-none" />
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
 
@@ -2495,19 +2493,19 @@ export function ClientePerfil() {
 
               <div
 
-                className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl flex items-center justify-center text-3xl sm:text-4xl shadow-md border shrink-0 overflow-hidden relative ${tipoFidelidad === "VIP"
+                className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl flex items-center justify-center text-3xl sm:text-4xl shadow-xs border shrink-0 overflow-hidden relative ${tipoFidelidad === "VIP"
 
-                    ? "bg-gradient-to-tr from-amber-400 to-yellow-300 text-amber-950 border-amber-200"
+                    ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
 
                     : tipoFidelidad === "Frecuente"
 
-                      ? "bg-gradient-to-tr from-indigo-500 to-purple-500 text-white border-indigo-300"
+                      ? "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
 
                       : tipoFidelidad === "Regular"
 
-                        ? "bg-gradient-to-tr from-emerald-500 to-teal-500 text-white border-emerald-300"
+                        ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
 
-                        : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700"
+                        : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700"
 
                   }`}
 
@@ -3021,7 +3019,7 @@ export function ClientePerfil() {
 
                 {/* Real-time Fidelity Card */}
 
-                <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-red-500/10 border border-amber-200 dark:border-amber-900/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="p-5 rounded-2xl bg-slate-50 dark:bg-gray-800/60 border border-slate-200 dark:border-gray-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
 
                   <div className="space-y-1">
 
@@ -3739,7 +3737,7 @@ export function ClientePerfil() {
 
                   {isGoogleUser && (!form.numeroDocumento || form.numeroDocumento.length < 6 || !form.telefono || form.telefono.length < 7 || !form.direccion || form.direccion.length < 5) && (
 
-                    <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50/50 dark:from-amber-950/40 dark:via-orange-950/30 dark:to-amber-950/20 border-2 border-amber-300 dark:border-amber-700/80 rounded-3xl p-5 shadow-xs space-y-3.5">
+                    <div className="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/80 dark:border-amber-800/80 rounded-2xl p-5 shadow-2xs space-y-3.5">
 
                       <div className="flex items-start gap-3">
 
@@ -4236,7 +4234,7 @@ export function ClientePerfil() {
 
                         disabled={saving}
 
-                        className="w-full sm:w-auto px-7 py-3 bg-gradient-to-r from-[#f05454] to-[#c43d3d] hover:from-[#e04444] hover:to-[#b52d2d] text-white font-bold rounded-2xl transition-all shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-60 cursor-pointer"
+                        className="w-full sm:w-auto px-7 py-3 bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-60 cursor-pointer"
 
                       >
 

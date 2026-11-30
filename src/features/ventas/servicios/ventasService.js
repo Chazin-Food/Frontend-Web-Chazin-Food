@@ -50,10 +50,6 @@ export const ventasService = {
     return await apiClient.put(`/ventas/${id}/cancelar`);
   },
 
-  aprobarPago: async (id) => {
-    return await apiClient.put(`/ventas/${id}/aprobar-pago`);
-  },
-
   confirmarEntregaCliente: async (id) => {
     return await apiClient.put(`/ventas/${id}/confirmar-entrega`);
   },
@@ -69,8 +65,7 @@ export const ventasService = {
 
 /**
  * Determina si una venta es de Punto de Venta (POS) / Punto Físico / Venta rápida / Hecha por Vendedor.
- * En estas ventas en persona, el cobro ya se realizó directamente en mostrador o caja,
- * por lo que no debe mostrarse el botón "Aprobar pago" (reservado exclusivamente para pedidos online pendientes).
+ * En estas ventas en persona, el cobro se realiza directamente en mostrador o caja (las ventas online se confirman automáticamente vía Wompi).
  */
 export function isVentaFisicaOPos(v) {
   if (!v) return false;

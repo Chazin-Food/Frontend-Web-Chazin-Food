@@ -78,7 +78,14 @@ export function Usuarios() {
     setModalOpen(true);
   };
 
+  const isProtectedAdmin = (u) => {
+    if (!u) return false;
+    const r = String(u.rolNombre || u.rol?.nombre || u.rol || "").trim().toLowerCase();
+    return Number(u.idRol) === 1 || r === "administrador" || r === "admin";
+  };
+
   const handleOpenEdit = (usuario) => {
+    if (isProtectedAdmin(usuario)) return;
     setEditingUsuario(usuario);
     setModalOpen(true);
   };
@@ -98,6 +105,7 @@ export function Usuarios() {
   };
 
   const handleOpenPassword = (usuario) => {
+    if (isProtectedAdmin(usuario)) return;
     setPasswordUsuario(usuario);
     setPasswordModalOpen(true);
   };

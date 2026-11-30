@@ -19,8 +19,33 @@ const baseInputCls = "w-full px-4 py-2.5 border rounded-xl transition-all durati
 const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454]/40 transition-colors text-xs placeholder:text-gray-400";
 const labelCls = "block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5";
 
+const isAdminRoleOption = (role) => {
+  if (!role) return false;
+  const idNum = Number(role.id ?? role.idRol);
+  const name = String(role.nombre || role.rol || "").trim().toLowerCase();
+  return idNum === 1 || name === "administrador" || name === "admin";
+};
+
+const FALLBACK_ASSIGNABLE_ROLES = [
+  { id: 2, nombre: "Cocinero" },
+  { id: 3, nombre: "Vendedor" },
+  { id: 4, nombre: "Cliente" }
+];
+
 export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesList = [], usuariosList = [] }) {
   const isEditing = !!usuario;
+  const isEditingAdminUser = Boolean(
+    isEditing && (
+      Number(usuario?.idRol ?? usuario?.idRolStr) === 1 ||
+      String(usuario?.rolNombre || usuario?.rol || "").trim().toLowerCase() === "administrador"
+    )
+  );
+  const assignableRoles = (() => {
+    const filtered = (Array.isArray(rolesList) ? rolesList : []).filter((r) => !isAdminRoleOption(r));
+    return filtered.length > 0 ? filtered : FALLBACK_ASSIGNABLE_ROLES;
+  })();
+  const defaultAssignableRoleId = String(assignableRoles[0]?.id ?? "2");
+
   const [form, setForm] = useState({
     nombre: "",
     apellidos: "",
@@ -30,7 +55,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
     telefono: "",
     password: "",
     confirmPassword: "",
-    idRolStr: "1",
+    idRolStr: defaultAssignableRoleId,
     estado: "Activo",
     enviarCorreoBienvenida: true,
     notificarCambios: true,
@@ -149,7 +174,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
         telefono: sanitizeTelefono(usuario.telefono || ""),
         password: "",
         confirmPassword: "",
-        idRolStr: String(usuario.idRol || usuario.idRolStr || "1"),
+        idRolStr: String(usuario.idRol || usuario.idRolStr || defaultAssignableRoleId),
         estado: usuario.estado || "Activo",
         enviarCorreoBienvenida: true,
         notificarCambios: true,
@@ -165,7 +190,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
         telefono: "",
         password: "",
         confirmPassword: "",
-        idRolStr: rolesList.length > 0 ? String(rolesList[0].id) : "1",
+        idRolStr: defaultAssignableRoleId,
         estado: "Activo",
         enviarCorreoBienvenida: true,
         notificarCambios: true,
@@ -176,7 +201,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
     setTouched({});
     setErrorMsg("");
     setAceptaPoliticaDatos(Boolean(usuario));
-  }, [usuario, isOpen, rolesList]);
+  }, [usuario, isOpen, rolesList, defaultAssignableRoleId]);
 
   if (!isOpen) return null;
 
@@ -217,6 +242,11 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
       return;
     }
 
+    if (!isEditingAdminUser && Number(form.idRolStr) === 1) {
+      setErrorMsg("No está permitido asignar el rol Administrador desde este formulario.");
+      return;
+    }
+
     const payload = {
       ...form,
       nombre: form.nombre.trim(),
@@ -224,6 +254,10 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
       telefono: sanitizeTelefono(form.telefono),
       notificarEmail: isEditing ? form.notificarCambios : form.enviarCorreoBienvenida
     };
+    if (isEditingAdminUser) {
+      delete payload.idRolStr;
+      delete payload.estado;
+    }
     if (isEditing) {
       delete payload.documento;
       delete payload.tipoDocumento;
@@ -552,36 +586,37 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Rol</label>
-                  <select
-                    value={form.idRolStr}
-                    onChange={(e) => setForm({ ...form, idRolStr: e.target.value })}
-                    className={`${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer`}
-                  >
-                    {rolesList.length > 0 ? (
-                      rolesList.map((r) => (
+                  {isEditingAdminUser ? (
+                    <div className={`${baseInputCls} border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/80 text-gray-500 dark:text-gray-400 flex items-center justify-between cursor-not-allowed`}>
+                      <span className="font-semibold">Administrador (Protegido)</span>
+                      <Lock className="w-3.5 h-3.5 text-gray-400" />
+                    </div>
+                  ) : (
+                    <select
+                      value={form.idRolStr}
+                      onChange={(e) => setForm({ ...form, idRolStr: e.target.value })}
+                      className={`${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer`}
+                    >
+                      {assignableRoles.map((r) => (
                         <option key={r.id} value={String(r.id)}>
                           {r.nombre}
                         </option>
-                      ))
-                    ) : (
-                      <>
-                        <option value="1">Administrador</option>
-                        <option value="2">Cocinero</option>
-                        <option value="3">Vendedor</option>
-                        <option value="4">Cliente</option>
-                      </>
-                    )}
-                  </select>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <label className={labelCls}>Estado</label>
                   <select
+                    disabled={isEditingAdminUser}
                     value={form.estado}
                     onChange={(e) => setForm({ ...form, estado: e.target.value })}
-                    className={`${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer`}
+                    className={`${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 ${
+                      isEditingAdminUser ? "opacity-60 bg-gray-100 dark:bg-gray-800/80 cursor-not-allowed" : "cursor-pointer"
+                    }`}
                   >
                     <option value="Activo">Activo</option>
-                    <option value="Inactivo">Inactivo</option>
+                    {!isEditingAdminUser && <option value="Inactivo">Inactivo</option>}
                   </select>
                 </div>
               </div>
@@ -727,20 +762,11 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
                       onChange={(e) => setForm({ ...form, idRolStr: e.target.value })}
                       className={`${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer`}
                     >
-                      {rolesList.length > 0 ? (
-                        rolesList.map((r) => (
-                          <option key={r.id} value={String(r.id)}>
-                            {r.nombre}
-                          </option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="1">Administrador</option>
-                          <option value="2">Cocinero</option>
-                          <option value="3">Vendedor</option>
-                          <option value="4">Cliente</option>
-                        </>
-                      )}
+                      {assignableRoles.map((r) => (
+                        <option key={r.id} value={String(r.id)}>
+                          {r.nombre}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>

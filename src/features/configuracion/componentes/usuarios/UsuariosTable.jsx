@@ -12,6 +12,12 @@ const parseDireccion = (raw) => {
   return raw;
 };
 
+const isAdminUser = (u) => {
+  if (!u) return false;
+  const r = String(u.rolNombre || u.rol?.nombre || u.rol || "").trim().toLowerCase();
+  return Number(u.idRol) === 1 || r === "administrador" || r === "admin";
+};
+
 const getRolStyle = (rol = "") => {
   const r = rol.toLowerCase();
   if (r.includes("admin")) {
@@ -245,32 +251,44 @@ export function UsuariosTable({
                     <Eye className="w-4 h-4 stroke-[2]" />
                   </button>
                 )}
-                {canEdit && (
-                  <button
-                    onClick={() => onEdit(usuario)}
-                    className="p-2 text-blue-500 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors cursor-pointer"
-                    title="Editar"
+                {isAdminUser(usuario) ? (
+                  <span
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400"
+                    title="Cuenta Administrador del sistema protegida (solo editable desde Mi Perfil)"
                   >
-                    <Edit className="w-4 h-4 stroke-[2]" />
-                  </button>
-                )}
-                {canEdit && (
-                  <button
-                    onClick={() => onChangePassword(usuario)}
-                    className="p-2 text-purple-500 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors cursor-pointer"
-                    title="Cambiar contraseña"
-                  >
-                    <Lock className="w-4 h-4 stroke-[2]" />
-                  </button>
-                )}
-                {canDelete && usuario.rolNombre !== "Administrador" && (
-                  <button
-                    onClick={() => onDelete(usuario.id || usuario.idUsuario, usuario.nombre)}
-                    className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg transition-colors cursor-pointer"
-                    title="Eliminar"
-                  >
-                    <Trash2 className="w-4 h-4 stroke-[2]" />
-                  </button>
+                    <Shield className="w-3.5 h-3.5" />
+                    <span>Protegido</span>
+                  </span>
+                ) : (
+                  <>
+                    {canEdit && (
+                      <button
+                        onClick={() => onEdit(usuario)}
+                        className="p-2 text-blue-500 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors cursor-pointer"
+                        title="Editar"
+                      >
+                        <Edit className="w-4 h-4 stroke-[2]" />
+                      </button>
+                    )}
+                    {canEdit && (
+                      <button
+                        onClick={() => onChangePassword(usuario)}
+                        className="p-2 text-purple-500 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors cursor-pointer"
+                        title="Cambiar contraseña"
+                      >
+                        <Lock className="w-4 h-4 stroke-[2]" />
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        onClick={() => onDelete(usuario.id || usuario.idUsuario, usuario.nombre)}
+                        className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg transition-colors cursor-pointer"
+                        title="Eliminar"
+                      >
+                        <Trash2 className="w-4 h-4 stroke-[2]" />
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -427,32 +445,44 @@ export function UsuariosTable({
                             <Eye className="w-4 h-4 stroke-[2]" />
                           </button>
                         )}
-                        {canEdit && (
-                          <button
-                            onClick={() => onEdit(usuario)}
-                            className="p-1.5 text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors cursor-pointer"
-                            title="Editar usuario"
+                        {isAdminUser(usuario) ? (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-semibold bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400"
+                            title="Cuenta Administrador protegida (solo editable desde Mi Perfil)"
                           >
-                            <Edit className="w-4 h-4 stroke-[2]" />
-                          </button>
-                        )}
-                        {canEdit && (
-                          <button
-                            onClick={() => onChangePassword(usuario)}
-                            className="p-1.5 text-purple-500 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors cursor-pointer"
-                            title="Cambiar contraseña"
-                          >
-                            <Lock className="w-4 h-4 stroke-[2]" />
-                          </button>
-                        )}
-                        {canDelete && usuario.rolNombre !== "Administrador" && (
-                          <button
-                            onClick={() => onDelete(usuario.id || usuario.idUsuario, usuario.nombre)}
-                            className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer"
-                            title="Eliminar usuario"
-                          >
-                            <Trash2 className="w-4 h-4 stroke-[2]" />
-                          </button>
+                            <Shield className="w-3 h-3 shrink-0" />
+                            <span>Protegido</span>
+                          </span>
+                        ) : (
+                          <>
+                            {canEdit && (
+                              <button
+                                onClick={() => onEdit(usuario)}
+                                className="p-1.5 text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors cursor-pointer"
+                                title="Editar usuario"
+                              >
+                                <Edit className="w-4 h-4 stroke-[2]" />
+                              </button>
+                            )}
+                            {canEdit && (
+                              <button
+                                onClick={() => onChangePassword(usuario)}
+                                className="p-1.5 text-purple-500 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors cursor-pointer"
+                                title="Cambiar contraseña"
+                              >
+                                <Lock className="w-4 h-4 stroke-[2]" />
+                              </button>
+                            )}
+                            {canDelete && (
+                              <button
+                                onClick={() => onDelete(usuario.id || usuario.idUsuario, usuario.nombre)}
+                                className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer"
+                                title="Eliminar usuario"
+                              >
+                                <Trash2 className="w-4 h-4 stroke-[2]" />
+                              </button>
+                            )}
+                          </>
                         )}
                       </div>
                     </td>

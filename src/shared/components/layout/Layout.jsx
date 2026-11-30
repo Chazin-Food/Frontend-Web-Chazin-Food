@@ -760,6 +760,62 @@ export function Layout() {
           </div>
         )}
 
+        {/* Topbar compacta para Admin/Staff en escritorio (lg+): elimina zona muerta y ofrece acceso directo a Ayuda, Perfil y Tema */}
+        {!showFullTopHeader && (
+          <header className="hidden lg:flex sticky top-0 z-30 bg-white dark:bg-gray-900 border-b border-gray-200/80 dark:border-gray-800 px-6 h-14 items-center justify-between gap-4 shrink-0 select-none">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 whitespace-nowrap">
+                Chazin Food
+              </span>
+              <span className="text-gray-300 dark:text-gray-700">/</span>
+              <span className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
+                {getPageTitle(location.pathname)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAyudaOpen(true)}
+                title="Centro de Ayuda en Línea"
+                aria-label="Abrir centro de ayuda en línea"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold transition-colors cursor-pointer border border-gray-200/80 dark:border-gray-700"
+              >
+                <HelpCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>Ayuda</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleDarkMode()}
+                title={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                aria-label={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 flex items-center justify-center transition-colors cursor-pointer border border-gray-200/80 dark:border-gray-700"
+              >
+                {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPerfilOpen(true)}
+                title="Mi Perfil"
+                aria-label="Abrir mi perfil"
+                className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 dark:bg-gray-800/80 dark:hover:bg-gray-700 border border-gray-200/80 dark:border-gray-700 transition-colors cursor-pointer"
+              >
+                <span className="w-6 h-6 rounded-lg bg-[#D9383A] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                  {user?.nombre?.charAt(0).toUpperCase() ?? "A"}
+                </span>
+                <span className="text-xs font-semibold text-gray-800 dark:text-gray-200 max-w-[130px] truncate">
+                  {user?.nombre ?? "Administrador"}
+                </span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-gray-200/80 dark:bg-gray-700 text-gray-600 dark:text-gray-300 capitalize">
+                  {userRol || "admin"}
+                </span>
+              </button>
+            </div>
+          </header>
+        )}
+
         {/* Barra superior completa: Siempre para Vendedor, y para Admin/Staff cuando entra a crear venta (/ventas/pos) */}
         {showFullTopHeader && (
           <header className="shrink-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-30 px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 shadow-xs select-none">

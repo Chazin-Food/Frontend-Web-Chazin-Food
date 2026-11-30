@@ -29,7 +29,8 @@ import {
   PanelRightOpen,
   PanelRightClose,
   WifiOff,
-  Undo2
+  Undo2,
+  HelpCircle
 } from "lucide-react";
 import { matchesSmartSearch, extractKitchenSearchTokens } from "@/shared/utils/searchUtils";
 import { doesTermMatchInsumo } from "@/shared/utils/observationInsumoUtils";
@@ -63,6 +64,9 @@ const MiPerfilModal = lazy(() =>
 );
 const VerOrdenModal = lazy(() =>
   import("@/features/produccion/componentes/VerOrdenModal").then((m) => ({ default: m.VerOrdenModal }))
+);
+const AyudaEnLineaModal = lazy(() =>
+  import("@/shared/components/ui/AyudaEnLineaModal").then((m) => ({ default: m.AyudaEnLineaModal }))
 );
 
 const CHECKED_STORAGE_KEY = "kds_checked_items_v1";
@@ -132,6 +136,7 @@ export function CocineroDashboard() {
   const navigate = useNavigate();
 
   const [perfilOpen, setPerfilOpen] = useState(false);
+  const [ayudaOpen, setAyudaOpen] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -1155,6 +1160,18 @@ export function CocineroDashboard() {
                     <button
                       type="button"
                       onClick={() => {
+                        setAyudaOpen(true);
+                        setSettingsOpen(false);
+                      }}
+                      className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition flex items-center gap-2 cursor-pointer"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Ayuda en línea (KDS)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
                         setPerfilOpen(true);
                         setSettingsOpen(false);
                       }}
@@ -1527,6 +1544,18 @@ export function CocineroDashboard() {
       {perfilOpen && (
         <Suspense fallback={null}>
           <MiPerfilModal isOpen={perfilOpen} onClose={() => setPerfilOpen(false)} />
+        </Suspense>
+      )}
+
+      {/* ── MODAL DE AYUDA EN LÍNEA KDS ── */}
+      {ayudaOpen && (
+        <Suspense fallback={null}>
+          <AyudaEnLineaModal
+            isOpen={ayudaOpen}
+            onClose={() => setAyudaOpen(false)}
+            currentPath="/produccion/gestion"
+            audience="admin"
+          />
         </Suspense>
       )}
     </div>

@@ -122,32 +122,17 @@ export function ResetPassword() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-white relative overflow-hidden flex items-center justify-center p-4">
-      {/* Decorative circles background */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-red-500/20 to-red-600/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-blue-900/20 to-blue-800/10 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
-
-      {/* Dot pattern */}
-      <div className="absolute inset-0 opacity-5" style={{
-        backgroundImage: "radial-gradient(circle, #000 1px, transparent 1px)",
-        backgroundSize: "30px 30px"
-      }} />
-
-      {/* SVG Wave decoration */}
-      <svg className="absolute bottom-0 left-0 w-full h-32 opacity-10" viewBox="0 0 1440 320" preserveAspectRatio="none">
-        <path fill="#F05454" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z" />
-      </svg>
-
+    <div className="min-h-[100dvh] bg-slate-50 relative overflow-hidden flex items-center justify-center p-4">
       {/* Main content */}
       <div className="relative z-10 w-full max-w-md">
         {/* Card */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-5 sm:p-8 border border-gray-100">
+        <div className="bg-white rounded-3xl shadow-lg p-5 sm:p-8 border border-slate-200/80">
           {!resetSuccess ? (
             <>
               {/* Icon */}
               <div className="flex justify-center mb-6">
-                <div className="w-20 h-20 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center shadow-lg">
-                  <Lock className="w-10 h-10 text-white" />
+                <div className="w-16 h-16 bg-red-50 border border-red-100 rounded-2xl flex items-center justify-center">
+                  <Lock className="w-8 h-8 text-[#D9383A]" />
                 </div>
               </div>
 
@@ -264,7 +249,7 @@ export function ResetPassword() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-4 bg-gradient-to-r from-red-500 to-red-600 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-red-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="w-full py-3.5 bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold rounded-xl shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isLoading ? (
                     <>
@@ -281,8 +266,8 @@ export function ResetPassword() {
             <>
               {/* Success state */}
               <div className="flex justify-center mb-6">
-                <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center shadow-lg animate-bounce">
-                  <CheckCircle className="w-10 h-10 text-white" />
+                <div className="w-16 h-16 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center">
+                  <CheckCircle className="w-8 h-8 text-emerald-600" />
                 </div>
               </div>
 

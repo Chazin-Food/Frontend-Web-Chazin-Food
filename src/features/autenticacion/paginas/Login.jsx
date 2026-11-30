@@ -364,47 +364,29 @@ export function Login() {
     }`;
 
   return (
-    <div className="min-h-[100dvh] bg-white relative overflow-hidden flex items-center justify-center p-4">
-      {/* Fondo decorativo */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-gradient-to-br from-red-400/30 to-rose-500/20 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-gradient-to-tr from-[#30475E]/30 to-blue-500/20 rounded-full blur-3xl" />
-        <div className="absolute top-20 left-20 w-32 h-32 bg-gradient-to-br from-red-300/20 to-rose-400/10 rounded-full blur-2xl" />
-        <div className="absolute top-10 right-10 w-64 h-64 opacity-5">
-          <div className="grid grid-cols-8 gap-4">
-            {[...Array(64)].map((_, i) => <div key={i} className="w-2 h-2 bg-gray-800 rounded-full" />)}
-          </div>
-        </div>
-        <svg className="absolute bottom-0 left-0 w-full opacity-5" viewBox="0 0 1440 320">
-          <path fill="#F05454" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,138.7C960,139,1056,117,1152,112C1248,107,1344,117,1392,122.7L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z" />
-        </svg>
-      </div>
-
+    <div className="min-h-[100dvh] bg-slate-50 relative overflow-hidden flex items-center justify-center p-4">
       <div className={`relative w-full ${tab === "register" ? "max-w-xl" : "max-w-md"} z-10 my-4 transition-all duration-300`}>
         {/* Logo */}
         <div className="text-center mb-4 sm:mb-6">
           <Link to="/" className="inline-flex items-center justify-center relative mb-3 sm:mb-4 group cursor-pointer" title="Volver al inicio">
-            <div className="absolute inset-0 bg-gradient-to-r from-red-400 to-rose-500 rounded-full blur-2xl opacity-30 group-hover:opacity-50 transition-opacity animate-pulse" />
-            <div className="relative bg-white rounded-full p-4 sm:p-5 shadow-2xl border-4 border-red-500/20 group-hover:scale-105 transition-transform">
+            <div className="relative bg-white rounded-full p-4 sm:p-5 shadow-md border border-slate-200 group-hover:scale-105 transition-transform">
               <img src={logoImg} alt="Chazin Food" width="80" height="80" loading="eager" decoding="async" className={`transition-all duration-300 ${tab === "register" ? "w-14 h-14" : "w-20 h-20"} object-contain`} />
             </div>
-            <div className="absolute -top-1 -right-1 bg-gradient-to-br from-red-500 to-rose-600 p-1.5 rounded-full shadow-lg">
+            <div className="absolute -top-1 -right-1 bg-[#D9383A] p-1.5 rounded-full shadow-sm">
               <ChefHat className="w-4 h-4 text-white" />
             </div>
           </Link>
-          <h1 className="text-3xl sm:text-4xl font-bold mb-1 bg-gradient-to-r from-red-600 via-rose-500 to-red-600 bg-clip-text text-transparent">
+          <h1 className="text-3xl sm:text-4xl font-extrabold mb-1 text-slate-900 tracking-tight">
             Chazin Food
           </h1>
-          <p className="text-gray-600 font-medium flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold">
-            <Sparkles className="w-4 h-4 text-red-500" />
+          <p className="text-slate-500 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium">
             Sistema de Gestión
-            <Sparkles className="w-4 h-4 text-red-500" />
           </p>
         </div>
 
         {/* Card principal */}
-        <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-gray-200/50 overflow-hidden">
-          <div className="h-2 bg-gradient-to-r from-red-500 via-rose-500 to-red-500" />
+        <div className="bg-white rounded-3xl shadow-lg border border-slate-200/80 overflow-hidden">
+          <div className="h-1.5 bg-[#D9383A]" />
 
           {/* Tabs */}
           <div className="flex border-b border-gray-200/70">
@@ -450,8 +432,7 @@ export function Login() {
                     Correo Electrónico <span className="text-red-500">*</span>
                   </label>
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-red-500 to-rose-500 rounded-xl opacity-0 group-focus-within:opacity-10 blur transition-opacity" />
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-red-500 w-5 h-5 transition-colors z-10" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#D9383A] w-5 h-5 transition-colors z-10" />
                     <input
                       type="email"
                       value={loginCorreo}
@@ -483,8 +464,7 @@ export function Login() {
                     Contraseña <span className="text-red-500">*</span>
                   </label>
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-red-500 to-rose-500 rounded-xl opacity-0 group-focus-within:opacity-10 blur transition-opacity" />
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-red-500 w-5 h-5 transition-colors z-10" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#D9383A] w-5 h-5 transition-colors z-10" />
                     <input
                       type={showLoginPassword ? "text" : "password"}
                       value={loginContraseña}
@@ -516,7 +496,7 @@ export function Login() {
                 <button
                   type="submit"
                   disabled={isLoginLoading || !loginCorreo.includes("@")}
-                  className="relative w-full bg-gradient-to-r from-red-500 via-rose-500 to-red-500 text-white font-bold py-4 px-4 rounded-xl transition-all duration-500 shadow-lg hover:shadow-red-500/50 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden group text-sm cursor-pointer"
+                  className="relative w-full bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold py-3.5 px-4 rounded-xl transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-sm cursor-pointer"
                 >
                   <span className="relative z-10 flex items-center justify-center gap-2">
                     {isLoginLoading ? (
@@ -531,7 +511,6 @@ export function Login() {
                       </>
                     )}
                   </span>
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
                 </button>
 
                 <div className="relative my-4">
@@ -895,7 +874,7 @@ export function Login() {
                 <button
                   type="submit"
                   disabled={isRegLoading || !regCorreo.includes("@") || regTelefono.length !== 10}
-                  className="relative w-full bg-gradient-to-r from-red-500 via-rose-500 to-red-500 text-white font-bold py-3 px-4 rounded-xl transition-all duration-500 shadow-lg hover:shadow-red-500/50 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden group text-sm mt-3 cursor-pointer"
+                  className="relative w-full bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold py-3 px-4 rounded-xl transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-3 cursor-pointer"
                 >
                   <span className="relative z-10 flex items-center justify-center gap-2">
                     {isRegLoading ? (

@@ -2,11 +2,19 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { dashboardService } from "../servicios/dashboardService";
 
 export function useDashboardStats() {
-  const [periodo, setPeriodo] = useState("este_mes");
+  const [periodo, setPeriodoState] = useState("este_mes");
   const [year, setYear] = useState(new Date().getFullYear());
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [stats, setStats] = useState({
     totalVentasGlobal: 0,
+    totalVentasBrutasGlobal: 0,
+    totalReembolsosGlobal: 0,
     ventasTotal: 0,
+    ventasBrutasPeriodo: 0,
+    reembolsosPeriodo: 0,
+    ventasNetasPeriodo: 0,
+    devolucionesAprobadasPeriodo: 0,
     ventasMesActual: 0,
     ventasVariacion: 0,
     pedidosTotal: 0,
@@ -35,6 +43,31 @@ export function useDashboardStats() {
   const [loading, setLoading] = useState(true);
   const isFetchingRef = useRef(false);
 
+  const setPeriodo = useCallback((nextPeriodo) => {
+    setPeriodoState(nextPeriodo);
+    if (nextPeriodo !== "personalizado") {
+      setStartDate("");
+      setEndDate("");
+    }
+  }, []);
+
+  const applyCustomDateRange = useCallback((nextStart, nextEnd) => {
+    const cleanStart = String(nextStart || "").trim();
+    const cleanEnd = String(nextEnd || "").trim();
+    if (cleanStart && cleanEnd && cleanStart > cleanEnd) {
+      setStartDate(cleanEnd);
+      setEndDate(cleanStart);
+    } else {
+      setStartDate(cleanStart);
+      setEndDate(cleanEnd);
+    }
+    if (cleanStart || cleanEnd) {
+      setPeriodoState("personalizado");
+    } else {
+      setPeriodoState("este_mes");
+    }
+  }, []);
+
   const fetchDashboardData = useCallback(async (isSilent = false) => {
     if (isSilent && (isFetchingRef.current || (typeof document !== "undefined" && document.hidden))) {
       return;
@@ -42,7 +75,14 @@ export function useDashboardStats() {
     isFetchingRef.current = true;
     try {
       if (!isSilent) setLoading(true);
-      const params = { periodo, year };
+      const params =
+        periodo === "personalizado" && (startDate || endDate)
+          ? {
+              periodo: "personalizado",
+              ...(startDate ? { startDate } : {}),
+              ...(endDate ? { endDate } : {})
+            }
+          : { periodo, year };
       const [statsRes, chartRes, popRes, alertasRes, recientesRes, feedbackRes, devPendRes] = await Promise.all([
         dashboardService.getStats(params).catch(() => null),
         dashboardService.getVentasChart(params).catch(() => []),
@@ -73,7 +113,7 @@ export function useDashboardStats() {
       isFetchingRef.current = false;
       if (!isSilent) setLoading(false);
     }
-  }, [periodo, year]);
+  }, [periodo, year, startDate, endDate]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -110,6 +150,9 @@ export function useDashboardStats() {
     setPeriodo,
     year,
     setYear,
+    startDate,
+    endDate,
+    applyCustomDateRange,
     refetch: fetchDashboardData
   };
 }

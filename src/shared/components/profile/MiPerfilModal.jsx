@@ -257,13 +257,13 @@ export function MiPerfilModal({ isOpen, onClose }) {
     }
   };
 
-  const rolColor = {
-    administrador: "from-purple-600 to-indigo-600",
-    admin: "from-purple-600 to-indigo-600",
-    vendedor: "from-blue-500 to-cyan-500",
-    cocinero: "from-orange-500 to-amber-500",
+  const rolBadgeTone = {
+    administrador: "bg-red-500/20 text-red-200 border border-red-400/30",
+    admin: "bg-red-500/20 text-red-200 border border-red-400/30",
+    vendedor: "bg-blue-500/20 text-blue-200 border border-blue-400/30",
+    cocinero: "bg-amber-500/20 text-amber-200 border border-amber-400/30",
   };
-  const gradient = rolColor[(user?.rol || "").toLowerCase()] || "from-gray-600 to-gray-700";
+  const roleBadgeCls = rolBadgeTone[(user?.rol || "").toLowerCase()] || "bg-white/15 text-slate-200 border border-white/15";
   const initials = `${(user?.nombre || "U")[0]}${(user?.apellidos || user?.apellido || "")[0] || ""}`.toUpperCase();
 
   return (
@@ -272,20 +272,20 @@ export function MiPerfilModal({ isOpen, onClose }) {
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] my-auto"
+        className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] my-auto border border-slate-200/80 dark:border-gray-800"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ── Header ── */}
-        <div className={`bg-gradient-to-r ${gradient} p-5 text-white relative flex items-center gap-4 shrink-0`}>
-          <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center font-black text-2xl shadow-inner shrink-0">
+        {/* ── Header sobrio unificado ── */}
+        <div className="bg-slate-900 dark:bg-gray-950 p-5 text-white relative flex items-center gap-4 shrink-0 border-b border-slate-800">
+          <div className="w-14 h-14 rounded-2xl bg-[#D9383A] flex items-center justify-center font-black text-2xl shadow-sm shrink-0">
             {initials || <UserCircle className="w-8 h-8" />}
           </div>
           <div className="min-w-0 pr-10">
             <h2 className="text-xl font-black tracking-tight">Mi Perfil</h2>
-            <p className="text-sm text-white/85 font-medium truncate">
+            <p className="text-sm text-slate-300 font-medium truncate">
               {user?.nombre} {user?.apellidos || user?.apellido}
             </p>
-            <span className="inline-block mt-0.5 text-[10px] font-bold uppercase tracking-wider bg-white/20 rounded-full px-2 py-0.5">
+            <span className={`inline-block mt-1 text-[10px] font-bold uppercase tracking-wider rounded-full px-2.5 py-0.5 ${roleBadgeCls}`}>
               {user?.rol || "Usuario"}
             </span>
           </div>
@@ -293,7 +293,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar modal de mi perfil"
-            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 transition-colors flex items-center justify-center cursor-pointer"
+            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -496,7 +496,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-3 bg-gradient-to-r from-[#f05454] to-[#c43d3d] hover:from-[#e04444] hover:to-[#b52d2d] text-white font-bold rounded-2xl transition-all shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {saving ? (
                   <>
@@ -605,7 +605,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-3 bg-gradient-to-r from-[#f05454] to-[#c43d3d] hover:from-[#e04444] hover:to-[#b52d2d] text-white font-bold rounded-2xl transition-all shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {saving ? (
                   <>

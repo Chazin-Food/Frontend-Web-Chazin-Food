@@ -22,7 +22,8 @@ import {
   RotateCcw,
   BarChart3,
   Globe,
-  Store
+  Store,
+  X
 } from "lucide-react";
 import {
   AreaChart,
@@ -41,7 +42,7 @@ import {
   Cell
 } from "recharts";
 import { useDashboardStats } from "../hooks/useDashboardStats";
-import { formatTime12h } from "@/shared/utils/dateUtils";
+import { formatTime12h, getColombiaDateISO } from "@/shared/utils/dateUtils";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { hasPrivilege } from "@/shared/utils/privilegiosUtils";
 import { HelpTooltip } from "@/shared/components/ui/HelpTooltip";
@@ -181,8 +182,13 @@ export function Dashboard() {
     periodo,
     setPeriodo,
     year,
-    setYear
+    setYear,
+    startDate,
+    endDate,
+    applyCustomDateRange
   } = useDashboardStats();
+  const todayISO = getColombiaDateISO();
+  const isCustomRangeActive = periodo === "personalizado" && Boolean(startDate || endDate);
   const pendingDevoluciones = Array.isArray(devolucionesPendientes) ? devolucionesPendientes : [];
 
   const axisColor = isDark ? "#e0ecf8" : "#374151";
@@ -364,49 +370,95 @@ export function Dashboard() {
         </div>
 
         {/* Global Filter Bar */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 bg-white dark:bg-gray-900 p-1.5 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-2xs w-full md:w-auto max-w-full">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar touch-scroll-x">
-            {periods.map((p) => {
-              const isSelected = periodo === p.id;
-              return (
-                <button
-                  key={p.id}
-                  id={`filter-periodo-${p.id}`}
-                  type="button"
-                  onClick={() => setPeriodo(p.id)}
-                  aria-pressed={isSelected}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    isSelected
-                      ? "bg-red-500 text-white shadow-xs"
-                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2 w-full md:w-auto max-w-full">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 bg-white dark:bg-gray-900 p-1.5 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-2xs">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar touch-scroll-x">
+              {periods.map((p) => {
+                const isSelected = periodo === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    id={`filter-periodo-${p.id}`}
+                    type="button"
+                    onClick={() => setPeriodo(p.id)}
+                    aria-pressed={isSelected}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                      isSelected
+                        ? "bg-red-500 text-white shadow-xs"
+                        : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="h-4 w-px bg-gray-200 dark:bg-gray-700 hidden sm:block" />
+
+            {/* Selector de Año */}
+            <div className="flex items-center gap-1 pl-1">
+              <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+              <select
+                id="select-filter-year"
+                value={year}
+                onChange={(e) => {
+                  const selectedYear = Number(e.target.value);
+                  setYear(selectedYear);
+                  setPeriodo("este_ano");
+                }}
+                aria-label="Filtrar por año"
+                className="bg-transparent text-xs font-bold text-gray-700 dark:text-gray-300 py-1 px-1 rounded-lg border-0 outline-none cursor-pointer focus:ring-1 focus:ring-red-500/50"
+              >
+                {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2, new Date().getFullYear() - 3].map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
-          <div className="h-4 w-px bg-gray-200 dark:bg-gray-700 hidden sm:block" />
-
-          {/* Selector de Año */}
-          <div className="flex items-center gap-1 pl-1">
-            <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-            <select
-              id="select-filter-year"
-              value={year}
-              onChange={(e) => {
-                const selectedYear = Number(e.target.value);
-                setYear(selectedYear);
-                setPeriodo("este_ano");
-              }}
-              aria-label="Filtrar por año"
-              className="bg-transparent text-xs font-bold text-gray-700 dark:text-gray-300 py-1 px-1 rounded-lg border-0 outline-none cursor-pointer focus:ring-1 focus:ring-red-500/50"
-            >
-              {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2, new Date().getFullYear() - 3].map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
+          {/* Selector de Rango de Fechas Exactas (Desde / Hasta) */}
+          <div
+            className={`flex items-center gap-1.5 bg-white dark:bg-gray-900 px-2.5 py-1.5 rounded-2xl border shadow-2xs transition-colors ${
+              isCustomRangeActive
+                ? "border-red-300 dark:border-red-800/80 ring-1 ring-red-500/20"
+                : "border-gray-200/80 dark:border-gray-800"
+            }`}
+          >
+            <label htmlFor="dashboard-date-start" className="text-[11px] font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap">
+              Desde
+            </label>
+            <input
+              id="dashboard-date-start"
+              type="date"
+              value={startDate}
+              max={endDate || todayISO}
+              onChange={(e) => applyCustomDateRange(e.target.value, endDate)}
+              className="bg-transparent text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 outline-none focus:ring-1 focus:ring-red-500/50"
+            />
+            <label htmlFor="dashboard-date-end" className="text-[11px] font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap">
+              Hasta
+            </label>
+            <input
+              id="dashboard-date-end"
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              max={todayISO}
+              onChange={(e) => applyCustomDateRange(startDate, e.target.value)}
+              className="bg-transparent text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 outline-none focus:ring-1 focus:ring-red-500/50"
+            />
+            {isCustomRangeActive && (
+              <button
+                type="button"
+                onClick={() => setPeriodo("este_mes")}
+                title="Limpiar rango personalizado"
+                aria-label="Limpiar rango personalizado"
+                className="p-1 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -456,11 +508,23 @@ export function Dashboard() {
               <Layers className="w-5 h-5 stroke-[2.2]" />
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between text-xs">
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
-              COP Divisa Oficial
-            </span>
-            <span className="text-gray-400 dark:text-gray-500 font-medium text-[11px]">Acumulado</span>
+          <div className="mt-3 pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex flex-wrap items-center justify-between gap-1 text-xs">
+            {Number(stats.totalReembolsosGlobal || 0) > 0 ? (
+              <span
+                className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 tabular-nums"
+                title={`Ventas brutas: $${Number(stats.totalVentasBrutasGlobal || 0).toLocaleString("es-CO")} · Reembolsos aprobados: -$${Number(stats.totalReembolsosGlobal || 0).toLocaleString("es-CO")}`}
+              >
+                Bruto ${Number(stats.totalVentasBrutasGlobal || 0).toLocaleString("es-CO")} ·{" "}
+                <span className="text-rose-600 dark:text-rose-400">
+                  -${Number(stats.totalReembolsosGlobal || 0).toLocaleString("es-CO")} reemb.
+                </span>
+              </span>
+            ) : (
+              <span className="text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
+                COP Neto Oficial
+              </span>
+            )}
+            <span className="text-gray-400 dark:text-gray-500 font-medium text-[11px]">Acumulado neto</span>
           </div>
         </div>
 
@@ -469,14 +533,22 @@ export function Dashboard() {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block mb-1">
-                Ventas del Período (COP)
+                Ventas Netas del Período (COP)
               </span>
               <span
-                title={`$${Number(stats.ventasTotal || 0).toLocaleString("es-CO")} COP`}
+                title={`Neto: $${Number(stats.ventasTotal || 0).toLocaleString("es-CO")} COP${Number(stats.reembolsosPeriodo || 0) > 0 ? ` (Bruto $${Number(stats.ventasBrutasPeriodo || 0).toLocaleString("es-CO")} - Reembolsos $${Number(stats.reembolsosPeriodo || 0).toLocaleString("es-CO")})` : ""}`}
                 className="text-base sm:text-lg xl:text-xl font-extrabold text-gray-900 dark:text-gray-100 block tracking-tight leading-snug break-words"
               >
                 ${Number(stats.ventasTotal || 0).toLocaleString("es-CO")} <span className="text-xs font-bold text-gray-400 dark:text-gray-500">COP</span>
               </span>
+              {Number(stats.reembolsosPeriodo || 0) > 0 && (
+                <p className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mt-1 tabular-nums">
+                  Bruto ${Number(stats.ventasBrutasPeriodo || 0).toLocaleString("es-CO")} ·{" "}
+                  <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                    Reemb. -${Number(stats.reembolsosPeriodo || 0).toLocaleString("es-CO")}
+                  </span>
+                </p>
+              )}
             </div>
             <div className="w-10 h-10 rounded-2xl bg-amber-100/80 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-2xs">
               <DollarSign className="w-5 h-5 stroke-[2.2]" />
