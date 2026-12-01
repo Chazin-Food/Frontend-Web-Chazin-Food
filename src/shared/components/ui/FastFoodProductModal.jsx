@@ -42,6 +42,7 @@ import {
   getDrinkRemainingStock,
   resolveComboDrinkConfig
 } from "@/shared/utils/comboDrinkUtils";
+import { computeLiveAvailableStock } from "@/shared/utils/sharedInventoryUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import {
   resolveAdicionUnitMeta,
@@ -2129,18 +2130,72 @@ export function FastFoodProductModal({
     mode === "pos"
       ? (hasExternalCart ? Math.max(0, getExternalProductQty(activeStockProdId, activeStockHint) - editingSameProdCredit) : 0)
       : Math.max(0, Number(cartCtx.getProductQuantityInCart?.(activeStockProdId, activeStockHint) || 0) - editingSameProdCredit);
-  const stockMaxByFood = getOrderableStockLimit({
+  const stockMaxByBucket = getOrderableStockLimit({
     rawStock: stockMaxRaw,
     reservedKitchenUnits: inCartMainQty,
     is2x1Promo
   });
+  const sharedMrpCatalog = useMemo(
+    () => (Array.isArray(productosList) && productosList.length > 0 ? productosList : [producto].filter(Boolean)),
+    [productosList, producto]
+  );
+  const activeTargetForMrp = useMemo(() => {
+    const baseTarget = isDrink ? (effectiveDrinkProduct || producto) : producto;
+    if (!baseTarget) return null;
+    if (isDrink && selectedSizeObj) {
+      return {
+        ...baseTarget,
+        idVariante: selectedSizeObj.idVariante ?? null,
+        esVarianteBase: Boolean(selectedSizeObj.esVarianteBase),
+        varianteNombre: selectedSizeObj.varianteNombre || selectedSizeObj.label || null,
+        stock: stockMaxRaw
+      };
+    }
+    if (!isDrink && selectedVariant && !selectedVariant.esVarianteBase) {
+      return {
+        ...baseTarget,
+        idVariante: selectedVariant.idVariante ?? selectedVariant.id ?? null,
+        esVarianteBase: false,
+        varianteNombre: selectedVariant.nombre || null,
+        stock: selectedVariant.stock !== undefined ? Number(selectedVariant.stock) : stockMaxRaw
+      };
+    }
+    return baseTarget;
+  }, [isDrink, effectiveDrinkProduct, producto, selectedSizeObj, selectedVariant, stockMaxRaw]);
+  const sharedMrpCheck = useMemo(() => {
+    if (!activeTargetForMrp) return null;
+    return computeLiveAvailableStock(activeTargetForMrp, cartItems, sharedMrpCatalog, {
+      variant: !isDrink && selectedVariant && !selectedVariant.esVarianteBase ? selectedVariant : null,
+      excludeLineId: editingExcludeCartId,
+      is2x1Promo,
+      removedIngredients: !isDrink ? removedIngredients : null
+    });
+  }, [
+    activeTargetForMrp,
+    cartItems,
+    sharedMrpCatalog,
+    isDrink,
+    selectedVariant,
+    editingExcludeCartId,
+    is2x1Promo,
+    removedIngredients
+  ]);
+  const stockMaxByFood = sharedMrpCheck
+    ? Math.min(stockMaxByBucket, sharedMrpCheck.maxOrderable)
+    : stockMaxByBucket;
   const totalAvailableComboDrinks = useMemo(() => {
     if (!isComboWithDrinks) return Infinity;
     return availableBebidas.reduce(
-      (sum, b) => sum + getDrinkRemainingStock(b, cartItems, { excludeLineId: editingExcludeCartId }),
+      (sum, b) => {
+        const byBucket = getDrinkRemainingStock(b, cartItems, { excludeLineId: editingExcludeCartId });
+        const byMrp = computeLiveAvailableStock(b, cartItems, sharedMrpCatalog, {
+          excludeLineId: editingExcludeCartId
+        }).maxOrderable;
+        return sum + Math.min(byBucket, byMrp);
+      },
       0
     );
-  }, [isComboWithDrinks, availableBebidas, cartItems, editingExcludeCartId]);
+  }, [isComboWithDrinks, availableBebidas, cartItems, editingExcludeCartId, sharedMrpCatalog]);
   const maxCombosByDrinks =
     isComboWithDrinks && requiredDrinkCountPerUnit > 0
       ? Math.floor(totalAvailableComboDrinks / requiredDrinkCountPerUnit)
@@ -2173,18 +2228,26 @@ export function FastFoodProductModal({
 
   const triggerMainStockAlert = useCallback(
     (attemptedQty = null, limitQty = stockMax) => {
-      const msg = buildStockLimitMessage({
-        productName: producto?.nombre || "este producto",
-        attemptedQty,
-        maxOrderableQty: limitQty ?? stockMax,
-        is2x1Promo
-      });
+      const effectiveLimit = limitQty ?? stockMax;
+      const limitingName = sharedMrpCheck?.isSharedConstrained
+        ? sharedMrpCheck?.limitingInsumo?.nombre
+        : null;
+      const msg = limitingName
+        ? (effectiveLimit <= 0
+            ? `No puedes agregar "${producto?.nombre || "este producto"}": el ingrediente compartido ${limitingName} ya está reservado al máximo en tu carrito.`
+            : `Solo puedes agregar ${effectiveLimit} unidad(es) de "${producto?.nombre || "este producto"}" porque comparte ${limitingName} con otros productos de tu carrito.`)
+        : buildStockLimitMessage({
+            productName: producto?.nombre || "este producto",
+            attemptedQty,
+            maxOrderableQty: effectiveLimit,
+            is2x1Promo
+          });
       setStockLimitAlert(msg);
       if (stockAlertTimerRef.current) clearTimeout(stockAlertTimerRef.current);
       stockAlertTimerRef.current = setTimeout(() => setStockLimitAlert(null), 6000);
       warning("Cantidad no disponible", msg);
     },
-    [stockMax, producto?.nombre, is2x1Promo, warning]
+    [stockMax, producto?.nombre, is2x1Promo, warning, sharedMrpCheck]
   );
 
   const handleMainQuantityChange = (val) => {

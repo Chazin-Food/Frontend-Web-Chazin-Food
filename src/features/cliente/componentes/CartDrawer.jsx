@@ -37,6 +37,10 @@ import {
   formatComboDrinksObservation
 } from "@/shared/utils/comboDrinkUtils";
 import {
+  buildCatalogInventoryIndex,
+  computeLiveAvailableStock
+} from "@/shared/utils/sharedInventoryUtils";
+import {
   resolveAdicionUnitMeta,
   resolveAdicionMaxPortions,
   getAdicionQuantityInCart,
@@ -222,6 +226,10 @@ export function CartDrawer({
   const [toppingLimitHint, setToppingLimitHint] = useState("");
   const itemRefs = useRef({});
   const clearPopoverRef = useRef(null);
+  const catalogInventoryIndex = useMemo(
+    () => buildCatalogInventoryIndex(productosCatalogo),
+    [productosCatalogo]
+  );
 
   useEffect(() => {
     if (!confirmClearCart) return;
@@ -1942,7 +1950,24 @@ export function CartDrawer({
                                 0,
                                 totalInCartForProd - lineKitchenUnits
                               );
-                              const foodMaxLineStock =
+                              const mrpLineInfo =
+                                catalogInventoryIndex.insumoMap.size > 0
+                                  ? computeLiveAvailableStock(item, cart, catalogInventoryIndex, {
+                                      is2x1Promo: is2x1Line
+                                    })
+                                  : null;
+                              const foodLiveRemainingRaw =
+                                prodStock > 0
+                                  ? getOrderableStockLimit({
+                                      rawStock: prodStock,
+                                      reservedKitchenUnits: totalInCartForProd,
+                                      is2x1Promo: is2x1Line
+                                    })
+                                  : 0;
+                              const foodLiveRemaining = mrpLineInfo
+                                ? Math.min(foodLiveRemainingRaw, mrpLineInfo.maxOrderable)
+                                : foodLiveRemainingRaw;
+                              const foodMaxLineStockRaw =
                                 prodStock > 0
                                   ? Math.max(
                                       1,
@@ -1953,14 +1978,15 @@ export function CartDrawer({
                                       })
                                     )
                                   : 99;
-                              const foodLiveRemaining =
-                                prodStock > 0
-                                  ? getOrderableStockLimit({
-                                      rawStock: prodStock,
-                                      reservedKitchenUnits: totalInCartForProd,
-                                      is2x1Promo: is2x1Line
-                                    })
-                                  : 0;
+                              const foodMaxLineStock = mrpLineInfo
+                                ? Math.max(
+                                    Number(item.cantidad || 1),
+                                    Math.min(
+                                      foodMaxLineStockRaw,
+                                      Number(item.cantidad || 1) + mrpLineInfo.maxOrderable
+                                    )
+                                  )
+                                : foodMaxLineStockRaw;
                               const comboMeta = resolveComboDrinkConfig(item);
                               const comboAvail = comboMeta.isComboWithDrinks
                                 ? getComboDrinkAvailability(item, activeDrinkCatalog, cart)

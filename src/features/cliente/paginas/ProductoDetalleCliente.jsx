@@ -32,7 +32,7 @@ export function ProductoDetalleCliente() {
   const state = location.state || {};
   const [darkMode, toggleDarkMode] = useDarkMode();
   const { success, error } = useNotifications();
-  const { addToCart, getTotalItems } = useCart();
+  const { addToCart, getTotalItems, registerCatalogInventory } = useCart();
 
   const [loading, setLoading] = useState(!state.producto);
   const [producto, setProducto] = useState(state.producto || null);
@@ -123,6 +123,7 @@ export function ProductoDetalleCliente() {
         }
         if (prodsArr.length > 0) {
           setProductosList(prodsArr);
+          registerCatalogInventory?.(prodsArr);
           if (allBebidas.length === 0) {
             const drinks = prodsArr.filter(
               (p) => isDrinkProduct(p) && (p.estado === "Activo" || p.estado === 1 || p.estado === "1") && Number(p.stock ?? 0) > 0

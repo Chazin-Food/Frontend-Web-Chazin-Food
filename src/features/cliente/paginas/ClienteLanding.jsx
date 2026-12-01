@@ -329,7 +329,7 @@ export function ClienteLanding() {
     if (userRol === "cliente" || Number(user?.idRol) === 4) return false;
     return Boolean(userRol || (user?.idRol !== undefined && user?.idRol !== null));
   }, [isAuthenticated, user]);
-  const { cart, addToCart, replaceCartItem, updateQuantity, updateItemAdiciones, removeFromCart, clearCart, syncCartWithCatalog, getTotalItems, getSubtotal, getProductQuantityInCart } = useCart();
+  const { cart, addToCart, replaceCartItem, updateQuantity, updateItemAdiciones, removeFromCart, clearCart, syncCartWithCatalog, getTotalItems, getSubtotal, getProductQuantityInCart, getLiveAvailableStock } = useCart();
   const [darkMode, toggleDarkMode] = useDarkMode();
   const { success, error, warning, info, confirmAction, confirmLogout } = useNotifications();
 
@@ -1070,11 +1070,16 @@ export function ClienteLanding() {
       if (isPlatoPrincipal(p)) return false;
       // Excluir productos con bebida gratis incluida obligatoria (ej. "Papas con Tocineta Mediana + Bebida")
       if (resolveComboDrinkConfig(p).isComboWithDrinks) return false;
-      // Excluir productos agotados considerando stock restante real en carrito
+      // Excluir productos agotados considerando stock restante real e insumos compartidos en carrito
       if (p.agotado || p.estado === "Inactivo" || p.estado === 0) return false;
       if (isDrinkProduct(p)) {
         if (getDrinkRemainingStock(p, cart) <= 0) return false;
-      } else {
+      }
+      if (getLiveAvailableStock) {
+        if (getLiveAvailableStock(p, { catalogProducts: activeProductos }).maxOrderable <= 0) {
+          return false;
+        }
+      } else if (!isDrinkProduct(p)) {
         const pStock = Number(p.stock !== undefined ? p.stock : 0);
         const reserved = Number(getProductQuantityInCart?.(pId) || 0);
         if (pStock - reserved <= 0) return false;
@@ -2404,7 +2409,25 @@ export function ClienteLanding() {
             const activeEvent = getActiveEvent(producto);
             const hasEvent = Boolean(activeEvent);
             const prodStock = Number(producto.stock !== undefined ? producto.stock : 0);
-            const isAgotado = Boolean(producto.agotado || prodStock <= 0 || producto.estado === "Inactivo" || producto.estado === 0);
+            const liveCardMrp = getLiveAvailableStock
+              ? getLiveAvailableStock(producto, { catalogProducts: activeProductos })
+              : { maxOrderable: prodStock, isSharedConstrained: false, limitingInsumo: null };
+            const hasAvailableVariant =
+              liveCardMrp.maxOrderable <= 0 &&
+              Array.isArray(producto.variantes) &&
+              producto.variantes.some(
+                (v) =>
+                  v &&
+                  v.activo !== false &&
+                  Number(v.estado ?? 1) !== 0 &&
+                  !v.agotado &&
+                  getLiveAvailableStock &&
+                  getLiveAvailableStock(producto, { variant: v, catalogProducts: activeProductos }).maxOrderable > 0
+              );
+            const liveRemainingStock = liveCardMrp.maxOrderable;
+            const isStoreAgotado = Boolean(producto.agotado || prodStock <= 0 || producto.estado === "Inactivo" || producto.estado === 0);
+            const isCartExhausted = !isStoreAgotado && liveRemainingStock <= 0 && !hasAvailableVariant;
+            const isAgotado = isStoreAgotado || isCartExhausted;
 
             return (
               <div
@@ -2475,14 +2498,22 @@ export function ClienteLanding() {
                 {/* Badge de Producto Agotado o Últimas Unidades */}
                 {isAgotado ? (
                   <div className="absolute inset-0 z-20 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-3">
-                    <span className="px-4 py-2 rounded-2xl bg-[#D9383A] text-white font-black text-xs uppercase tracking-wider shadow-lg border border-white/25 flex items-center gap-1.5">
-                      <Ban className="w-4 h-4 stroke-[2.5]" />
-                      <span>Agotado por el momento</span>
+                    <span className={`px-4 py-2 rounded-2xl text-white font-black text-xs uppercase tracking-wider shadow-lg border border-white/25 flex items-center gap-1.5 text-center ${
+                      isCartExhausted ? "bg-amber-600" : "bg-[#D9383A]"
+                    }`}>
+                      <Ban className="w-4 h-4 stroke-[2.5] shrink-0" />
+                      <span>
+                        {isCartExhausted
+                          ? (liveCardMrp.limitingInsumo?.nombre
+                              ? "Insumo en tu carrito"
+                              : "Stock en tu carrito")
+                          : "Agotado por el momento"}
+                      </span>
                     </span>
                   </div>
-                ) : prodStock > 0 && prodStock <= 5 ? (
+                ) : liveRemainingStock > 0 && liveRemainingStock <= 5 ? (
                   <span className="absolute bottom-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-amber-500/95 text-white font-black text-[10px] shadow-md border border-white/20">
-                    ¡Solo quedan {prodStock}!
+                    ¡Solo quedan {liveRemainingStock}!
                   </span>
                 ) : null}
               </div>
@@ -2628,7 +2659,7 @@ export function ClienteLanding() {
                     {isAgotado ? (
                       <>
                         <Ban className="w-4 h-4" />
-                        <span>Agotado por el momento</span>
+                        <span>{isCartExhausted ? "Stock reservado en carrito" : "Agotado por el momento"}</span>
                       </>
                     ) : (
                       <>

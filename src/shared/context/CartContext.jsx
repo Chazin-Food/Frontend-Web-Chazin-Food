@@ -17,6 +17,11 @@ import {
   trimComboDrinksList,
   formatComboDrinksObservation
 } from "@/shared/utils/comboDrinkUtils";
+import {
+  buildCatalogInventoryIndex,
+  computeLiveAvailableStock,
+  reconcileCartToSharedInventory
+} from "@/shared/utils/sharedInventoryUtils";
 
 export const IVA_RATE = 0.19;
 const CartContext = createContext(undefined);
@@ -160,6 +165,54 @@ export function CartProvider({ children }) {
     cartRef.current = cart;
   }, [cart]);
 
+  const catalogProductsRef = useRef([]);
+  const catalogIndexRef = useRef({ productById: new Map(), insumoMap: new Map() });
+  const [catalogInventoryVersion, setCatalogInventoryVersion] = useState(0);
+
+  const registerCatalogInventory = useCallback((productosCatalogo = []) => {
+    if (!Array.isArray(productosCatalogo) || productosCatalogo.length === 0) return;
+    catalogProductsRef.current = productosCatalogo;
+    catalogIndexRef.current = buildCatalogInventoryIndex(productosCatalogo);
+    setCatalogInventoryVersion((v) => v + 1);
+  }, []);
+
+  const getLiveAvailableStock = useCallback(
+    (productOrItem, options = {}) => {
+      const idx =
+        options?.catalogProducts && Array.isArray(options.catalogProducts) && options.catalogProducts.length > 0
+          ? options.catalogProducts
+          : catalogIndexRef.current;
+      return computeLiveAvailableStock(productOrItem, cartRef.current || cart, idx, options);
+    },
+    [cart, catalogInventoryVersion]
+  );
+
+  const autoFitCartToStock = useCallback((productosCatalogo = null) => {
+    const sourceCatalog =
+      Array.isArray(productosCatalogo) && productosCatalogo.length > 0
+        ? productosCatalogo
+        : catalogProductsRef.current;
+    if (Array.isArray(productosCatalogo) && productosCatalogo.length > 0) {
+      catalogProductsRef.current = productosCatalogo;
+      catalogIndexRef.current = buildCatalogInventoryIndex(productosCatalogo);
+      setCatalogInventoryVersion((v) => v + 1);
+    }
+    if (!Array.isArray(sourceCatalog) || sourceCatalog.length === 0) {
+      return { changed: false, adjustedCount: 0, removedCount: 0, changes: [] };
+    }
+    const result = reconcileCartToSharedInventory(
+      cartRef.current || [],
+      sourceCatalog,
+      generateCartItemId
+    );
+    const changed = result.adjustedCount > 0 || result.removedCount > 0;
+    if (changed) {
+      cartRef.current = result.nextCart;
+      setCart(result.nextCart);
+    }
+    return { ...result, changed };
+  }, []);
+
   // Persist cart on changes (codificado y organizado bajo `cf_cart`)
   useEffect(() => {
     saveStoredCart(cart);
@@ -258,6 +311,32 @@ export function CartProvider({ children }) {
         continue;
       }
 
+      // Validación MRP en tiempo real de insumos compartidos en todo el carrito
+      if (catalogIndexRef.current.insumoMap.size > 0) {
+        const mrpCheck = computeLiveAvailableStock(item, currentCart, catalogIndexRef.current, {
+          is2x1Promo: existingLineIs2x1
+        });
+        if (qtyToAdd > mrpCheck.maxOrderable) {
+          const limName = mrpCheck.limitingInsumo?.nombre;
+          lastError = {
+            success: false,
+            message: limName
+              ? (mrpCheck.maxOrderable <= 0
+                  ? `No puedes agregar "${item.nombre}" porque ya reservaste todo el stock disponible de ${limName} en otros productos de tu carrito.`
+                  : `Solo puedes agregar ${mrpCheck.maxOrderable} unidad(es) más de "${item.nombre}" debido al stock compartido de ${limName} con otros productos de tu carrito.`)
+              : buildStockLimitMessage({
+                  productName: item.nombre,
+                  attemptedQty: qtyToAdd,
+                  maxOrderableQty: mrpCheck.maxOrderable,
+                  is2x1Promo: existingLineIs2x1
+                }),
+            allowedForThisLine: mrpCheck.maxOrderable,
+            limitingInsumo: mrpCheck.limitingInsumo || null
+          };
+          continue;
+        }
+      }
+
       if (existingIndex >= 0) {
         currentCart[existingIndex] = {
           ...currentCart[existingIndex],
@@ -331,6 +410,20 @@ export function CartProvider({ children }) {
           success: false,
           message: `No es posible pedir esa cantidad porque solo hay ${Math.max(0, preStock)} unidades disponibles en stock de ${preTarget.nombre}.`
         };
+      }
+      if (catalogIndexRef.current.insumoMap.size > 0) {
+        const mrpDelta = computeLiveAvailableStock(preTarget, currentList, catalogIndexRef.current, {
+          is2x1Promo: Boolean(preTarget.is2x1Promo)
+        });
+        if (delta > mrpDelta.maxOrderable) {
+          const limName = mrpDelta.limitingInsumo?.nombre;
+          return {
+            success: false,
+            message: limName
+              ? `No puedes sumar más "${preTarget.nombre}": el ingrediente compartido ${limName} ya está reservado al máximo en tu carrito.`
+              : `No es posible pedir esa cantidad porque solo puedes sumar ${Math.max(0, mrpDelta.maxOrderable)} unidad(es) más de ${preTarget.nombre}.`
+          };
+        }
       }
     }
 
@@ -590,6 +683,11 @@ export function CartProvider({ children }) {
     if (!Array.isArray(productosCatalogo) || productosCatalogo.length === 0) {
       return { changed: false, removedCount: 0, updatedCount: 0 };
     }
+
+    // Registrar siempre el índice MRP del catálogo aunque el carrito esté vacío
+    catalogProductsRef.current = productosCatalogo;
+    catalogIndexRef.current = buildCatalogInventoryIndex(productosCatalogo);
+    setCatalogInventoryVersion((v) => v + 1);
 
     const current = cartRef.current || [];
     if (current.length === 0) {
@@ -976,6 +1074,9 @@ export function CartProvider({ children }) {
         replaceCartItem,
         clearCart,
         syncCartWithCatalog,
+        registerCatalogInventory,
+        getLiveAvailableStock,
+        autoFitCartToStock,
         getTotalItems,
         getSubtotal,
         getIVA,

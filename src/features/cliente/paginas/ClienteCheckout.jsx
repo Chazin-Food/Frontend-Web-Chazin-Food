@@ -84,7 +84,7 @@ function parseStoredAddress(rawDir) {
 export function ClienteCheckout() {
   const navigate = useNavigate();
   const { user, isAuthenticated, refreshUser, updateProfile } = useAuth();
-  const { cart, clearCart, getTotalItems, getSubtotal } = useCart();
+  const { cart, clearCart, getTotalItems, getSubtotal, autoFitCartToStock } = useCart();
   const [darkMode, toggleDarkMode] = useDarkMode();
   const { success, error } = useNotifications();
 
@@ -125,6 +125,8 @@ export function ClienteCheckout() {
   const [checkoutErrors, setCheckoutErrors] = useState({});
   const [checkoutDocCheck, setCheckoutDocCheck] = useState({ status: "idle", message: "" });
   const [isProcessingWompi, setIsProcessingWompi] = useState(false);
+  const [stockConflictAlert, setStockConflictAlert] = useState(null);
+  const [isAdjustingStock, setIsAdjustingStock] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [fallbackOrdersCount, setFallbackOrdersCount] = useState(null);
   const [fichasLookup, setFichasLookup] = useState({
@@ -599,6 +601,7 @@ export function ClienteCheckout() {
       .filter(Boolean)
       .join(" | ");
 
+    setStockConflictAlert(null);
     setIsProcessingWompi(true);
     let intencion = null;
     let redirectedToCheckoutWeb = false;
@@ -903,10 +906,92 @@ export function ClienteCheckout() {
         if (refreshUser) await refreshUser().catch(() => {});
       }
       console.error("Error en flujo de Wompi:", wompiErr);
-      const detail = wompiErr?.message || "No se pudo conectar con Wompi o el servidor";
-      error("Error en Wompi", detail);
+      const isStockConflict =
+        wompiErr?.status === 409 ||
+        wompiErr?.data?.code === "INSUFFICIENT_STOCK" ||
+        Array.isArray(wompiErr?.data?.productosAgotados);
+
+      if (isStockConflict) {
+        const rawConflicts = Array.isArray(wompiErr?.data?.productosAgotados)
+          ? wompiErr.data.productosAgotados
+          : [];
+        const normalizedConflicts = rawConflicts.map((c) => ({
+          idInsumo: c?.idInsumo || null,
+          insumoNombre: c?.insumoNombre || c?.nombre || "Ingrediente",
+          stockVigente:
+            c?.stockVigente !== undefined && c?.stockVigente !== null
+              ? Number(c.stockVigente)
+              : null,
+          requerido:
+            c?.requerido !== undefined && c?.requerido !== null
+              ? Number(c.requerido)
+              : null,
+          unidad: c?.unidad || "und",
+          motivo: c?.motivo || "STOCK_INSUFICIENTE",
+          productos: Array.isArray(c?.productos)
+            ? c.productos.map((pName) => sanitizeBrandProductName(pName))
+            : c?.nombre
+              ? [sanitizeBrandProductName(c.nombre)]
+              : []
+        }));
+        const cleanMsg = sanitizeBrandProductName(
+          wompiErr?.message ||
+            "Algunos productos de tu carrito comparten ingredientes cuyo stock disponible se superó."
+        );
+        setStockConflictAlert({
+          message: cleanMsg,
+          conflicts: normalizedConflicts
+        });
+        error(
+          "Stock compartido insuficiente",
+          normalizedConflicts.length > 1
+            ? `Varios productos de tu carrito comparten ingredientes cuyo stock se superó (${normalizedConflicts.length} insumos). Puedes ajustarlos automáticamente desde el resumen.`
+            : cleanMsg
+        );
+      } else {
+        const detail = sanitizeBrandProductName(
+          wompiErr?.message || "No se pudo conectar con Wompi o el servidor"
+        );
+        error("Error en Wompi", detail);
+      }
     } finally {
       setIsProcessingWompi(false);
+    }
+  };
+
+  const handleAutoAdjustCartStock = async () => {
+    if (isAdjustingStock || typeof autoFitCartToStock !== "function") return;
+    setIsAdjustingStock(true);
+    try {
+      const freshResp = await apiClient.get("/productos", { noCache: true });
+      const freshList = Array.isArray(freshResp)
+        ? freshResp
+        : Array.isArray(freshResp?.productos)
+          ? freshResp.productos
+          : Array.isArray(freshResp?.data)
+            ? freshResp.data
+            : [];
+      const res = autoFitCartToStock(freshList);
+      setStockConflictAlert(null);
+      if (res.changed) {
+        success(
+          "Carrito ajustado al stock real",
+          `Se ajustaron ${res.adjustedCount} producto(s) y se retiraron ${res.removedCount} sin stock compartido disponible. Ya puedes continuar con tu pago.`
+        );
+      } else {
+        error(
+          "Sin cambios automáticos",
+          "Revisa manualmente las cantidades en tu carrito e intenta de nuevo."
+        );
+      }
+    } catch (adjErr) {
+      console.warn("No se pudo ajustar el carrito automáticamente:", adjErr);
+      error(
+        "No se pudo sincronizar inventario",
+        "Vuelve al carrito para ajustar las cantidades manualmente."
+      );
+    } finally {
+      setIsAdjustingStock(false);
     }
   };
 
@@ -1693,6 +1778,80 @@ export function ClienteCheckout() {
                     ))}
                   </div>
                 </div>
+
+                {/* Alerta estructurada cuando hay conflicto real de stock compartido (HTTP 409) */}
+                {stockConflictAlert && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300/90 dark:border-amber-700/60 space-y-2.5 text-xs"
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0 space-y-1">
+                        <p className="font-extrabold text-amber-950 dark:text-amber-100 leading-snug">
+                          Stock insuficiente por ingredientes compartidos
+                        </p>
+                        <p className="text-[11px] text-amber-900/90 dark:text-amber-200/90 leading-snug">
+                          Varios platos de tu pedido usan los mismos ingredientes frescos. Al sumarlos superan el inventario disponible actual:
+                        </p>
+                      </div>
+                    </div>
+
+                    {Array.isArray(stockConflictAlert.conflicts) && stockConflictAlert.conflicts.length > 0 && (
+                      <ul className="space-y-1 max-h-32 overflow-y-auto pr-1 scrollbar-thin">
+                        {stockConflictAlert.conflicts.slice(0, 6).map((c, idx) => (
+                          <li
+                            key={`${c.idInsumo || idx}-${c.insumoNombre}`}
+                            className="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg bg-white/80 dark:bg-gray-900/60 border border-amber-200/80 dark:border-amber-800/50"
+                          >
+                            <span className="font-bold text-slate-800 dark:text-gray-100 truncate">
+                              {c.insumoNombre}
+                            </span>
+                            {c.stockVigente !== null && c.requerido !== null ? (
+                              <span className="shrink-0 tabular-nums font-semibold text-amber-800 dark:text-amber-300">
+                                Disp: {Number(c.stockVigente.toFixed(2))} {c.unidad} · Req: {Number(c.requerido.toFixed(2))}
+                              </span>
+                            ) : (
+                              <span className="shrink-0 font-semibold text-amber-800 dark:text-amber-300">
+                                Agotado
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                        {stockConflictAlert.conflicts.length > 6 && (
+                          <li className="text-[10.5px] font-semibold text-amber-800 dark:text-amber-300 pl-1">
+                            + {stockConflictAlert.conflicts.length - 6} ingrediente(s) adicional(es) en conflicto.
+                          </li>
+                        )}
+                      </ul>
+                    )}
+
+                    <div className="flex flex-wrap gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        disabled={isAdjustingStock}
+                        onClick={handleAutoAdjustCartStock}
+                        className="flex-1 min-w-[160px] py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11.5px] transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+                      >
+                        {isAdjustingStock ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Ajustando...</span>
+                          </>
+                        ) : (
+                          <span>Ajustar carrito al stock real</span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`${homePath}?openCart=1`)}
+                        className="py-2 px-3 rounded-lg bg-white dark:bg-gray-800 hover:bg-amber-100/70 dark:hover:bg-gray-700 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 font-bold text-[11.5px] transition cursor-pointer"
+                      >
+                        Editar carrito
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Botón principal de pago con Wompi */}
                 <div className="space-y-1.5">
