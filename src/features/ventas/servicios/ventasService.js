@@ -17,6 +17,27 @@ export const ventasService = {
     return await apiClient.get(`/ventas${qs ? `?${qs}` : ""}`);
   },
 
+  getMyOrders: async (currentUser = null) => {
+    const res = await ventasService.getVentas();
+    const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+    if (!currentUser || typeof currentUser !== "object") {
+      return list;
+    }
+    const uid = Number(currentUser.idUsuario || currentUser.id || 0);
+    const cid = Number(currentUser.idCliente || 0);
+    const emailNorm = String(currentUser.email || currentUser.correo || "").trim().toLowerCase();
+    return list.filter((v) => {
+      if (!v) return false;
+      const vUid = Number(v.idUsuario || v.usuario?.idUsuario || v.usuario?.id || 0);
+      const vCid = Number(v.idCliente || v.cliente?.idCliente || 0);
+      const vEmail = String(v.clienteEmail || v.cliente?.email || v.usuario?.email || "").trim().toLowerCase();
+      if (uid && vUid === uid) return true;
+      if (cid && vCid === cid) return true;
+      if (emailNorm && vEmail && vEmail === emailNorm) return true;
+      return false;
+    });
+  },
+
   getStats: async (paramsOrPeriodo) => {
     const params = typeof paramsOrPeriodo === "string"
       ? { periodo: paramsOrPeriodo }

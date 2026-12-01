@@ -19,6 +19,15 @@ export const productosService = {
     return sanitizeProductListResponse(res);
   },
 
+  getProductoById: async (id) => {
+    const res = await apiClient.get(`/productos/${id}`);
+    if (!res) return null;
+    if (res && typeof res === "object" && res.data && typeof res.data === "object" && !Array.isArray(res.data)) {
+      return sanitizeCatalogProduct(res.data);
+    }
+    return sanitizeCatalogProduct(res);
+  },
+
   getPapeleraProductos: async () => {
     const res = await apiClient.get("/productos/papelera");
     return sanitizeProductListResponse(res);

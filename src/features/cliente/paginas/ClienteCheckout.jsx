@@ -230,7 +230,7 @@ export function ClienteCheckout() {
     if (!isAuthenticated || user?.fidelidad?.descuentoPorcentaje !== undefined) return;
     let cancelled = false;
     ventasService
-      .getMyOrders()
+      .getMyOrders(user)
       .then((orders) => {
         if (cancelled || !Array.isArray(orders)) return;
         const validCount = orders.filter((p) => {
@@ -248,7 +248,7 @@ export function ClienteCheckout() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, user?.fidelidad?.descuentoPorcentaje]);
+  }, [isAuthenticated, user?.fidelidad?.descuentoPorcentaje, user?.idUsuario, user?.id, user?.idCliente, user?.email]);
 
   // Precargar automáticamente datos verificados de la cuenta del usuario
   useEffect(() => {

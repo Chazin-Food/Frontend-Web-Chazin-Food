@@ -343,7 +343,7 @@ export function AceptacionLegalCheckbox({
               e.stopPropagation();
               setModalState({ open: true, tab: "terminos" });
             }}
-            className="font-bold text-[#C92A2A] dark:text-red-400 underline hover:text-[#991B1B] dark:hover:text-red-300 cursor-pointer"
+            className="inline text-left font-bold text-[#C92A2A] dark:text-red-400 underline hover:text-[#991B1B] dark:hover:text-red-300 cursor-pointer"
           >
             Términos y Condiciones
           </button>
@@ -355,7 +355,7 @@ export function AceptacionLegalCheckbox({
               e.stopPropagation();
               setModalState({ open: true, tab: "datos" });
             }}
-            className="font-bold text-[#C92A2A] dark:text-red-400 underline hover:text-[#991B1B] dark:hover:text-red-300 cursor-pointer"
+            className="inline text-left font-bold text-[#C92A2A] dark:text-red-400 underline hover:text-[#991B1B] dark:hover:text-red-300 cursor-pointer"
           >
             Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
           </button>
