@@ -17,6 +17,7 @@ import { ChazinLoader } from "@/shared/components/ui/ChazinLoader";
 import { HelpTooltip } from "@/shared/components/ui/HelpTooltip";
 import { EventoTag } from "@/shared/components/ui/FoodIcon";
 import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
+import { resolveComboDrinkConfig } from "@/shared/utils/comboDrinkUtils";
 import FastFoodProductModal, { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 import { ClienteFooter } from "../componentes/ClienteFooter";
 
@@ -289,19 +290,15 @@ export function ProductoDetalleCliente() {
       }))
     };
 
-    const itemsToBatch = [itemToAdd];
+    const comboInfo = resolveComboDrinkConfig(prod);
+    const isComboProd = comboInfo.isComboWithDrinks;
+    const requiredDrinksPerUnit = comboInfo.requiredDrinksPerUnit;
+    const comboQty = Math.max(1, Number(cantidad) || 1);
+    const requiredDrinksTotal = isComboProd ? requiredDrinksPerUnit * comboQty : 0;
+    let includedQuotaRemaining = requiredDrinksTotal;
+    const includedComboDrinks = [];
+    const extraDrinkItems = [];
     let bebidasCount = 0;
-    let comboCfg = prod.configuracionCombo;
-    if (typeof comboCfg === "string") {
-      try {
-        comboCfg = JSON.parse(comboCfg);
-      } catch {
-        comboCfg = null;
-      }
-    }
-    const isComboProd = Boolean(comboCfg?.esCombo);
-    const requiredDrinks = isComboProd ? (Number(comboCfg.cantidadBebidas) || 1) : 0;
-    let includedQuotaRemaining = requiredDrinks;
 
     if (!isDrink && Array.isArray(bebidas)) {
       for (const b of bebidas) {
@@ -310,11 +307,23 @@ export function ProductoDetalleCliente() {
         const extraQty = qty - covered;
         if (isComboProd) includedQuotaRemaining -= covered;
 
-        if (!isComboProd || extraQty > 0) {
-          itemsToBatch.push({
+        if (isComboProd && covered > 0) {
+          includedComboDrinks.push({
             id: b.id || b.idProducto,
             idProducto: b.idProducto || b.id,
-            idVariante: b.idVariante || b.id || b.idProducto,
+            nombre: b.nombre,
+            cantidad: covered,
+            imagen: resolveDrinkImage(b),
+            precio: 0
+          });
+        }
+
+        if (!isComboProd || extraQty > 0) {
+          extraDrinkItems.push({
+            id: b.id || b.idProducto,
+            idProducto: b.idProducto || b.id,
+            idVariante: b.idVarianteBase || null,
+            esVarianteBase: true,
             nombre: isComboProd ? `${b.nombre} (Bebida Extra)` : b.nombre,
             precio: Number(b.precio),
             cantidad: isComboProd ? extraQty : qty,
@@ -326,6 +335,20 @@ export function ProductoDetalleCliente() {
         }
       }
     }
+
+    if (isComboProd) {
+      itemToAdd.isComboWithDrinks = true;
+      itemToAdd.requiredDrinksPerUnit = requiredDrinksPerUnit;
+      itemToAdd.bebidasPermitidas = comboInfo.bebidasPermitidas;
+      itemToAdd.configuracionCombo = prod.configuracionCombo || {
+        esCombo: true,
+        cantidadBebidas: requiredDrinksPerUnit,
+        bebidasPermitidas: comboInfo.bebidasPermitidas
+      };
+      itemToAdd.bebidasDelCombo = includedComboDrinks;
+    }
+
+    const itemsToBatch = [itemToAdd, ...extraDrinkItems];
 
     const res = addToCart(itemsToBatch);
     if (res && res.success === false) {

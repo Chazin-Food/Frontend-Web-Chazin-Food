@@ -34,6 +34,7 @@ import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
 import { buildStockLimitMessage } from "@/shared/utils/stockLimitUtils";
+import { resolveComboDrinkConfig, getDrinkRemainingStock } from "@/shared/utils/comboDrinkUtils";
 import { matchesSmartSearch } from "@/shared/utils/searchUtils";
 import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
 
@@ -189,7 +190,7 @@ export default function PosVendedor() {
     [productos]
   );
 
-  // Recomendados rápidos para acompañar (papas Chazin y bebidas con stock, sin marcas externas)
+  // Recomendados rápidos para acompañar (papas Chazin y bebidas con stock, excluyendo combos con bebida obligatoria)
   const complementosOrden = useMemo(() => {
     const inCartIds = new Set(cart.map((it) => Number(it.productoId)));
     const candidates = (productos || []).filter((p) => {
@@ -197,6 +198,9 @@ export default function PosVendedor() {
       if (p.agotado || stock <= 0) return false;
       const pid = Number(p.id || p.idProducto);
       if (inCartIds.has(pid)) return false;
+      // Excluir productos/combos que exigen elegir bebida gratis (ej. "Papas con Tocineta + Bebida")
+      if (resolveComboDrinkConfig(p).isComboWithDrinks) return false;
+      if (isDrinkProduct(p) && getDrinkRemainingStock(p, cart) <= 0) return false;
       const cat = String(p.categoria || p.categoriaNombre || "").toLowerCase();
       const name = String(p.nombre || "").toLowerCase();
       return (
@@ -422,17 +426,10 @@ export default function PosVendedor() {
       if (addRes && addRes.success === false) return;
     }
 
-    // Bebidas extra de combo
-    let comboCfg = producto.configuracionCombo;
-    if (typeof comboCfg === "string") {
-      try {
-        comboCfg = JSON.parse(comboCfg);
-      } catch (_) {
-        comboCfg = null;
-      }
-    }
-    const isComboProd = Boolean(comboCfg?.esCombo);
-    const requiredDrinks = isComboProd ? Number(comboCfg.cantidadBebidas) || 1 : 0;
+    // Bebidas extra de combo (escaladas por cantidad de combos)
+    const comboInfo = resolveComboDrinkConfig(producto);
+    const isComboProd = comboInfo.isComboWithDrinks;
+    const requiredDrinks = isComboProd ? comboInfo.requiredDrinksPerUnit * Math.max(1, Number(cantidad || 1)) : 0;
     let includedQuotaRemaining = requiredDrinks;
 
     if (Array.isArray(bebidas) && bebidas.length > 0) {

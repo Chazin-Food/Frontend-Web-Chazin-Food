@@ -36,6 +36,12 @@ import { classifyVariantCategory, classifyVariantIngredientStatus, summarizeVari
 import ProductVariantInspector from "@/shared/components/ui/ProductVariantInspector";
 import QuantityStepperInput, { AdicionAvatar } from "@/shared/components/ui/QuantityStepperInput";
 import { is2x1PromoEvent, getOrderableStockLimit, buildStockLimitMessage } from "@/shared/utils/stockLimitUtils";
+import {
+  getItemStockBucketKey,
+  getBucketReservedUnitsInCart,
+  getDrinkRemainingStock,
+  resolveComboDrinkConfig
+} from "@/shared/utils/comboDrinkUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import {
   resolveAdicionUnitMeta,
@@ -1279,7 +1285,10 @@ export function FastFoodProductModal({
   }, [producto]);
 
   const isComboWithDrinks = Boolean(comboConfig?.esCombo && (comboConfig?.cantidadBebidas || 0) > 0);
-  const requiredDrinkCount = isComboWithDrinks ? (Number(comboConfig.cantidadBebidas) || 1) : 0;
+  const requiredDrinkCountPerUnit = isComboWithDrinks ? (Number(comboConfig.cantidadBebidas) || 1) : 0;
+  const requiredDrinkCount = isComboWithDrinks
+    ? requiredDrinkCountPerUnit * Math.max(1, Number(quantity || 1))
+    : 0;
 
   const availableBebidas = useMemo(() => {
     if (!allBebidas || !Array.isArray(allBebidas)) return [];
@@ -2078,25 +2087,32 @@ export function FastFoodProductModal({
     ? (hasExternalCart ? externalCartItems : [])
     : (cartCtx.cart || []);
   const getExternalProductQty = useCallback(
-    (pid) => {
+    (pid, hint = null) => {
       if (!hasExternalCart || !pid) return 0;
-      return externalCartItems
-        .filter((it) => Number(it.productoId || it.idProducto || it.id) === Number(pid))
-        .reduce(
-          (sum, it) => sum + (it.is2x1Promo ? Number(it.cantidad || 1) * 2 : Number(it.cantidad || 1)),
-          0
-        );
+      return getBucketReservedUnitsInCart(externalCartItems, pid, { hint });
     },
     [hasExternalCart, externalCartItems]
   );
   const activeStockProdId = isDrink
     ? (selectedSizeObj?.idProducto || effectiveDrinkProduct?.id || effectiveDrinkProduct?.idProducto || producto?.id || producto?.idProducto)
     : (producto?.id || producto?.idProducto);
+  const activeStockHint = isDrink
+    ? {
+        idProducto: activeStockProdId,
+        idVariante: selectedSizeObj?.idVariante ?? null,
+        esVarianteBase: Boolean(selectedSizeObj?.esVarianteBase),
+        sizeId: selectedSizeObj?.id || selectedSizeId || null,
+        varianteNombre: selectedSizeObj?.varianteNombre || selectedSizeObj?.label || null,
+        nombre: effectiveDrinkProduct?.nombre || producto?.nombre || "",
+        isDrink: true
+      }
+    : null;
   const editingExcludeCartId = editingCartItem && !splitSingleUnit ? editingCartItem.cartItemId : null;
+  const activeBucketKey = getItemStockBucketKey(activeStockProdId, activeStockHint);
   const editingSameProdQty =
     editingCartItem &&
     !splitSingleUnit &&
-    String(editingCartItem.idProducto || editingCartItem.id) === String(activeStockProdId)
+    getItemStockBucketKey(editingCartItem) === activeBucketKey
       ? Number(editingCartItem.cantidad || 0)
       : 0;
   const editingSameProdCredit = editingCartItem?.is2x1Promo ? editingSameProdQty * 2 : editingSameProdQty;
@@ -2111,16 +2127,32 @@ export function FastFoodProductModal({
       );
   const inCartMainQty =
     mode === "pos"
-      ? (hasExternalCart ? Math.max(0, getExternalProductQty(activeStockProdId) - editingSameProdCredit) : 0)
-      : Math.max(0, Number(cartCtx.getProductQuantityInCart?.(activeStockProdId) || 0) - editingSameProdCredit);
-  const stockMax = getOrderableStockLimit({
+      ? (hasExternalCart ? Math.max(0, getExternalProductQty(activeStockProdId, activeStockHint) - editingSameProdCredit) : 0)
+      : Math.max(0, Number(cartCtx.getProductQuantityInCart?.(activeStockProdId, activeStockHint) || 0) - editingSameProdCredit);
+  const stockMaxByFood = getOrderableStockLimit({
     rawStock: stockMaxRaw,
     reservedKitchenUnits: inCartMainQty,
     is2x1Promo
   });
+  const totalAvailableComboDrinks = useMemo(() => {
+    if (!isComboWithDrinks) return Infinity;
+    return availableBebidas.reduce(
+      (sum, b) => sum + getDrinkRemainingStock(b, cartItems, { excludeLineId: editingExcludeCartId }),
+      0
+    );
+  }, [isComboWithDrinks, availableBebidas, cartItems, editingExcludeCartId]);
+  const maxCombosByDrinks =
+    isComboWithDrinks && requiredDrinkCountPerUnit > 0
+      ? Math.floor(totalAvailableComboDrinks / requiredDrinkCountPerUnit)
+      : Infinity;
+  const isComboDrinksExhausted = Boolean(isComboWithDrinks && maxCombosByDrinks <= 0);
+  const stockMax = isComboWithDrinks
+    ? Math.min(stockMaxByFood, maxCombosByDrinks)
+    : stockMaxByFood;
   const activeStateTarget = isDrink ? (effectiveDrinkProduct || producto) : producto;
   const isModalSoldOut =
     stockMax <= 0 ||
+    isComboDrinksExhausted ||
     Boolean(isDrink && selectedSizeObj?.agotado) ||
     Boolean(activeStateTarget?.agotado) ||
     activeStateTarget?.estado === "Inactivo" ||
@@ -2315,15 +2347,9 @@ export function FastFoodProductModal({
 
   const getDrinkMaxSelectable = useCallback(
     (drink) => {
-      const dId = drink?.id || drink?.idProducto;
-      const dStock = Math.max(0, Math.floor(Number(drink?.stock ?? 0)));
-      const inCartD =
-        mode === "pos"
-          ? (hasExternalCart ? getExternalProductQty(dId) : 0)
-          : Number(cartCtx.getProductQuantityInCart?.(dId) || 0);
-      return Math.max(0, dStock - inCartD);
+      return getDrinkRemainingStock(drink, cartItems, { excludeLineId: editingExcludeCartId });
     },
-    [cartCtx, mode, hasExternalCart, getExternalProductQty]
+    [cartItems, editingExcludeCartId]
   );
 
   // Toggle o cambiar bebida/acompañante
@@ -2486,6 +2512,15 @@ export function FastFoodProductModal({
 
   // Confirmar y agregar
   const handleConfirm = () => {
+    if (isComboDrinksExhausted) {
+      setActiveTab("bebidas");
+      warning(
+        "Combo agotado por falta de bebidas",
+        `No hay suficientes bebidas disponibles en inventario para completar las ${requiredDrinkCountPerUnit} bebida(s) incluida(s) en este combo.`
+      );
+      return;
+    }
+
     if (isModalSoldOut) {
       triggerMainStockAlert(quantity, 0);
       return;
@@ -2499,7 +2534,10 @@ export function FastFoodProductModal({
 
     if (isComboWithDrinks && !isComboDrinkComplete) {
       setActiveTab("bebidas");
-      warning("Bebidas requeridas", `Por favor selecciona las ${requiredDrinkCount} bebidas incluidas de tu combo antes de agregar.`);
+      warning(
+        "Bebidas requeridas",
+        `Por favor selecciona las ${requiredDrinkCount} bebida(s) incluida(s) para ${quantity} unidad(es) de tu combo antes de agregar.`
+      );
       return;
     }
 
@@ -2656,6 +2694,9 @@ export function FastFoodProductModal({
       bebidas: isDrink ? [] : selectedDrinks,
       bebidasDelCombo: isComboWithDrinks ? selectedDrinks : [],
       isCombo: isComboWithDrinks,
+      isComboWithDrinks,
+      requiredDrinksPerUnit,
+      bebidasPermitidas: comboConfig?.bebidasPermitidas || [],
       sabor: isDrink ? null : (formulaTitle || cleanBaseName),
       personalizaciones: personalizacionesFormatted,
       ingredientesRemovidos: safeRemovedIngredients,
@@ -4096,7 +4137,9 @@ export function FastFoodProductModal({
                 {/* Banner de estado del combo */}
                 {isComboWithDrinks && (
                   <div className={`p-3.5 rounded-2xl border flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 ${
-                    isComboDrinkComplete
+                    isComboDrinksExhausted
+                      ? "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/70 text-rose-900 dark:text-rose-200"
+                      : isComboDrinkComplete
                       ? "bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200"
                       : "bg-red-50/70 dark:bg-red-950/30 border-[#D9383A]/30 dark:border-red-900/50 text-slate-900 dark:text-gray-100"
                   }`}>
@@ -4104,21 +4147,29 @@ export function FastFoodProductModal({
                       <FoodIconBadge name="drink" size="md" />
                       <div>
                         <p className="text-xs font-extrabold">
-                          {isComboDrinkComplete
+                          {isComboDrinksExhausted
+                            ? "Combo temporalmente agotado (sin bebidas disponibles)"
+                            : isComboDrinkComplete
                             ? "¡Bebidas del combo completas!"
-                            : `Selecciona ${requiredDrinkCount} bebida${requiredDrinkCount > 1 ? "s" : ""} para tu combo`}
+                            : `Selecciona ${requiredDrinkCount} bebida${requiredDrinkCount > 1 ? "s" : ""} para ${quantity > 1 ? `${quantity} combos` : "tu combo"}`}
                         </p>
                         <p className="text-[11px] text-slate-600 dark:text-gray-300">
-                          {isComboDrinkComplete
+                          {isComboDrinksExhausted
+                            ? `Se requieren al menos ${requiredDrinkCountPerUnit} bebida(s) incluida(s) y actualmente todas las opciones elegibles están agotadas.`
+                            : isComboDrinkComplete
                             ? "Incluidas sin costo adicional ($0 COP) en tu combo."
-                            : `Faltan ${Math.max(0, requiredDrinkCount - totalSelectedDrinkQty)} bebida(s) por elegir.`}
+                            : `Faltan ${Math.max(0, requiredDrinkCount - totalSelectedDrinkQty)} bebida(s) por elegir (${requiredDrinkCountPerUnit} por cada combo).`}
                         </p>
                       </div>
                     </div>
                     <span className={`text-xs font-black px-2.5 py-1 rounded-xl shrink-0 ${
-                      isComboDrinkComplete ? "bg-emerald-600 text-white" : "bg-[#D9383A] text-white"
+                      isComboDrinksExhausted
+                        ? "bg-rose-600 text-white"
+                        : isComboDrinkComplete
+                        ? "bg-emerald-600 text-white"
+                        : "bg-[#D9383A] text-white"
                     }`}>
-                      {totalSelectedDrinkQty} / {requiredDrinkCount}
+                      {isComboDrinksExhausted ? "Sin stock" : `${totalSelectedDrinkQty} / ${requiredDrinkCount}`}
                     </span>
                   </div>
                 )}
@@ -5179,16 +5230,19 @@ export function FastFoodProductModal({
 
                 <button
                   type="button"
+                  disabled={isSoldOut}
                   onClick={handleConfirm}
-                  className={`px-6 py-3.5 rounded-xl text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] shrink-0 ${
+                  className={`px-6 py-3.5 rounded-xl text-white font-extrabold text-sm transition-all flex items-center justify-center gap-2 shrink-0 ${
                     isSoldOut
-                      ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed"
-                      : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/25"
+                      ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed opacity-85"
+                      : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/25 cursor-pointer active:scale-[0.98]"
                   }`}
                 >
                   <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
                   <span>
-                    {isSoldOut
+                    {isComboDrinksExhausted
+                      ? "Agotado · Sin bebidas"
+                      : isSoldOut
                       ? "Agotado"
                       : `Agregar al Carrito · $${grandTotal.toLocaleString("es-CO")}`}
                   </span>
@@ -5388,16 +5442,19 @@ export function FastFoodProductModal({
 
                 <button
                   type="button"
+                  disabled={isSoldOut}
                   onClick={handleConfirm}
-                  className={`w-full py-3.5 px-5 rounded-xl text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] ${
+                  className={`w-full py-3.5 px-5 rounded-xl text-white font-extrabold text-sm transition-all flex items-center justify-center gap-2 ${
                     isSoldOut
-                      ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed"
-                      : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-lg shadow-[#D9383A]/25"
+                      ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed opacity-85"
+                      : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-lg shadow-[#D9383A]/25 cursor-pointer active:scale-[0.98]"
                   }`}
                 >
                   <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />
                   <span>
-                    {isSoldOut
+                    {isComboDrinksExhausted
+                      ? "Agotado · Sin bebidas disponibles"
+                      : isSoldOut
                       ? "Agotado por el momento"
                       : `${editingCartItem ? "Guardar Cambios" : isPosMode ? "Agregar al Pedido" : "Agregar al Carrito"} · $${grandTotal.toLocaleString("es-CO")}`}
                   </span>
@@ -5531,16 +5588,19 @@ export function FastFoodProductModal({
 
           <button
             type="button"
+            disabled={isModalSoldOut}
             onClick={handleConfirm}
-            className={`w-full sm:w-auto px-6 py-3.5 rounded-2xl text-white font-bold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] shrink-0 ${
+            className={`w-full sm:w-auto px-6 py-3.5 rounded-2xl text-white font-bold text-sm transition-all flex items-center justify-center gap-2 shrink-0 ${
               isModalSoldOut
-                ? "bg-gray-500 hover:bg-gray-600 dark:bg-gray-700"
-                : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/20"
+                ? "bg-gray-500 dark:bg-gray-700 cursor-not-allowed opacity-85"
+                : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/20 cursor-pointer active:scale-[0.98]"
             }`}
           >
             <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
             <span>
-              {isModalSoldOut
+              {isComboDrinksExhausted
+                ? "Agotado · Sin bebidas disponibles"
+                : isModalSoldOut
                 ? "Agotado por el momento"
                 : `${editingCartItem ? "Guardar Cambios" : mode === "pos" ? "Agregar al Pedido" : "Agregar al Carrito"} • $${grandTotal.toLocaleString("es-CO")}`}
             </span>

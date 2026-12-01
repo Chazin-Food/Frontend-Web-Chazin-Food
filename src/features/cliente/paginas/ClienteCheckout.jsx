@@ -746,6 +746,7 @@ export function ClienteCheckout() {
             subtotal: lineTotal,
             idAdiciones: (item.adiciones || []).map((a) => a.idAdicion || a.id),
             adiciones: item.adiciones || [],
+            bebidasDelCombo: Array.isArray(item.bebidasDelCombo) ? item.bebidasDelCombo : [],
             ingredientesRemovidos: mergedRemovedForItem,
             personalizaciones: item.personalizaciones || {},
             observacion: customNote,

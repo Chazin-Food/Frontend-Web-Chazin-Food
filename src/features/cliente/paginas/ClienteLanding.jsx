@@ -38,6 +38,7 @@ import { ClienteFooter } from "../componentes/ClienteFooter";
 import { isEssentialIngredient } from "@/shared/utils/ingredientUtils";
 const ClienteAuthModal = lazy(() => import("../componentes/ClienteAuthModal").then((m) => ({ default: m.ClienteAuthModal })));
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
+import { resolveComboDrinkConfig, getDrinkRemainingStock } from "@/shared/utils/comboDrinkUtils";
 import {
   formatTime12h,
   formatDateSafe,
@@ -488,6 +489,15 @@ export function ClienteLanding() {
   };
 
   const handleAddComplemento = (item) => {
+    const comboInfo = resolveComboDrinkConfig(item);
+    if (comboInfo.isComboWithDrinks) {
+      const fullProd = activeProductos.find((p) => String(p.idProducto || p.id) === String(item.idProducto || item.id)) || item;
+      const pid = fullProd.idProducto || fullProd.id;
+      setShowCart(false);
+      navigate(`/producto/${pid}`, { state: { producto: fullProd } });
+      warning("Bebida requerida", `Elige las ${comboInfo.requiredDrinksPerUnit} bebida(s) incluida(s) de "${item.nombre}" antes de agregarlo.`);
+      return;
+    }
     const itemStock = Number(item.stock !== undefined ? item.stock : 0);
     if (item.agotado || itemStock <= 0 || item.estado === "Inactivo" || item.estado === 0) {
       warning("Producto agotado por el momento", `Lo sentimos, "${item.nombre}" está agotado en este momento y no está disponible.`);
@@ -1051,13 +1061,24 @@ export function ClienteLanding() {
       };
     };
 
-    // ── Separar productos candidatos (todo lo que NO sea plato principal) ──
+    // ── Separar productos candidatos (todo lo que NO sea plato principal ni combo con bebida obligatoria) ──
     const candidatos = activeProductos.filter(p => {
       const pId = p.idProducto || p.id;
       // Excluir productos ya en el carrito
       if (cartProductIds.has(pId)) return false;
       // Excluir platos principales
       if (isPlatoPrincipal(p)) return false;
+      // Excluir productos con bebida gratis incluida obligatoria (ej. "Papas con Tocineta Mediana + Bebida")
+      if (resolveComboDrinkConfig(p).isComboWithDrinks) return false;
+      // Excluir productos agotados considerando stock restante real en carrito
+      if (p.agotado || p.estado === "Inactivo" || p.estado === 0) return false;
+      if (isDrinkProduct(p)) {
+        if (getDrinkRemainingStock(p, cart) <= 0) return false;
+      } else {
+        const pStock = Number(p.stock !== undefined ? p.stock : 0);
+        const reserved = Number(getProductQuantityInCart?.(pId) || 0);
+        if (pStock - reserved <= 0) return false;
+      }
       return true;
     });
 
@@ -1600,15 +1621,15 @@ export function ClienteLanding() {
       }))
     };
 
-    const itemsToBatch = [itemToAdd];
+    const comboInfo = resolveComboDrinkConfig(producto);
+    const isComboProd = comboInfo.isComboWithDrinks;
+    const requiredDrinksPerUnit = comboInfo.requiredDrinksPerUnit;
+    const comboQty = Math.max(1, Number(cantidad) || 1);
+    const requiredDrinksTotal = isComboProd ? requiredDrinksPerUnit * comboQty : 0;
+    let includedQuotaRemaining = requiredDrinksTotal;
+    const includedComboDrinks = [];
+    const extraDrinkItems = [];
     let bebidasCount = 0;
-    let comboCfg = producto.configuracionCombo;
-    if (typeof comboCfg === "string") {
-      try { comboCfg = JSON.parse(comboCfg); } catch (e) { comboCfg = null; }
-    }
-    const isComboProd = Boolean(comboCfg?.esCombo);
-    const requiredDrinks = isComboProd ? (Number(comboCfg.cantidadBebidas) || 1) : 0;
-    let includedQuotaRemaining = requiredDrinks;
 
     if (!isDrink && Array.isArray(bebidas)) {
       for (const b of bebidas) {
@@ -1617,12 +1638,24 @@ export function ClienteLanding() {
         const extraQty = qty - covered;
         if (isComboProd) includedQuotaRemaining -= covered;
 
-        // Solo cobrar en carrito si es producto estándar o bebidas extra por encima del combo
-        if (!isComboProd || extraQty > 0) {
-          itemsToBatch.push({
+        if (isComboProd && covered > 0) {
+          includedComboDrinks.push({
             id: b.id || b.idProducto,
             idProducto: b.idProducto || b.id,
-            idVariante: b.idVariante || b.id || b.idProducto,
+            nombre: b.nombre,
+            cantidad: covered,
+            imagen: resolveDrinkImage(b),
+            precio: 0
+          });
+        }
+
+        // Solo cobrar en carrito si es producto estándar o bebidas extra por encima del combo
+        if (!isComboProd || extraQty > 0) {
+          extraDrinkItems.push({
+            id: b.id || b.idProducto,
+            idProducto: b.idProducto || b.id,
+            idVariante: b.idVarianteBase || null,
+            esVarianteBase: true,
             nombre: isComboProd ? `${b.nombre} (Bebida Extra)` : b.nombre,
             precio: Number(b.precio),
             cantidad: isComboProd ? extraQty : qty,
@@ -1634,6 +1667,20 @@ export function ClienteLanding() {
         }
       }
     }
+
+    if (isComboProd) {
+      itemToAdd.isComboWithDrinks = true;
+      itemToAdd.requiredDrinksPerUnit = requiredDrinksPerUnit;
+      itemToAdd.bebidasPermitidas = comboInfo.bebidasPermitidas;
+      itemToAdd.configuracionCombo = producto.configuracionCombo || {
+        esCombo: true,
+        cantidadBebidas: requiredDrinksPerUnit,
+        bebidasPermitidas: comboInfo.bebidasPermitidas
+      };
+      itemToAdd.bebidasDelCombo = includedComboDrinks;
+    }
+
+    const itemsToBatch = [itemToAdd, ...extraDrinkItems];
 
     if (editingCartItem && replaceCartItem) {
       const replaceRes = replaceCartItem(editingCartItem.cartItemId, itemToAdd, {

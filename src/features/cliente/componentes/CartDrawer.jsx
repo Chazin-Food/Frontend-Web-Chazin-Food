@@ -31,6 +31,12 @@ import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import { getOrderableStockLimit } from "@/shared/utils/stockLimitUtils";
 import {
+  resolveComboDrinkConfig,
+  getComboDrinkAvailability,
+  mergeComboDrinksList,
+  formatComboDrinksObservation
+} from "@/shared/utils/comboDrinkUtils";
+import {
   resolveAdicionUnitMeta,
   resolveAdicionMaxPortions,
   getAdicionQuantityInCart,
@@ -208,6 +214,7 @@ export function CartDrawer({
   const [dishSwitchSearch, setDishSwitchSearch] = useState("");
   const [kitchenNoteDrafts, setKitchenNoteDrafts] = useState({});
   const [inlineFeedback, setInlineFeedback] = useState(null); // { lineId, message }
+  const [comboDrinkPrompt, setComboDrinkPrompt] = useState(null); // { lineKey, delta, requiredCount, selectedDrinks: [] }
   const [toppingSearch, setToppingSearch] = useState("");
   const [activeToppingCat, setActiveToppingCat] = useState("todos");
   const [confirmClearCart, setConfirmClearCart] = useState(false);
@@ -299,11 +306,12 @@ export function CartDrawer({
 
   if (!isOpen) return null;
 
-  const isAnyStudioOpen = Boolean(editingCartToppingsLineId || editingCartDishLineId);
+  const isAnyStudioOpen = Boolean(editingCartToppingsLineId || editingCartDishLineId || comboDrinkPrompt);
 
   const handleCloseDrawer = () => {
     setEditingCartToppingsLineId(null);
     setEditingCartDishLineId(null);
+    setComboDrinkPrompt(null);
     setSplitDishDraft(null);
     setDishSwitchSearch("");
     setToppingSearch("");
@@ -489,7 +497,7 @@ export function CartDrawer({
                 const prodId = item.idProducto || item.id;
                 const prodStock = Number(item.stock !== undefined ? item.stock : 0);
                 const totalInCartForProd =
-                  getProductQuantityInCart?.(item.id || item.idProducto) ?? item.cantidad;
+                  getProductQuantityInCart?.(item) ?? item.cantidad;
                 const isPromoEvent = Boolean(
                   item.esPromocionEvento || (item.isEvento && Boolean(item.eventoInfo?.nombre))
                 );
@@ -1934,7 +1942,7 @@ export function CartDrawer({
                                 0,
                                 totalInCartForProd - lineKitchenUnits
                               );
-                              const maxLineStock =
+                              const foodMaxLineStock =
                                 prodStock > 0
                                   ? Math.max(
                                       1,
@@ -1945,7 +1953,7 @@ export function CartDrawer({
                                       })
                                     )
                                   : 99;
-                              const liveRemainingProd =
+                              const foodLiveRemaining =
                                 prodStock > 0
                                   ? getOrderableStockLimit({
                                       rawStock: prodStock,
@@ -1953,6 +1961,22 @@ export function CartDrawer({
                                       is2x1Promo: is2x1Line
                                     })
                                   : 0;
+                              const comboMeta = resolveComboDrinkConfig(item);
+                              const comboAvail = comboMeta.isComboWithDrinks
+                                ? getComboDrinkAvailability(item, activeDrinkCatalog, cart)
+                                : null;
+                              const maxLineStock = comboAvail
+                                ? Math.max(
+                                    Number(item.cantidad || 1),
+                                    Math.min(
+                                      foodMaxLineStock,
+                                      Number(item.cantidad || 1) + comboAvail.maxCombosByDrinks
+                                    )
+                                  )
+                                : foodMaxLineStock;
+                              const liveRemainingProd = comboAvail
+                                ? Math.min(foodLiveRemaining, comboAvail.maxCombosByDrinks)
+                                : foodLiveRemaining;
                               return (
                                 <>
                                   <QuantityStepperInput
@@ -1964,22 +1988,60 @@ export function CartDrawer({
                                     ariaLabel={`cantidad de ${item.nombre}`}
                                     onChange={(nextVal) => {
                                       const delta = nextVal - Number(item.cantidad || 1);
-                                      if (delta !== 0) {
-                                        const res = updateQuantity?.(
-                                          item.uiLineId || item.cartItemId || item.id,
-                                          delta
-                                        );
-                                        if (res && res.success === false) {
+                                      if (delta === 0) return;
+
+                                      if (delta > 0 && comboMeta.isComboWithDrinks) {
+                                        const neededDrinks = delta * comboMeta.requiredDrinksPerUnit;
+                                        if (!comboAvail || comboAvail.totalAvailableDrinks < neededDrinks) {
+                                          setInlineFeedback({
+                                            lineId: lineKey,
+                                            message:
+                                              "No hay bebidas disponibles en inventario para sumar más unidades de este combo."
+                                          });
                                           onStockLimitError?.(item.nombre, maxLineStock);
+                                          return;
                                         }
+                                        setEditingCartDishLineId(null);
+                                        setEditingCartToppingsLineId(null);
+                                        setComboDrinkPrompt({
+                                          lineKey,
+                                          delta,
+                                          requiredCount: neededDrinks,
+                                          selectedDrinks: []
+                                        });
+                                        scrollCardIntoView(lineKey);
+                                        return;
+                                      }
+
+                                      if (comboDrinkPrompt?.lineKey === lineKey) {
+                                        setComboDrinkPrompt(null);
+                                      }
+                                      const res = updateQuantity?.(
+                                        item.uiLineId || item.cartItemId || item.id,
+                                        delta
+                                      );
+                                      if (res && res.success === false) {
+                                        onStockLimitError?.(item.nombre, maxLineStock);
                                       }
                                     }}
-                                    onRemove={() =>
+                                    onRemove={() => {
+                                      if (comboDrinkPrompt?.lineKey === lineKey) {
+                                        setComboDrinkPrompt(null);
+                                      }
                                       removeFromCart?.(
                                         item.uiLineId || item.cartItemId || item.id
-                                      )
-                                    }
-                                    onMaxReached={() => onStockLimitError?.(item.nombre, maxLineStock)}
+                                      );
+                                    }}
+                                    onMaxReached={() => {
+                                      if (comboMeta.isComboWithDrinks && comboAvail?.drinksExhausted) {
+                                        setInlineFeedback({
+                                          lineId: lineKey,
+                                          message:
+                                            "Sin bebidas disponibles en inventario para agregar más unidades de este combo."
+                                        });
+                                      }
+                                      onStockLimitError?.(item.nombre, maxLineStock);
+                                    }}
                                   />
                                   {prodStock > 0 && (
                                     <span
@@ -1991,7 +2053,9 @@ export function CartDrawer({
                                             : "bg-slate-100/90 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border-slate-200/80 dark:border-gray-700"
                                       }`}
                                     >
-                                      {liveRemainingProd} disp.
+                                      {comboMeta.isComboWithDrinks && comboAvail?.drinksExhausted
+                                        ? "Sin bebidas disp."
+                                        : `${liveRemainingProd} disp.`}
                                     </span>
                                   )}
                                 </>
@@ -2133,6 +2197,185 @@ export function CartDrawer({
                         </div>
                       </div>
                     </div>
+
+                    {/* ══════════════════════════════════════════════════════════════════════
+                        SELECTOR OBLIGATORIO DE BEBIDA(S) INCLUIDAS AL AUMENTAR UN COMBO
+                       ══════════════════════════════════════════════════════════════════════ */}
+                    {comboDrinkPrompt?.lineKey === lineKey && (() => {
+                      const promptComboAvail = getComboDrinkAvailability(item, activeDrinkCatalog, cart);
+                      const chosenMap = new Map(
+                        (comboDrinkPrompt.selectedDrinks || []).map((d) => [String(d.idProducto ?? d.id), Number(d.cantidad || 0)])
+                      );
+                      const chosenTotal = Array.from(chosenMap.values()).reduce((s, n) => s + n, 0);
+                      const remainingSlots = Math.max(0, comboDrinkPrompt.requiredCount - chosenTotal);
+                      const isComplete = chosenTotal === comboDrinkPrompt.requiredCount;
+
+                      const adjustPromptDrink = (drinkObj, deltaDrink) => {
+                        const dId = String(drinkObj.idProducto ?? drinkObj.id);
+                        const curr = chosenMap.get(dId) || 0;
+                        const maxForThis = Math.min(drinkObj.remainingStock, curr + remainingSlots);
+                        const nextQty = Math.max(0, Math.min(maxForThis, curr + deltaDrink));
+                        setComboDrinkPrompt((prev) => {
+                          if (!prev || prev.lineKey !== lineKey) return prev;
+                          const nextList = (prev.selectedDrinks || []).filter(
+                            (d) => String(d.idProducto ?? d.id) !== dId
+                          );
+                          if (nextQty > 0) {
+                            nextList.push({
+                              id: drinkObj.id ?? drinkObj.idProducto,
+                              idProducto: drinkObj.idProducto ?? drinkObj.id,
+                              nombre: sanitizeBrandProductName(drinkObj.nombre),
+                              cantidad: nextQty,
+                              imagen: resolveDrinkImage?.(drinkObj) || drinkObj.imagen || "",
+                              precio: 0
+                            });
+                          }
+                          return { ...prev, selectedDrinks: nextList };
+                        });
+                      };
+
+                      const handleConfirmComboIncrease = () => {
+                        if (!isComplete) return;
+                        const mergedComboDrinks = mergeComboDrinksList(
+                          Array.isArray(item.bebidasDelCombo) ? item.bebidasDelCombo : [],
+                          comboDrinkPrompt.selectedDrinks
+                        );
+                        const nextObs = formatComboDrinksObservation(
+                          item.observaciones || item.observacion || "",
+                          mergedComboDrinks
+                        );
+                        const nextQty = Number(item.cantidad || 1) + comboDrinkPrompt.delta;
+                        const updatedLine = {
+                          ...item,
+                          isComboWithDrinks: true,
+                          requiredDrinksPerUnit: promptComboAvail.requiredDrinksPerUnit || 1,
+                          bebidasPermitidas: promptComboAvail.bebidasPermitidas || [],
+                          cantidad: nextQty,
+                          cantidadCocina: item.is2x1Promo ? nextQty * 2 : nextQty,
+                          bebidasDelCombo: mergedComboDrinks,
+                          observacion: nextObs,
+                          observaciones: nextObs
+                        };
+                        const res = replaceCartItem
+                          ? replaceCartItem(lineKey, updatedLine, { splitFromOriginal: false })
+                          : updateQuantity?.(lineKey, comboDrinkPrompt.delta);
+                        if (res && res.success === false) {
+                          onStockLimitError?.(item.nombre, item.cantidad);
+                          return;
+                        }
+                        setComboDrinkPrompt(null);
+                        setInlineFeedback({
+                          lineId: res?.uiLineId || lineKey,
+                          message: `+${comboDrinkPrompt.delta} unidad(es) con bebida(s) incluida(s) confirmada(s)`
+                        });
+                      };
+
+                      return (
+                        <div className="border-t border-[#D9383A]/25 dark:border-red-900/50 bg-red-50/45 dark:bg-red-950/20 p-4 sm:p-5 space-y-3 animate-in fade-in duration-150">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div>
+                              <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <FoodIcon name="drink" size={16} className="text-[#D9383A] dark:text-red-400" />
+                                <span>
+                                  Elige {comboDrinkPrompt.requiredCount} bebida{comboDrinkPrompt.requiredCount > 1 ? "s" : ""} incluida{comboDrinkPrompt.requiredCount > 1 ? "s" : ""} ($0)
+                                </span>
+                              </h4>
+                              <p className="text-[11px] text-slate-600 dark:text-gray-300 mt-0.5">
+                                Para sumar +{comboDrinkPrompt.delta} unidad(es) de este combo debes seleccionar su(s) bebida(s) con stock disponible.
+                              </p>
+                            </div>
+                            <span className={`px-2.5 py-1 rounded-full text-xs font-black ${
+                              isComplete ? "bg-emerald-600 text-white" : "bg-[#D9383A] text-white"
+                            }`}>
+                              {chosenTotal} / {comboDrinkPrompt.requiredCount}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {promptComboAvail.eligibleDrinks.map((drk) => {
+                              const dId = String(drk.idProducto ?? drk.id);
+                              const picked = chosenMap.get(dId) || 0;
+                              const leftForDrk = Math.max(0, drk.remainingStock - picked);
+                              const exhausted = drk.remainingStock <= 0;
+                              return (
+                                <div
+                                  key={dId}
+                                  className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition ${
+                                    picked > 0
+                                      ? "border-[#D9383A] bg-white dark:bg-gray-900"
+                                      : exhausted
+                                      ? "border-slate-200 dark:border-gray-800 bg-slate-100/70 dark:bg-gray-900/40 opacity-60"
+                                      : "border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900"
+                                  }`}
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-bold text-slate-900 dark:text-gray-100 truncate">
+                                      {sanitizeBrandProductName(drk.nombre)}
+                                    </p>
+                                    <span className={`text-[10.5px] font-semibold ${
+                                      exhausted ? "text-rose-600 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400"
+                                    }`}>
+                                      {exhausted ? "Agotado" : `Incluida ($0) · ${leftForDrk} disp.`}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {picked > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => adjustPromptDrink(drk, -1)}
+                                        className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 text-slate-700 dark:text-gray-200 font-black text-xs cursor-pointer"
+                                      >
+                                        −
+                                      </button>
+                                    )}
+                                    {picked > 0 && (
+                                      <span className="w-5 text-center text-xs font-black text-slate-900 dark:text-white tabular-nums">
+                                        {picked}
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={exhausted || leftForDrk <= 0 || remainingSlots <= 0}
+                                      onClick={() => adjustPromptDrink(drk, 1)}
+                                      className={`px-2.5 h-7 rounded-lg text-xs font-extrabold transition ${
+                                        exhausted || leftForDrk <= 0 || remainingSlots <= 0
+                                          ? "bg-slate-200 dark:bg-gray-800 text-slate-400 cursor-not-allowed"
+                                          : "bg-[#D9383A] hover:bg-[#B91C1C] text-white cursor-pointer"
+                                      }`}
+                                    >
+                                      {picked > 0 ? "+" : "Elegir"}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setComboDrinkPrompt(null)}
+                              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!isComplete}
+                              onClick={handleConfirmComboIncrease}
+                              className={`px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition ${
+                                isComplete
+                                  ? "bg-[#D9383A] hover:bg-[#B91C1C] text-white cursor-pointer shadow-xs"
+                                  : "bg-slate-300 dark:bg-gray-700 text-slate-500 dark:text-gray-400 cursor-not-allowed"
+                              }`}
+                            >
+                              <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                              <span>Confirmar +{comboDrinkPrompt.delta} con bebida(s)</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* ══════════════════════════════════════════════════════════════════════
                         CAJÓN UX/UI DE CAMBIO DE SABOR / BEBIDA (CON PRECIO EXACTO EN TAMAÑO ACTUAL)

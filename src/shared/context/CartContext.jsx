@@ -10,6 +10,13 @@ import {
   getOrderableStockLimit,
   buildStockLimitMessage
 } from "@/shared/utils/stockLimitUtils";
+import {
+  getItemStockBucketKey,
+  getBucketReservedUnitsInCart,
+  resolveComboDrinkConfig,
+  trimComboDrinksList,
+  formatComboDrinksObservation
+} from "@/shared/utils/comboDrinkUtils";
 
 export const IVA_RATE = 0.19;
 const CartContext = createContext(undefined);
@@ -112,9 +119,12 @@ export function generateCartItemId(item) {
   const removedKey = Array.isArray(item.ingredientesRemovidos) && item.ingredientesRemovidos.length > 0
     ? `__sin[${[...item.ingredientesRemovidos].sort().join(",").toLowerCase()}]`
     : '';
+  const comboDrinksKey = Array.isArray(item.bebidasDelCombo) && item.bebidasDelCombo.length > 0
+    ? `__cdrk[${item.bebidasDelCombo.map((d) => `${d.idProducto || d.id}:${d.cantidad || 1}`).sort().join(",")}]`
+    : '';
   const obsKey = (item.observaciones || item.instrucciones || item.observacion || "").trim().toLowerCase();
   const splitKey = item.splitUnitId ? `__sep[${item.splitUnitId}]` : '';
-  return `${prodId}${varKey}${saborKey}__evt[${evtKey}]__ads[${adicionesKey}]${removedKey}__obs[${obsKey}]${splitKey}`;
+  return `${prodId}${varKey}${saborKey}__evt[${evtKey}]__ads[${adicionesKey}]${removedKey}${comboDrinksKey}__obs[${obsKey}]${splitKey}`;
 }
 
 export function CartProvider({ children }) {
@@ -156,22 +166,23 @@ export function CartProvider({ children }) {
   }, [cart]);
 
   /**
-   * Returns the total kitchen units of a given product currently in the cart (counting 2x1 as 2 units each)
+   * Returns the total kitchen units reserved in the cart for a given product or drink-size bucket.
+   * Las bebidas 1.5L y 2.5L manejan su bucket de stock aparte del tamaño base 400ml.
    */
-  const getProductQuantityInCart = (productId) => {
-    return (cartRef.current || cart)
-      .filter((it) => String(it.id || it.idProducto) === String(productId))
-      .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+  const getProductQuantityInCart = (productIdOrItem, hint = null) => {
+    return getBucketReservedUnitsInCart(cartRef.current || cart, productIdOrItem, {
+      hint,
+      getUnits: getLineKitchenUnits
+    });
   };
 
   /**
-   * Checks if an addition of `qty` units is allowed according to product stock
+   * Checks if an addition of `qty` units is allowed according to product/variant stock
    * Returns { allowed: boolean, maxAvailable: number, currentInCart: number }
    */
   const checkStockAvailability = (item, qtyToAdd = 1) => {
-    const prodId = item.id || item.idProducto;
     const stock = Number(item.stock !== undefined ? item.stock : (item.stockActual !== undefined ? item.stockActual : 0));
-    const inCart = getProductQuantityInCart(prodId);
+    const inCart = getProductQuantityInCart(item);
     const is2x1 = Boolean(item?.is2x1Promo);
     const reqUnits = is2x1 ? qtyToAdd * 2 : qtyToAdd;
     const maxAvailable = getOrderableStockLimit({
@@ -211,15 +222,15 @@ export function CartProvider({ children }) {
           }
         : sanitizedNameItem;
       const cartItemId = generateCartItemId(item);
-      const prodId = item.id || item.idProducto;
       const stock = Number(item.stock !== undefined ? item.stock : (item.stockActual !== undefined ? item.stockActual : 0));
       const qtyToAdd = Number(item.cantidad || 1);
       const is2x1 = Boolean(item.is2x1Promo);
 
-      // Calculate current total kitchen units for this product in cart excluding the exact same line item if we are re-adding
-      const otherLinesUnits = currentCart
-        .filter((it) => String(it.id || it.idProducto) === String(prodId) && it.cartItemId !== cartItemId)
-        .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+      // Calculate current total kitchen units for this exact stock bucket (400ml vs 1.5L vs 2.5L separados)
+      const otherLinesUnits = getBucketReservedUnitsInCart(currentCart, item, {
+        excludeLineId: cartItemId,
+        getUnits: getLineKitchenUnits
+      });
 
       const existingIndex = currentCart.findIndex((it) => it.cartItemId === cartItemId);
       const currentLineQty = existingIndex >= 0 ? Number(currentCart[existingIndex].cantidad || 0) : 0;
@@ -307,12 +318,12 @@ export function CartProvider({ children }) {
     );
     if (!preTarget) return { success: false, message: "Producto no encontrado en el carrito." };
 
-    const preProdId = preTarget.id || preTarget.idProducto;
     const preStock = Number(preTarget.stock !== undefined ? preTarget.stock : (preTarget.stockActual !== undefined ? preTarget.stockActual : 0));
     if (delta > 0) {
-      const otherUnits = currentList
-        .filter((it) => String(it.id || it.idProducto) === String(preProdId) && it.cartItemId !== preTarget.cartItemId)
-        .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+      const otherUnits = getBucketReservedUnitsInCart(currentList, preTarget, {
+        excludeLineId: preTarget.cartItemId,
+        getUnits: getLineKitchenUnits
+      });
       const nextTargetQty = Number(preTarget.cantidad || 1) + delta;
       const nextTargetUnits = preTarget.is2x1Promo ? nextTargetQty * 2 : nextTargetQty;
       if (otherUnits + nextTargetUnits > preStock) {
@@ -332,13 +343,13 @@ export function CartProvider({ children }) {
       );
       if (!target) return prev;
 
-      const prodId = target.id || target.idProducto;
       const stock = Number(target.stock !== undefined ? target.stock : (target.stockActual !== undefined ? target.stockActual : 0));
 
       if (delta > 0) {
-        const otherLinesUnits = prev
-          .filter((it) => String(it.id || it.idProducto) === String(prodId) && it.cartItemId !== target.cartItemId)
-          .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+        const otherLinesUnits = getBucketReservedUnitsInCart(prev, target, {
+          excludeLineId: target.cartItemId,
+          getUnits: getLineKitchenUnits
+        });
         const nextQtyCheck = target.cantidad + delta;
         const nextUnitsCheck = target.is2x1Promo ? nextQtyCheck * 2 : nextQtyCheck;
 
@@ -352,13 +363,32 @@ export function CartProvider({ children }) {
         .map((item) => {
           if (item.cartItemId === target.cartItemId && item.uiLineId === target.uiLineId) {
             const newQuantity = item.cantidad + delta;
-            return newQuantity > 0
-              ? {
-                  ...item,
-                  cantidad: newQuantity,
-                  cantidadCocina: item.is2x1Promo ? newQuantity * 2 : newQuantity
-                }
-              : item;
+            if (newQuantity <= 0) {
+              return { ...item, cantidad: 0 };
+            }
+            let nextComboDrinks = item.bebidasDelCombo;
+            let nextObs = item.observaciones || item.observacion || "";
+            if (delta < 0 && Array.isArray(item.bebidasDelCombo) && item.bebidasDelCombo.length > 0) {
+              const comboCfg = resolveComboDrinkConfig(item);
+              const perUnit = comboCfg.requiredDrinksPerUnit || 1;
+              const targetDrinksTotal = newQuantity * perUnit;
+              const currentDrinksTotal = item.bebidasDelCombo.reduce((s, d) => s + Number(d.cantidad || 0), 0);
+              if (currentDrinksTotal > targetDrinksTotal) {
+                nextComboDrinks = trimComboDrinksList(item.bebidasDelCombo, currentDrinksTotal - targetDrinksTotal);
+                nextObs = formatComboDrinksObservation(nextObs, nextComboDrinks);
+              }
+            }
+            const updatedLine = {
+              ...item,
+              cantidad: newQuantity,
+              cantidadCocina: item.is2x1Promo ? newQuantity * 2 : newQuantity,
+              ...(nextComboDrinks !== undefined ? { bebidasDelCombo: nextComboDrinks } : {}),
+              ...(nextObs !== (item.observaciones || item.observacion || "")
+                ? { observacion: nextObs, observaciones: nextObs }
+                : {})
+            };
+            updatedLine.cartItemId = generateCartItemId(updatedLine);
+            return updatedLine;
           }
           return item;
         })
@@ -461,19 +491,18 @@ export function CartProvider({ children }) {
     const shouldSplit = Boolean(splitFromOriginal && oldQty > newQty);
     const remainingOldQty = shouldSplit ? oldQty - newQty : 0;
 
-    // Validar stock disponible descontando las otras líneas del mismo producto (incluyendo doble consumo en 2x1)
+    // Validar stock disponible descontando las otras líneas del mismo bucket de stock (1.5L y 2.5L separados de 400ml)
     if (stock > 0) {
-      const otherLinesUnits = prev
-        .filter((it, idx) => {
-          if (String(it.id || it.idProducto) !== String(newProdId)) return false;
-          if (idx === oldIdx) return false;
-          return true;
-        })
-        .reduce((sum, it) => sum + getLineKitchenUnits(it), 0);
+      const newBucketKey = getItemStockBucketKey(newItem);
+      const oldBucketKey = getItemStockBucketKey(oldItem);
+      const otherLinesUnits = getBucketReservedUnitsInCart(prev, newItem, {
+        excludeLineId: oldItem.cartItemId,
+        getUnits: getLineKitchenUnits
+      });
 
-      const sameProductAsOld = String(oldItem.id || oldItem.idProducto) === String(newProdId);
+      const sameBucketAsOld = oldBucketKey === newBucketKey;
       const keptOldUnitsForSameProd =
-        sameProductAsOld && shouldSplit
+        sameBucketAsOld && shouldSplit
           ? (oldItem.is2x1Promo ? remainingOldQty * 2 : remainingOldQty)
           : 0;
       const newLineUnits = newItem.is2x1Promo ? newQty * 2 : newQty;
@@ -778,8 +807,16 @@ export function CartProvider({ children }) {
           .filter(Boolean);
       }
 
-      // Respetar stock disponible acumulado entre líneas del mismo producto (considerando promos 2x1)
-      const alreadyUsed = usedQtyByProd.get(prodId) || 0;
+      // Respetar stock disponible acumulado por bucket (400ml vs 1.5L vs 2.5L separados; considerando promos 2x1)
+      const syncBucketKey = getItemStockBucketKey({
+        ...item,
+        idProducto: liveProd.id || liveProd.idProducto,
+        idVariante: effectiveVarId,
+        esVarianteBase: effectiveIsBase,
+        varianteNombre: matchedVariant?.nombre || item.varianteNombre,
+        nombre: matchedVariant?.nombre ? `${liveProd.nombre} ${matchedVariant.nombre}` : liveProd.nombre
+      });
+      const alreadyUsed = usedQtyByProd.get(syncBucketKey) || 0;
       const availableForLine = Math.max(0, liveStock - alreadyUsed);
       const isLine2x1 = Boolean(item.is2x1Promo);
       const maxOrdenable = isLine2x1 ? Math.floor(availableForLine / 2) : availableForLine;
@@ -789,7 +826,7 @@ export function CartProvider({ children }) {
       }
       const nextCantidad = Math.min(Number(item.cantidad || 1), maxOrdenable);
       const nextCocinaUnits = isLine2x1 ? nextCantidad * 2 : nextCantidad;
-      usedQtyByProd.set(prodId, alreadyUsed + nextCocinaUnits);
+      usedQtyByProd.set(syncBucketKey, alreadyUsed + nextCocinaUnits);
 
       const nextVarianteNombre = effectiveIsBase
         ? null
