@@ -15,6 +15,8 @@ export function ForgotPassword() {
   const [emailSent, setEmailSent] = useState(false);
   const [touched, setTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [serverErrorCode, setServerErrorCode] = useState("");
 
   // Mantener siempre modo claro en pantallas de autenticación (evita overrides globales .dark)
   useEffect(() => {
@@ -29,36 +31,56 @@ export function ForgotPassword() {
 
   const emailValidation = validateEmail(correo);
   const emailError = (touched || submitted) ? emailValidation.error : "";
-  const isEmailValid = (touched || submitted) && emailValidation.isValid && correo.trim().length > 0;
+  const activeError = emailError || serverError;
+  const isEmailValid = (touched || submitted) && emailValidation.isValid && !serverError && correo.trim().length > 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitted(true);
     setTouched(true);
+    setServerError("");
+    setServerErrorCode("");
     if (!emailValidation.isValid) {
       toast.error("Correo inválido", emailValidation.error || "Por favor ingresa un correo electrónico válido");
       return;
     }
+    const cleanEmail = correo.trim();
     setIsLoading(true);
     try {
       const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
       const response = await fetch(`${API_URL}/usuarios/recuperar-contrasena`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: correo })
+        body: JSON.stringify({ email: cleanEmail })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok) {
+        setServerError("");
+        setServerErrorCode("");
         setEmailSent(true);
-        toast.success("¡Correo enviado!", "Revisa tu bandeja de entrada para restablecer tu contraseña");
+        toast.success("¡Correo enviado!", data.message || "Revisa tu bandeja de entrada para restablecer tu contraseña");
       } else {
-        toast.error("Error", data.message || "No se pudo enviar el correo de recuperación");
+        const isNotRegistered =
+          response.status === 404 ||
+          data?.code === "EMAIL_NOT_REGISTERED" ||
+          String(data?.message || "").toLowerCase().includes("no está registrado");
+        const errMsg =
+          data?.message ||
+          (isNotRegistered
+            ? "Este correo electrónico no está registrado en el sistema."
+            : "No se pudo enviar el correo de recuperación");
+        setServerError(errMsg);
+        setServerErrorCode(isNotRegistered ? "EMAIL_NOT_REGISTERED" : (data?.code || "ERROR"));
+        toast.error(isNotRegistered ? "Correo no registrado" : "Error", errMsg);
       }
     } catch (err) {
       console.error("Error en forgot-password:", err);
-      toast.error("Error de conexión", "No se pudo conectar con el servidor");
+      const connMsg = "No se pudo conectar con el servidor. Intenta nuevamente.";
+      setServerError(connMsg);
+      setServerErrorCode("NETWORK_ERROR");
+      toast.error("Error de conexión", connMsg);
     } finally {
       setIsLoading(false);
     }
@@ -126,11 +148,16 @@ export function ForgotPassword() {
                       onChange={(e) => {
                         setCorreo(e.target.value);
                         setTouched(true);
+                        if (serverError) {
+                          setServerError("");
+                          setServerErrorCode("");
+                        }
                       }}
                       onBlur={() => setTouched(true)}
                       placeholder="tu@correo.com"
+                      aria-invalid={Boolean(activeError)}
                       className={`w-full pl-12 pr-4 py-3.5 border-2 rounded-xl focus:outline-none transition-all text-gray-800 font-medium ${
-                        emailError
+                        activeError
                           ? "border-red-500 bg-red-50/50 text-red-900 focus:ring-2 focus:ring-red-400 focus:border-red-500"
                           : isEmailValid
                           ? "border-emerald-500/80 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
@@ -139,11 +166,29 @@ export function ForgotPassword() {
                       disabled={isLoading}
                     />
                   </div>
-                  {emailError && (
-                    <p className="mt-1.5 text-xs font-semibold text-red-600 flex items-center gap-1 animate-in fade-in">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
-                      <span>{emailError}</span>
-                    </p>
+                  {activeError && (
+                    <div
+                      role="alert"
+                      className="mt-2 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 space-y-1.5 animate-in fade-in"
+                    >
+                      <p className="flex items-start gap-1.5">
+                        <AlertCircle className="w-4 h-4 shrink-0 text-red-500 mt-0.5" />
+                        <span>{activeError}</span>
+                      </p>
+                      {serverErrorCode === "EMAIL_NOT_REGISTERED" && (
+                        <p className="pl-5.5 text-[11px] font-medium text-red-600/90">
+                          Verifica que el correo esté bien escrito o{" "}
+                          <button
+                            type="button"
+                            onClick={() => navigate("/login?tab=register")}
+                            className="font-bold text-red-700 underline hover:text-red-800 cursor-pointer"
+                          >
+                            crea una cuenta nueva aquí
+                          </button>
+                          .
+                        </p>
+                      )}
+                    </div>
                   )}
                   {isEmailValid && (
                     <p className="mt-1.5 text-xs font-semibold text-emerald-600 flex items-center gap-1 animate-in fade-in">
@@ -197,19 +242,26 @@ export function ForgotPassword() {
           )}
         </div>
 
-        {/* Help text */}
-        <p className="text-center text-sm text-gray-600 mt-6">
-          ¿No recibiste el correo?{" "}
-          <button
-            onClick={() => {
-              setEmailSent(false);
-              setCorreo("");
-            }}
-            className="text-red-600 font-semibold hover:underline"
-          >
-            Intentar nuevamente
-          </button>
-        </p>
+        {/* Help text (solo visible tras envío exitoso) */}
+        {emailSent && (
+          <p className="text-center text-sm text-gray-600 mt-6">
+            ¿No recibiste el correo?{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setEmailSent(false);
+                setCorreo("");
+                setTouched(false);
+                setSubmitted(false);
+                setServerError("");
+                setServerErrorCode("");
+              }}
+              className="text-red-600 font-semibold hover:underline cursor-pointer"
+            >
+              Intentar nuevamente
+            </button>
+          </p>
+        )}
       </div>
     </div>
   );

@@ -250,7 +250,12 @@ export function AuthProvider({ children }) {
       return { success: false, message: "Error al iniciar sesión con Google" };
     } catch (err) {
       console.error("Error en loginWithGoogle:", err);
-      return { success: false, message: err.message || "Fallo al conectar con Google", status: err.status };
+      return {
+        success: false,
+        message: err.message || "Fallo al conectar con Google",
+        status: err.status,
+        code: err?.data?.code || null
+      };
     }
   };
 

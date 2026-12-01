@@ -43,7 +43,9 @@ const TIPOS_DOC_OPTIONS = [
 ];
 
 export function Login() {
-  const [tab, setTab] = useState("login");
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") === "register" ? "register" : "login";
+  const [tab, setTab] = useState(initialTab);
   const [loginCorreo, setLoginCorreo] = useState("");
   const [loginContraseña, setLoginContraseña] = useState("");
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -72,8 +74,14 @@ export function Login() {
 
   const { login, register, user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const toast = useToast();
+
+  useEffect(() => {
+    const paramTab = searchParams.get("tab");
+    if (paramTab === "register" || paramTab === "login") {
+      setTab(paramTab);
+    }
+  }, [searchParams]);
 
   const requestedEmailParam = String(searchParams.get("email") || "").trim();
   const currentUserEmail = String(user?.email || user?.correo || "").trim().toLowerCase();

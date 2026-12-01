@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
+import { AlertCircle } from "lucide-react";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { useToast } from "@/shared/context/ToastContext";
 
@@ -7,13 +8,17 @@ export function GoogleAuthButton({ onSuccess, text = "signin_with", width = "100
   const { loginWithGoogle } = useAuth();
   const toast = useToast();
   const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
 
   const envClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim();
   const isRealClientId = envClientId.length > 20 && envClientId.includes(".apps.googleusercontent.com");
 
   const handleOfficialGoogleSuccess = async (credentialResponse) => {
+    setAuthError("");
     if (!credentialResponse?.credential) {
-      toast.error("Error de autenticación", "No se recibió la credencial de Google");
+      const msg = "No se recibió la credencial de Google.";
+      setAuthError(msg);
+      toast.error("Error de autenticación", msg);
       return;
     }
 
@@ -26,33 +31,50 @@ export function GoogleAuthButton({ onSuccess, text = "signin_with", width = "100
       });
 
       if (res && res.success) {
+        setAuthError("");
         toast.success(`¡Bienvenido, ${res.user?.nombre || "Usuario"}!`, "Sesión iniciada con Google exitosamente");
         if (onSuccess) {
           onSuccess(res.user);
         }
       } else {
         const errorMsg = res?.message || "";
-        if (
-          errorMsg.toLowerCase().includes("la cuenta no existe") ||
-          errorMsg.toLowerCase().includes("no existe") ||
-          res?.status === 404
-        ) {
-          toast.error("La cuenta no existe", "No se encontró ninguna cuenta registrada con este correo.");
+        const lower = errorMsg.toLowerCase();
+        const isNotRegistered =
+          res?.status === 404 ||
+          res?.code === "EMAIL_NOT_REGISTERED" ||
+          lower.includes("no está registrado") ||
+          lower.includes("no existe");
+        if (isNotRegistered) {
+          const notRegMsg =
+            errorMsg ||
+            "Este correo electrónico no está registrado en el sistema. Regístrate primero para crear tu cuenta.";
+          setAuthError(notRegMsg);
+          toast.error("Correo no registrado", notRegMsg);
         } else {
-          toast.error("Error al autenticar", errorMsg || "No se pudo autenticar con Google");
+          const fallbackMsg = errorMsg || "No se pudo autenticar con Google";
+          setAuthError(fallbackMsg);
+          toast.error("Error al autenticar", fallbackMsg);
         }
       }
     } catch (err) {
       console.error("Error en GoogleAuth:", err);
       const errorMsg = err?.message || "";
-      if (
-        errorMsg.toLowerCase().includes("la cuenta no existe") ||
-        errorMsg.toLowerCase().includes("no existe") ||
-        err?.status === 404
-      ) {
-        toast.error("La cuenta no existe", "No se encontró ninguna cuenta registrada con este correo.");
+      const lower = errorMsg.toLowerCase();
+      const isNotRegistered =
+        err?.status === 404 ||
+        err?.data?.code === "EMAIL_NOT_REGISTERED" ||
+        lower.includes("no está registrado") ||
+        lower.includes("no existe");
+      if (isNotRegistered) {
+        const notRegMsg =
+          errorMsg ||
+          "Este correo electrónico no está registrado en el sistema. Regístrate primero para crear tu cuenta.";
+        setAuthError(notRegMsg);
+        toast.error("Correo no registrado", notRegMsg);
       } else {
-        toast.error("Error al conectar con Google", errorMsg || "Ocurrió un problema inesperado");
+        const fallbackMsg = errorMsg || "Ocurrió un problema inesperado";
+        setAuthError(fallbackMsg);
+        toast.error("Error al conectar con Google", fallbackMsg);
       }
     } finally {
       setLoading(false);
@@ -127,6 +149,15 @@ export function GoogleAuthButton({ onSuccess, text = "signin_with", width = "100
             {text === "signup_with" ? "Registrarse con Google" : "Continuar con Google"}
           </span>
         </button>
+      )}
+      {authError && (
+        <div
+          role="alert"
+          className="mt-2.5 w-full p-2.5 rounded-xl bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-800/60 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-1.5 text-left"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-500 mt-0.5" />
+          <span>{authError}</span>
+        </div>
       )}
     </div>
   );
