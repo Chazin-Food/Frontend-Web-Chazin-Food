@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Plus, Search, Users, UserCheck, UserX, Download, Shield, X, Filter } from "lucide-react";
+import { Search, Users, UserCheck, UserX, Download, Shield, X, Filter } from "lucide-react";
 import { useUsuarios } from "../hooks/useUsuarios";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { hasPrivilege } from "@/features/configuracion/utils/privilegiosUtils";
 import { UsuariosTable } from "../componentes/usuarios/UsuariosTable";
 import { UsuarioModal } from "../componentes/usuarios/UsuarioModal";
-import { UsuarioPasswordModal } from "../componentes/usuarios/UsuarioPasswordModal";
 import { UsuarioDetalleModal } from "../componentes/usuarios/UsuarioDetalleModal";
 import { ChazinLoader } from "@/shared/components/ui/ChazinLoader";
 import { getColombiaDateISO } from "@/shared/utils/dateUtils";
@@ -19,7 +18,6 @@ import {
 
 export function Usuarios() {
   const { user } = useAuth();
-  const canCreate = hasPrivilege(user, "Usuarios", "crear");
   const canEdit = hasPrivilege(user, "Usuarios", "editar");
   const canDelete = hasPrivilege(user, "Usuarios", "eliminar");
 
@@ -38,17 +36,13 @@ export function Usuarios() {
     setCurrentPage,
     pageSize,
     setPageSize,
-    createUsuario,
     updateUsuario,
-    deleteUsuario,
-    changePassword
+    deleteUsuario
   } = useUsuarios();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUsuario, setEditingUsuario] = useState(null);
 
-  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
-  const [passwordUsuario, setPasswordUsuario] = useState(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [viewingUsuario, setViewingUsuario] = useState(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -73,11 +67,6 @@ export function Usuarios() {
     setViewModalOpen(true);
   };
 
-  const handleOpenCreate = () => {
-    setEditingUsuario(null);
-    setModalOpen(true);
-  };
-
   const isProtectedAdmin = (u) => {
     if (!u) return false;
     const r = String(u.rolNombre || u.rol?.nombre || u.rol || "").trim().toLowerCase();
@@ -91,33 +80,12 @@ export function Usuarios() {
   };
 
   const handleSaveUsuario = async (form) => {
-    let ok = false;
-    if (editingUsuario) {
-      const userId = editingUsuario.idUsuario || editingUsuario.id;
-      ok = await updateUsuario(userId, form);
-    } else {
-      ok = await createUsuario(form);
-    }
+    if (!editingUsuario) return;
+    const userId = editingUsuario.idUsuario || editingUsuario.id;
+    const ok = await updateUsuario(userId, form);
     if (ok) {
       setModalOpen(false);
       setEditingUsuario(null);
-    }
-  };
-
-  const handleOpenPassword = (usuario) => {
-    if (isProtectedAdmin(usuario)) return;
-    setPasswordUsuario(usuario);
-    setPasswordModalOpen(true);
-  };
-
-  const handleSavePassword = async (data) => {
-    if (passwordUsuario) {
-      const userId = passwordUsuario.idUsuario || passwordUsuario.id;
-      const ok = await changePassword(userId, data);
-      if (ok) {
-        setPasswordModalOpen(false);
-        setPasswordUsuario(null);
-      }
     }
   };
 
@@ -367,12 +335,6 @@ export function Usuarios() {
               <Download className="w-4 h-4 shrink-0" />
               <span>PDF</span>
             </button>
-            {canCreate && (
-              <button onClick={handleOpenCreate} className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 bg-[#F05454] text-white rounded-xl hover:bg-[#c0392b] transition-colors text-xs sm:text-sm font-medium shadow-sm whitespace-nowrap cursor-pointer">
-                <Plus className="w-4 h-4 shrink-0" />
-                <span>Nuevo Usuario</span>
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -456,7 +418,6 @@ export function Usuarios() {
         usuarios={filteredUsuarios}
         onEdit={handleOpenEdit}
         onDelete={deleteUsuario}
-        onChangePassword={handleOpenPassword}
         onView={handleOpenView}
         currentPage={currentPage}
         pageSize={pageSize}
@@ -472,18 +433,14 @@ export function Usuarios() {
       {/* Modals */}
       <UsuarioModal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingUsuario(null);
+        }}
         onSave={handleSaveUsuario}
         usuario={editingUsuario}
         rolesList={rolesList}
         usuariosList={usuarios}
-      />
-
-      <UsuarioPasswordModal
-        isOpen={passwordModalOpen}
-        onClose={() => setPasswordModalOpen(false)}
-        onSave={handleSavePassword}
-        usuario={passwordUsuario}
       />
 
       <UsuarioDetalleModal

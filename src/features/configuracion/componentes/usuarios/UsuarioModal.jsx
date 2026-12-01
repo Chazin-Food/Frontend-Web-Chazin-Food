@@ -203,7 +203,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
     setAceptaPoliticaDatos(Boolean(usuario));
   }, [usuario, isOpen, rolesList, defaultAssignableRoleId]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !usuario) return null;
 
   const docConfig = getDocConfig(form.tipoDocumento);
 

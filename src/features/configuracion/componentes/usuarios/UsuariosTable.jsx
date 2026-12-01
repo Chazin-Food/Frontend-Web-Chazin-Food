@@ -1,4 +1,4 @@
-import { Edit, Trash2, Lock, Shield, Mail, Phone, MapPin, User, Eye, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, AlertCircle } from "lucide-react";
+import { Edit, Trash2, Shield, Mail, Phone, MapPin, User, Eye, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, AlertCircle } from "lucide-react";
 import { formatNombreCompleto, isCedulaValida } from "@/shared/utils/validationUtils";
 
 const parseDireccion = (raw) => {
@@ -150,7 +150,6 @@ export function UsuariosTable({
   usuarios = [],
   onEdit,
   onDelete,
-  onChangePassword,
   onView,
   currentPage = 1,
   pageSize = 5,
@@ -268,15 +267,6 @@ export function UsuariosTable({
                         title="Editar"
                       >
                         <Edit className="w-4 h-4 stroke-[2]" />
-                      </button>
-                    )}
-                    {canEdit && (
-                      <button
-                        onClick={() => onChangePassword(usuario)}
-                        className="p-2 text-purple-500 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors cursor-pointer"
-                        title="Cambiar contraseña"
-                      >
-                        <Lock className="w-4 h-4 stroke-[2]" />
                       </button>
                     )}
                     {canDelete && (
@@ -462,15 +452,6 @@ export function UsuariosTable({
                                 title="Editar usuario"
                               >
                                 <Edit className="w-4 h-4 stroke-[2]" />
-                              </button>
-                            )}
-                            {canEdit && (
-                              <button
-                                onClick={() => onChangePassword(usuario)}
-                                className="p-1.5 text-purple-500 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors cursor-pointer"
-                                title="Cambiar contraseña"
-                              >
-                                <Lock className="w-4 h-4 stroke-[2]" />
                               </button>
                             )}
                             {canDelete && (
