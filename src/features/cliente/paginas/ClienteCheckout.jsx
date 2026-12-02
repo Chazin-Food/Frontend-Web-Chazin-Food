@@ -462,6 +462,10 @@ export function ClienteCheckout() {
 
   const handleConfirmarPedido = async (e) => {
     if (e) e.preventDefault();
+    if (stockConflictAlert) {
+      stockConflictRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      return;
+    }
     if (!isAuthenticated) {
       setShowAuthModal(true);
       return;
@@ -1884,39 +1888,78 @@ export function ClienteCheckout() {
                   </div>
                 </div>
 
-                {/* Botón principal de pago con Wompi */}
+                {/* Botón principal de pago con Wompi (o ajuste contextual cuando existe conflicto de stock compartido) */}
                 <div className="space-y-1.5">
-                  <button
-                    type="submit"
-                    disabled={!formReadiness.isReady || isProcessingWompi}
-                    className="w-full py-3 px-4 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:bg-slate-300 dark:disabled:bg-gray-800 disabled:text-slate-500 dark:disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed"
-                  >
-                    {isProcessingWompi ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Conectando con Wompi...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="w-4 h-4" />
-                        <span>
-                          Pagar con Wompi en Línea ({formatCOP(totalCheckout)} COP)
-                        </span>
-                      </>
-                    )}
-                  </button>
+                  {stockConflictAlert ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isAdjustingStock}
+                        onClick={handleAutoAdjustCartStock}
+                        className="w-full py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {isAdjustingStock ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Ajustando pedido al stock real...</span>
+                          </>
+                        ) : (
+                          <>
+                            <AlertTriangle className="w-4 h-4 shrink-0" />
+                            <span>Ajustar pedido al stock real para pagar</span>
+                          </>
+                        )}
+                      </button>
 
-                  {!formReadiness.isReady && formReadiness.missing.length > 0 && (
-                    <p
-                      role="status"
-                      className="text-[11px] text-slate-500 dark:text-gray-400 text-center leading-snug"
-                    >
-                      Completa:{" "}
-                      <span className="font-semibold text-slate-700 dark:text-gray-300">
-                        {formReadiness.missing.join(", ")}
-                      </span>
-                      .
-                    </p>
+                      <p
+                        role="status"
+                        className="text-[11px] text-amber-800 dark:text-amber-300 text-center leading-snug font-medium"
+                      >
+                        Pago pausado por stock compartido ·{" "}
+                        <button
+                          type="button"
+                          onClick={() => navigate(`${homePath}?openCart=1&stockConflict=1`)}
+                          className="font-bold underline hover:text-amber-950 dark:hover:text-amber-100 cursor-pointer"
+                        >
+                          Editar carrito
+                        </button>
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="submit"
+                        disabled={!formReadiness.isReady || isProcessingWompi}
+                        className="w-full py-3 px-4 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:bg-slate-300 dark:disabled:bg-gray-800 disabled:text-slate-500 dark:disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed"
+                      >
+                        {isProcessingWompi ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Conectando con Wompi...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="w-4 h-4" />
+                            <span>
+                              Pagar con Wompi en Línea ({formatCOP(totalCheckout)} COP)
+                            </span>
+                          </>
+                        )}
+                      </button>
+
+                      {!formReadiness.isReady && formReadiness.missing.length > 0 && (
+                        <p
+                          role="status"
+                          className="text-[11px] text-slate-500 dark:text-gray-400 text-center leading-snug"
+                        >
+                          Completa:{" "}
+                          <span className="font-semibold text-slate-700 dark:text-gray-300">
+                            {formReadiness.missing.join(", ")}
+                          </span>
+                          .
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
