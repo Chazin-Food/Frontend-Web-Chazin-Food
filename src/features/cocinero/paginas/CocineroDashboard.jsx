@@ -30,11 +30,13 @@ import {
   PanelRightClose,
   WifiOff,
   Undo2,
-  HelpCircle
+  HelpCircle,
+  ShoppingBag
 } from "lucide-react";
 import { matchesSmartSearch, extractKitchenSearchTokens } from "@/shared/utils/searchUtils";
 import { doesTermMatchInsumo } from "@/shared/utils/observationInsumoUtils";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
+import { userHasClienteRole } from "@/shared/utils/userRoleUtils";
 import { useDarkMode } from "@/shared/hooks/useDarkMode";
 import { loadPrefs, savePref } from "@/shared/utils/secureStorage";
 import { useNotifications } from "@/shared/hooks/useNotifications";
@@ -129,7 +131,8 @@ function loadCheckedItemsSession() {
 }
 
 export function CocineroDashboard() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const canShopAsCliente = userHasClienteRole(user);
   const [darkMode, toggleDarkMode] = useDarkMode();
   const { success, error: notifyError, confirmAction, confirmLogout } = useNotifications();
   const location = useLocation();
@@ -1042,6 +1045,19 @@ export function CocineroDashboard() {
               </div>
             )}
 
+            {/* Acceso directo a la tienda si el cocinero también tiene rol Cliente */}
+            {canShopAsCliente && (
+              <Link
+                to="/menu"
+                aria-label="Ir a la tienda para comprar como cliente"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900/60 text-blue-700 dark:text-blue-300 rounded-xl text-xs font-black hover:bg-blue-100 dark:hover:bg-blue-900/60 transition cursor-pointer shrink-0"
+                title="Ir a la Tienda (Comprar como Cliente)"
+              >
+                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden lg:inline">Tienda</span>
+              </Link>
+            )}
+
             {/* Acceso directo al Recetario Slide-Over sin abandonar el KDS */}
             <button
               type="button"
@@ -1168,6 +1184,33 @@ export function CocineroDashboard() {
                       <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
                       <span>Ayuda en línea (KDS)</span>
                     </button>
+
+                    {canShopAsCliente && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSettingsOpen(false);
+                            navigate("/menu");
+                          }}
+                          className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition flex items-center gap-2 cursor-pointer"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5 text-blue-500" />
+                          <span>Ir a la tienda (Comprar)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSettingsOpen(false);
+                            navigate("/perfil");
+                          }}
+                          className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition flex items-center gap-2 cursor-pointer"
+                        >
+                          <User className="w-3.5 h-3.5 text-[#D9383A]" />
+                          <span>Mis pedidos y fidelidad</span>
+                        </button>
+                      </>
+                    )}
 
                     <button
                       type="button"

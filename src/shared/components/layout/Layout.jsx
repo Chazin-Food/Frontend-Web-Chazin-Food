@@ -2,6 +2,12 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { hasPrivilege, canAccessPosModule } from "@/features/configuracion/utils/privilegiosUtils";
+import {
+  getUserRoleNames,
+  isAdminUser,
+  userHasClienteRole,
+  userHasRole
+} from "@/shared/utils/userRoleUtils";
 import { useDarkMode } from "@/shared/hooks/useDarkMode";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { prefetchRoute, prefetchRoutes } from "@/routes/routePrefetch";
@@ -62,7 +68,8 @@ import {
   ArrowLeft,
   Layers,
   HelpCircle,
-  Scale
+  Scale,
+  ShoppingBag
 } from "lucide-react";
 import {
   NavIconInicio,
@@ -95,8 +102,10 @@ export function Layout() {
 
   const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
   const userRol = String(rawRol || "").toLowerCase().trim();
-  const isAdmin = userRol === "administrador" || userRol === "admin" || user?.idRol === 1;
-  const isVendedor = userRol === "vendedor" || userRol.includes("vendedor") || user?.idRol === 3;
+  const userRolesDisplay = getUserRoleNames(user).join(" · ") || rawRol || "Usuario";
+  const isAdmin = isAdminUser(user);
+  const isVendedor = !isAdmin && (userHasRole(user, "vendedor") || userHasRole(user, 3));
+  const canShopAsCliente = userHasClienteRole(user);
 
   const handleNavClick = () => {
     setSidebarOpen(false);
@@ -438,6 +447,15 @@ export function Layout() {
           <div className="my-3 h-px bg-gray-100 dark:bg-gray-800" />
           <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest px-3 mb-1.5">Cuenta</p>
           <div className="space-y-1">
+            {canShopAsCliente && (
+              <Link
+                to="/menu"
+                className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-blue-700 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/30 hover:bg-blue-100/80 dark:hover:bg-blue-950/50 active:scale-[0.98] text-left cursor-pointer"
+              >
+                <ShoppingBag className="w-5 h-5 shrink-0 text-blue-600 dark:text-blue-400" />
+                <span className="font-semibold">Ir a la Tienda</span>
+              </Link>
+            )}
             <button
               onClick={() => { setPerfilOpen(true); }}
               className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
@@ -675,6 +693,16 @@ export function Layout() {
           <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest px-3 mb-1.5">Cuenta</p>
 
           <div className="space-y-1">
+            {canShopAsCliente && (
+              <Link
+                to="/menu"
+                onClick={handleNavClick}
+                className="flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors text-blue-700 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/30 hover:bg-blue-100/80 dark:hover:bg-blue-950/50 active:scale-[0.98] text-left cursor-pointer"
+              >
+                <ShoppingBag className="w-5 h-5 shrink-0 text-blue-600 dark:text-blue-400" />
+                <span className="font-semibold">Ir a la Tienda</span>
+              </Link>
+            )}
             <button
               onClick={() => { setSidebarOpen(false); setPerfilOpen(true); }}
               className="flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
@@ -774,6 +802,17 @@ export function Layout() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {canShopAsCliente && (
+                <Link
+                  to="/menu"
+                  title="Ir a la tienda para comprar como cliente"
+                  aria-label="Ir a la tienda"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-bold transition-colors cursor-pointer border border-blue-200/80 dark:border-blue-900/60"
+                >
+                  <ShoppingBag className="w-4 h-4 shrink-0" />
+                  <span>Tienda</span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setAyudaOpen(true)}
@@ -885,10 +924,21 @@ export function Layout() {
                     <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 text-xs font-bold text-gray-700 dark:text-gray-300">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                       <span className="truncate max-w-[90px]">{user?.nombre || "Usuario"}</span>
-                      <span className="text-[10px] bg-red-100 dark:bg-red-950/60 text-[#A91B2E] dark:text-red-400 px-1.5 py-0.5 rounded-md font-black capitalize">
-                        {userRol || "Vendedor"}
+                      <span className="text-[10px] bg-red-100 dark:bg-red-950/60 text-[#A91B2E] dark:text-red-400 px-1.5 py-0.5 rounded-md font-black">
+                        {userRolesDisplay}
                       </span>
                     </div>
+                    {canShopAsCliente && (
+                      <Link
+                        to="/menu"
+                        title="Ir a la Tienda (Comprar como Cliente)"
+                        aria-label="Ir a la tienda"
+                        className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-bold transition-all cursor-pointer active:scale-95 border border-blue-200 dark:border-blue-900/60"
+                      >
+                        <ShoppingBag className="w-4 h-4 shrink-0" />
+                        <span className="hidden sm:inline">Tienda</span>
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => setPerfilOpen(true)}
@@ -1008,10 +1058,22 @@ export function Layout() {
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 text-xs font-bold text-gray-700 dark:text-gray-300">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="truncate max-w-[120px]">{user?.nombre || "Usuario"}</span>
-                    <span className="text-[10px] bg-red-100 dark:bg-red-950/60 text-[#A91B2E] dark:text-red-400 px-2 py-0.5 rounded-md font-black capitalize">
-                      {userRol || "Vendedor"}
+                    <span className="text-[10px] bg-red-100 dark:bg-red-950/60 text-[#A91B2E] dark:text-red-400 px-2 py-0.5 rounded-md font-black">
+                      {userRolesDisplay}
                     </span>
                   </div>
+
+                  {canShopAsCliente && (
+                    <Link
+                      to="/menu"
+                      title="Ir a la Tienda (Comprar como Cliente)"
+                      aria-label="Ir a la tienda para comprar como cliente"
+                      className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-bold transition-all cursor-pointer active:scale-95 border border-blue-200 dark:border-blue-900/60"
+                    >
+                      <ShoppingBag className="w-4 h-4 shrink-0" />
+                      <span>Tienda</span>
+                    </Link>
+                  )}
 
                   <button
                     type="button"

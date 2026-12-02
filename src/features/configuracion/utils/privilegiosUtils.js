@@ -10,6 +10,7 @@ import {
   Edit3,
   Trash2
 } from "lucide-react";
+import { isAdminUser } from "@/shared/utils/userRoleUtils";
 
 export const ACCIONES_PRIVILEGIOS = [
   { id: "ver", label: "Ver", key: "Ver", icon: Eye, color: "text-slate-600 dark:text-slate-300", bgActive: "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600" },
@@ -98,9 +99,7 @@ export const TOTAL_MODULOS = GRUPOS_PERMISOS.reduce((acc, g) => {
  */
 export function hasPrivilege(user, modulo, accion = "ver") {
   if (!user) return false;
-  const rawRol = typeof user.rol === "object" ? user.rol?.nombre : user.rol;
-  const rolLower = String(rawRol || "").toLowerCase().trim();
-  if (rolLower === "administrador" || rolLower === "admin" || Number(user.idRol) === 1) return true;
+  if (isAdminUser(user)) return true;
 
   const permisos = Array.isArray(user.permisos) ? user.permisos : [];
   if (permisos.length === 0) return false;

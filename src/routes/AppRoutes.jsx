@@ -2,6 +2,12 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { hasPrivilege, canAccessPosModule } from "@/features/configuracion/utils/privilegiosUtils";
+import {
+  isAdminUser,
+  isPureClienteUser,
+  userHasClienteRole,
+  userHasRole
+} from "@/shared/utils/userRoleUtils";
 
 function safeInternalRedirect(raw) {
   if (typeof raw !== "string") return "/";
@@ -39,11 +45,9 @@ function SmartLoginRoute({ user }) {
     );
   }
 
-  const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
-  const roleName = String(rawRol || "").toLowerCase().trim();
-  const isClienteUser = !user || roleName === "cliente" || Number(user?.idRol) === 4;
+  const isClienteCapable = !user || userHasClienteRole(user);
   let target = safeInternalRedirect(params.get("redirect"));
-  if (!isClienteUser && target.startsWith("/perfil") && !requestedEmail) {
+  if (!isClienteCapable && target.startsWith("/perfil") && !requestedEmail) {
     target = "/";
   }
   return <Navigate to={target} replace />;
@@ -206,12 +210,15 @@ export function AppRoutes() {
     );
   }
 
-  const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
-  const userRol = String(rawRol || "").toLowerCase().trim();
-  const isCliente = userRol === "cliente" || user?.idRol === 4;
+  const hasClienteRole = userHasClienteRole(user);
+  const isPureCliente = isPureClienteUser(user);
+  const isAdmin = isAdminUser(user);
+  const hasCocineroRole = userHasRole(user, "cocinero") || userHasRole(user, 2);
+  const hasVendedorRole = userHasRole(user, "vendedor") || userHasRole(user, 3);
+  const isCocineroDashboardOnly = hasCocineroRole && !isAdmin && !hasVendedorRole && !canAccessPosModule(user);
 
-  // ── Cliente: landing page & perfil ──
-  if (isCliente) {
+  // ── Cliente puro: landing page & perfil ──
+  if (isPureCliente) {
     return (
       <Routes>
         <Route path="/" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
@@ -271,17 +278,18 @@ export function AppRoutes() {
     );
   }
 
-  // ── Cocinero: limited view ──
-  if (userRol === "cocinero") {
+  // ── Cocinero (solo Cocinero o Cocinero + Cliente): KDS en / y tienda/perfil si también es Cliente ──
+  if (isCocineroDashboardOnly) {
     return (
       <Suspense fallback={<ChazinLoader fullScreen size="lg" text="CARGANDO..." />}>
         <Routes>
           <Route path="/" element={<CocineroDashboard />} />
           <Route path="/menu" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
+          <Route path="/tienda" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
           <Route path="/producto/:id" element={<ProductoDetalleCliente />} />
           <Route path="/checkout" element={<ClienteCheckout />} />
           <Route path="/finalizar-pedido" element={<ClienteCheckout />} />
-          <Route path="/perfil" element={<SmartPerfilRoute user={user} isCliente={false} />} />
+          <Route path="/perfil" element={<SmartPerfilRoute user={user} isCliente={hasClienteRole} />} />
           <Route path="/fichas-tecnicas" element={<FichasTecnicas readOnly />} />
           <Route path="/activar-cuenta" element={<ActivarCuenta />} />
           <Route path="/reset-password" element={<ResetPassword />} />
@@ -294,7 +302,7 @@ export function AppRoutes() {
   }
 
   // ── Administrador / Admin: full access to everything ──
-  if (userRol === "administrador" || userRol === "admin") {
+  if (isAdmin) {
     return (
       <Suspense fallback={<ChazinLoader fullScreen size="lg" text="CARGANDO..." />}>
         <Routes>
@@ -348,7 +356,7 @@ export function AppRoutes() {
   const allowedRoutes = Array.from(allowedRoutesMap.values());
   const nonIndexRoutes = allowedRoutes.filter((r) => r.path !== "");
 
-  const isVendedor = userRol === "vendedor" || userRol.includes("vendedor") || Number(user?.idRol) === 3;
+  const isVendedor = hasVendedorRole;
   const hasDashboard = allowedRoutesMap.has("");
   const hasPos = allowedRoutesMap.has("ventas/pos");
   const hasGestionVentas = allowedRoutesMap.has("ventas/gestion-ventas");
@@ -392,12 +400,13 @@ export function AppRoutes() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/menu" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
+        <Route path="/tienda" element={<Suspense fallback={null}><ClienteLanding /></Suspense>} />
         <Route path="/producto/:id" element={<ProductoDetalleCliente />} />
         <Route path="/checkout" element={<ClienteCheckout />} />
         <Route path="/finalizar-pedido" element={<ClienteCheckout />} />
         <Route
           path="/perfil"
-          element={<SmartPerfilRoute user={user} isCliente={false} staffHomePath={fallbackHomeTarget} />}
+          element={<SmartPerfilRoute user={user} isCliente={hasClienteRole} staffHomePath={fallbackHomeTarget} />}
         />
         <Route path="/" element={<Layout />}>
           {hasDashboard ? (

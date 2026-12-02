@@ -103,7 +103,8 @@ import {
   X,
 
   RotateCcw,
-  Plus
+  Plus,
+  Store
 
 } from "lucide-react";
 
@@ -139,6 +140,7 @@ import { useCart } from "@/shared/context/CartContext";
 import { getClientMeta, setClientMeta } from "@/shared/utils/secureStorage";
 
 import { extractCleanSpecifications } from "@/shared/utils/orderUtils";
+import { userHasStaffRole } from "@/shared/utils/userRoleUtils";
 
 import logoImg from "@/shared/assets/logo_optimized.webp";
 
@@ -309,6 +311,8 @@ export function ClientePerfil() {
   const navigate = useNavigate();
 
   const { user, updateProfile, logout, refreshUser } = useAuth();
+  const isStaffUser = userHasStaffRole(user);
+  const menuPath = isStaffUser ? "/menu" : "/";
 
   const { clearCart } = useCart();
 
@@ -493,7 +497,7 @@ export function ClientePerfil() {
 
       try {
 
-        const data = await ventasService.getVentas();
+        const data = await ventasService.getVentas({ misPedidos: true });
 
         if (data && Array.isArray(data)) {
 
@@ -501,17 +505,18 @@ export function ClientePerfil() {
 
           backendOrders = data.filter(
 
-            (v) =>
-
-              !isUnpaidWompiIntention(v) && (
-
+            (v) => {
+              if (isUnpaidWompiIntention(v)) return false;
+              const matchesClient = Boolean(currentUserClientId && Number(v.idCliente) === Number(currentUserClientId));
+              if (isStaffUser) {
+                return matchesClient;
+              }
+              return (
+                matchesClient ||
                 (currentUserId && (Number(v.idUsuario) === Number(currentUserId) || Number(v.usuario?.idUsuario) === Number(currentUserId))) ||
-
-                (currentUserClientId && Number(v.idCliente) === Number(currentUserClientId)) ||
-
                 (currentUserFullName && v.clienteNombre === currentUserFullName)
-
-              )
+              );
+            }
 
           );
 
@@ -2327,7 +2332,7 @@ export function ClientePerfil() {
 
               onClick={() => {
 
-                navigate("/");
+                navigate(menuPath);
 
                 window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -2401,9 +2406,21 @@ export function ClientePerfil() {
 
               </button>
 
+              {isStaffUser && (
+                <Link
+                  to="/"
+                  aria-label="Volver al panel de trabajo"
+                  className="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-gray-200 bg-slate-100 dark:bg-gray-800 hover:bg-slate-200/80 dark:hover:bg-gray-700 rounded-xl transition-colors text-sm font-semibold cursor-pointer"
+                  title="Volver al Panel"
+                >
+                  <Store className="w-4 h-4 text-[#f05454]" />
+                  <span className="hidden sm:inline">Panel</span>
+                </Link>
+              )}
+
               <Link
 
-                to="/"
+                to={menuPath}
 
                 aria-label="Volver al menú de comidas"
 

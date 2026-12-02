@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { X, Upload, Eye, EyeOff, Lock, AlertCircle, CheckCircle2 } from "lucide-react";
+import { X, Upload, Eye, EyeOff, Lock, AlertCircle, CheckCircle2, Shield, Check } from "lucide-react";
 import {
   sanitizeTelefono,
   sanitizeDocumento,
@@ -14,6 +14,13 @@ import {
   formatNombreCompleto
 } from "@/shared/utils/validationUtils";
 import { AceptacionLegalCheckbox } from "@/shared/components/ui/PoliticaDatosModal";
+import {
+  MAX_ASSIGNABLE_ROLES,
+  getUserRoleIds,
+  isAdminUser,
+  toggleAssignableRoleSelection,
+  choosePrimaryAssignableRoleId
+} from "@/shared/utils/userRoleUtils";
 
 const baseInputCls = "w-full px-4 py-2.5 border rounded-xl transition-all duration-150 text-xs placeholder:text-gray-400 outline-none";
 const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454]/40 transition-colors text-xs placeholder:text-gray-400";
@@ -34,12 +41,7 @@ const FALLBACK_ASSIGNABLE_ROLES = [
 
 export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesList = [], usuariosList = [] }) {
   const isEditing = !!usuario;
-  const isEditingAdminUser = Boolean(
-    isEditing && (
-      Number(usuario?.idRol ?? usuario?.idRolStr) === 1 ||
-      String(usuario?.rolNombre || usuario?.rol || "").trim().toLowerCase() === "administrador"
-    )
-  );
+  const isEditingAdminUser = Boolean(isEditing && isAdminUser(usuario));
   const assignableRoles = (() => {
     const filtered = (Array.isArray(rolesList) ? rolesList : []).filter((r) => !isAdminRoleOption(r));
     return filtered.length > 0 ? filtered : FALLBACK_ASSIGNABLE_ROLES;
@@ -56,11 +58,13 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
     password: "",
     confirmPassword: "",
     idRolStr: defaultAssignableRoleId,
+    idRoles: [Number(defaultAssignableRoleId)],
     estado: "Activo",
     enviarCorreoBienvenida: true,
     notificarCambios: true,
     avatarFile: null
   });
+  const [roleHint, setRoleHint] = useState("");
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [showPasswords, setShowPasswords] = useState(false);
@@ -161,6 +165,11 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
 
   useEffect(() => {
     if (usuario) {
+      const existingRoleIds = getUserRoleIds(usuario).filter((rid) => isAdminUser(usuario) || rid !== 1);
+      const initialRoleIds = existingRoleIds.length > 0
+        ? existingRoleIds.slice(0, MAX_ASSIGNABLE_ROLES)
+        : [Number(usuario.idRol || usuario.idRolStr || defaultAssignableRoleId)];
+      const primaryId = choosePrimaryAssignableRoleId(initialRoleIds, assignableRoles);
       setForm({
         nombre: usuario.nombre || "",
         apellidos: usuario.apellidos || "",
@@ -174,13 +183,15 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
         telefono: sanitizeTelefono(usuario.telefono || ""),
         password: "",
         confirmPassword: "",
-        idRolStr: String(usuario.idRol || usuario.idRolStr || defaultAssignableRoleId),
+        idRolStr: String(primaryId),
+        idRoles: initialRoleIds,
         estado: usuario.estado || "Activo",
         enviarCorreoBienvenida: true,
         notificarCambios: true,
         avatarFile: null
       });
     } else {
+      const defId = Number(defaultAssignableRoleId);
       setForm({
         nombre: "",
         apellidos: "",
@@ -190,7 +201,8 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
         telefono: "",
         password: "",
         confirmPassword: "",
-        idRolStr: defaultAssignableRoleId,
+        idRolStr: String(defId),
+        idRoles: [defId],
         estado: "Activo",
         enviarCorreoBienvenida: true,
         notificarCambios: true,
@@ -200,12 +212,37 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
     setErrors({});
     setTouched({});
     setErrorMsg("");
+    setRoleHint("");
     setAceptaPoliticaDatos(Boolean(usuario));
   }, [usuario, isOpen, rolesList, defaultAssignableRoleId]);
 
   if (!isOpen || !usuario) return null;
 
   const docConfig = getDocConfig(form.tipoDocumento);
+
+  const handleToggleRole = (roleId) => {
+    if (isEditingAdminUser) return;
+    const result = toggleAssignableRoleSelection(form.idRoles, roleId, MAX_ASSIGNABLE_ROLES);
+    if (!result.changed) {
+      if (result.reason === "MIN_ONE_REQUIRED") {
+        setRoleHint("El usuario debe mantener al menos 1 rol asignado.");
+      } else if (result.reason === "MAX_REACHED") {
+        setRoleHint(`Solo puedes asignar máximo ${MAX_ASSIGNABLE_ROLES} roles. Desmarca uno para elegir otro.`);
+      }
+      return;
+    }
+    setRoleHint("");
+    const primaryId = choosePrimaryAssignableRoleId(result.ids, assignableRoles);
+    setForm((prev) => ({
+      ...prev,
+      idRoles: result.ids,
+      idRolStr: String(primaryId)
+    }));
+  };
+
+  const selectedRoleIds = Array.isArray(form.idRoles) && form.idRoles.length > 0
+    ? form.idRoles
+    : [Number(form.idRolStr || defaultAssignableRoleId)];
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -242,13 +279,22 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
       return;
     }
 
-    if (!isEditingAdminUser && Number(form.idRolStr) === 1) {
-      setErrorMsg("No está permitido asignar el rol Administrador desde este formulario.");
-      return;
+    if (!isEditingAdminUser) {
+      if (selectedRoleIds.length < 1 || selectedRoleIds.length > MAX_ASSIGNABLE_ROLES) {
+        setErrorMsg(`Debes seleccionar entre 1 y ${MAX_ASSIGNABLE_ROLES} roles para el usuario.`);
+        return;
+      }
+      if (selectedRoleIds.some((rid) => Number(rid) === 1)) {
+        setErrorMsg("No está permitido asignar el rol Administrador desde este formulario.");
+        return;
+      }
     }
 
+    const primaryRoleId = choosePrimaryAssignableRoleId(selectedRoleIds, assignableRoles);
     const payload = {
       ...form,
+      idRolStr: String(primaryRoleId),
+      idRoles: selectedRoleIds.map(Number),
       nombre: form.nombre.trim(),
       apellidos: form.apellidos.trim(),
       telefono: sanitizeTelefono(form.telefono),
@@ -256,6 +302,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
     };
     if (isEditingAdminUser) {
       delete payload.idRolStr;
+      delete payload.idRoles;
       delete payload.estado;
     }
     if (isEditing) {
@@ -580,31 +627,95 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
             </div>
           </div>
 
-          {/* EDITING MODE: Rol + Estado (2 Cols) & Blue Banner */}
+          {/* EDITING MODE: Roles (máx. 2) + Estado & Blue Banner */}
           {isEditing ? (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-3">
                 <div>
-                  <label className={labelCls}>Rol</label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="block text-xs font-bold text-gray-800 dark:text-gray-200">
+                      Roles asignados {!isEditingAdminUser && <span className="font-medium text-gray-400">(mín. 1, máx. {MAX_ASSIGNABLE_ROLES})</span>}
+                    </label>
+                    {!isEditingAdminUser && (
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                          selectedRoleIds.length >= MAX_ASSIGNABLE_ROLES
+                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                            : "bg-slate-100 text-slate-600 dark:bg-gray-800 dark:text-gray-300"
+                        }`}
+                      >
+                        {selectedRoleIds.length}/{MAX_ASSIGNABLE_ROLES} seleccionados
+                      </span>
+                    )}
+                  </div>
+
                   {isEditingAdminUser ? (
                     <div className={`${baseInputCls} border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/80 text-gray-500 dark:text-gray-400 flex items-center justify-between cursor-not-allowed`}>
                       <span className="font-semibold">Administrador (Protegido)</span>
                       <Lock className="w-3.5 h-3.5 text-gray-400" />
                     </div>
                   ) : (
-                    <select
-                      value={form.idRolStr}
-                      onChange={(e) => setForm({ ...form, idRolStr: e.target.value })}
-                      className={`${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer`}
-                    >
-                      {assignableRoles.map((r) => (
-                        <option key={r.id} value={String(r.id)}>
-                          {r.nombre}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {assignableRoles.map((r) => {
+                          const rid = Number(r.id ?? r.idRol);
+                          const isSelected = selectedRoleIds.includes(rid);
+                          const isMaxReached = !isSelected && selectedRoleIds.length >= MAX_ASSIGNABLE_ROLES;
+                          const isOnlySelected = isSelected && selectedRoleIds.length === 1;
+                          return (
+                            <button
+                              key={rid}
+                              type="button"
+                              onClick={() => handleToggleRole(rid)}
+                              disabled={isMaxReached}
+                              aria-pressed={isSelected}
+                              title={
+                                isMaxReached
+                                  ? `Máximo ${MAX_ASSIGNABLE_ROLES} roles asignados. Desmarca uno para elegir este.`
+                                  : isOnlySelected
+                                    ? "Al menos un rol debe permanecer seleccionado"
+                                    : isSelected
+                                      ? `Quitar rol ${r.nombre}`
+                                      : `Asignar rol ${r.nombre}`
+                              }
+                              className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left transition-all text-xs font-semibold ${
+                                isSelected
+                                  ? "border-[#F05454] bg-rose-50/70 dark:bg-rose-950/30 text-gray-900 dark:text-gray-100 shadow-2xs cursor-pointer"
+                                  : isMaxReached
+                                    ? "border-gray-200/70 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 text-gray-400 dark:text-gray-500 opacity-60 cursor-not-allowed"
+                                    : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50/80 dark:hover:bg-gray-800/80 cursor-pointer"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                <Shield className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-[#F05454]" : "text-gray-400"}`} />
+                                <span className="truncate">{r.nombre}</span>
+                              </span>
+                              <span
+                                className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                                  isSelected
+                                    ? "bg-[#F05454] border-[#F05454] text-white"
+                                    : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900"
+                                }`}
+                              >
+                                {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
+                        Puedes combinar hasta 2 roles (por ejemplo, <span className="font-semibold text-gray-700 dark:text-gray-300">Cocinero + Cliente</span> o <span className="font-semibold text-gray-700 dark:text-gray-300">Vendedor + Cliente</span>) para que un empleado también pueda comprar en la tienda con sus beneficios de cliente.
+                      </p>
+                      {roleHint && (
+                        <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{roleHint}</span>
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
+
                 <div>
                   <label className={labelCls}>Estado</label>
                   <select

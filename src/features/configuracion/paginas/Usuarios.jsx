@@ -15,6 +15,7 @@ import {
   buildBrandReportHeaderHtml,
   buildBrandReportFooterHtml
 } from "@/shared/utils/reportBranding";
+import { getUserRoleNames, isAdminUser } from "@/shared/utils/userRoleUtils";
 
 export function Usuarios() {
   const { user } = useAuth();
@@ -50,12 +51,13 @@ export function Usuarios() {
   const totalActivos = usuarios.filter((u) => u.estado === "Activo" || u.estado === 1 || u.estado === "1").length;
   const totalInactivos = usuarios.filter((u) => u.estado === "Inactivo" || u.estado === 0 || u.estado === "0").length;
   const totalRolesEnUso = new Set(
-    usuarios
-      .map((u) => u.rolNombre || u.rol?.nombre || u.rol || u.idRol)
-      .filter(Boolean)
+    usuarios.flatMap((u) => {
+      const names = getUserRoleNames(u);
+      return names.length > 0 ? names : [u.rolNombre || u.rol?.nombre || u.rol || u.idRol].filter(Boolean);
+    })
   ).size;
 
-  const ROLES_FILTRO = ["Todos", ...(rolesList.length > 0 ? rolesList.map(r => r.nombre) : ["Administrador", "Cocinero", "Cliente"])];
+  const ROLES_FILTRO = ["Todos", ...(rolesList.length > 0 ? rolesList.map(r => r.nombre) : ["Cocinero", "Vendedor", "Cliente"])];
   const ESTADOS_FILTRO = ["Todos", "Activo", "Inactivo"];
 
   const pillBtn = (active) => active
@@ -67,11 +69,7 @@ export function Usuarios() {
     setViewModalOpen(true);
   };
 
-  const isProtectedAdmin = (u) => {
-    if (!u) return false;
-    const r = String(u.rolNombre || u.rol?.nombre || u.rol || "").trim().toLowerCase();
-    return Number(u.idRol) === 1 || r === "administrador" || r === "admin";
-  };
+  const isProtectedAdmin = (u) => isAdminUser(u);
 
   const handleOpenEdit = (usuario) => {
     if (isProtectedAdmin(usuario)) return;
@@ -111,7 +109,8 @@ export function Usuarios() {
     const rolesSet = new Set();
 
     const data = rows.map((u) => {
-      const rolNombre = u.rolNombre || u.rol?.nombre || u.rol || "Sin rol";
+      const roleNamesList = getUserRoleNames(u);
+      const rolNombre = roleNamesList.length > 0 ? roleNamesList.join(", ") : (u.rolNombre || u.rol?.nombre || u.rol || "Sin rol");
       const estadoStr =
         u.estado === 1 || u.estado === "1"
           ? "Activo"
@@ -124,7 +123,7 @@ export function Usuarios() {
       } else {
         inactivosCount++;
       }
-      if (rolNombre) rolesSet.add(rolNombre);
+      (roleNamesList.length > 0 ? roleNamesList : [rolNombre]).filter(Boolean).forEach((rn) => rolesSet.add(rn));
 
       return [
         u.idUsuario || u.id,
@@ -194,7 +193,7 @@ export function Usuarios() {
         <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${escapeHtml(u.nombre)} ${escapeHtml(u.apellidos || '')}</td>
         <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(u.email || '-')}</td>
         <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(u.telefono || '-')}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(u.rolNombre || u.rol?.nombre || u.rol || '-')}</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(getUserRoleNames(u).join(', ') || u.rolNombre || u.rol?.nombre || u.rol || '-')}</td>
         <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">
           <span style="padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; ${u.estado === 'Activo' ? 'background: #dcfce7; color: #166534;' : 'background: #f1f5f9; color: #475569;'}">${escapeHtml(u.estado)}</span>
         </td>

@@ -4,6 +4,7 @@ import { useNotifications } from "@/shared/hooks/useNotifications";
 import { matchesSmartSearch, formatStatusTokens, formatIdTokens } from "@/shared/utils/searchUtils";
 import { isCedulaValida, formatNombreCompleto } from "@/shared/utils/validationUtils";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
+import { getUserRoles, getUserRoleIds, getUserRoleNames, isAdminUser } from "@/shared/utils/userRoleUtils";
 
 const USUARIOS_URL_DEFAULTS = {
   q: "",
@@ -42,14 +43,22 @@ export function useUsuarios() {
       setLoading(true);
       const data = await usuariosService.getUsuarios();
       const mapped = (data || [])
-        .filter((u) => (u.rol || u.rolNombre || "").toLowerCase() !== "administrador" && String(u.idRol || u.id_rol) !== "1")
-        .map((u) => ({
-          ...u,
-          idRolStr: String(u.idRol || 4),
-          rolNombre: u.rol || "Cliente",
-          estado: u.estado === "ACTIVO" || u.estado === "Activo" || u.estado === 1 ? "Activo" : "Inactivo",
-          iniciales: getIniciales(u.nombre)
-        }));
+        .filter((u) => !isAdminUser(u))
+        .map((u) => {
+          const roles = getUserRoles(u);
+          const idRoles = getUserRoleIds(u);
+          const rolesNombres = getUserRoleNames(u);
+          return {
+            ...u,
+            idRolStr: String(u.idRol || idRoles[0] || 4),
+            idRoles: idRoles.length > 0 ? idRoles : [Number(u.idRol || 4)],
+            roles,
+            rolesNombres: rolesNombres.length > 0 ? rolesNombres : [u.rol || "Cliente"],
+            rolNombre: rolesNombres[0] || u.rol || "Cliente",
+            estado: u.estado === "ACTIVO" || u.estado === "Activo" || u.estado === 1 ? "Activo" : "Inactivo",
+            iniciales: getIniciales(u.nombre)
+          };
+        });
       setUsuarios(mapped);
     } catch (err) {
       console.error(err);
@@ -78,10 +87,10 @@ export function useUsuarios() {
   }, [fetchUsers, fetchRoles]);
 
   const filteredUsuarios = usuarios.filter((u) => {
-    const isNotAdmin = (u.rolNombre || u.rol || "").toLowerCase() !== "administrador" && String(u.idRol || u.id_rol) !== "1";
-    if (!isNotAdmin) return false;
+    if (isAdminUser(u)) return false;
 
     const fullName = formatNombreCompleto(u.nombre, u.apellidos) || `${u.nombre || ""} ${u.apellidos || ""}`.trim();
+    const roleNamesList = getUserRoleNames(u);
 
     const hasDoc = isCedulaValida(u.documento, u.tipoDocumento);
     const docText = hasDoc
@@ -120,6 +129,8 @@ export function useUsuarios() {
         dirText,
         u.rolNombre,
         u.rol,
+        ...roleNamesList,
+        roleNamesList.join(" "),
         formatStatusTokens(u.estado),
         ...formatIdTokens(u.id || u.idUsuario)
       ],
@@ -134,13 +145,18 @@ export function useUsuarios() {
       (filterEstado.toLowerCase() === "inactivo" && !isActivo);
 
     const matchEstado = !hasSearch ? matchEstadoFiltro : true;
-    const matchRol = !hasSearch ? (filterRol === "Todos" || u.rolNombre?.toLowerCase() === filterRol?.toLowerCase()) : true;
+    const matchRol = !hasSearch
+      ? (filterRol === "Todos" || roleNamesList.some((rn) => rn.toLowerCase() === filterRol?.toLowerCase()))
+      : true;
 
     return matchSearch && matchRol && matchEstado;
   });
 
   const createUsuario = async (form) => {
     try {
+      const normalizedIds = Array.isArray(form.idRoles) && form.idRoles.length > 0
+        ? form.idRoles.map((rid) => parseInt(rid, 10)).filter((n) => Number.isInteger(n) && n > 0)
+        : [parseInt(form.idRolStr, 10)].filter((n) => Number.isInteger(n) && n > 0);
       const payload = {
         documento: form.documento,
         tipoDocumento: form.tipoDocumento,
@@ -151,7 +167,8 @@ export function useUsuarios() {
         direccion: form.direccion,
         password: form.password,
         contrasena: form.password,
-        idRol: parseInt(form.idRolStr, 10),
+        idRol: parseInt(form.idRolStr, 10) || normalizedIds[0],
+        idRoles: normalizedIds,
         estado: form.estado.toUpperCase(),
         enviarCorreoBienvenida: form.enviarCorreoBienvenida,
         notificarEmail: form.notificarEmail || form.enviarCorreoBienvenida
@@ -168,6 +185,9 @@ export function useUsuarios() {
 
   const updateUsuario = async (id, form) => {
     try {
+      const normalizedIds = Array.isArray(form.idRoles) && form.idRoles.length > 0
+        ? form.idRoles.map((rid) => parseInt(rid, 10)).filter((n) => Number.isInteger(n) && n > 0)
+        : [parseInt(form.idRolStr, 10)].filter((n) => Number.isInteger(n) && n > 0);
       const payload = {
         nombre: form.nombre,
         apellidos: form.apellidos,
@@ -175,7 +195,8 @@ export function useUsuarios() {
         email: form.email,
         telefono: form.telefono,
         direccion: form.direccion,
-        idRol: parseInt(form.idRolStr, 10),
+        idRol: parseInt(form.idRolStr, 10) || normalizedIds[0],
+        idRoles: normalizedIds,
         estado: form.estado.toUpperCase(),
         notificarCambios: form.notificarCambios,
         notificarEmail: form.notificarEmail || form.notificarCambios

@@ -39,6 +39,7 @@ import { isEssentialIngredient } from "@/shared/utils/ingredientUtils";
 const ClienteAuthModal = lazy(() => import("../componentes/ClienteAuthModal").then((m) => ({ default: m.ClienteAuthModal })));
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import { resolveComboDrinkConfig, getDrinkRemainingStock } from "@/shared/utils/comboDrinkUtils";
+import { userHasClienteRole, userHasStaffRole } from "@/shared/utils/userRoleUtils";
 import {
   formatTime12h,
   formatDateSafe,
@@ -324,10 +325,12 @@ export function ClienteLanding() {
 
   const isStaffUser = useMemo(() => {
     if (!isAuthenticated || !user) return false;
-    const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
-    const userRol = String(rawRol || "").toLowerCase().trim();
-    if (userRol === "cliente" || Number(user?.idRol) === 4) return false;
-    return Boolean(userRol || (user?.idRol !== undefined && user?.idRol !== null));
+    return userHasStaffRole(user);
+  }, [isAuthenticated, user]);
+
+  const hasClienteBenefits = useMemo(() => {
+    if (!isAuthenticated || !user) return false;
+    return userHasClienteRole(user) || !userHasStaffRole(user);
   }, [isAuthenticated, user]);
   const { cart, addToCart, replaceCartItem, updateQuantity, updateItemAdiciones, removeFromCart, clearCart, syncCartWithCatalog, getTotalItems, getSubtotal, getProductQuantityInCart, getLiveAvailableStock, autoFitCartToStock } = useCart();
   const [darkMode, toggleDarkMode] = useDarkMode();
@@ -797,16 +800,19 @@ export function ClienteLanding() {
         return isWompiOrOnline;
       };
       try {
-        const data = await ventasService.getVentas();
+        const data = await ventasService.getVentas({ misPedidos: true });
         if (data && Array.isArray(data)) {
           backendLoaded = true;
-          backendOrders = data.filter(v =>
-            !isUnpaidWompiIntention(v) && (
+          backendOrders = data.filter(v => {
+            if (isUnpaidWompiIntention(v)) return false;
+            const matchesClient = Boolean(user?.idCliente && Number(v.idCliente) === Number(user.idCliente));
+            if (isStaffUser) return matchesClient;
+            return (
+              matchesClient ||
               (userId && Number(v.idUsuario) === Number(userId)) ||
-              (user?.idCliente && Number(v.idCliente) === Number(user.idCliente)) ||
               v.clienteNombre === `${user?.nombre || ''} ${user?.apellidos || ''}`.trim()
-            )
-          );
+            );
+          });
         }
       } catch (err) {
         console.log("No se pudieron cargar pedidos del backend:", err);
@@ -1925,7 +1931,7 @@ export function ClienteLanding() {
                   <h1 className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white group-hover:text-[#D9383A] dark:group-hover:text-red-400 transition-colors truncate tracking-tight">
                     Chazin <span className="text-[#D9383A] dark:text-red-400">Food</span>
                   </h1>
-                  {isAuthenticated && !isStaffUser && (
+                  {isAuthenticated && hasClienteBenefits && (
                     <div className="hidden xs:inline-flex sm:inline-flex">
                       <FidelidadBadge
                         tipo={tipoFidelidad}
@@ -2170,7 +2176,7 @@ export function ClienteLanding() {
       </div>
 
       {/* Banner de Fidelidad del Cliente */}
-      {isAuthenticated && !isStaffUser && (
+      {isAuthenticated && hasClienteBenefits && (
         <div className="w-full px-3 sm:px-6 lg:px-8 mt-5">
           <div className="bg-white dark:bg-gray-900 border border-slate-200/85 dark:border-gray-800 rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs overflow-hidden">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-3.5 min-w-0 w-full lg:w-auto">

@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { usuariosService } from "../../servicios/usuariosService";
 import { formatNombreCompleto } from "@/shared/utils/validationUtils";
+import { getUserRoleNames } from "@/shared/utils/userRoleUtils";
 
 function formatFecha(dateStr) {
   if (!dateStr) return "Sin fecha";
@@ -79,7 +80,8 @@ export function UsuarioDetalleModal({ isOpen, onClose, usuario }) {
   const iniciales = (
     (usuario.nombre?.[0] || "U") + (usuario.apellidos?.[0] || "")
   ).toUpperCase();
-  const rol = usuario.rolNombre || usuario.rol?.nombre || usuario.rol || "Usuario";
+  const roleNames = getUserRoleNames(usuario);
+  const rol = roleNames.length > 0 ? roleNames.join(" · ") : (usuario.rolNombre || usuario.rol?.nombre || usuario.rol || "Usuario");
   const estado = usuario.estado || "Activo";
 
   return (
@@ -134,7 +136,7 @@ export function UsuarioDetalleModal({ isOpen, onClose, usuario }) {
           </div>
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
             <Shield className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-            <span className="font-semibold text-gray-800 dark:text-gray-200 truncate">
+            <span className="font-semibold text-gray-800 dark:text-gray-200 truncate" title={rol}>
               {rol}
             </span>
           </div>

@@ -60,6 +60,7 @@ import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import { resolveAdicionUnitMeta } from "@/shared/utils/adicionUtils";
+import { userHasStaffRole } from "@/shared/utils/userRoleUtils";
 import logoImg from "@/shared/assets/logo_optimized.webp";
 
 const ClienteAuthModal = lazy(() =>
@@ -90,10 +91,7 @@ export function ClienteCheckout() {
 
   const isStaffUser = useMemo(() => {
     if (!isAuthenticated || !user) return false;
-    const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
-    const userRol = String(rawRol || "").toLowerCase().trim();
-    if (userRol === "cliente" || Number(user?.idRol) === 4) return false;
-    return Boolean(userRol || (user?.idRol !== undefined && user?.idRol !== null));
+    return userHasStaffRole(user);
   }, [isAuthenticated, user]);
 
   const homePath = isStaffUser ? "/menu" : "/";

@@ -1,12 +1,18 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import API_BASE_URL, { apiClient, clearApiCache } from "@/shared/api/apiClient";
 import { loadSessionUser, saveSessionUser, clearSessionUser } from "@/shared/utils/secureStorage";
+import { getUserRoleIds, isPureClienteUser } from "@/shared/utils/userRoleUtils";
 
 export const AuthContext = createContext(undefined);
 
 function serializePermissions(perms) {
   if (!Array.isArray(perms)) return "";
   return [...perms].map(String).sort().join("|");
+}
+
+function serializeRoleIds(userObj) {
+  const ids = getUserRoleIds(userObj);
+  return [...ids].sort((a, b) => a - b).join(",");
 }
 
 function isProfileUnchanged(prev, next) {
@@ -74,8 +80,11 @@ export function AuthProvider({ children }) {
         const prevSnap = userRef.current || saved;
         const prevPermSig = serializePermissions(prevSnap?.permisos);
         const nextPermSig = serializePermissions(profileData?.permisos);
+        const prevRolesSig = serializeRoleIds(prevSnap);
+        const nextRolesSig = serializeRoleIds(profileData);
         const permsOrRoleChanged =
           prevPermSig !== nextPermSig ||
+          prevRolesSig !== nextRolesSig ||
           String(prevSnap?.idRol || "") !== String(profileData?.idRol || "") ||
           String(prevSnap?.rol || "") !== String(profileData?.rol || "");
 
@@ -115,9 +124,7 @@ export function AuthProvider({ children }) {
   // Refrescar permisos en vivo al volver a la pestaña/ventana y periódicamente para roles staff
   useEffect(() => {
     if (!user?.token) return;
-    const rawRol = typeof user?.rol === "object" ? user?.rol?.nombre : user?.rol;
-    const rolLower = String(rawRol || "").toLowerCase().trim();
-    const isCliente = rolLower === "cliente" || Number(user?.idRol) === 4;
+    const isClienteOnly = isPureClienteUser(user);
 
     const handleFocus = () => {
       refreshUser({ force: false });
@@ -131,7 +138,7 @@ export function AuthProvider({ children }) {
     document.addEventListener("visibilitychange", handleVisibility);
 
     let intervalId = null;
-    if (!isCliente) {
+    if (!isClienteOnly) {
       intervalId = window.setInterval(() => {
         if (document.visibilityState === "visible") {
           refreshUser({ force: false });
@@ -144,7 +151,7 @@ export function AuthProvider({ children }) {
       document.removeEventListener("visibilitychange", handleVisibility);
       if (intervalId) window.clearInterval(intervalId);
     };
-  }, [user?.token, user?.idRol, user?.rol, refreshUser]);
+  }, [user?.token, user?.idRol, user?.rol, user?.idRoles, refreshUser]);
 
   // Soporte multiusuario entre pestañas + sincronización instantánea cuando se editan Roles/Permisos
   useEffect(() => {
@@ -155,8 +162,8 @@ export function AuthProvider({ children }) {
       }
       const latest = loadSessionUser();
       setUser((prev) => {
-        const prevKey = `${prev?.idUsuario || prev?.id || ""}:${prev?.token || ""}:${prev?.idRol || ""}:${serializePermissions(prev?.permisos)}`;
-        const nextKey = `${latest?.idUsuario || latest?.id || ""}:${latest?.token || ""}:${latest?.idRol || ""}:${serializePermissions(latest?.permisos)}`;
+        const prevKey = `${prev?.idUsuario || prev?.id || ""}:${prev?.token || ""}:${prev?.idRol || ""}:${serializeRoleIds(prev)}:${serializePermissions(prev?.permisos)}`;
+        const nextKey = `${latest?.idUsuario || latest?.id || ""}:${latest?.token || ""}:${latest?.idRol || ""}:${serializeRoleIds(latest)}:${serializePermissions(latest?.permisos)}`;
         if (prevKey === nextKey) return prev;
         clearApiCache();
         userRef.current = latest || null;

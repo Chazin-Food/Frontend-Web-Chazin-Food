@@ -13,12 +13,13 @@ export const ventasService = {
     if (params.metodoPago && params.metodoPago !== "Todos") query.append("metodoPago", params.metodoPago);
     if (params.page !== undefined && params.page !== null) query.append("page", String(params.page));
     if (params.limit !== undefined && params.limit !== null) query.append("limit", String(params.limit));
+    if (params.misPedidos) query.append("misPedidos", "1");
     const qs = query.toString();
     return await apiClient.get(`/ventas${qs ? `?${qs}` : ""}`);
   },
 
   getMyOrders: async (currentUser = null) => {
-    const res = await ventasService.getVentas();
+    const res = await ventasService.getVentas({ misPedidos: true });
     const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
     if (!currentUser || typeof currentUser !== "object") {
       return list;

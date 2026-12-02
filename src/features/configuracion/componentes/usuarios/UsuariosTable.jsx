@@ -1,5 +1,6 @@
 import { Edit, Trash2, Shield, Mail, Phone, MapPin, User, Eye, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, AlertCircle } from "lucide-react";
 import { formatNombreCompleto, isCedulaValida } from "@/shared/utils/validationUtils";
+import { getUserRoleNames, isAdminUser as checkIsAdminUser, userHasClienteRole } from "@/shared/utils/userRoleUtils";
 
 const parseDireccion = (raw) => {
   if (!raw) return "-";
@@ -12,19 +13,18 @@ const parseDireccion = (raw) => {
   return raw;
 };
 
-const isAdminUser = (u) => {
-  if (!u) return false;
-  const r = String(u.rolNombre || u.rol?.nombre || u.rol || "").trim().toLowerCase();
-  return Number(u.idRol) === 1 || r === "administrador" || r === "admin";
-};
+const isAdminUser = (u) => checkIsAdminUser(u);
 
 const getRolStyle = (rol = "") => {
-  const r = rol.toLowerCase();
+  const r = String(rol || "").toLowerCase();
   if (r.includes("admin")) {
     return "bg-purple-100/80 dark:bg-purple-900/30 text-purple-600 dark:text-purple-300";
   }
   if (r.includes("cocinero") || r.includes("cocina")) {
     return "bg-emerald-100/80 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-300";
+  }
+  if (r.includes("vendedor") || r.includes("cajero")) {
+    return "bg-amber-100/80 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300";
   }
   if (r.includes("cliente")) {
     return "bg-blue-100/80 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300";
@@ -33,9 +33,10 @@ const getRolStyle = (rol = "") => {
 };
 
 const getAvatarBg = (rol = "") => {
-  const r = rol.toLowerCase();
+  const r = String(rol || "").toLowerCase();
   if (r.includes("admin")) return "bg-[#8b5cf6]";
   if (r.includes("cocinero") || r.includes("cocina")) return "bg-[#10b981]";
+  if (r.includes("vendedor") || r.includes("cajero")) return "bg-amber-500";
   if (r.includes("cliente")) return "bg-[#F05454]";
   return "bg-blue-500";
 };
@@ -222,21 +223,22 @@ export function UsuariosTable({
                     <span className="italic text-gray-400 dark:text-gray-500">- Sin registrar</span>
                   )}
                 </div>
-                {usuario.rolNombre === "Cliente" && usuario.direccion && (
+                {userHasClienteRole(usuario) && usuario.direccion && (
                   <div className="flex items-center gap-2">
                     <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
                     <span className="truncate">{parseDireccion(usuario.direccion)}</span>
                   </div>
                 )}
-                <div className="flex items-center gap-2 pt-1">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${getRolStyle(
-                      usuario.rolNombre
-                    )}`}
-                  >
-                    <Shield className="w-3.5 h-3.5 stroke-[2]" />
-                    {usuario.rolNombre}
-                  </span>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {getUserRoleNames(usuario).map((rolName) => (
+                    <span
+                      key={rolName}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${getRolStyle(rolName)}`}
+                    >
+                      <Shield className="w-3 h-3 stroke-[2]" />
+                      {rolName}
+                    </span>
+                  ))}
                 </div>
               </div>
 
@@ -314,9 +316,9 @@ export function UsuariosTable({
               <tr className="border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
                 <th className="px-4 py-3.5 w-[22%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">USUARIO</th>
                 <th className="px-3 py-3.5 w-[13%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">DOCUMENTO</th>
-                <th className="px-3 py-3.5 w-[21%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">EMAIL</th>
-                <th className="px-3 py-3.5 w-[12%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">TELÉFONO</th>
-                <th className="px-3 py-3.5 w-[12%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">ROL</th>
+                <th className="px-3 py-3.5 w-[19%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">EMAIL</th>
+                <th className="px-3 py-3.5 w-[11%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">TELÉFONO</th>
+                <th className="px-3 py-3.5 w-[15%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">ROL(ES)</th>
                 <th className="px-2.5 py-3.5 w-[9%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">ESTADO</th>
                 <th className="px-3 py-3.5 w-[11%] text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">ACCIONES</th>
               </tr>
@@ -397,17 +399,20 @@ export function UsuariosTable({
                       )}
                     </td>
 
-                    {/* ROL */}
+                    {/* ROL(ES) */}
                     <td className="px-3 py-3.5 align-middle">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium max-w-full truncate ${getRolStyle(
-                          usuario.rolNombre
-                        )}`}
-                        title={usuario.rolNombre}
-                      >
-                        <Shield className="w-3 h-3 stroke-[2] shrink-0" />
-                        <span className="truncate">{usuario.rolNombre}</span>
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {getUserRoleNames(usuario).map((rolName) => (
+                          <span
+                            key={rolName}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold max-w-full truncate ${getRolStyle(rolName)}`}
+                            title={rolName}
+                          >
+                            <Shield className="w-3 h-3 stroke-[2] shrink-0" />
+                            <span className="truncate">{rolName}</span>
+                          </span>
+                        ))}
+                      </div>
                     </td>
 
                     {/* ESTADO */}
