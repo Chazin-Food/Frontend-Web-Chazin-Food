@@ -2758,7 +2758,7 @@ export function FastFoodProductModal({
       bebidasDelCombo: isComboWithDrinks ? selectedDrinks : [],
       isCombo: isComboWithDrinks,
       isComboWithDrinks,
-      requiredDrinksPerUnit,
+      requiredDrinksPerUnit: requiredDrinkCountPerUnit,
       bebidasPermitidas: comboConfig?.bebidasPermitidas || [],
       sabor: isDrink ? null : (formulaTitle || cleanBaseName),
       personalizaciones: personalizacionesFormatted,

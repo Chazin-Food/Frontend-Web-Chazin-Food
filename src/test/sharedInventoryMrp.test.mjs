@@ -272,6 +272,15 @@ test("analyzeCartSharedConflicts no muestra alertas en pedidos normales y señal
   assert.ok(liveDoble.limitingInsumo.competingProducts.includes("Hamburguesa Clásica Chazin"));
 });
 
+test("FastFoodProductModal.jsx pasa requiredDrinksPerUnit: requiredDrinkCountPerUnit sin ReferenceError", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const modalPath = path.resolve(process.cwd(), "src/shared/components/ui/FastFoodProductModal.jsx");
+  const src = fs.readFileSync(modalPath, "utf8");
+  assert.ok(src.includes("requiredDrinksPerUnit: requiredDrinkCountPerUnit"));
+  assert.equal(/^\s*requiredDrinksPerUnit,\s*$/m.test(src), false);
+});
+
 if (!process.exitCode) {
-  console.log(`\nOK: ${passed}/6 pruebas MRP de inventario compartido pasaron.`);
+  console.log(`\nOK: ${passed}/7 pruebas MRP de inventario compartido pasaron.`);
 }
