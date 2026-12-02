@@ -398,12 +398,17 @@ export function InsumoModal({
       }
     } else if (field === "stockMaximo" && tipo === "Base" && currentForm.controlarStock !== false) {
       const res = validateNumeroPositivo(val, "stock máximo", { min: 0.01, allowZero: false });
+      const stockActivoActual = isEditing
+        ? Number(insumo?.stock ?? currentForm.stock ?? 0)
+        : Number(currentForm.stock || 0);
       if (!res.isValid) {
         err = val !== "" && Number(val) <= 0
           ? "El stock máximo / capacidad debe ser mayor a 0."
           : res.error;
       } else if (currentForm.stockMinimo !== "" && Number(val) <= Number(currentForm.stockMinimo)) {
         err = "El stock máximo debe ser estrictamente mayor al stock mínimo.";
+      } else if (isEditing && stockActivoActual > 0 && Number(val) + 1e-9 < stockActivoActual) {
+        err = `El stock máximo no puede ser inferior al stock activo actual (${stockActivoActual} ${getUnitShort(currentForm.unidadMedida)}). Puedes mantenerlo o ingresar un tope superior.`;
       } else if (!isEditing && currentForm.stock !== "" && Number(val) < Number(currentForm.stock)) {
         err = "El stock máximo no puede ser inferior al stock inicial.";
       }
@@ -570,10 +575,13 @@ export function InsumoModal({
           editErrors.stockMaximo = "El stock máximo / capacidad es requerido.";
         } else {
           const sMax = Number(form.stockMaximo);
+          const stockActivoActual = Number(insumo?.stock ?? form.stock ?? 0);
           if (isNaN(sMax) || sMax <= 0) {
             editErrors.stockMaximo = "El stock máximo / capacidad debe ser mayor a 0.";
           } else if (!editErrors.stockMinimo && sMax <= Number(form.stockMinimo)) {
             editErrors.stockMaximo = "El stock máximo debe ser estrictamente mayor al stock mínimo.";
+          } else if (stockActivoActual > 0 && sMax + 1e-9 < stockActivoActual) {
+            editErrors.stockMaximo = `El stock máximo no puede ser inferior al stock activo actual (${stockActivoActual} ${getUnitShort(form.unidadMedida)}). Puedes mantenerlo o ingresar un tope superior.`;
           }
         }
       }
@@ -1364,7 +1372,11 @@ export function InsumoModal({
                         </label>
                         <div className="relative">
                           <NumberInput
-                            min={form.unidadMedida === "Kg" || form.unidadMedida === "Lt" ? "0.01" : "1"}
+                            min={
+                              isEditing && Number(insumo?.stock ?? form.stock ?? 0) > 0
+                                ? String(Number(insumo?.stock ?? form.stock ?? 0))
+                                : (form.unidadMedida === "Kg" || form.unidadMedida === "Lt" ? "0.01" : "1")
+                            }
                             step={form.unidadMedida === "Kg" || form.unidadMedida === "Lt" ? "0.01" : "1"}
                             value={form.stockMaximo}
                             onChange={(e) => handleNumberInput("stockMaximo", e.target.value)}
@@ -1381,12 +1393,16 @@ export function InsumoModal({
                             {getUnitShort(form.unidadMedida)}
                           </span>
                         </div>
-                        {touched.stockMaximo && errors.stockMaximo && (
+                        {touched.stockMaximo && errors.stockMaximo ? (
                           <p className="text-xs text-red-500 mt-0.5 font-medium flex items-center gap-1">
                             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                             <span>{errors.stockMaximo}</span>
                           </p>
-                        )}
+                        ) : isEditing && tieneStockActivo ? (
+                          <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-snug">
+                            Tope mínimo permitido: <span className="font-semibold text-gray-700 dark:text-gray-300">{Number(insumo?.stock ?? form.stock ?? 0)} {getUnitShort(form.unidadMedida)}</span> (stock activo). Puedes aumentarlo.
+                          </p>
+                        ) : null}
                       </div>
                     </>
                   )}
