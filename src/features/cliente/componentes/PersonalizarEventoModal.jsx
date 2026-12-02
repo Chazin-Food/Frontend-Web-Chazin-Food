@@ -1077,17 +1077,17 @@ export function PersonalizarEventoModal({
       */}
       <div className="bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[32px] max-w-2xl w-full shadow-2xl flex flex-col max-h-[94dvh] sm:h-[90dvh] sm:max-h-[860px] border border-gray-100 dark:border-gray-800 overflow-hidden relative transition-colors">
         
-        {/* ── 1. Festival Drop Top Ribbon (Evento Activo) ── */}
-        <div className="bg-gradient-to-r from-[#0F172A] via-[#881337] to-[#9F1239] text-white px-4 sm:px-6 py-2 flex items-center justify-between text-xs font-black uppercase tracking-wider shadow-md shrink-0 z-30">
+        {/* ── 1. Editorial Event Top Ribbon (Pastel Brand Blush) ── */}
+        <div className="bg-[#fff5f5] dark:bg-red-950/35 border-b border-[#f5d5d5] dark:border-red-900/40 text-[#ad4242] dark:text-red-200 px-4 sm:px-6 py-2.5 flex items-center justify-between text-xs font-bold tracking-wide shrink-0 z-30">
           <div className="flex items-center gap-2 min-w-0">
-            <FoodIcon name={evento.icono || "party"} size={16} className="shrink-0 text-rose-200 animate-pulse" />
-            <span className="truncate">{stripEmojis(evento.nombreEvento || evento.nombre || "Promoción Especial")}</span>
-            <span className="hidden sm:inline-flex bg-white/15 border border-white/20 backdrop-blur-xs text-[10px] px-2 py-0.5 rounded-full font-bold">
-              Evento · {formatTipoEvento(evento.tipoEvento) || "Especial"}
+            <FoodIcon name={evento.icono || "party"} size={15} className="shrink-0 text-[#c95454]" />
+            <span className="truncate font-extrabold">{stripEmojis(evento.nombreEvento || evento.nombre || "Promoción Especial")}</span>
+            <span className="hidden sm:inline-flex bg-white dark:bg-gray-900 border border-[#f5d5d5] dark:border-red-800/50 text-[10px] px-2 py-0.5 rounded-full font-bold text-[#ad4242] dark:text-red-300">
+              {formatTipoEvento(evento.tipoEvento) || "Especial"}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-200 shrink-0">
-            <Clock className="w-3.5 h-3.5 text-rose-200" />
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-600 dark:text-gray-300 shrink-0 pr-9">
+            <Clock className="w-3.5 h-3.5 text-[#c95454]" />
             <span>{evento.fechaFin ? `Hasta ${formatFecha(evento.fechaFin)}` : "Tiempo Limitado"}</span>
           </div>
         </div>
@@ -1096,45 +1096,42 @@ export function PersonalizarEventoModal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-11 right-3.5 z-40 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-all cursor-pointer shadow-lg active:scale-95"
+          className="absolute top-1.5 right-2.5 z-40 flex h-8 w-8 items-center justify-center rounded-xl bg-white/90 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-300 border border-gray-200/80 dark:border-gray-700 transition-all cursor-pointer active:scale-95"
           title="Cerrar modal (Esc)"
         >
-          <X className="w-5 h-5 stroke-[2.5]" />
+          <X className="w-4 h-4 stroke-[2.25]" />
         </button>
 
         {/* ── Scrollable Body Area (Con altura flexible estable) ── */}
         <div className="overflow-y-auto overflow-x-hidden flex-1 no-scrollbar">
           
-          {/* ═══ 2. LUXURY DUAL-STAGE HERO PHOTO (ENCUADRE IMPECABLE) ═══ */}
-          <div className="relative w-full h-52 sm:h-64 bg-gray-950 flex items-center justify-center overflow-hidden border-b border-gray-150 dark:border-gray-800">
-            {/* Background Ambient Layer */}
-            {heroImage && !heroImageError ? (
-              <>
-                <img
-                  src={heroImage}
-                  alt=""
-                  aria-hidden="true"
-                  width="640"
-                  height="256"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover blur-3xl scale-125 opacity-40 dark:opacity-50 saturate-200 pointer-events-none"
-                />
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background: `radial-gradient(ellipse at center, rgba(159,18,57,0.28) 0%, rgba(136,19,55,0.12) 45%, transparent 70%)`
-                  }}
-                />
-              </>
-            ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-[#0F172A] via-[#881337]/40 to-gray-950" />
-            )}
+          {/* ═══ 2. STUDIO EDITORIAL HERO PHOTO STAGE (WARM PORCELAIN) ═══ */}
+          <div className="relative w-full h-60 sm:h-72 bg-gradient-to-br from-[#faf5f5] via-[#fff7f7] to-[#f3ebeb] dark:from-[#15181d] dark:via-[#1a1d24] dark:to-[#121417] flex flex-col justify-between overflow-hidden border-b border-gray-200/80 dark:border-gray-800">
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: `radial-gradient(ellipse at 50% 42%, rgba(201, 84, 84, 0.1) 0%, rgba(255,255,255,0.45) 55%, transparent 78%)`
+              }}
+            />
 
-            {/* Dark gradient scrim at bottom to ensure 100% text readability */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent pointer-events-none" />
+            {/* Top-Left Frosted Badges */}
+            <div className="relative z-20 pt-3 px-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-gray-900/85 backdrop-blur-md text-gray-800 dark:text-gray-100 border border-gray-200/80 dark:border-gray-700 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-2xs">
+                <FoodIcon name={selectedProduct?.nombre} category={selectedProduct?.categoria} size={14} stroke={2} className="text-[#c95454]" />
+                <span>{selectedProduct?.categoria || selectedProduct?.categoriaNombre || "Plato del Evento"}</span>
+              </span>
+              <span className={`px-3 py-1 rounded-full font-bold text-[11px] uppercase tracking-wider flex items-center gap-1 ${EVENT_UI_THEME.pillSolid}`}>
+                <Sparkles className="w-3.5 h-3.5 text-rose-100" />
+                <span>
+                  Evento · {evento.tipoEvento === "Descuento"
+                    ? `-${evento.descuento}% OFF`
+                    : formatTipoEvento(evento.tipoEvento) || "Especial"}
+                </span>
+              </span>
+            </div>
 
             {/* Dish Photo in Foreground */}
-            <div className="relative z-10 w-full h-full flex items-center justify-center p-3 sm:p-5">
+            <div className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center px-4 py-2">
               {heroImage && !heroImageError ? (
                 <img
                   key={heroImage}
@@ -1150,47 +1147,31 @@ export function PersonalizarEventoModal({
                     }
                     setHeroImageError(true);
                   }}
-                  className="max-h-full max-w-full object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.65)] hover:scale-105 transition-transform duration-300"
+                  className="max-h-[135px] sm:max-h-[175px] max-w-full object-contain rounded-2xl drop-shadow-[0_14px_20px_rgba(28,25,26,0.18)] dark:drop-shadow-[0_16px_24px_rgba(0,0,0,0.65)] hover:scale-105 transition-transform duration-300"
                 />
               ) : (
-                <div className="flex items-center justify-center w-28 h-28 rounded-full bg-white/10 backdrop-blur-md border border-white/20 drop-shadow-xl">
-                  <FoodIcon name={selectedProduct?.nombre} category={selectedProduct?.categoria} size={64} stroke={1.75} className="text-rose-300" />
+                <div className="flex items-center justify-center w-24 h-24 rounded-3xl bg-white/90 dark:bg-gray-800 border border-[#f5d5d5] dark:border-gray-700 shadow-sm">
+                  <FoodIcon name={selectedProduct?.nombre} category={selectedProduct?.categoria} size={52} stroke={1.75} className="text-[#c95454]" />
                 </div>
               )}
             </div>
 
-            {/* Top-Left Badges */}
-            <div className="absolute top-3.5 left-3.5 right-14 z-20 flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-md">
-                <FoodIcon name={selectedProduct?.nombre} category={selectedProduct?.categoria} size={15} stroke={2} className="text-rose-200" />
-                <span>{selectedProduct?.categoria || selectedProduct?.categoriaNombre || "Plato del Evento"}</span>
-              </span>
-              <span className={`px-3 py-1 rounded-full font-black text-xs uppercase tracking-wider flex items-center gap-1 ${EVENT_UI_THEME.pillSolid}`}>
-                <Sparkles className="w-3.5 h-3.5 text-rose-200" />
-                <span>
-                  Evento · {evento.tipoEvento === "Descuento"
-                    ? `-${evento.descuento}% OFF`
-                    : formatTipoEvento(evento.tipoEvento) || "Especial"}
-                </span>
-              </span>
-            </div>
-
-            {/* Bottom Overlay Title & Promo Price */}
-            <div className="absolute bottom-3 left-3.5 right-3.5 sm:left-4 sm:right-4 z-20 flex items-end justify-between gap-2.5 sm:gap-3 text-white">
+            {/* Bottom Frosted Title & Promo Price Strip */}
+            <div className="relative z-20 px-4 sm:px-5 py-3 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-t border-gray-200/70 dark:border-gray-800 flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <h2 className="text-lg sm:text-2xl font-black leading-tight line-clamp-2 break-words drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] text-white tracking-tight">
+                <h2 className="text-lg sm:text-xl font-extrabold leading-tight line-clamp-2 break-words text-gray-900 dark:text-white tracking-tight">
                   {selectedProduct?.nombre}
                 </h2>
               </div>
 
               {/* Price Pill */}
-              <div className="text-right shrink-0 bg-black/65 backdrop-blur-md px-3.5 py-1.5 rounded-2xl border border-rose-300/35 shadow-xl">
+              <div className="text-right shrink-0 bg-[#fff5f5] dark:bg-red-950/35 px-3.5 py-1.5 rounded-2xl border border-[#f5d5d5] dark:border-red-900/40">
                 {savings > 0 && (
-                  <span className="block text-[11px] text-gray-300 line-through font-bold">
+                  <span className="block text-[11px] text-gray-400 dark:text-gray-500 line-through font-semibold">
                     ${basePrice.toLocaleString("es-CO")}
                   </span>
                 )}
-                <span className="text-base sm:text-xl font-black text-white drop-shadow-md">
+                <span className="text-base sm:text-xl font-black text-[#ad4242] dark:text-red-300 tabular-nums">
                   ${promoPrice.toLocaleString("es-CO")}
                 </span>
               </div>
@@ -1222,7 +1203,7 @@ export function PersonalizarEventoModal({
                       }}
                       className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                         isSelected
-                          ? "border-[#9F1239] bg-rose-50 dark:bg-rose-950/45 text-[#881337] dark:text-rose-200 ring-2 ring-[#9F1239]/25 font-black shadow-xs"
+                          ? "border-[#c95454] bg-rose-50 dark:bg-rose-950/45 text-[#ad4242] dark:text-rose-200 ring-2 ring-[#c95454]/25 font-black shadow-xs"
                           : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-750"
                       }`}
                     >
@@ -1257,19 +1238,19 @@ export function PersonalizarEventoModal({
                   <span className="opacity-80 font-semibold">Sin opiniones aún</span>
                 </>
               )}
-              <span className="text-[10.5px] text-[#9F1239] dark:text-rose-300 font-black underline ml-1">
+              <span className="text-[10.5px] text-[#c95454] dark:text-rose-300 font-black underline ml-1">
                 • Calificar
               </span>
             </button>
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] font-bold text-gray-700 dark:text-gray-300">
               <span className="flex items-center gap-1 whitespace-nowrap">
-                <Clock className="w-3.5 h-3.5 text-[#9F1239] dark:text-rose-400 shrink-0" />
+                <Clock className="w-3.5 h-3.5 text-[#c95454] dark:text-rose-400 shrink-0" />
                 {specs?.tiempoPrep ? `${specs.tiempoPrep} min` : "8 min"}
               </span>
               <span>•</span>
               <span className="flex items-center gap-1 whitespace-nowrap">
-                <Utensils className="w-3.5 h-3.5 text-[#9F1239] dark:text-rose-400 shrink-0" />
+                <Utensils className="w-3.5 h-3.5 text-[#c95454] dark:text-rose-400 shrink-0" />
                 {specs?.rendimiento || "1 porción"}
               </span>
               <span>•</span>
@@ -1282,16 +1263,16 @@ export function PersonalizarEventoModal({
 
           {/* ═══ 5. DESCRIPCIÓN & PREPARACIÓN (MÁXIMA LEGIBILIDAD) ═══ */}
           {selectedProduct?.descripcion && (
-            <div className="mx-4 sm:mx-6 mt-3.5 p-4 rounded-2xl bg-white dark:bg-gray-850 border border-[#9F1239]/30 dark:border-rose-800/50 shadow-sm flex items-start gap-3.5">
-              <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+            <div className="mx-4 sm:mx-6 mt-3.5 p-4 rounded-2xl bg-white dark:bg-gray-850 border border-[#c95454]/30 dark:border-rose-800/50 shadow-sm flex items-start gap-3.5">
+              <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[#ad4242] dark:text-rose-300 flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
                 <UtensilsCrossed className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span className="font-black text-xs text-[#881337] dark:text-rose-300 uppercase tracking-wider">
+                  <span className="font-black text-xs text-[#ad4242] dark:text-rose-300 uppercase tracking-wider">
                     Descripción & Preparación:
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-[#881337] dark:text-rose-200 border border-[#9F1239]/25 dark:border-rose-800">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-[#ad4242] dark:text-rose-200 border border-[#c95454]/25 dark:border-rose-800">
                     Receta de la Casa
                   </span>
                 </div>
@@ -1309,7 +1290,7 @@ export function PersonalizarEventoModal({
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="font-black text-xs text-[#881337] dark:text-rose-200 uppercase tracking-wider">
+                <span className="font-black text-xs text-[#ad4242] dark:text-rose-200 uppercase tracking-wider">
                   Beneficios de este Evento:
                 </span>
                 {savings > 0 && (
@@ -1318,7 +1299,7 @@ export function PersonalizarEventoModal({
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-[#881337]/90 dark:text-rose-100/90 leading-relaxed font-medium">
+              <p className="text-xs sm:text-sm text-[#ad4242]/90 dark:text-rose-100/90 leading-relaxed font-medium">
                 {evento.descripcion && !/^(test|prueba|asdf)$/i.test(evento.descripcion.trim())
                   ? evento.descripcion
                   : "Disfruta de esta oferta gastronómica especial por tiempo limitado con receta de la casa."}
@@ -1343,14 +1324,14 @@ export function PersonalizarEventoModal({
                   onClick={() => setActiveTab("personalizar")}
                   className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap shrink-0 ${
                     activeTab === "personalizar"
-                      ? "bg-white dark:bg-gray-900 text-[#f05454] dark:text-red-400 shadow-sm"
+                      ? "bg-white dark:bg-gray-900 text-[#c95454] dark:text-red-400 shadow-sm"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                   }`}
                 >
                   <ChefHat className="w-3.5 h-3.5 shrink-0" />
                   <span>{comboRecipeInfo.isComboProd ? "Composición del Combo Promocional" : "Receta de la Promoción"}</span>
                   {removedIngredients.length > 0 && (
-                    <span className="h-4 w-4 rounded-full bg-[#f05454] text-white text-[10px] flex items-center justify-center font-black">
+                    <span className="h-4 w-4 rounded-full bg-[#c95454] text-white text-[10px] flex items-center justify-center font-black">
                       {removedIngredients.length}
                     </span>
                   )}
@@ -1363,14 +1344,14 @@ export function PersonalizarEventoModal({
                   onClick={() => setActiveTab("adiciones")}
                   className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap shrink-0 ${
                     activeTab === "adiciones"
-                      ? "bg-white dark:bg-gray-900 text-[#881337] dark:text-rose-300 shadow-sm"
+                      ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-rose-300 shadow-sm"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                   }`}
                 >
-                  <Flame className="w-3.5 h-3.5 text-[#9F1239] dark:text-rose-400 shrink-0" />
+                  <Flame className="w-3.5 h-3.5 text-[#c95454] dark:text-rose-400 shrink-0" />
                   <span>Toppings & Extras</span>
                   {selectedAdditions.length > 0 && (
-                    <span className="h-4 min-w-[16px] px-1 rounded-full bg-[#881337] text-white text-[10px] flex items-center justify-center font-black">
+                    <span className="h-4 min-w-[16px] px-1 rounded-full bg-[#ad4242] text-white text-[10px] flex items-center justify-center font-black">
                       {selectedAdditions.reduce((sum, a) => sum + (Number(a.cantidad) || 1), 0)}
                     </span>
                   )}
@@ -1402,14 +1383,14 @@ export function PersonalizarEventoModal({
                 onClick={() => setActiveTab("resenas")}
                 className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap shrink-0 ${
                   activeTab === "resenas"
-                    ? "bg-white dark:bg-gray-900 text-[#881337] dark:text-rose-300 shadow-sm"
+                    ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-rose-300 shadow-sm"
                     : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                 }`}
               >
                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
                 <span>Reseñas</span>
                 {effectiveRating.total > 0 && (
-                  <span className="h-4 min-w-[16px] px-1 rounded-full bg-[#881337] text-white text-[10px] flex items-center justify-center font-black">
+                  <span className="h-4 min-w-[16px] px-1 rounded-full bg-[#ad4242] text-white text-[10px] flex items-center justify-center font-black">
                     {effectiveRating.total}
                   </span>
                 )}
@@ -1721,7 +1702,7 @@ export function PersonalizarEventoModal({
                         onClick={() => !isSelected && !isSoldOut && toggleAdicion(ad)}
                         className={`p-3 rounded-2xl border text-xs flex flex-col justify-between gap-2.5 transition-all select-none ${
                           isSelected
-                            ? "border-[#D9383A] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#D9383A]/20"
+                            ? "border-[#c95454] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#c95454]/20"
                             : isSoldOut || isDishCapReached
                               ? "border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-900/50 opacity-65"
                               : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:bg-gray-50 dark:hover:bg-gray-750 cursor-pointer"
@@ -1759,7 +1740,7 @@ export function PersonalizarEventoModal({
 
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/60">
                           <div className="flex items-center gap-2 flex-wrap min-w-0">
-                            <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums whitespace-nowrap">
+                            <span className="text-xs font-extrabold text-[#c95454] dark:text-red-400 tabular-nums whitespace-nowrap">
                               +${Number(ad.precio || 0).toLocaleString("es-CO")}
                             </span>
                             <span
@@ -1818,7 +1799,7 @@ export function PersonalizarEventoModal({
                                   ? "bg-gray-100 dark:bg-gray-800 text-gray-400 cursor-not-allowed"
                                   : isDishCapReached
                                     ? "bg-gray-100 dark:bg-gray-800 text-gray-500 cursor-pointer"
-                                    : "bg-gray-100 dark:bg-gray-800 hover:bg-[#D9383A] hover:text-white text-gray-700 dark:text-gray-200 cursor-pointer"
+                                    : "bg-gray-100 dark:bg-gray-800 hover:bg-[#c95454] hover:text-white text-gray-700 dark:text-gray-200 cursor-pointer"
                               }`}
                             >
                               <Plus className="w-3.5 h-3.5" />
@@ -1869,7 +1850,7 @@ export function PersonalizarEventoModal({
                         onClick={() => !isSelected && !isDrinkSoldOut && toggleDrink(drink)}
                         className={`p-3 rounded-2xl border text-xs flex flex-col justify-between gap-2.5 transition-all select-none ${
                           isSelected
-                            ? "border-[#D9383A] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#D9383A]/20"
+                            ? "border-[#c95454] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#c95454]/20"
                             : isDrinkSoldOut
                               ? "border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-900/50 opacity-65"
                               : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:bg-gray-50 dark:hover:bg-gray-750 cursor-pointer"
@@ -1909,7 +1890,7 @@ export function PersonalizarEventoModal({
 
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/60">
                           <div className="flex items-center gap-2 flex-wrap min-w-0">
-                            <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums whitespace-nowrap">
+                            <span className="text-xs font-extrabold text-[#c95454] dark:text-red-400 tabular-nums whitespace-nowrap">
                               +${Number(drink.precio || 0).toLocaleString("es-CO")}
                             </span>
                             <span
@@ -1951,7 +1932,7 @@ export function PersonalizarEventoModal({
                               }}
                               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1 active:scale-95 shrink-0 ${
                                 !isDrinkSoldOut
-                                  ? "bg-gray-100 dark:bg-gray-800 hover:bg-[#D9383A] hover:text-white text-gray-700 dark:text-gray-200 cursor-pointer"
+                                  ? "bg-gray-100 dark:bg-gray-800 hover:bg-[#c95454] hover:text-white text-gray-700 dark:text-gray-200 cursor-pointer"
                                   : "bg-gray-100 text-gray-400 cursor-not-allowed"
                               }`}
                             >
@@ -2245,7 +2226,7 @@ export function PersonalizarEventoModal({
           <div className="px-4 sm:px-6 py-3.5 border-t border-gray-150 dark:border-gray-800 space-y-2 bg-white dark:bg-gray-900">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                <ChefHat className="w-3.5 h-3.5 text-[#881337] dark:text-rose-300" />
+                <ChefHat className="w-3.5 h-3.5 text-[#ad4242] dark:text-rose-300" />
                 Instrucciones o Notas Especiales
               </span>
               <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
@@ -2263,7 +2244,7 @@ export function PersonalizarEventoModal({
                     onClick={() => toggleQuickTag(tag)}
                     className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition-all cursor-pointer select-none active:scale-95 ${
                       active
-                        ? "bg-[#881337] border-[#881337] text-white shadow-xs"
+                        ? "bg-[#ad4242] border-[#ad4242] text-white shadow-xs"
                         : "bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200/70"
                     }`}
                   >
@@ -2290,7 +2271,7 @@ export function PersonalizarEventoModal({
               role="alert"
               className="flex items-start gap-2 rounded-xl border border-red-200 dark:border-red-800/70 bg-red-50 dark:bg-red-950/45 px-3 py-2 text-[11.5px] font-bold text-red-700 dark:text-red-300 shadow-2xs animate-in fade-in duration-150"
             >
-              <AlertCircle className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-[#c95454] dark:text-red-400 shrink-0 mt-0.5" />
               <span className="leading-snug">{stockLimitAlert}</span>
             </div>
           )}
@@ -2320,7 +2301,7 @@ export function PersonalizarEventoModal({
                 <span className="text-[10px] text-gray-400 uppercase font-black tracking-wider block">
                   Total a pagar
                 </span>
-                <span className="text-lg font-black text-[#f05454] dark:text-red-400">
+                <span className="text-lg font-black text-[#c95454] dark:text-red-400">
                   ${grandTotal.toLocaleString("es-CO")}
                 </span>
               </div>
@@ -2335,7 +2316,7 @@ export function PersonalizarEventoModal({
               </div>
               <div className="flex items-baseline gap-1 justify-end">
                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total:</span>
-                <span className="text-xl font-black text-[#f05454] dark:text-red-400 leading-none">
+                <span className="text-xl font-black text-[#c95454] dark:text-red-400 leading-none">
                   ${grandTotal.toLocaleString("es-CO")}
                 </span>
               </div>
@@ -2351,7 +2332,7 @@ export function PersonalizarEventoModal({
               className={`w-full sm:w-auto px-6 py-3.5 rounded-2xl text-white font-black text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] shrink-0 ${
                 isEventSoldOut
                   ? "bg-gray-500 hover:bg-gray-600 dark:bg-gray-700"
-                  : "bg-gradient-to-r from-[#881337] via-[#9F1239] to-[#D9383A] hover:from-[#70102D] hover:to-[#B91C1C] shadow-[0_8px_20px_rgba(136,19,55,0.35)]"
+                  : "bg-gradient-to-r from-[#ad4242] via-[#c95454] to-[#c95454] hover:from-[#70102D] hover:to-[#ad4242] shadow-[0_8px_20px_rgba(136,19,55,0.35)]"
               }`}
             >
               <ShoppingCart className="w-4 h-4 stroke-[2.5]" />

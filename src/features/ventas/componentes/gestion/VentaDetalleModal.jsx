@@ -853,7 +853,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             {direccionEntrega && (
               <div className="bg-[#f8fafc] dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-3 space-y-0.5 sm:col-span-2 shadow-2xs">
                 <div className="text-[11px] text-gray-400 font-bold uppercase tracking-wider flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#F05454]" />
+                  <MapPin className="w-3.5 h-3.5 text-[#c95454]" />
                   <span>Dirección / Punto de Entrega</span>
                 </div>
                 <div className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
@@ -945,7 +945,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
           {/* Productos Section Title */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-[#f05454]" />
+              <ShoppingBag className="w-4 h-4 text-[#c95454]" />
               <span>Productos de la Venta ({productos.length})</span>
             </h4>
             {canEdit && editablePreCocina && (
@@ -978,7 +978,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                     {/* Header del producto */}
                     <div className="flex items-center justify-between font-bold text-sm text-gray-900 dark:text-gray-100">
                       <span className="truncate">
-                        <span className="text-[#f05454] font-black mr-1">{p.cantidad || 1}x</span>
+                        <span className="text-[#c95454] font-black mr-1">{p.cantidad || 1}x</span>
                         {p.nombre || p.nombreProducto || "Producto"}
                       </span>
                       <span className="shrink-0 font-black text-gray-900 dark:text-gray-100">
@@ -1010,7 +1010,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                             return (
                               <span
                                 key={aIdx}
-                                className="px-2.5 py-1 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-[#f05454] dark:text-red-300 text-xs font-bold rounded-lg flex items-center gap-1 shadow-2xs"
+                                className="px-2.5 py-1 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-[#c95454] dark:text-red-300 text-xs font-bold rounded-lg flex items-center gap-1 shadow-2xs"
                               >
                                 <span>+ {adcQty}{adcName}</span>
                                 {adcPrice > 0 && (
@@ -1068,7 +1068,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
               <span className="text-base font-black text-gray-900 dark:text-gray-100">
                 Total
               </span>
-              <span className="text-2xl font-black text-[#F05454] dark:text-red-400">
+              <span className="text-2xl font-black text-[#c95454] dark:text-red-400">
                 ${total.toLocaleString("es-CO")}
               </span>
             </div>

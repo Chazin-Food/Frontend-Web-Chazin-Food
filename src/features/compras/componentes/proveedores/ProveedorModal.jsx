@@ -13,7 +13,7 @@ const getInputCls = (hasError) =>
   `w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:border-transparent transition-colors text-base dark:bg-gray-800 dark:text-gray-100 ${
     hasError
       ? "border-red-500 focus:ring-red-400 bg-red-50 dark:bg-red-950/30"
-      : "border-gray-200 dark:border-gray-700 focus:ring-[#F05454]"
+      : "border-gray-200 dark:border-gray-700 focus:ring-[#c95454]"
   }`;
 
 const getImmutableCls = () =>
@@ -336,7 +336,7 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
                   onClick={() => handleTipoPersonaChange("Jurídica")}
                   className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-bold transition-all ${
                     esJuridica
-                      ? "bg-white dark:bg-gray-900 text-[#F05454] shadow-sm"
+                      ? "bg-white dark:bg-gray-900 text-[#c95454] shadow-sm"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
                   } ${isEditing ? "cursor-not-allowed" : "cursor-pointer"}`}
                 >
@@ -349,7 +349,7 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
                   onClick={() => handleTipoPersonaChange("Natural")}
                   className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-bold transition-all ${
                     !esJuridica
-                      ? "bg-white dark:bg-gray-900 text-[#F05454] shadow-sm"
+                      ? "bg-white dark:bg-gray-900 text-[#c95454] shadow-sm"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
                   } ${isEditing ? "cursor-not-allowed" : "cursor-pointer"}`}
                 >

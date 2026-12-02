@@ -78,7 +78,7 @@ export function FichaVersionesHistorial({
         className="flex items-center justify-between gap-3 p-4 sm:px-5 bg-gradient-to-r from-slate-100/90 via-rose-50/40 to-white dark:from-gray-800 dark:via-rose-950/20 dark:to-gray-850 border-b border-slate-200/70 dark:border-gray-700/70 cursor-pointer select-none"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-[#F05454] flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-[#c95454] flex items-center justify-center shrink-0 shadow-2xs">
             <History className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -175,7 +175,7 @@ export function FichaVersionesHistorial({
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h5 className="text-xs font-black uppercase tracking-wider text-gray-600 dark:text-gray-300 flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5 text-[#F05454]" />
+                <History className="w-3.5 h-3.5 text-[#c95454]" />
                 <span>Versiones Anteriores Guardadas ({listaVersiones.length})</span>
               </h5>
 
@@ -208,7 +208,7 @@ export function FichaVersionesHistorial({
                             onClick={() => setSelectedTabVersion(vNum)}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer shrink-0 ${
                               isSelectedPill
-                                ? "bg-[#F05454] text-white shadow-2xs"
+                                ? "bg-[#c95454] text-white shadow-2xs"
                                 : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/60"
                             }`}
                           >
@@ -278,7 +278,7 @@ export function FichaVersionesHistorial({
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-[#F05454] dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-[#c95454] dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
                                 Versión {verNum}
                               </span>
                               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 uppercase tracking-wider">
@@ -300,7 +300,7 @@ export function FichaVersionesHistorial({
                             {/* Rango explícito pedido por el usuario: desde Fecha/Hora Creación hasta Fecha/Hora Finalización */}
                             <p className="text-xs text-gray-800 dark:text-gray-200 font-semibold leading-relaxed">
                               Vigencia de la ficha técnica:{" "}
-                              <span className="text-[#F05454] dark:text-rose-400 font-bold">
+                              <span className="text-[#c95454] dark:text-rose-400 font-bold">
                                 {periodoStr}
                               </span>
                             </p>
@@ -327,7 +327,7 @@ export function FichaVersionesHistorial({
                               <button
                                 type="button"
                                 onClick={() => onRestoreVersion(ver)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-[#F05454] border border-rose-200 dark:border-rose-800/60 transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-[#c95454] border border-rose-200 dark:border-rose-800/60 transition cursor-pointer"
                                 title="Cargar los ingredientes y procedimiento de esta versión en el formulario"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
@@ -361,9 +361,9 @@ export function FichaVersionesHistorial({
                           </div>
 
                           <div className="p-2.5 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/40 flex items-start gap-2">
-                            <Clock className="w-4 h-4 text-[#F05454] shrink-0 mt-0.5" />
+                            <Clock className="w-4 h-4 text-[#c95454] shrink-0 mt-0.5" />
                             <div>
-                              <span className="text-[10px] font-black uppercase tracking-wider text-[#F05454] block">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-[#c95454] block">
                                 Fecha y hora de finalización de uso
                               </span>
                               <span className="font-bold text-gray-900 dark:text-gray-100">
@@ -460,7 +460,7 @@ export function FichaVersionesHistorial({
                           {/* Ingredientes que tenía */}
                           <div className="space-y-2">
                             <p className="font-black text-gray-700 dark:text-gray-200 uppercase tracking-wider flex items-center gap-1.5">
-                              <Package className="w-3.5 h-3.5 text-[#F05454]" />
+                              <Package className="w-3.5 h-3.5 text-[#c95454]" />
                               <span>Ingredientes / Insumos en la Versión {verNum} ({verDetalles.length})</span>
                             </p>
                             {verDetalles.length > 0 ? (
@@ -473,7 +473,7 @@ export function FichaVersionesHistorial({
                                     <span className="font-bold text-gray-800 dark:text-gray-200 truncate">
                                       {d.nombreInsumo || d.insumo?.nombre || d.nombre || `Insumo #${d.idInsumo}`}
                                     </span>
-                                    <span className="font-black text-[#F05454] bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 rounded-md shrink-0">
+                                    <span className="font-black text-[#c95454] bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 rounded-md shrink-0">
                                       {d.cantidad} {d.unidadMedida || "und"}
                                     </span>
                                   </div>
@@ -488,7 +488,7 @@ export function FichaVersionesHistorial({
                           {verPasos.length > 0 && (
                             <div className="space-y-2">
                               <p className="font-black text-gray-700 dark:text-gray-200 uppercase tracking-wider flex items-center gap-1.5">
-                                <FileText className="w-3.5 h-3.5 text-[#F05454]" />
+                                <FileText className="w-3.5 h-3.5 text-[#c95454]" />
                                 <span>Procedimiento en la Versión {verNum}</span>
                               </p>
                               <div className="space-y-1.5">
@@ -499,7 +499,7 @@ export function FichaVersionesHistorial({
                                       key={pIdx}
                                       className="p-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700 flex items-start gap-2.5"
                                     >
-                                      <span className="w-5 h-5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-[#F05454] font-black flex items-center justify-center text-[10px] shrink-0 mt-0.5">
+                                      <span className="w-5 h-5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-[#c95454] font-black flex items-center justify-center text-[10px] shrink-0 mt-0.5">
                                         {pIdx + 1}
                                       </span>
                                       <span className="text-gray-700 dark:text-gray-300 leading-relaxed">

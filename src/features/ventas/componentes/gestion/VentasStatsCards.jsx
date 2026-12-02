@@ -108,19 +108,19 @@ export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null,
               {totalVentasStr}
             </span>
           </div>
-          <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
-            <Layers className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
+          <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+            <Layers className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.1]" />
           </div>
         </div>
         <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between gap-1 text-xs">
           {totalReembolsos > 0 ? (
-            <span className="text-rose-600 dark:text-rose-400 font-semibold text-[10px] sm:text-[11px] truncate" title={`Ventas brutas: $${totalVentasBrutas.toLocaleString("es-CO")} · Reembolsos: -$${totalReembolsos.toLocaleString("es-CO")}`}>
+            <span className="text-[#ad4242] dark:text-red-400 font-semibold text-[10px] sm:text-[11px] truncate" title={`Ventas brutas: $${totalVentasBrutas.toLocaleString("es-CO")} · Reembolsos: -$${totalReembolsos.toLocaleString("es-CO")}`}>
               Reemb: -${totalReembolsos.toLocaleString("es-CO")}
             </span>
           ) : (
             <span className="text-gray-500 dark:text-gray-400 font-medium text-[10px] sm:text-[11px] truncate">{selectedPeriod === "personalizado" || selectedPeriod === "todos" ? "Histórico" : selectedPeriod === "este_mes" ? "Este mes" : selectedPeriod === "7_dias" ? "7 días" : selectedPeriod === "este_ano" ? "Este año" : "Hoy"}</span>
           )}
-          <span className="text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 sm:px-2 py-0.5 rounded-md text-[9.5px] sm:text-[10px] shrink-0">
+          <span className="text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 sm:px-2 py-0.5 rounded-md text-[9.5px] sm:text-[10px] shrink-0">
             COP
           </span>
         </div>
@@ -137,13 +137,13 @@ export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null,
               {ticketPromedioStr}
             </span>
           </div>
-          <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-purple-100/70 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 shadow-2xs">
-            <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+          <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.1]" />
           </div>
         </div>
         <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between gap-1 text-xs">
           <span className="text-gray-500 dark:text-gray-400 font-medium text-[10px] sm:text-[11px] truncate">Medio por venta</span>
-          <span className="text-purple-600 dark:text-purple-400 font-bold bg-purple-50 dark:bg-purple-950/40 px-1.5 sm:px-2 py-0.5 rounded-md text-[9.5px] sm:text-[10px] shrink-0">Promedio</span>
+          <span className="text-gray-600 dark:text-gray-300 font-semibold bg-gray-100 dark:bg-gray-800 px-1.5 sm:px-2 py-0.5 rounded-md text-[9.5px] sm:text-[10px] shrink-0">Promedio</span>
         </div>
       </div>
 
@@ -161,15 +161,15 @@ export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null,
               <span className="text-[10px] sm:text-xs font-bold text-gray-400">v/cli</span>
             </div>
           </div>
-          <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-blue-100/70 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-2xs">
-            <Users className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+          <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.1]" />
           </div>
         </div>
         <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between gap-1 text-xs">
           <span className="text-gray-500 dark:text-gray-400 font-medium text-[10px] sm:text-[11px] truncate">
             {uniqueClientsCount > 0 ? `${uniqueClientsCount} ${uniqueClientsCount === 1 ? "cliente" : "clientes"}` : "Clientes"}
           </span>
-          <span className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10px] sm:text-[11px] font-bold shrink-0">
+          <span className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-[10px] sm:text-[11px] font-semibold shrink-0">
             {frecuenciaDiariaVal}/día
           </span>
         </div>
@@ -186,13 +186,13 @@ export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null,
               {tasaDescuentoVal}%
             </span>
           </div>
-          <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-amber-100/70 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
             <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2]" />
           </div>
         </div>
         <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between gap-1 text-xs">
           <span className="text-gray-500 dark:text-gray-400 font-medium text-[10px] sm:text-[11px] truncate">{descOtorgadosStr}</span>
-          <span className="text-amber-600 dark:text-amber-400 font-bold bg-amber-50 dark:bg-amber-950/40 px-1.5 sm:px-2 py-0.5 rounded-md text-[9.5px] sm:text-[10px] shrink-0">
+          <span className="text-[#ad4242] dark:text-red-300 font-semibold bg-[#fff5f5] dark:bg-red-950/40 px-1.5 sm:px-2 py-0.5 rounded-md text-[9.5px] sm:text-[10px] shrink-0">
             Promos
           </span>
         </div>

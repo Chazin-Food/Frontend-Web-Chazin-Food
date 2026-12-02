@@ -472,7 +472,7 @@ export function GestionVentas() {
         {canCreate && (
           <button
             onClick={() => navigate("/ventas/pos")}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#F05454] hover:bg-[#d84040] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#c95454] hover:bg-[#c95454] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Crear venta</span>
@@ -493,13 +493,13 @@ export function GestionVentas() {
               onClick={() => setActiveTab("pedidos_pagados")}
               className={`flex items-center gap-2 pb-3.5 text-sm font-semibold transition-colors relative cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === "pedidos_pagados"
-                  ? "text-[#F05454] border-b-2 border-[#F05454]"
+                  ? "text-[#c95454] border-b-2 border-[#c95454]"
                   : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
             >
               <CheckCircle2
                 className={`w-4 h-4 ${
-                  activeTab === "pedidos_pagados" ? "text-[#F05454]" : "text-gray-400"
+                  activeTab === "pedidos_pagados" ? "text-[#c95454]" : "text-gray-400"
                 }`}
               />
               <span>Ventas</span>
@@ -512,13 +512,13 @@ export function GestionVentas() {
               }}
               className={`flex items-center gap-2 pb-3.5 text-sm font-semibold transition-colors relative cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === "historial"
-                  ? "text-[#F05454] border-b-2 border-[#F05454]"
+                  ? "text-[#c95454] border-b-2 border-[#c95454]"
                   : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
             >
               <Clock
                 className={`w-4 h-4 ${
-                  activeTab === "historial" ? "text-[#F05454]" : "text-gray-400"
+                  activeTab === "historial" ? "text-[#c95454]" : "text-gray-400"
                 }`}
               />
               <span>Historial</span>
@@ -528,13 +528,13 @@ export function GestionVentas() {
               onClick={() => setActiveTab("reportes")}
               className={`flex items-center gap-2 pb-3.5 text-sm font-semibold transition-colors relative cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === "reportes"
-                  ? "text-[#F05454] border-b-2 border-[#F05454]"
+                  ? "text-[#c95454] border-b-2 border-[#c95454]"
                   : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
             >
               <BarChart2
                 className={`w-4 h-4 ${
-                  activeTab === "reportes" ? "text-[#F05454]" : "text-gray-400"
+                  activeTab === "reportes" ? "text-[#c95454]" : "text-gray-400"
                 }`}
               />
               <span>Reportes</span>
@@ -558,7 +558,7 @@ export function GestionVentas() {
                   onClick={() => setSelectedPeriod(p.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     isSelected
-                      ? "bg-[#F05454] text-white shadow-xs"
+                      ? "bg-[#c95454] text-white shadow-xs"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-white/80 dark:hover:bg-gray-700/60"
                   }`}
                 >
@@ -596,7 +596,7 @@ export function GestionVentas() {
                     onClick={() => setHistorialViewMode("cards")}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       historialViewMode === "cards"
-                        ? "bg-white dark:bg-gray-700 text-[#F05454] shadow-xs"
+                        ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs"
                         : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
                     }`}
                     title="Vista en Tarjetas"
@@ -610,7 +610,7 @@ export function GestionVentas() {
                     onClick={() => setHistorialViewMode("table")}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       historialViewMode === "table"
-                        ? "bg-white dark:bg-gray-700 text-[#F05454] shadow-xs"
+                        ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs"
                         : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
                     }`}
                     title="Vista en Tabla"
@@ -671,7 +671,7 @@ export function GestionVentas() {
               <ChazinLoader text="CARGANDO HISTORIAL DE VENTAS" size="md" />
             ) : historialVentas.length === 0 ? (
               <div className="py-16 text-center flex flex-col items-center justify-center space-y-3 bg-gray-50/50 dark:bg-gray-800/40 rounded-3xl border border-gray-100 dark:border-gray-800">
-                <div className="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-950/40 text-[#F05454] flex items-center justify-center mb-1">
+                <div className="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-950/40 text-[#c95454] flex items-center justify-center mb-1">
                   <Search className="w-7 h-7 stroke-[1.5]" />
                 </div>
                 <p className="text-base font-bold text-gray-800 dark:text-gray-100">
@@ -684,7 +684,7 @@ export function GestionVentas() {
                 {hasActiveFilters && (
                   <button
                     onClick={clearAllFilters}
-                    className="mt-2 px-4 py-2 rounded-xl bg-[#F05454] hover:bg-[#d84040] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    className="mt-2 px-4 py-2 rounded-xl bg-[#c95454] hover:bg-[#c95454] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
                   >
                     Restablecer filtros
                   </button>
@@ -723,7 +723,7 @@ export function GestionVentas() {
               <ChazinLoader text="CARGANDO GESTIÓN DE VENTAS" size="md" />
             ) : filteredVentas.length === 0 ? (
               <div className="py-16 text-center flex flex-col items-center justify-center space-y-3 bg-gray-50/50 dark:bg-gray-800/40 rounded-3xl border border-gray-100 dark:border-gray-800">
-                <div className="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-950/40 text-[#F05454] flex items-center justify-center mb-1">
+                <div className="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-950/40 text-[#c95454] flex items-center justify-center mb-1">
                   <Search className="w-7 h-7 stroke-[1.5]" />
                 </div>
                 <p className="text-base font-bold text-gray-800 dark:text-gray-100">
@@ -736,7 +736,7 @@ export function GestionVentas() {
                 {hasActiveFilters && (
                   <button
                     onClick={clearAllFilters}
-                    className="mt-2 px-4 py-2 rounded-xl bg-[#F05454] hover:bg-[#d84040] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    className="mt-2 px-4 py-2 rounded-xl bg-[#c95454] hover:bg-[#c95454] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
                   >
                     Restablecer filtros y ver todas las ventas
                   </button>

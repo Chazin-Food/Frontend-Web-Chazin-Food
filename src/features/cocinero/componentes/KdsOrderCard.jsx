@@ -140,38 +140,38 @@ export function KdsOrderCard({
   const isWarningTime = !isListo && timer.level === "warning";
 
   const topAccentClass = isListo
-    ? "bg-emerald-500"
+    ? "bg-emerald-600"
     : isOverdue
-      ? "bg-red-600"
+      ? "bg-[#c95454]"
       : isPreparando
-        ? "bg-blue-600"
+        ? "bg-[#5d82a8]"
         : isWarningTime
-          ? "bg-amber-500"
-          : "bg-amber-400";
+          ? "bg-[#be8636]"
+          : "bg-[#d6a962]";
 
   const cardBorderClass = isListo
-    ? "border-emerald-300 dark:border-emerald-800/80"
+    ? "border-emerald-200/90 dark:border-emerald-800/70"
     : isOverdue
-      ? "border-red-400 dark:border-red-700 ring-2 ring-red-500/20"
+      ? "border-[#e38484] dark:border-red-700/80 ring-2 ring-[#c95454]/15"
       : isPreparando
-        ? "border-blue-400 dark:border-blue-700 ring-1 ring-blue-500/20"
-        : "border-slate-200 dark:border-gray-800";
+        ? "border-gray-200 dark:border-gray-700"
+        : "border-gray-200/90 dark:border-gray-800";
 
   const timerPillClass = isListo
-    ? "bg-emerald-700 text-white"
+    ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60"
     : timer.level === "critical"
-      ? "bg-red-700 text-white ring-1 ring-red-400/60 shadow-xs"
+      ? "bg-[#c95454] text-white shadow-2xs"
       : timer.level === "warning"
-        ? "bg-amber-600 text-white shadow-xs"
-        : "bg-emerald-700 text-white";
+        ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60"
+        : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60";
 
   const channelBadgeClass = channel.isDelivery
-    ? "bg-purple-600 text-white"
-    : "bg-blue-600 text-white";
+    ? "bg-[#fff5f5] dark:bg-red-950/40 text-[#ad4242] dark:text-red-300 border border-[#f5d5d5] dark:border-red-900/50"
+    : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700";
 
   return (
     <article
-      className={`flex flex-col rounded-2xl bg-white dark:bg-gray-900 border-2 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden ${cardBorderClass} ${
+      className={`flex flex-col rounded-2xl bg-white dark:bg-gray-900 border shadow-xs hover:shadow-md transition-all duration-300 overflow-hidden ${cardBorderClass} ${
         isFading ? "opacity-0 scale-95 pointer-events-none -translate-y-3" : "opacity-100 scale-100"
       }`}
     >
@@ -187,7 +187,7 @@ export function KdsOrderCard({
               <span
                 className={`px-2 py-0.5 rounded-lg text-xs font-black tracking-tight shrink-0 tabular-nums shadow-2xs ${
                   pedido.prioridad === 1
-                    ? "bg-[#D9383A] text-white ring-2 ring-red-300 dark:ring-red-900"
+                    ? "bg-[#c95454] text-white ring-2 ring-red-300 dark:ring-red-900"
                     : "bg-slate-900 dark:bg-slate-700 text-white"
                 }`}
                 title={`Prioridad FIFO: Turno #${pedido.prioridad}`}
@@ -344,7 +344,7 @@ export function KdsOrderCard({
                   isChecked
                     ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/70 opacity-75"
                     : isBatchHighlighted
-                      ? "bg-red-50/90 dark:bg-red-950/35 border-[#D9383A] ring-2 ring-red-400/40 shadow-2xs"
+                      ? "bg-red-50/90 dark:bg-red-950/35 border-[#c95454] ring-2 ring-red-400/40 shadow-2xs"
                       : removedChips.length > 0
                         ? "bg-red-50/40 dark:bg-red-950/20 border-red-300/90 dark:border-red-800/70 hover:border-red-500"
                         : "bg-slate-50/80 dark:bg-gray-800/60 border-slate-200/80 dark:border-gray-700/80 hover:border-emerald-400 dark:hover:border-emerald-600"
@@ -370,7 +370,7 @@ export function KdsOrderCard({
                         ? "bg-emerald-200 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200"
                         : isDrink
                           ? "bg-sky-600 text-white"
-                          : "bg-[#D9383A] text-white shadow-2xs"
+                          : "bg-[#c95454] text-white shadow-2xs"
                     }`}
                   >
                     {qty}×
@@ -398,14 +398,14 @@ export function KdsOrderCard({
                           </span>
                         )}
                         {isPromo2x1 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#881337] text-white text-[11px] font-black uppercase tracking-tight shadow-2xs">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ad4242] text-white text-[11px] font-black uppercase tracking-tight shadow-2xs">
                             <Tag className="w-3 h-3 shrink-0" />
                             <span>2×1 · Preparar {qty}</span>
                           </span>
                         )}
                         {prod.esVarianteDeEvento && !isPromo2x1 && <EventoTag size="xs" />}
                         {isBatchHighlighted && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#D9383A] text-white text-[10px] font-black uppercase">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#c95454] text-white text-[10px] font-black uppercase">
                             <Flame className="w-2.5 h-2.5" />
                             <span>En lote</span>
                           </span>
@@ -424,7 +424,7 @@ export function KdsOrderCard({
                       }}
                       title={`Ver receta de ${baseName}`}
                       aria-label={`Ver receta de ${baseName}`}
-                      className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-slate-500 dark:text-gray-300 bg-white/80 dark:bg-gray-900/80 border border-slate-200 dark:border-gray-700 hover:text-[#D9383A] hover:border-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition cursor-pointer shrink-0"
+                      className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-slate-500 dark:text-gray-300 bg-white/80 dark:bg-gray-900/80 border border-slate-200 dark:border-gray-700 hover:text-[#c95454] hover:border-[#c95454] hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition cursor-pointer shrink-0"
                     >
                       <BookOpen className="w-4 h-4" />
                     </button>
@@ -570,7 +570,7 @@ export function KdsOrderCard({
             <button
               type="button"
               onClick={() => onCambiarEstado(orderId, "En Preparación", { oneTap: true })}
-              className="flex-1 min-h-[46px] px-4 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white rounded-xl text-sm font-black transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 min-h-[46px] px-4 bg-[#c95454] hover:bg-[#ad4242] active:scale-[0.98] text-white rounded-xl text-sm font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current shrink-0" />
               <span>Iniciar Preparación</span>
@@ -620,7 +620,7 @@ export function KdsOrderCard({
             onClick={() => onVerDetalle(pedido)}
             title="Ver detalle completo e insumos"
             aria-label={`Ver detalle completo de ${pedido.codigo || orderId}`}
-            className="min-h-[46px] min-w-[46px] bg-white dark:bg-gray-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
+            className="min-h-[46px] min-w-[46px] bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <Eye className="w-4.5 h-4.5" />
           </button>
@@ -630,7 +630,7 @@ export function KdsOrderCard({
             onClick={() => imprimirComanda(pedido)}
             title="Imprimir comanda térmica"
             aria-label={`Imprimir comanda ${pedido.codigo || orderId}`}
-            className="min-h-[46px] min-w-[46px] bg-white dark:bg-gray-900 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-600 dark:text-gray-300 hover:text-[#D9383A] dark:hover:text-red-400 border border-slate-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
+            className="min-h-[46px] min-w-[46px] bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <Printer className="w-4.5 h-4.5" />
           </button>

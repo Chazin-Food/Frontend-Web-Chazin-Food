@@ -335,20 +335,22 @@ export function Layout() {
          ═══════════════════════════════════════════════════════════ */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white dark:bg-gray-900 shadow-sm border-r border-slate-200/80 dark:border-gray-800 h-[100dvh] transition-all duration-300 overflow-x-hidden">
         {/* Brand */}
-        <div className="bg-gradient-to-br from-[#272a30] to-[#1d1f25] px-5 pt-5 pb-4 shrink-0">
+        <div className="bg-gradient-to-b from-[#fff7f7] to-white dark:from-[#16191f] dark:to-gray-900 px-5 pt-5 pb-4 shrink-0 border-b border-gray-100 dark:border-gray-800">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-4 hover:opacity-90 transition-opacity" title="Ir al inicio">
-            <div className="w-7 h-7 rounded-full overflow-hidden bg-white/20 shrink-0">
-              <img src={logoImg} alt="Chazin Food" width="28" height="28" loading="eager" decoding="async" className="w-full h-full object-cover" style={{ objectPosition: "50% 56%" }} />
+            <div className="w-8 h-8 rounded-full overflow-hidden bg-white dark:bg-gray-800 border border-[#f5d5d5] dark:border-gray-700 shadow-2xs shrink-0">
+              <img src={logoImg} alt="Chazin Food" width="32" height="32" loading="eager" decoding="async" className="w-full h-full object-cover" style={{ objectPosition: "50% 56%" }} />
             </div>
-            <span className="font-bold text-white text-sm">Chazin Food</span>
+            <span className="font-extrabold text-gray-900 dark:text-white text-sm tracking-tight">
+              Chazin <span className="text-[#c95454] dark:text-red-300">Food</span>
+            </span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 bg-[#d96666] rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0 ring-2 ring-white/25">
+          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#faf8f8] dark:bg-gray-800/70 border border-gray-100 dark:border-gray-800">
+            <div className="w-10 h-10 bg-[#c95454] rounded-xl flex items-center justify-center text-white font-bold text-base shadow-2xs shrink-0">
               {user?.nombre?.charAt(0).toUpperCase() ?? "A"}
             </div>
-            <div>
-              <p className="font-semibold text-white leading-tight">{user?.nombre ?? "Administrador"}</p>
-              <p className="text-xs text-slate-300 capitalize mt-0.5">{user?.rol ?? "administrador"}</p>
+            <div className="min-w-0">
+              <p className="font-bold text-sm text-gray-900 dark:text-white leading-tight truncate">{user?.nombre ?? "Administrador"}</p>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400 capitalize mt-0.5 truncate">{user?.rol ?? "administrador"}</p>
             </div>
           </div>
         </div>
@@ -511,25 +513,27 @@ export function Layout() {
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
         `}
       >
-        <div className="bg-gradient-to-br from-[#272a30] to-[#1d1f25] px-5 pt-5 pb-4 shrink-0">
+        <div className="bg-gradient-to-b from-[#fff7f7] to-white dark:from-[#16191f] dark:to-gray-900 px-5 pt-5 pb-4 shrink-0 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center justify-between mb-4">
             <Link to="/" onClick={handleNavClick} className="flex items-center gap-2.5 hover:opacity-90 transition-opacity" title="Ir al inicio">
-              <div className="w-7 h-7 rounded-full overflow-hidden bg-white/20 shrink-0">
-                <img src={logoImg} alt="Chazin Food" width="28" height="28" loading="eager" decoding="async" className="w-full h-full object-cover" style={{ objectPosition: "50% 56%" }} />
+              <div className="w-8 h-8 rounded-full overflow-hidden bg-white dark:bg-gray-800 border border-[#f5d5d5] dark:border-gray-700 shadow-2xs shrink-0">
+                <img src={logoImg} alt="Chazin Food" width="32" height="32" loading="eager" decoding="async" className="w-full h-full object-cover" style={{ objectPosition: "50% 56%" }} />
               </div>
-              <span className="font-bold text-white text-sm">Chazin Food</span>
+              <span className="font-extrabold text-gray-900 dark:text-white text-sm tracking-tight">
+                Chazin <span className="text-[#c95454] dark:text-red-300">Food</span>
+              </span>
             </Link>
-            <button onClick={() => setSidebarOpen(false)} aria-label="Cerrar menú lateral" className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors active:scale-95">
-              <X className="w-4 h-4 text-white" />
+            <button onClick={() => setSidebarOpen(false)} aria-label="Cerrar menú lateral" className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-300 transition-colors active:scale-95">
+              <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 bg-[#c95454] rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0 ring-2 ring-white/25">
+          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#faf8f8] dark:bg-gray-800/70 border border-gray-100 dark:border-gray-800 min-w-0">
+            <div className="w-10 h-10 bg-[#c95454] rounded-xl flex items-center justify-center text-white font-bold text-base shadow-2xs shrink-0">
               {user?.nombre?.charAt(0).toUpperCase() ?? "A"}
             </div>
             <div className="min-w-0">
-              <p className="font-semibold text-white leading-tight truncate">{user?.nombre ?? "Administrador"}</p>
-              <p className="text-xs text-slate-300 capitalize mt-0.5 truncate">{user?.rol ?? "administrador"}</p>
+              <p className="font-bold text-sm text-gray-900 dark:text-white leading-tight truncate">{user?.nombre ?? "Administrador"}</p>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400 capitalize mt-0.5 truncate">{user?.rol ?? "administrador"}</p>
             </div>
           </div>
         </div>

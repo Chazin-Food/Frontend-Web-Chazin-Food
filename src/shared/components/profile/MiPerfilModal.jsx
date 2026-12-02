@@ -258,34 +258,34 @@ export function MiPerfilModal({ isOpen, onClose }) {
   };
 
   const rolBadgeTone = {
-    administrador: "bg-red-500/20 text-red-200 border border-red-400/30",
-    admin: "bg-red-500/20 text-red-200 border border-red-400/30",
-    vendedor: "bg-blue-500/20 text-blue-200 border border-blue-400/30",
-    cocinero: "bg-amber-500/20 text-amber-200 border border-amber-400/30",
+    administrador: "bg-[#fff5f5] dark:bg-red-950/30 text-[#ad4242] dark:text-red-300 border border-[#f5d5d5] dark:border-red-900/40",
+    admin: "bg-[#fff5f5] dark:bg-red-950/30 text-[#ad4242] dark:text-red-300 border border-[#f5d5d5] dark:border-red-900/40",
+    vendedor: "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700",
+    cocinero: "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700",
   };
-  const roleBadgeCls = rolBadgeTone[(user?.rol || "").toLowerCase()] || "bg-white/15 text-slate-200 border border-white/15";
+  const roleBadgeCls = rolBadgeTone[(user?.rol || "").toLowerCase()] || "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700";
   const initials = `${(user?.nombre || "U")[0]}${(user?.apellidos || user?.apellido || "")[0] || ""}`.toUpperCase();
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 bg-gray-950/45 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] my-auto border border-slate-200/80 dark:border-gray-800"
+        className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] my-auto border border-gray-200/80 dark:border-gray-800"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ── Header sobrio unificado ── */}
-        <div className="bg-slate-900 dark:bg-gray-950 p-5 text-white relative flex items-center gap-4 shrink-0 border-b border-slate-800">
-          <div className="w-14 h-14 rounded-2xl bg-[#D9383A] flex items-center justify-center font-black text-2xl shadow-sm shrink-0">
-            {initials || <UserCircle className="w-8 h-8" />}
+        {/* ── Header editorial sobrio ── */}
+        <div className="bg-white dark:bg-gray-900 p-5 relative flex items-center gap-4 shrink-0 border-b border-gray-100 dark:border-gray-800">
+          <div className="w-13 h-13 rounded-2xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#ad4242] dark:text-red-300 flex items-center justify-center font-black text-xl shrink-0">
+            {initials || <UserCircle className="w-7 h-7" />}
           </div>
           <div className="min-w-0 pr-10">
-            <h2 className="text-xl font-black tracking-tight">Mi Perfil</h2>
-            <p className="text-sm text-slate-300 font-medium truncate">
+            <h2 className="text-lg font-extrabold tracking-tight text-gray-900 dark:text-white">Mi Perfil</h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">
               {user?.nombre} {user?.apellidos || user?.apellido}
             </p>
-            <span className={`inline-block mt-1 text-[10px] font-bold uppercase tracking-wider rounded-full px-2.5 py-0.5 ${roleBadgeCls}`}>
+            <span className={`inline-block mt-1.5 text-[10px] font-bold uppercase tracking-wider rounded-full px-2.5 py-0.5 ${roleBadgeCls}`}>
               {user?.rol || "Usuario"}
             </span>
           </div>
@@ -293,9 +293,9 @@ export function MiPerfilModal({ isOpen, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar modal de mi perfil"
-            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center cursor-pointer"
+            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 transition-colors flex items-center justify-center cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -303,13 +303,13 @@ export function MiPerfilModal({ isOpen, onClose }) {
         <div className="flex border-b border-gray-100 dark:border-gray-800 shrink-0">
           <button
             onClick={() => setTab("datos")}
-            className={`flex-1 py-3 text-sm font-bold transition-colors cursor-pointer ${tab === "datos" ? "text-[#f05454] border-b-2 border-[#f05454]" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"}`}
+            className={`flex-1 py-3 text-sm font-bold transition-colors cursor-pointer ${tab === "datos" ? "text-[#c95454] border-b-2 border-[#c95454]" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"}`}
           >
             Datos Personales
           </button>
           <button
             onClick={() => setTab("seguridad")}
-            className={`flex-1 py-3 text-sm font-bold transition-colors cursor-pointer ${tab === "seguridad" ? "text-[#f05454] border-b-2 border-[#f05454]" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"}`}
+            className={`flex-1 py-3 text-sm font-bold transition-colors cursor-pointer ${tab === "seguridad" ? "text-[#c95454] border-b-2 border-[#c95454]" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"}`}
           >
             Cambiar Contraseña
           </button>
@@ -323,7 +323,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
               <div className="p-3.5 rounded-2xl bg-gray-50/80 dark:bg-gray-800/50 border border-gray-200/80 dark:border-gray-700 space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-                    <CreditCard className="w-3.5 h-3.5 text-[#f05454]" />
+                    <CreditCard className="w-3.5 h-3.5 text-[#c95454]" />
                     <span>Documento de Identidad</span>
                     <span className="text-red-500">*</span>
                   </label>
@@ -346,7 +346,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                       className={`w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium transition ${
                         user?.numeroDocumento || user?.documento
                           ? "bg-gray-100 dark:bg-gray-800 text-gray-500 cursor-not-allowed border-gray-200 dark:border-gray-700"
-                          : "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-[#f05454]/40 cursor-pointer"
+                          : "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer"
                       }`}
                     >
                       {TIPOS_DOCUMENTO.map((t) => (
@@ -375,7 +375,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                             ? "bg-gray-100 dark:bg-gray-800 text-gray-500 cursor-not-allowed border-gray-200 dark:border-gray-700"
                             : errors.numeroDocumento
                             ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400"
-                            : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#f05454]/40"
+                            : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40"
                         }`}
                       />
                       {(user?.numeroDocumento || user?.documento) && (
@@ -402,7 +402,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                       onBlur={() => handleBlur("nombre")}
                       onChange={handleChange}
                       placeholder="Ej: Juan"
-                      className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.nombre ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                      className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.nombre ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                     />
                   </div>
                   <FieldError msg={errors.nombre} />
@@ -418,7 +418,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                     onBlur={() => handleBlur("apellidos")}
                     onChange={handleChange}
                     placeholder="Ej: García López"
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.apellidos ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.apellidos ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                   <FieldError msg={errors.apellidos} />
                 </div>
@@ -438,7 +438,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                     onBlur={() => handleBlur("email")}
                     onChange={handleChange}
                     placeholder="correo@ejemplo.com"
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.email ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.email ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                 </div>
                 <FieldError msg={errors.email} />
@@ -457,7 +457,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                     onChange={handleChange}
                     inputMode="numeric"
                     placeholder="3001234567"
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.telefono ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.telefono ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                 </div>
                 <FieldError msg={errors.telefono} />
@@ -480,7 +480,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                         ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400"
                         : addressValidation.status === "verified"
                         ? "border-emerald-500/70 focus:ring-emerald-400"
-                        : "border-gray-200 dark:border-gray-700 focus:ring-[#f05454]/40"
+                        : "border-gray-200 dark:border-gray-700 focus:ring-[#c95454]/40"
                     }`}
                   />
                 </div>
@@ -496,7 +496,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-3 bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 bg-[#c95454] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {saving ? (
                   <>
@@ -546,7 +546,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                     onBlur={() => handleBlur("passwordActual", true)}
                     onChange={handlePassChange}
                     placeholder="Tu contraseña actual"
-                    className={`w-full pl-9 pr-10 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.passwordActual ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full pl-9 pr-10 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.passwordActual ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                   <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? "Ocultar contraseña actual" : "Mostrar contraseña actual"} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
                     {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -568,7 +568,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                     onBlur={() => handleBlur("passwordNueva", true)}
                     onChange={handlePassChange}
                     placeholder="Mínimo 6 caracteres"
-                    className={`w-full pl-9 pr-10 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.passwordNueva ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full pl-9 pr-10 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.passwordNueva ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                   <button type="button" onClick={() => setShowNewPass(!showNewPass)} aria-label={showNewPass ? "Ocultar nueva contraseña" : "Mostrar nueva contraseña"} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
                     {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -589,7 +589,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
                     onBlur={() => handleBlur("passwordConfirm", true)}
                     onChange={handlePassChange}
                     placeholder="Repite la nueva contraseña"
-                    className={`w-full pl-9 pr-10 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.passwordConfirm ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full pl-9 pr-10 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.passwordConfirm ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                   <button type="button" onClick={() => setShowConfirmPass(!showConfirmPass)} aria-label={showConfirmPass ? "Ocultar confirmación de contraseña" : "Mostrar confirmación de contraseña"} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
                     {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -605,7 +605,7 @@ export function MiPerfilModal({ isOpen, onClose }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-3 bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 bg-[#c95454] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {saving ? (
                   <>

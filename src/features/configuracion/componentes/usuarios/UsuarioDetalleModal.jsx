@@ -159,19 +159,19 @@ export function UsuarioDetalleModal({ isOpen, onClose, usuario, asPageView = fal
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
           <div className="flex items-center justify-between pb-1 border-b border-gray-100 dark:border-gray-800">
             <div className="flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#F05454]" />
+              <MessageSquare className="w-4 h-4 text-[#c95454]" />
               <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
                 Reseñas y Opiniones del Usuario
               </h3>
             </div>
-            <span className="text-xs font-semibold px-2.5 py-0.5 bg-rose-50 dark:bg-rose-950/40 text-[#F05454] rounded-full">
+            <span className="text-xs font-semibold px-2.5 py-0.5 bg-rose-50 dark:bg-rose-950/40 text-[#c95454] rounded-full">
               {resenas.length} {resenas.length === 1 ? "reseña" : "reseñas"}
             </span>
           </div>
 
           {loadingResenas ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-400">
-              <div className="w-7 h-7 border-2 border-[#F05454] border-t-transparent rounded-full animate-spin" />
+              <div className="w-7 h-7 border-2 border-[#c95454] border-t-transparent rounded-full animate-spin" />
               <p className="text-xs font-medium animate-pulse">Cargando reseñas del usuario...</p>
             </div>
           ) : errorResenas ? (

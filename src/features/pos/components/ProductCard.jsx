@@ -138,7 +138,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
       {/* ── Spacious Product Image Space (Clickable to customize) ── */}
       <div
         onClick={handleOpenCustomize}
-        className="relative flex h-36 sm:h-40 w-full items-center justify-center bg-gray-100 dark:bg-gray-800 shrink-0 overflow-hidden border-b border-gray-100 dark:border-gray-800/80 cursor-pointer"
+        className="relative flex h-36 sm:h-40 w-full items-center justify-center bg-[#faf6f6] dark:bg-gray-800 shrink-0 overflow-hidden border-b border-gray-100 dark:border-gray-800/80 cursor-pointer"
         title="Clic para ver detalles, personalizar y ficha técnica"
       >
         {productImage && !imageError ? (
@@ -165,7 +165,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
         {/* Hover quick pill */}
         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
           <span className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-md text-gray-900 dark:text-gray-100 text-[11px] font-black px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 transform translate-y-2 group-hover:translate-y-0 transition-transform">
-            <Sliders className="w-3.5 h-3.5 text-[#f05454]" />
+            <Sliders className="w-3.5 h-3.5 text-[#c95454]" />
             <span>Personalizar</span>
           </span>
         </div>
@@ -198,7 +198,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
           {/* Title (clickable to customize) */}
           <div
             onClick={handleOpenCustomize}
-            className="min-h-[38px] flex items-center justify-center text-center w-full px-1 cursor-pointer hover:text-[#f05454] transition-colors"
+            className="min-h-[38px] flex items-center justify-center text-center w-full px-1 cursor-pointer hover:text-[#c95454] transition-colors"
             title="Clic para personalizar y ver ficha técnica"
           >
             <h3 className="text-xs sm:text-sm font-black text-[#1f2d3d] dark:text-gray-100 leading-snug line-clamp-2">
@@ -212,7 +212,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
               className="mt-1 mb-0.5 flex items-center justify-center flex-wrap gap-1 w-full px-1"
               title={`Variantes: ${variantSummary.names.join(", ")}`}
             >
-              <span className="inline-flex items-center gap-1 text-[9.5px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800/70 max-w-full">
+              <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full border border-gray-200 dark:border-gray-700 max-w-full">
                 <Layers className="w-2.5 h-2.5 shrink-0" />
                 <span className="truncate">
                   {variantSummary.count} {variantSummary.count === 1 ? "variante" : "var."}: {variantSummary.names.slice(0, 2).join(" · ")}
@@ -252,7 +252,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
 
               {/* Main Effective Price */}
               <div className="mt-1 flex items-baseline">
-                <span className="text-base sm:text-[17px] font-black tracking-tight leading-none text-[#f05454] dark:text-red-400">
+                <span className="text-base sm:text-[17px] font-black tracking-tight leading-none text-[#c95454] dark:text-red-400">
                   ${Number(effectiveBasePrice).toLocaleString("es-CO")}
                 </span>
               </div>
@@ -275,14 +275,14 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 py-2.5 px-2 text-[11px] font-black text-gray-700 dark:text-gray-200 shadow-2xs transition-all cursor-pointer active:scale-95 border border-gray-200/70 dark:border-gray-700"
               title="Personalizar ingredientes, adiciones y ficha técnica"
             >
-              <Sliders className="h-3.5 w-3.5 text-[#f05454]" />
+              <Sliders className="h-3.5 w-3.5 text-[#c95454]" />
               <span>Personalizar</span>
             </button>
 
             <button
               type="button"
               onClick={handleAdd}
-              className="inline-flex items-center justify-center gap-1 rounded-xl py-2.5 px-2 text-[11px] font-black text-white shadow-xs transition-all cursor-pointer active:scale-95 bg-[#f05454] hover:bg-[#d94444]"
+              className="inline-flex items-center justify-center gap-1 rounded-xl py-2.5 px-2 text-[11px] font-black text-white shadow-xs transition-all cursor-pointer active:scale-95 bg-[#c95454] hover:bg-[#ad4242]"
               title={activeEvent ? `Agregar con precio de ${activeEvent.nombre}` : "Agregar al carrito"}
             >
               <Plus className="h-3.5 w-3.5 stroke-[3]" />

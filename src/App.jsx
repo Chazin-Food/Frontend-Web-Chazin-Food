@@ -59,7 +59,7 @@ class ErrorBoundary extends Component {
             )}
             <button
               onClick={this.handleReset}
-              style={{ width: "100%", padding: "12px 24px", background: "#f05454", color: "white", border: "none", borderRadius: "12px", fontSize: "14px", fontWeight: "bold", cursor: "pointer" }}
+              style={{ width: "100%", padding: "12px 24px", background: "#c95454", color: "white", border: "none", borderRadius: "12px", fontSize: "14px", fontWeight: "bold", cursor: "pointer" }}
             >
               Restaurar y Recargar
             </button>

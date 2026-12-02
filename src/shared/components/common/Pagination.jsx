@@ -99,10 +99,10 @@ export function Pagination({
               <button
                 key={page}
                 onClick={() => onPageChange(page)}
-                className={`min-w-[2.5rem] px-3 py-2 rounded-lg font-medium transition-colors ${
+                className={`min-w-[2.25rem] px-3 py-1.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                   currentPage === page
-                    ? "bg-red-500 text-white shadow-md"
-                    : "hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
+                    ? "bg-[#c95454] text-white shadow-2xs"
+                    : "hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300"
                 }`}
               >
                 {page}

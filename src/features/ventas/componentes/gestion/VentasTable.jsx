@@ -196,7 +196,7 @@ export function VentasTable({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => onViewDetail && onViewDetail(v)}
-                    className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-[#F05454] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-[#c95454] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>Detalle</span>
@@ -371,9 +371,9 @@ export function VentasTable({
                       <button
                         onClick={() => onViewDetail && onViewDetail(v)}
                         title="Ver Detalle de la Venta"
-                        className="px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-[#F05454] hover:text-red-600 transition-colors cursor-pointer inline-flex items-center gap-1 font-semibold text-xs"
+                        className="px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-[#c95454] hover:text-red-600 transition-colors cursor-pointer inline-flex items-center gap-1 font-semibold text-xs"
                       >
-                        <Eye className="w-4 h-4 text-[#F05454] shrink-0" />
+                        <Eye className="w-4 h-4 text-[#c95454] shrink-0" />
                         <span className="hidden xl:inline">Detalle</span>
                       </button>
                     </div>
@@ -424,7 +424,7 @@ export function VentasTable({
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="px-2 py-0.5 bg-[#F05454] text-white font-bold rounded-md">
+              <span className="px-2 py-0.5 bg-[#c95454] text-white font-bold rounded-md">
                 {safePage}
               </span>
               <button

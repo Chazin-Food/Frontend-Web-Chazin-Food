@@ -60,15 +60,15 @@ export function StarRating({
             <svg
               className={`${starSize} transition-colors duration-100`}
               viewBox="0 0 24 24"
-              fill={filled ? "#f59e0b" : halfFilled ? "url(#half)" : "none"}
-              stroke={filled || halfFilled ? "#f59e0b" : "#d1d5db"}
+              fill={filled ? "#be8636" : halfFilled ? "url(#half)" : "none"}
+              stroke={filled || halfFilled ? "#be8636" : "#d1d5db"}
               strokeWidth="1.5"
               xmlns="http://www.w3.org/2000/svg"
             >
               {halfFilled && (
                 <defs>
                   <linearGradient id="half" x1="0" x2="1" y1="0" y2="0">
-                    <stop offset="50%" stopColor="#f59e0b" />
+                    <stop offset="50%" stopColor="#be8636" />
                     <stop offset="50%" stopColor="transparent" />
                   </linearGradient>
                 </defs>

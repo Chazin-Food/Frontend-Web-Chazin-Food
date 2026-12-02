@@ -61,7 +61,7 @@ export function Usuarios() {
   const ESTADOS_FILTRO = ["Todos", "Activo", "Inactivo"];
 
   const pillBtn = (active) => active
-    ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F05454] text-white shadow-sm"
+    ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#c95454] text-white shadow-sm"
     : "px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors";
 
   const handleOpenView = (usuario) => {
@@ -353,7 +353,7 @@ export function Usuarios() {
               placeholder="Buscar por documento, nombre, apellido, correo, teléfono o rol..."
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-              className="w-full pl-9 pr-4 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454] focus:border-transparent transition-colors text-xs sm:text-sm"
+              className="w-full pl-9 pr-4 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors text-xs sm:text-sm"
               autoComplete="off"
             />
           </div>

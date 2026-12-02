@@ -1046,7 +1046,7 @@ export function ClienteCheckout() {
                 />
               </div>
               <span className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight hidden md:inline">
-                Chazin <span className="text-[#D9383A] dark:text-red-400">Food</span>
+                Chazin <span className="text-[#c95454] dark:text-red-400">Food</span>
               </span>
             </button>
 
@@ -1153,7 +1153,7 @@ export function ClienteCheckout() {
                     type="checkbox"
                     checked={checkoutEmpaqueParaLlevar}
                     onChange={(e) => setCheckoutEmpaqueParaLlevar(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded text-slate-900 focus:ring-slate-900 accent-[#D9383A] cursor-pointer shrink-0"
+                    className="w-4 h-4 mt-0.5 rounded text-slate-900 focus:ring-slate-900 accent-[#c95454] cursor-pointer shrink-0"
                   />
                   <div className="min-w-0">
                     <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-gray-100 flex items-center gap-1.5">
@@ -1257,7 +1257,7 @@ export function ClienteCheckout() {
                     className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
                     Dirección de entrega (Medellín){" "}
-                    <span className="text-[#D9383A]">*</span>
+                    <span className="text-[#c95454]">*</span>
                   </label>
                   <div className="relative">
                     <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1347,7 +1347,7 @@ export function ClienteCheckout() {
                     htmlFor="checkout-tipodoc-select"
                     className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
-                    Tipo Doc. <span className="text-[#D9383A]">*</span>
+                    Tipo Doc. <span className="text-[#c95454]">*</span>
                   </label>
                   <select
                     id="checkout-tipodoc-select"
@@ -1381,7 +1381,7 @@ export function ClienteCheckout() {
                     className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
                     <span className="truncate">
-                      N.° Documento <span className="text-[#D9383A]">*</span>
+                      N.° Documento <span className="text-[#c95454]">*</span>
                     </span>
                     {!isCheckoutDocLocked && checkoutDocCheck.status === "checking" && (
                       <Loader2 className="w-3 h-3 animate-spin text-slate-400 shrink-0" />
@@ -1451,7 +1451,7 @@ export function ClienteCheckout() {
                     htmlFor="checkout-nombre-input"
                     className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
-                    Nombre del destinatario <span className="text-[#D9383A]">*</span>
+                    Nombre del destinatario <span className="text-[#c95454]">*</span>
                   </label>
                   <input
                     id="checkout-nombre-input"
@@ -1493,7 +1493,7 @@ export function ClienteCheckout() {
                     className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1"
                   >
                     <span>
-                      Teléfono <span className="text-[#D9383A]">*</span>
+                      Teléfono <span className="text-[#c95454]">*</span>
                     </span>
                     <span className="text-[10.5px] font-normal text-slate-500 dark:text-gray-400">
                       10 o 7 dígitos
@@ -1680,7 +1680,7 @@ export function ClienteCheckout() {
                 <button
                   type="button"
                   onClick={() => navigate(`${homePath}?openCart=1`)}
-                  className="text-xs font-semibold text-slate-600 hover:text-[#D9383A] dark:text-gray-400 dark:hover:text-red-400 transition cursor-pointer shrink-0"
+                  className="text-xs font-semibold text-slate-600 hover:text-[#c95454] dark:text-gray-400 dark:hover:text-red-400 transition cursor-pointer shrink-0"
                 >
                   Editar
                 </button>
@@ -1856,7 +1856,7 @@ export function ClienteCheckout() {
                         Sin IVA · El domicilio se paga por aparte
                       </span>
                     </div>
-                    <span className="text-xl sm:text-2xl font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
+                    <span className="text-xl sm:text-2xl font-black text-[#c95454] dark:text-red-400 tabular-nums tracking-tight">
                       {formatCOP(totalCheckout)}
                     </span>
                   </div>
@@ -1928,7 +1928,7 @@ export function ClienteCheckout() {
                       <button
                         type="submit"
                         disabled={!formReadiness.isReady || isProcessingWompi}
-                        className="w-full py-3 px-4 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:bg-slate-300 dark:disabled:bg-gray-800 disabled:text-slate-500 dark:disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed"
+                        className="w-full py-3 px-4 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:bg-slate-300 dark:disabled:bg-gray-800 disabled:text-slate-500 dark:disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed"
                       >
                         {isProcessingWompi ? (
                           <>

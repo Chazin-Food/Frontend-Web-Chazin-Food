@@ -36,7 +36,7 @@ export function CategoriaInsumosTable({
             <div key={c.id ?? `cat-mob-${index}`} className="p-4 space-y-2.5">
               <div className="flex items-start justify-between gap-2.5">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 flex items-center justify-center shrink-0 overflow-hidden text-[#F05454]">
+                  <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 flex items-center justify-center shrink-0 overflow-hidden text-[#c95454]">
                     {c.icon && typeof c.icon === "string" && (c.icon.startsWith("http") || c.icon.startsWith("/")) ? (
                       <img src={c.icon} alt={c.nombre} width="40" height="40" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     ) : (
@@ -89,7 +89,7 @@ export function CategoriaInsumosTable({
                       type="button"
                       onClick={() => onEdit(c)}
                       title="Editar categoría"
-                      className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 cursor-pointer"
+                      className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                       <Edit className="w-4 h-4 stroke-[2]" />
                     </button>
@@ -99,7 +99,7 @@ export function CategoriaInsumosTable({
                       type="button"
                       onClick={() => onDelete(c.id, c.nombre)}
                       title="Eliminar categoría"
-                      className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400 cursor-pointer"
+                      className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#ad4242] dark:hover:text-red-400 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4 stroke-[2]" />
                     </button>
@@ -135,7 +135,7 @@ export function CategoriaInsumosTable({
                 <tr key={c.id ?? `cat-${index}`} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
                   <td className="px-4 sm:px-6 py-3.5 font-bold text-[#1e293b] dark:text-gray-100 text-left">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 flex items-center justify-center shrink-0 overflow-hidden text-[#F05454] shadow-2xs">
+                      <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 flex items-center justify-center shrink-0 overflow-hidden text-[#c95454] shadow-2xs">
                         {c.icon && typeof c.icon === "string" && (c.icon.startsWith("http") || c.icon.startsWith("/")) ? (
                           <img src={c.icon} alt={c.nombre} className="w-full h-full object-cover" />
                         ) : (
@@ -196,7 +196,7 @@ export function CategoriaInsumosTable({
                           type="button"
                           onClick={() => onEdit(c)}
                           title="Editar categoría"
-                          className="text-blue-600 dark:text-blue-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-lg transition-colors p-1.5 cursor-pointer"
+                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                         >
                           <Edit className="w-4 h-4 stroke-[2]" />
                         </button>
@@ -206,7 +206,7 @@ export function CategoriaInsumosTable({
                           type="button"
                           onClick={() => onDelete(c.id, c.nombre)}
                           title="Eliminar categoría"
-                          className="text-red-500 dark:text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors p-1.5 cursor-pointer"
+                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#ad4242] dark:hover:text-red-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4 stroke-[2]" />
                         </button>
@@ -259,7 +259,7 @@ export function CategoriaInsumosTable({
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="w-8 h-8 rounded-full bg-[#F05454] text-white flex items-center justify-center font-bold text-xs mx-1">
+          <span className="w-8 h-8 rounded-full bg-[#c95454] text-white flex items-center justify-center font-bold text-xs mx-1">
             {currentPage}
           </span>
           <button

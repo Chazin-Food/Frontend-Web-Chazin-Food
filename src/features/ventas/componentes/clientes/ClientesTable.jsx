@@ -132,7 +132,7 @@ export function ClientesTable({
                 )}
 
                 <div className="flex items-center justify-end gap-2 pt-1 border-t border-gray-100 dark:border-gray-800">
-                  <button onClick={() => onViewDetail && onViewDetail(c)} title="Ver detalle" className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 cursor-pointer">
+                  <button onClick={() => onViewDetail && onViewDetail(c)} title="Ver detalle" className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer">
                     <Eye className="w-4 h-4" />
                   </button>
                   {canEdit && (
@@ -305,7 +305,7 @@ export function ClientesTable({
                         <button
                           onClick={() => onViewDetail && onViewDetail(c)}
                           title="Ver detalle del cliente"
-                          className="p-1 text-gray-400 hover:text-blue-500 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                         >
                           <Eye className="w-4 h-4" />
                         </button>

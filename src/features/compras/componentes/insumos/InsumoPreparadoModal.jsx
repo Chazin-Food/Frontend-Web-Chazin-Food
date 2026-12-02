@@ -7,7 +7,7 @@ import { validateTexto, validateMoneda } from "@/shared/utils/validationUtils";
 import { NumberInput } from "@/shared/components/ui/NumberInput";
 
 const baseInputCls = "w-full px-3.5 py-2 border rounded-xl transition-all duration-150 text-base placeholder:text-gray-400 outline-none";
-const inputCls = "w-full px-3.5 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454] focus:border-transparent transition-colors text-base placeholder:text-gray-400";
+const inputCls = "w-full px-3.5 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors text-base placeholder:text-gray-400";
 const labelCls = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1";
 
 export function InsumoPreparadoModal({
@@ -226,7 +226,7 @@ export function InsumoPreparadoModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-white dark:bg-gray-900">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[#F05454] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[#c95454] flex items-center justify-center shrink-0">
               <FlaskConical className="w-5 h-5" />
             </div>
             <div>
@@ -265,7 +265,7 @@ export function InsumoPreparadoModal({
                     ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                     : touched.nombre && nombre && !errors.nombre
                     ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                    : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                    : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
                 }`}
                 placeholder="Ej: Salsa de la Casa, Carne Especial, Masa para Pizza..."
               />
@@ -306,7 +306,7 @@ export function InsumoPreparadoModal({
                 rows={2}
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
-                className={`${baseInputCls} resize-none border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]`}
+                className={`${baseInputCls} resize-none border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]`}
                 placeholder="Descripción, características o modo de uso del preparado..."
               />
             </div>
@@ -348,7 +348,7 @@ export function InsumoPreparadoModal({
                         ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                         : touched.precio && precio !== "" && !errors.precio
                         ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                        : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                        : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
                     }`}
                     placeholder="0"
                   />
@@ -411,7 +411,7 @@ export function InsumoPreparadoModal({
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 text-sm font-bold text-white bg-[#F05454] hover:bg-[#d84343] rounded-xl transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center gap-2"
+              className="px-6 py-2.5 text-sm font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center gap-2"
             >
               <FlaskConical className="w-4 h-4" />
               <span>{isEditing ? "Guardar Cambios" : "Crear Insumo Preparado"}</span>

@@ -294,7 +294,7 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                     Responsable de la anulación
                   </span>
                   <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-[#F05454]" />
+                    <User className="w-3.5 h-3.5 text-[#c95454]" />
                     {compra.usuarioCancelacionNombre || "Usuario del sistema"}
                   </p>
                 </div>
@@ -389,7 +389,7 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                 Proveedor
               </span>
               <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
-                <User className="w-3.5 h-3.5 text-[#F05454] shrink-0" />
+                <User className="w-3.5 h-3.5 text-[#c95454] shrink-0" />
                 <span className="truncate">{compra.proveedorNombre || compra.proveedor?.nombre || "Sin Proveedor"}</span>
               </div>
             </div>
@@ -423,7 +423,7 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                 Fecha Registro
               </span>
               <div className="flex items-center gap-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 capitalize">
-                <Calendar className="w-3.5 h-3.5 text-[#F05454] shrink-0" />
+                <Calendar className="w-3.5 h-3.5 text-[#c95454] shrink-0" />
                 <span>{fechaFormatted}</span>
               </div>
             </div>
@@ -432,7 +432,7 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
           {/* Insumos Comprados Originales */}
           <div>
             <h3 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-3 flex items-center gap-2">
-              <Package className="w-4 h-4 text-[#F05454]" />
+              <Package className="w-4 h-4 text-[#c95454]" />
               Insumos Adquiridos en esta Orden ({detalles.length})
             </h3>
 
@@ -578,7 +578,7 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                 <span className="text-sm font-bold text-gray-800 dark:text-gray-200">
                   Total Compra:
                 </span>
-                <span className="text-xl font-black text-[#F05454]">
+                <span className="text-xl font-black text-[#c95454]">
                   ${Number(compra.total || 0).toLocaleString("es-CO", { minimumFractionDigits: 0 })}
                 </span>
               </div>

@@ -491,7 +491,7 @@ export function Insumos() {
                 }
               });
             }}
-            className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-[#F05454] hover:from-red-600 hover:to-[#d84343] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-md shadow-red-500/20 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer w-full sm:w-auto"
+            className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-[#c95454] hover:from-red-600 hover:to-[#ad4242] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-md shadow-red-500/20 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer w-full sm:w-auto"
           >
             <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
             <span>Registrar compra</span>
@@ -642,7 +642,7 @@ export function Insumos() {
                     <span>Trazabilidad</span>
                   </button>
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-[#F05454] text-white font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
+                    <span className="absolute -top-1.5 -right-1.5 bg-[#c95454] text-white font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
                       {unreadCount}
                     </span>
                   )}
@@ -694,7 +694,7 @@ export function Insumos() {
                 </span>
               )}
               {filterTipo !== "Todos los tipos" && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#F05454] border border-red-200 dark:border-red-900/60 font-medium">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#c95454] border border-red-200 dark:border-red-900/60 font-medium">
                   <span>Tipo: {filterTipo}</span>
                   <button
                     type="button"

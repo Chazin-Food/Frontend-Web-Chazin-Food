@@ -46,7 +46,7 @@ export function VentasHistorialCardsView({ ventas, onViewDetail }) {
             {/* Row: Avatar + Info left, Price + Detalle right */}
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-[#F05454] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-[#c95454] text-white font-bold text-sm flex items-center justify-center shrink-0">
                   {inicial}
                 </div>
                 <div className="min-w-0">
@@ -103,7 +103,7 @@ export function VentasHistorialCardsView({ ventas, onViewDetail }) {
                 <button
                   type="button"
                   onClick={() => onViewDetail && onViewDetail(v)}
-                  className="flex items-center gap-1 text-xs font-bold text-[#F05454] hover:text-red-600 transition-colors cursor-pointer mt-0.5"
+                  className="flex items-center gap-1 text-xs font-bold text-[#c95454] hover:text-red-600 transition-colors cursor-pointer mt-0.5"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>Detalle</span>

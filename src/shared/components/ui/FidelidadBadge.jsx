@@ -34,14 +34,14 @@ export function getFidelidadConfig(tipo = "Nuevo", descuento = null) {
       desc: 15,
       icon: Crown,
       slug: "gold",
-      bgCls: "bg-gradient-to-r from-amber-500/15 via-yellow-500/20 to-orange-500/15 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/80 shadow-xs",
-      pillCls: "bg-gradient-to-r from-amber-500 to-yellow-500 text-white shadow-2xs",
-      glowCls: "ring-2 ring-amber-400/40 dark:ring-amber-500/30",
-      cardBgCls: "bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60",
-      iconTextCls: "text-amber-500 dark:text-amber-400",
-      iconFillCls: "fill-amber-400 text-amber-500 dark:fill-amber-400 dark:text-amber-400",
-      tagCls: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/70",
-      accentBarCls: "bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-500"
+      bgCls: "bg-[#fdf9f1] dark:bg-amber-950/35 text-[#80561e] dark:text-amber-200 border-[#f1dbb1] dark:border-amber-800/60 shadow-2xs",
+      pillCls: "bg-[#9f6d26] text-white",
+      glowCls: "",
+      cardBgCls: "bg-[#fdf9f1] dark:bg-amber-950/25 border-[#f1dbb1] dark:border-amber-800/50",
+      iconTextCls: "text-[#9f6d26] dark:text-amber-300",
+      iconFillCls: "fill-[#e5be7b] text-[#9f6d26] dark:fill-amber-400 dark:text-amber-300",
+      tagCls: "bg-[#f9efd9] text-[#80561e] dark:bg-amber-950/50 dark:text-amber-200 border border-[#f1dbb1] dark:border-amber-800/60",
+      accentBarCls: "bg-gradient-to-r from-[#f1dbb1] via-[#d69f4e] to-[#f1dbb1]"
     };
   } else if (normTipo.includes("frecuente")) {
     config = {
@@ -49,15 +49,15 @@ export function getFidelidadConfig(tipo = "Nuevo", descuento = null) {
       shortLabel: "Frecuente",
       desc: 10,
       icon: Award,
-      slug: "blue",
-      bgCls: "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60 shadow-2xs",
-      pillCls: "bg-blue-600 text-white shadow-2xs",
-      glowCls: "ring-1 ring-blue-400/30 dark:ring-blue-500/25",
-      cardBgCls: "bg-blue-50/75 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800/60",
-      iconTextCls: "text-blue-600 dark:text-blue-400",
-      iconFillCls: "fill-blue-500 text-blue-600 dark:fill-blue-400 dark:text-blue-400",
-      tagCls: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60",
-      accentBarCls: "bg-blue-500"
+      slug: "brand",
+      bgCls: "bg-[#fff5f5] dark:bg-red-950/35 text-[#ad4242] dark:text-red-200 border-[#f7d4d4] dark:border-red-900/50 shadow-2xs",
+      pillCls: "bg-[#c95454] text-white",
+      glowCls: "",
+      cardBgCls: "bg-[#fff6f6] dark:bg-red-950/25 border-[#f7d4d4] dark:border-red-900/50",
+      iconTextCls: "text-[#c95454] dark:text-red-300",
+      iconFillCls: "fill-[#f7d4d4] text-[#c95454] dark:fill-red-400 dark:text-red-300",
+      tagCls: "bg-[#fdeaea] text-[#ad4242] dark:bg-red-950/50 dark:text-red-200 border border-[#f7d4d4] dark:border-red-900/50",
+      accentBarCls: "bg-gradient-to-r from-[#f7d4d4] via-[#d96666] to-[#f7d4d4]"
     };
   } else if (normTipo.includes("regular")) {
     config = {
@@ -66,14 +66,14 @@ export function getFidelidadConfig(tipo = "Nuevo", descuento = null) {
       desc: 5,
       icon: Star,
       slug: "green",
-      bgCls: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 shadow-2xs",
-      pillCls: "bg-emerald-600 text-white shadow-2xs",
-      glowCls: "ring-1 ring-emerald-400/30 dark:ring-emerald-500/25",
-      cardBgCls: "bg-emerald-50/75 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60",
-      iconTextCls: "text-emerald-600 dark:text-emerald-400",
-      iconFillCls: "fill-emerald-500 text-emerald-600 dark:fill-emerald-400 dark:text-emerald-400",
-      tagCls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60",
-      accentBarCls: "bg-emerald-500"
+      bgCls: "bg-emerald-50 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/50 shadow-2xs",
+      pillCls: "bg-emerald-600 text-white",
+      glowCls: "",
+      cardBgCls: "bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/50",
+      iconTextCls: "text-emerald-600 dark:text-emerald-300",
+      iconFillCls: "fill-emerald-200 text-emerald-600 dark:fill-emerald-400 dark:text-emerald-300",
+      tagCls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/50",
+      accentBarCls: "bg-gradient-to-r from-emerald-200 via-emerald-500 to-emerald-200"
     };
   }
 

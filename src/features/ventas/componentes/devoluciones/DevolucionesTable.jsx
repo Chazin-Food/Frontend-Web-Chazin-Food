@@ -141,7 +141,7 @@ export function DevolucionesTable({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => onViewDetail && onViewDetail(d)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold cursor-pointer transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Ver</span>
@@ -311,7 +311,7 @@ export function DevolucionesTable({
                         <button
                           onClick={() => onViewDetail && onViewDetail(d)}
                           title="Ver detalle completo"
-                          className="p-1.5 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
+                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                         >
                           <Eye className="w-4 h-4" />
                         </button>

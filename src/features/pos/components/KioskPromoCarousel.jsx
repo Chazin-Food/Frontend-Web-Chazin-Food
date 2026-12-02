@@ -110,11 +110,11 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
           }
         }}
         aria-label={`${eventTitle}: ${cleanProdName}. Pedir por ${formatPrice(promoPrice)} COP`}
-        className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-r from-[#0F172A] via-[#6E122D] to-[#9F1239] shadow-md text-white cursor-pointer border border-[#9F1239]/50 group active:scale-[0.995] transition-transform px-4 sm:px-5 py-3.5 sm:py-4"
+        className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-r from-[#fff5f5] via-[#fdecec] to-[#fae2e2] dark:from-[#191d24] dark:via-[#221b20] dark:to-[#191c22] shadow-xs text-gray-900 dark:text-white cursor-pointer border border-[#f5d4d4] dark:border-red-900/40 group active:scale-[0.995] transition-all hover:shadow-md px-4 sm:px-5 py-3.5 sm:py-4"
       >
-        {/* Brillo sutil de fondo */}
-        <div className="absolute top-0 right-1/4 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-40 h-40 bg-[#D9383A]/20 rounded-full blur-xl pointer-events-none" />
+        {/* Brillo ambiental pastel sutil */}
+        <div className="absolute top-0 right-1/4 w-48 h-48 bg-white/60 dark:bg-red-500/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute bottom-0 left-10 w-40 h-40 bg-[#efb1b3]/25 dark:bg-[#c95454]/10 rounded-full blur-xl pointer-events-none" />
 
         {/* Fila principal: contenido izquierdo flexible + imagen derecha (sin altura fija que corte texto) */}
         <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-5">
@@ -129,23 +129,23 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
             >
               {/* Etiqueta de evento (una sola fila limpia) */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 bg-white text-[#881337] px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider shadow-xs max-w-full">
-                  <Tag className="w-3 h-3 text-[#881337] stroke-[2.5] shrink-0" />
+                <span className="inline-flex items-center gap-1.5 bg-white/95 dark:bg-red-950/60 text-[#ad4242] dark:text-red-200 border border-[#f5d4d4] dark:border-red-800/50 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-2xs max-w-full">
+                  <Tag className="w-3 h-3 text-[#c95454] stroke-[2.25] shrink-0" />
                   <span className="truncate">Evento · {eventTitle}</span>
                 </span>
                 {showSeparateDiscountPill && (
-                  <span className="inline-flex items-center gap-1 bg-black/35 text-rose-100 border border-rose-300/35 px-2 py-0.5 rounded-full text-[11px] font-black shrink-0">
-                    {discountPercent}% OFF
+                  <span className="inline-flex items-center gap-1 bg-[#c95454] text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 shadow-2xs">
+                    -{discountPercent}% OFF
                   </span>
                 )}
               </div>
 
               {/* Título y descripción */}
               <div className="min-w-0">
-                <h2 className="text-base sm:text-xl font-black text-white leading-snug line-clamp-1 drop-shadow-xs">
+                <h2 className="text-base sm:text-xl font-extrabold text-gray-900 dark:text-white leading-snug line-clamp-1">
                   {cleanProdName}
                 </h2>
-                <p className="text-xs text-rose-100/90 font-medium line-clamp-1 mt-0.5">
+                <p className="text-xs text-gray-600 dark:text-gray-300 font-normal line-clamp-1 mt-0.5">
                   {stripEmojis(currentItem?.descripcion) ||
                     "Delicioso sabor recién preparado a la orden."}
                 </p>
@@ -154,25 +154,25 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
               {/* Precio y CTA bien visibles sin recortes */}
               <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-lg sm:text-2xl font-black text-white tabular-nums leading-none">
+                  <span className="text-lg sm:text-2xl font-black text-[#ad4242] dark:text-red-300 tabular-nums leading-none">
                     ${formatPrice(promoPrice)}
                   </span>
                   {discountPercent > 0 && (
-                    <span className="text-xs sm:text-sm font-bold text-rose-200/75 line-through tabular-nums">
+                    <span className="text-xs sm:text-sm font-semibold text-gray-400 dark:text-gray-500 line-through tabular-nums">
                       ${formatPrice(originalPrice)}
                     </span>
                   )}
                 </div>
-                <span className="inline-flex items-center gap-1 bg-[#D9383A] hover:bg-[#B91C1C] text-white px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition-all group-hover:scale-[1.03] border border-white/15">
+                <span className="inline-flex items-center gap-1 bg-[#c95454] hover:bg-[#ad4242] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition-all group-hover:scale-[1.02]">
                   <span>Agregar promo</span>
-                  <ChevronRight className="w-3.5 h-3.5 stroke-[2.75]" />
+                  <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
                 </span>
               </div>
             </motion.div>
           </AnimatePresence>
 
-          {/* Imagen a la derecha */}
-          <div className="relative z-10 w-20 h-20 sm:w-28 sm:h-28 shrink-0 rounded-xl bg-black/25 p-1 backdrop-blur-xs border border-rose-300/25 shadow-lg overflow-hidden flex items-center justify-center">
+          {/* Imagen a la derecha en marco blanco limpio */}
+          <div className="relative z-10 w-20 h-20 sm:w-28 sm:h-28 shrink-0 rounded-2xl bg-white dark:bg-gray-900 p-1.5 border border-white dark:border-gray-700 shadow-md overflow-hidden flex items-center justify-center">
             {itemImage ? (
               <motion.img
                 key={`img-${currentItem?.id || safeIdx}`}
@@ -185,21 +185,21 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
                 height="112"
                 loading="lazy"
                 decoding="async"
-                className={`w-full h-full rounded-lg ${isDrink ? "object-contain p-1" : "object-cover"}`}
+                className={`w-full h-full rounded-xl ${isDrink ? "object-contain p-1" : "object-cover"}`}
               />
             ) : (
-              <Sparkles className="w-10 h-10 text-rose-200" />
+              <Sparkles className="w-9 h-9 text-[#c95454]" />
             )}
           </div>
         </div>
 
-        {/* Barra inferior dedicada para controles e indicadores del carrusel (cero solapamiento con el texto) */}
+        {/* Barra inferior dedicada para controles e indicadores del carrusel */}
         {promoItems.length > 1 && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative z-20 mt-3 pt-2 border-t border-white/10 flex items-center justify-between gap-2"
+            className="relative z-20 mt-3 pt-2 border-t border-[#f5d4d4]/70 dark:border-white/10 flex items-center justify-between gap-2"
           >
-            <span className="text-[10.5px] font-bold text-rose-100/80 tabular-nums">
+            <span className="text-[10.5px] font-bold text-gray-500 dark:text-gray-400 tabular-nums">
               Promo {safeIdx + 1} de {promoItems.length}
             </span>
 

@@ -108,7 +108,7 @@ export function UsuarioPasswordModal({ isOpen, onClose, onSave, usuario }) {
         {/* Header with Purple Lock Icon */}
         <div className="flex items-start justify-between p-4 sm:p-6 pb-2 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-[#8B5CF6] dark:text-purple-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-[#826fb0] dark:text-purple-400 flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" />
             </div>
             <div>
@@ -281,7 +281,7 @@ export function UsuarioPasswordModal({ isOpen, onClose, onSave, usuario }) {
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 text-xs font-bold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-2xl transition-colors shadow-xs cursor-pointer"
+              className="px-5 py-2.5 text-xs font-bold text-white bg-[#826fb0] hover:bg-[#6b5996] rounded-2xl transition-colors shadow-xs cursor-pointer"
             >
               Actualizar Contraseña
             </button>

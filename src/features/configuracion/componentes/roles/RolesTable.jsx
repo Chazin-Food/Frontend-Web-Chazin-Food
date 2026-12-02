@@ -44,7 +44,7 @@ export function RolesTable({ roles = [], onView, onEdit, onToggleEstado, onDelet
                       </p>
                       {isAdministrador && (
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[10.5px] font-semibold text-[#F05454]">Rol del Sistema</span>
+                          <span className="text-[10.5px] font-semibold text-[#c95454]">Rol del Sistema</span>
                         </div>
                       )}
                     </div>
@@ -97,7 +97,7 @@ export function RolesTable({ roles = [], onView, onEdit, onToggleEstado, onDelet
                         type="button"
                         onClick={() => onEdit(r)}
                         title="Editar rol"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-[#F05454] text-xs font-bold hover:bg-red-100 transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-[#c95454] text-xs font-bold hover:bg-red-100 transition cursor-pointer"
                       >
                         <Edit className="w-3.5 h-3.5" />
                         <span>Editar</span>
@@ -181,7 +181,7 @@ export function RolesTable({ roles = [], onView, onEdit, onToggleEstado, onDelet
                               {r.nombre}
                             </p>
                             {isAdministrador && (
-                              <span className="text-[11px] font-semibold text-[#F05454]">
+                              <span className="text-[11px] font-semibold text-[#c95454]">
                                 Rol del Sistema
                               </span>
                             )}
@@ -225,7 +225,7 @@ export function RolesTable({ roles = [], onView, onEdit, onToggleEstado, onDelet
                               type="button"
                               onClick={() => onView(r)}
                               title="Ver detalle del rol"
-                              className="w-7 h-7 inline-flex items-center justify-center text-slate-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                              className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                             >
                               <Eye className="w-4 h-4 stroke-[2]" />
                             </button>
@@ -238,7 +238,7 @@ export function RolesTable({ roles = [], onView, onEdit, onToggleEstado, onDelet
                                 type="button"
                                 onClick={() => onEdit(r)}
                                 title="Editar rol"
-                                className="w-7 h-7 inline-flex items-center justify-center text-[#F05454] dark:text-[#F05454] hover:text-[#d84343] transition-colors cursor-pointer"
+                                className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                               >
                                 <Edit className="w-4 h-4 stroke-[2]" />
                               </button>
@@ -324,7 +324,7 @@ export function RolesTable({ roles = [], onView, onEdit, onToggleEstado, onDelet
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="w-8 h-8 rounded-full bg-[#F05454] text-white flex items-center justify-center font-bold text-xs mx-1">
+          <span className="w-8 h-8 rounded-full bg-[#c95454] text-white flex items-center justify-center font-bold text-xs mx-1">
             {safePage}
           </span>
           <button

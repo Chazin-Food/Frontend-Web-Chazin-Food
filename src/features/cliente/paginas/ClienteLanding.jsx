@@ -56,46 +56,47 @@ const PersonalizarEventoModal = lazy(() => import("../componentes/PersonalizarEv
 const CartDrawer = lazy(() => import("../componentes/CartDrawer"));
 
 const defaultCategoryIcons = {
-  "hamburguesas": { icon: "burger", color: "from-rose-100 to-orange-100" },
-  "salchipapas": { icon: "fries", color: "from-amber-100 to-orange-100" },
-  "perros calientes": { icon: "hotdog", color: "from-rose-100 to-pink-100" },
-  "perros": { icon: "hotdog", color: "from-rose-100 to-pink-100" },
-  "pollo": { icon: "chicken", color: "from-orange-100 to-amber-100" },
-  "bebidas": { icon: "drink", color: "from-sky-100 to-blue-100" },
-  "refrescos": { icon: "drink", color: "from-sky-100 to-blue-100" },
-  "acompañamientos": { icon: "sides", color: "from-amber-100 to-yellow-100" },
-  "combos": { icon: "combo", color: "from-rose-100 to-purple-100" },
-  "postres": { icon: "cake", color: "from-pink-100 to-rose-100" },
-  "helados": { icon: "icecream", color: "from-indigo-100 to-purple-100" },
-  "entradas": { icon: "taco", color: "from-emerald-100 to-teal-100" },
-  "pizzas": { icon: "pizza", color: "from-rose-100 to-amber-100" }
+  "hamburguesas": { icon: "burger", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "salchipapas": { icon: "fries", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "perros calientes": { icon: "hotdog", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "perros": { icon: "hotdog", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "pollo": { icon: "chicken", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "bebidas": { icon: "drink", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "refrescos": { icon: "drink", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "acompañamientos": { icon: "sides", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "combos": { icon: "combo", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "postres": { icon: "cake", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "helados": { icon: "icecream", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "entradas": { icon: "taco", color: "from-[#fff5f5] to-[#fae8e8]" },
+  "pizzas": { icon: "pizza", color: "from-[#fff5f5] to-[#fae8e8]" }
 };
 
 const getCategoryMeta = (nombre) => {
   const key = String(nombre || "").toLowerCase().trim();
-  if (key.includes("hambur")) return { icon: "burger", color: "from-rose-100 to-orange-100" };
-  if (key.includes("perro") || key.includes("hot dog")) return { icon: "hotdog", color: "from-rose-100 to-pink-100" };
-  if (key.includes("salchipapa")) return { icon: "fries", color: "from-amber-100 to-orange-100" };
-  if (key.includes("papa")) return { icon: "fries", color: "from-amber-100 to-orange-100" };
-  if (key.includes("pollo") || key.includes("alitas") || key.includes("nugget")) return { icon: "chicken", color: "from-orange-100 to-amber-100" };
-  if (key.includes("pizza")) return { icon: "pizza", color: "from-rose-100 to-amber-100" };
-  if (key.includes("combo")) return { icon: "combo", color: "from-rose-100 to-purple-100" };
-  if (key.includes("bebida") || key.includes("gaseosa") || key.includes("jugo") || key.includes("refresco")) return { icon: "drink", color: "from-sky-100 to-blue-100" };
-  if (key.includes("postre") || key.includes("torta") || key.includes("pastel")) return { icon: "cake", color: "from-pink-100 to-rose-100" };
-  if (key.includes("helado")) return { icon: "icecream", color: "from-indigo-100 to-purple-100" };
-  if (key.includes("acompa") || key.includes("side") || key.includes("guarnic")) return { icon: "sides", color: "from-amber-100 to-yellow-100" };
-  if (key.includes("ensalada")) return { icon: "salad", color: "from-emerald-100 to-green-100" };
-  if (key.includes("entrada") || key.includes("snack") || key.includes("taco")) return { icon: "taco", color: "from-emerald-100 to-teal-100" };
-  return defaultCategoryIcons[key] || { icon: "plate", color: "from-rose-100 to-red-100" };
+  const baseTone = "from-[#fff5f5] to-[#fae8e8]";
+  if (key.includes("hambur")) return { icon: "burger", color: baseTone };
+  if (key.includes("perro") || key.includes("hot dog")) return { icon: "hotdog", color: baseTone };
+  if (key.includes("salchipapa")) return { icon: "fries", color: baseTone };
+  if (key.includes("papa")) return { icon: "fries", color: baseTone };
+  if (key.includes("pollo") || key.includes("alitas") || key.includes("nugget")) return { icon: "chicken", color: baseTone };
+  if (key.includes("pizza")) return { icon: "pizza", color: baseTone };
+  if (key.includes("combo")) return { icon: "combo", color: baseTone };
+  if (key.includes("bebida") || key.includes("gaseosa") || key.includes("jugo") || key.includes("refresco")) return { icon: "drink", color: baseTone };
+  if (key.includes("postre") || key.includes("torta") || key.includes("pastel")) return { icon: "cake", color: baseTone };
+  if (key.includes("helado")) return { icon: "icecream", color: baseTone };
+  if (key.includes("acompa") || key.includes("side") || key.includes("guarnic")) return { icon: "sides", color: baseTone };
+  if (key.includes("ensalada")) return { icon: "salad", color: baseTone };
+  if (key.includes("entrada") || key.includes("snack") || key.includes("taco")) return { icon: "taco", color: baseTone };
+  return defaultCategoryIcons[key] || { icon: "plate", color: baseTone };
 };
 
 const categoriasDefault = [
-  { id: 1, nombre: "Perros Calientes", icon: "hotdog", color: "from-rose-100 to-pink-100" },
-  { id: 2, nombre: "Combos", icon: "combo", color: "from-rose-100 to-purple-100" },
-  { id: 3, nombre: "Hamburguesas", icon: "burger", color: "from-rose-100 to-orange-100" },
-  { id: 4, nombre: "Bebidas", icon: "drink", color: "from-sky-100 to-blue-100" },
-  { id: 5, nombre: "Salchipapas Gourmet", icon: "fries", color: "from-amber-100 to-orange-100" },
-  { id: 6, nombre: "Acompañamientos", icon: "sides", color: "from-amber-100 to-yellow-100" }
+  { id: 1, nombre: "Perros Calientes", icon: "hotdog", color: "from-[#fff5f5] to-[#fae8e8]" },
+  { id: 2, nombre: "Combos", icon: "combo", color: "from-[#fff5f5] to-[#fae8e8]" },
+  { id: 3, nombre: "Hamburguesas", icon: "burger", color: "from-[#fff5f5] to-[#fae8e8]" },
+  { id: 4, nombre: "Bebidas", icon: "drink", color: "from-[#fff5f5] to-[#fae8e8]" },
+  { id: 5, nombre: "Salchipapas Gourmet", icon: "fries", color: "from-[#fff5f5] to-[#fae8e8]" },
+  { id: 6, nombre: "Acompañamientos", icon: "sides", color: "from-[#fff5f5] to-[#fae8e8]" }
 ];
 
 const productosDefault = [];

@@ -20,7 +20,7 @@ import {
   buildRestoredVersionState
 } from "../utils/fichaVersionUtils";
 
-const inputCls = "w-full px-3.5 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454]/30 focus:border-[#F05454] text-sm font-medium transition shadow-2xs outline-none";
+const inputCls = "w-full px-3.5 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#c95454]/30 focus:border-[#c95454] text-sm font-medium transition shadow-2xs outline-none";
 const labelCls = "block text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide";
 const requiredMark = <span className="text-red-500"> *</span>;
 
@@ -345,7 +345,7 @@ export function FichaTecnicaInsumo({
     return `w-full px-3.5 py-2.5 border rounded-xl text-xs font-medium outline-none transition ${
       isErr
         ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 dark:text-red-100 focus:ring-2 focus:ring-red-400"
-        : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]/30 focus:border-[#F05454]"
+        : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/30 focus:border-[#c95454]"
     }`;
   };
 
@@ -949,9 +949,9 @@ export function FichaTecnicaInsumo({
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="p-3.5 bg-rose-50/70 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/40 rounded-2xl">
-            <p className="text-[10px] font-bold text-[#F05454] uppercase tracking-wider">Tiempo de Preparación</p>
+            <p className="text-[10px] font-bold text-[#c95454] uppercase tracking-wider">Tiempo de Preparación</p>
             <p className="text-base font-black text-gray-900 dark:text-gray-100 mt-0.5 flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-[#F05454]" />
+              <Clock className="w-4 h-4 text-[#c95454]" />
               <span>{tiempoPreparacion ? `${tiempoPreparacion} min` : "15 min"}</span>
             </p>
           </div>
@@ -997,7 +997,7 @@ export function FichaTecnicaInsumo({
             <div className="space-y-2">
               {desglosarProcedimiento(procedimiento).map((paso, idx) => (
                 <div key={idx} className="flex items-start gap-2.5 p-2 rounded-xl bg-gray-50/60 dark:bg-gray-750/50 border border-gray-100 dark:border-gray-700/60">
-                  <span className="w-5 h-5 rounded-md bg-rose-100 text-[#F05454] dark:bg-rose-950/60 dark:text-rose-300 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-md bg-rose-100 text-[#c95454] dark:bg-rose-950/60 dark:text-rose-300 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
                   <div className="space-y-0.5 min-w-0">
@@ -1055,7 +1055,7 @@ export function FichaTecnicaInsumo({
       {/* 1. Header con Badge de Versión Vigente */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white dark:bg-gray-850 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-2xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-[#F05454] flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-[#c95454] flex items-center justify-center shrink-0 shadow-2xs">
             <FlaskConical className="w-5 h-5" />
           </div>
           <div>
@@ -1104,12 +1104,12 @@ export function FichaTecnicaInsumo({
                   : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-white/40 dark:hover:bg-gray-750"
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#F05454]" : "text-gray-400"}`} />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#c95454]" : "text-gray-400"}`} />
               <span className="truncate">{tab.label}</span>
               {tab.count !== undefined && tab.count !== null && (
                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
                   isActive
-                    ? "bg-rose-100 text-[#F05454] dark:bg-rose-950/60 dark:text-rose-300"
+                    ? "bg-rose-100 text-[#c95454] dark:bg-rose-950/60 dark:text-rose-300"
                     : "bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400"
                 }`}>
                   {tab.count}
@@ -1136,7 +1136,7 @@ export function FichaTecnicaInsumo({
                 value={searchInsumo}
                 onChange={(e) => setSearchInsumo(e.target.value)}
                 placeholder="Buscar insumo base para la receta (ej. Sal, Aceite, Especias)..."
-                className="w-full pl-10 pr-4 py-2.5 text-xs bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F05454]/30 focus:border-[#F05454] outline-none"
+                className="w-full pl-10 pr-4 py-2.5 text-xs bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#c95454]/30 focus:border-[#c95454] outline-none"
               />
 
               {insumosSugeridos.length > 0 && (
@@ -1158,7 +1158,7 @@ export function FichaTecnicaInsumo({
                       >
                         <div className="flex items-center gap-2.5">
                           <div className={`p-1.5 rounded-lg shrink-0 ${
-                            vencido ? "bg-red-100 text-red-600 dark:bg-red-900/50" : agotado ? "bg-amber-100 text-amber-600 dark:bg-amber-900/50" : "bg-rose-50 dark:bg-rose-950/40 text-[#F05454]"
+                            vencido ? "bg-red-100 text-red-600 dark:bg-red-900/50" : agotado ? "bg-amber-100 text-amber-600 dark:bg-amber-900/50" : "bg-rose-50 dark:bg-rose-950/40 text-[#c95454]"
                           }`}>
                             <Package className="w-3.5 h-3.5" />
                           </div>
@@ -1391,7 +1391,7 @@ export function FichaTecnicaInsumo({
                 }}
                 className={`px-4 py-2 text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer ${
                   insumos.length > 0
-                    ? "bg-[#F05454] hover:bg-[#d84343] text-white shadow-sm"
+                    ? "bg-[#c95454] hover:bg-[#ad4242] text-white shadow-sm"
                     : "bg-gray-100 dark:bg-gray-800 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 border border-gray-200 dark:border-gray-700"
                 }`}
               >
@@ -1494,7 +1494,7 @@ export function FichaTecnicaInsumo({
                   <button
                     type="button"
                     onClick={agregarPaso}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#F05454] hover:bg-[#d84343] cursor-pointer shadow-2xs transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] cursor-pointer shadow-2xs transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Agregar Paso</span>
@@ -1511,7 +1511,7 @@ export function FichaTecnicaInsumo({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-1">
-                        <span className="w-6 h-6 rounded-lg bg-rose-100 text-[#F05454] dark:bg-rose-950/60 dark:text-rose-300 text-xs font-black flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-lg bg-rose-100 text-[#c95454] dark:bg-rose-950/60 dark:text-rose-300 text-xs font-black flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
                         <input
@@ -1519,7 +1519,7 @@ export function FichaTecnicaInsumo({
                           value={paso.fase}
                           onChange={(e) => actualizarPaso(idx, "fase", e.target.value)}
                           placeholder="Nombre de la fase (ej. Alistamiento, Cocción)"
-                          className="w-full sm:max-w-xs px-2.5 py-1 text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg outline-none focus:ring-1 focus:ring-[#F05454]"
+                          className="w-full sm:max-w-xs px-2.5 py-1 text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg outline-none focus:ring-1 focus:ring-[#c95454]"
                         />
                       </div>
                       <div className="flex items-center gap-1">
@@ -1559,7 +1559,7 @@ export function FichaTecnicaInsumo({
                       onChange={(e) => actualizarPaso(idx, "descripcion", e.target.value)}
                       rows={2}
                       placeholder={`Describe detalladamente las instrucciones para "${paso.fase || 'esta fase'}"...`}
-                      className="w-full px-3 py-2 text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-[#F05454]/30 focus:border-[#F05454] resize-none"
+                      className="w-full px-3 py-2 text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-[#c95454]/30 focus:border-[#c95454] resize-none"
                     />
                   </div>
                 ))}
@@ -1600,7 +1600,7 @@ export function FichaTecnicaInsumo({
                   }
                   setActiveTab("calidad");
                 }}
-                className="px-4 py-2 text-xs font-bold text-white bg-[#F05454] hover:bg-[#d84343] rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Siguiente: Conservación & Calidad</span>
                 <ArrowRight className="w-3.5 h-3.5" />

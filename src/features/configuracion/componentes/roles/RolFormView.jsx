@@ -244,7 +244,7 @@ export function RolFormView({
                   className={`w-full px-4 py-2.5 rounded-2xl text-sm transition-all duration-150 font-medium outline-none ${
                     touched.nombre && errors.nombre
                       ? "border border-red-500 bg-red-50/30 text-red-900 dark:bg-red-950/20 dark:text-red-300 focus:ring-2 focus:ring-red-400 focus:border-red-500"
-                      : "border border-gray-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]/40 focus:border-transparent"
+                      : "border border-gray-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 focus:border-transparent"
                   }`}
                   placeholder="Ej. Cajero Principal"
                 />
@@ -264,7 +264,7 @@ export function RolFormView({
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]/40 focus:border-transparent transition-colors font-medium outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 focus:border-transparent transition-colors font-medium outline-none"
                   placeholder="Ej. Control de caja y cobros del punto de venta"
                 />
               </div>

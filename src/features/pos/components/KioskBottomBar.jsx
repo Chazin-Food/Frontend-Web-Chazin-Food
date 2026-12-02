@@ -33,7 +33,7 @@ export default function KioskBottomBar({
           <motion.div
             animate={isBouncing ? { scale: [1, 1.25, 0.92, 1.12, 1] } : {}}
             transition={{ duration: 0.45 }}
-            className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-[#D9383A] text-white shadow-md shadow-[#D9383A]/25 shrink-0"
+            className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-[#c95454] text-white shadow-md shadow-[#c95454]/25 shrink-0"
           >
             <ShoppingBag className="h-5 w-5" />
             {totalItems > 0 && (
@@ -71,7 +71,7 @@ export default function KioskBottomBar({
                     setConfirmClear(false);
                     onCancelOrder?.();
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#D9383A] text-white text-[11px] font-extrabold cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#c95454] text-white text-[11px] font-extrabold cursor-pointer"
                 >
                   Sí, vaciar
                 </button>
@@ -93,7 +93,7 @@ export default function KioskBottomBar({
             type="button"
             onClick={onOpenReview}
             disabled={totalItems === 0}
-            className="h-11 px-4 sm:px-6 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white disabled:opacity-40 text-xs sm:text-sm font-extrabold shadow-md shadow-[#D9383A]/25 flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer disabled:pointer-events-none whitespace-nowrap"
+            className="h-11 px-4 sm:px-6 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white disabled:opacity-40 text-xs sm:text-sm font-extrabold shadow-md shadow-[#c95454]/25 flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer disabled:pointer-events-none whitespace-nowrap"
           >
             <span>Ver pedido</span>
             <ChevronRight className="w-4 h-4 stroke-[2.75]" />

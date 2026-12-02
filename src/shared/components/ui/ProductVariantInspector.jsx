@@ -129,7 +129,7 @@ export default function ProductVariantInspector({
     <div className={`rounded-2xl border border-slate-200/80 dark:border-gray-800 bg-slate-50/60 dark:bg-gray-800/40 ${wideLayout ? "p-3 space-y-2.5" : "p-4 space-y-3.5"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#D9383A]/10 dark:bg-red-950/60 text-[#D9383A] dark:text-red-400">
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#c95454]/10 dark:bg-red-950/60 text-[#c95454] dark:text-red-400">
             <Layers className="w-3.5 h-3.5" />
           </span>
           <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-gray-100">
@@ -152,7 +152,7 @@ export default function ProductVariantInspector({
               onClick={() => onSelect?.("BASE", null)}
               className={`text-left ${wideLayout ? "p-2.5 rounded-xl" : "p-3 rounded-2xl"} border-2 transition-all flex flex-col justify-between gap-1 cursor-pointer ${
                 isSelected
-                  ? "border-[#D9383A] bg-white dark:bg-gray-900 shadow-xs ring-1 ring-[#D9383A]/15"
+                  ? "border-[#c95454] bg-white dark:bg-gray-900 shadow-xs ring-1 ring-[#c95454]/15"
                   : "border-slate-200/80 dark:border-gray-700/80 bg-white/90 dark:bg-gray-900/60 hover:border-slate-300 dark:hover:border-gray-600"
               }`}
             >
@@ -169,7 +169,7 @@ export default function ProductVariantInspector({
                       <span className="text-xs font-extrabold text-slate-900 dark:text-gray-100 truncate" title={baseOptionLabel}>
                         {baseOptionLabel}
                       </span>
-                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#D9383A] dark:text-red-400 shrink-0" />}
+                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#c95454] dark:text-red-400 shrink-0" />}
                     </div>
                     <p className="text-[10.5px] text-slate-500 dark:text-gray-400 line-clamp-1">
                       Receta original de la casa
@@ -208,7 +208,7 @@ export default function ProductVariantInspector({
               onClick={() => onSelect?.(v.idVariante, v)}
               className={`text-left ${wideLayout ? "p-2.5 rounded-xl" : "p-3 rounded-2xl"} border-2 transition-all flex flex-col justify-between gap-1 cursor-pointer ${
                 isSelected
-                  ? "border-[#D9383A] bg-white dark:bg-gray-900 shadow-xs ring-1 ring-[#D9383A]/15"
+                  ? "border-[#c95454] bg-white dark:bg-gray-900 shadow-xs ring-1 ring-[#c95454]/15"
                   : "border-slate-200/80 dark:border-gray-700/80 bg-white/90 dark:bg-gray-900/60 hover:border-slate-300 dark:hover:border-gray-600"
               }`}
             >
@@ -227,7 +227,7 @@ export default function ProductVariantInspector({
                       <span className="text-xs font-extrabold text-slate-900 dark:text-gray-100 line-clamp-1" title={v.nombre}>
                         {v.nombre}
                       </span>
-                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#D9383A] dark:text-red-400 shrink-0" />}
+                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#c95454] dark:text-red-400 shrink-0" />}
                       {fromEvent && !wideLayout && (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 shrink-0">
                           <Sparkles className="w-2.5 h-2.5" /> Especial
@@ -255,7 +255,7 @@ export default function ProductVariantInspector({
                       {formatCOP(pInfo.originalPrice)}
                     </span>
                   )}
-                  <span className="text-xs sm:text-[13px] font-black text-[#D9383A] dark:text-red-400 block leading-tight">
+                  <span className="text-xs sm:text-[13px] font-black text-[#c95454] dark:text-red-400 block leading-tight">
                     {formatCOP(pInfo.finalPrice)}
                   </span>
                   {diffVsBase !== 0 && (
@@ -275,7 +275,7 @@ export default function ProductVariantInspector({
         selectedVariantObj && (selectedSummary.changes.length > 0 || selectedVariantObj.descripcion) && (
           <div className="rounded-xl border border-slate-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 px-3 py-2 flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-extrabold text-slate-700 dark:text-gray-200 inline-flex items-center gap-1 shrink-0">
-              <ChefHat className="w-3.5 h-3.5 text-[#D9383A] dark:text-red-400" />
+              <ChefHat className="w-3.5 h-3.5 text-[#c95454] dark:text-red-400" />
               <span>Cambios en {selectedVariantObj.nombre}:</span>
             </span>
             {selectedSummary.changes.length > 0 ? (
@@ -293,7 +293,7 @@ export default function ProductVariantInspector({
         <div className="rounded-xl border border-slate-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-gray-200 flex items-center gap-1.5">
-              <ChefHat className="w-3.5 h-3.5 text-[#D9383A] dark:text-red-400" />
+              <ChefHat className="w-3.5 h-3.5 text-[#c95454] dark:text-red-400" />
               {selectedVariantObj
                 ? `Detalle de "${selectedVariantObj.nombre}"`
                 : "Receta base seleccionada"}

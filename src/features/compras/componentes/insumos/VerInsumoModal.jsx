@@ -279,7 +279,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                   ? "bg-purple-100 dark:bg-purple-900/40 border-purple-200/60 text-purple-600 dark:text-purple-300"
                   : esAdic
                     ? "bg-purple-50 dark:bg-purple-950/40 border-purple-200/60 text-purple-600 dark:text-purple-300"
-                    : "bg-red-50 dark:bg-red-950/40 border-red-200/60 text-[#F05454]"
+                    : "bg-red-50 dark:bg-red-950/40 border-red-200/60 text-[#c95454]"
                   }`}>
                   {isUrl ? (
                     <img
@@ -308,7 +308,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                         name={rawImg || insumo.nombre}
                         category={typeof insumo.categoria === "string" ? insumo.categoria : insumo.categoriaNombre || ""}
                         size={24}
-                        className={esAdic ? "text-purple-600 dark:text-purple-300" : "text-[#F05454]"}
+                        className={esAdic ? "text-purple-600 dark:text-purple-300" : "text-[#c95454]"}
                       />
                     )}
                   </div>
@@ -348,7 +348,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
           <button
             onClick={() => setActiveTab("general")}
             className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "general"
-              ? "border-[#F05454] text-[#F05454]"
+              ? "border-[#c95454] text-[#c95454]"
               : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
           >
@@ -360,7 +360,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
             <button
               onClick={() => setActiveTab("receta")}
               className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "receta"
-                ? "border-[#F05454] text-[#F05454]"
+                ? "border-[#c95454] text-[#c95454]"
                 : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                 }`}
             >
@@ -372,7 +372,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
           <button
             onClick={() => setActiveTab("lotes")}
             className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "lotes"
-              ? "border-[#F05454] text-[#F05454]"
+              ? "border-[#c95454] text-[#c95454]"
               : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
           >
@@ -399,7 +399,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
                     Stock Actual
                   </span>
-                  <p className="text-lg font-black text-[#F05454]">
+                  <p className="text-lg font-black text-[#c95454]">
                     {stockNum.toLocaleString("es-CO")} <span className="text-xs font-medium text-gray-500">{insumo.unidadMedida || "und"}</span>
                   </p>
                 </div>

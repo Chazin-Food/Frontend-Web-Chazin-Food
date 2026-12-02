@@ -105,7 +105,7 @@ export const getDefaultDrinkImageForFlavor = (flavorName = "", prodName = "") =>
   return "";
 };
 
-const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454] focus:border-transparent transition-colors text-xs sm:text-sm";
+const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors text-xs sm:text-sm";
 const labelCls = "block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5";
 
 export function ProductoModal({ isOpen, onClose, onSave, producto = null, categorias = [], isDuplicate = false, onVariantToggled = null, asPageView = false }) {
@@ -1566,7 +1566,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                 className={`w-11 h-11 rounded-xl border flex items-center justify-center overflow-hidden cursor-pointer relative transition-all ${
                   v.previewUrl || v.imagen
                     ? "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
-                    : "border-dashed border-gray-300 dark:border-gray-600 hover:border-[#F05454] bg-gray-50 dark:bg-gray-800"
+                    : "border-dashed border-gray-300 dark:border-gray-600 hover:border-[#c95454] bg-gray-50 dark:bg-gray-800"
                 }`}
                 title={v.previewUrl || v.imagen ? "Cambiar foto" : "Subir foto"}
               >
@@ -1589,7 +1589,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                     </div>
                   </>
                 ) : (
-                  <Camera className="w-4 h-4 text-gray-400 group-hover:text-[#F05454] transition-colors" />
+                  <Camera className="w-4 h-4 text-gray-400 group-hover:text-[#c95454] transition-colors" />
                 )}
                 <input
                   id={`variant-img-${v._key}`}
@@ -1707,7 +1707,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                 <button
                   type="button"
                   onClick={() => handleUpdateVarianteByKey(v._key, "precio", "")}
-                  className="text-[10px] font-semibold text-gray-400 hover:text-[#F05454] pl-1.5 ml-0.5 border-l border-gray-200 dark:border-gray-700 cursor-pointer"
+                  className="text-[10px] font-semibold text-gray-400 hover:text-[#c95454] pl-1.5 ml-0.5 border-l border-gray-200 dark:border-gray-700 cursor-pointer"
                   title="Volver al precio base"
                 >
                   Base
@@ -1803,7 +1803,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                     handleUpdateVariantFichaMeta(v._key, "descripcion", e.target.value);
                   }}
                   placeholder={`Ej. ${varNombreDisplay} preparada con salsa especial`}
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 dark:text-gray-100 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-[#F05454]/20 focus:border-[#F05454] outline-none transition"
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 dark:text-gray-100 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-[#c95454]/20 focus:border-[#c95454] outline-none transition"
                 />
               </div>
 
@@ -1816,7 +1816,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   value={v.fichaTecnica?.rendimiento || ""}
                   onChange={(e) => handleUpdateVariantFichaMeta(v._key, "rendimiento", e.target.value)}
                   placeholder="Ej. 1 porción"
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 dark:text-gray-100 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-[#F05454]/20 focus:border-[#F05454] outline-none transition"
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 dark:text-gray-100 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-[#c95454]/20 focus:border-[#c95454] outline-none transition"
                 />
               </div>
 
@@ -1829,7 +1829,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   min="0"
                   value={v.fichaTecnica?.tiempoPreparacion ?? 0}
                   onChange={(e) => handleUpdateVariantFichaMeta(v._key, "tiempoPreparacion", e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 dark:text-gray-100 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-[#F05454]/20 focus:border-[#F05454] outline-none transition"
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 dark:text-gray-100 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-[#c95454]/20 focus:border-[#c95454] outline-none transition"
                 />
               </div>
 
@@ -1842,7 +1842,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   value={v.fichaTecnica?.especificaciones || ""}
                   onChange={(e) => handleUpdateVariantFichaMeta(v._key, "especificaciones", e.target.value)}
                   placeholder="Ej. Dorado extra, servir salsas aparte, cocción 3/4..."
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 dark:text-gray-100 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-[#F05454]/20 focus:border-[#F05454] outline-none transition"
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 dark:text-gray-100 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-[#c95454]/20 focus:border-[#c95454] outline-none transition"
                 />
               </div>
 
@@ -1890,7 +1890,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                 }
                               ])
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white bg-[#F05454] hover:bg-[#d84343] transition shadow-2xs cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white bg-[#c95454] hover:bg-[#ad4242] transition shadow-2xs cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
                             <span>Agregar fase secuencial</span>
@@ -1906,7 +1906,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 flex-1 min-w-0">
-                                <span className="w-5 h-5 rounded-md bg-rose-100 text-[#F05454] dark:bg-rose-950/60 dark:text-rose-300 text-[11px] font-black flex items-center justify-center shrink-0">
+                                <span className="w-5 h-5 rounded-md bg-rose-100 text-[#c95454] dark:bg-rose-950/60 dark:text-rose-300 text-[11px] font-black flex items-center justify-center shrink-0">
                                   {pIdx + 1}
                                 </span>
                                 <input
@@ -1920,7 +1920,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                     )
                                   }
                                   placeholder="Nombre de la fase (ej. Cocción, Ensamblaje)"
-                                  className="w-full sm:max-w-xs px-2.5 py-1 text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg outline-none focus:ring-1 focus:ring-[#F05454]"
+                                  className="w-full sm:max-w-xs px-2.5 py-1 text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg outline-none focus:ring-1 focus:ring-[#c95454]"
                                 />
                               </div>
                               <div className="flex items-center gap-0.5 shrink-0">
@@ -1983,7 +1983,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                 )
                               }
                               placeholder={`Describe las instrucciones para "${paso.fase || "esta fase"}"...`}
-                              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg outline-none focus:ring-2 focus:ring-[#F05454]/20 focus:border-[#F05454] resize-none transition"
+                              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg outline-none focus:ring-2 focus:ring-[#c95454]/20 focus:border-[#c95454] resize-none transition"
                             />
                           </div>
                         ))}
@@ -2027,7 +2027,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                     <button
                       type="button"
                       onClick={() => handleSyncVariantFromBase(v._key)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#F05454] bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/70 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#c95454] bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/70 transition cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Cargar ingredientes base ({baseIngredients.length})</span>
@@ -2120,7 +2120,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <div className="inline-flex items-center rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800 overflow-hidden focus-within:ring-1 focus-within:ring-[#F05454] focus-within:border-[#F05454]">
+                            <div className="inline-flex items-center rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800 overflow-hidden focus-within:ring-1 focus-within:ring-[#c95454] focus-within:border-[#c95454]">
                               <input
                                 type="number"
                                 step="any"
@@ -2411,7 +2411,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                             setSearchInsumoVariante(e.target.value);
                             setShowInsumoDropdown(true);
                           }}
-                          className="w-full pl-9 pr-3 py-2 bg-gray-50/70 dark:bg-gray-900/40 hover:bg-gray-100/70 focus:bg-white dark:focus:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F05454]/20 focus:border-[#F05454] transition"
+                          className="w-full pl-9 pr-3 py-2 bg-gray-50/70 dark:bg-gray-900/40 hover:bg-gray-100/70 focus:bg-white dark:focus:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#c95454]/20 focus:border-[#c95454] transition"
                         />
 
                         {showInsumoDropdown && (
@@ -2458,7 +2458,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                     }`}
                                   >
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <span className={`text-xs font-semibold truncate ${vencido ? "text-red-700 dark:text-red-400 line-through" : "text-gray-800 dark:text-gray-200 group-hover:text-[#F05454]"}`}>
+                                      <span className={`text-xs font-semibold truncate ${vencido ? "text-red-700 dark:text-red-400 line-through" : "text-gray-800 dark:text-gray-200 group-hover:text-[#c95454]"}`}>
                                         {ins.nombre}
                                       </span>
                                       {vencido ? (
@@ -2497,7 +2497,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                             setSearchInsumoVariante("");
                             setShowInsumoDropdown(true);
                           }}
-                          className="ml-2 text-[10.5px] text-[#F05454] font-semibold hover:underline cursor-pointer shrink-0"
+                          className="ml-2 text-[10.5px] text-[#c95454] font-semibold hover:underline cursor-pointer shrink-0"
                         >
                           Cambiar
                         </button>
@@ -2512,7 +2512,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                             placeholder={suggestedPortion ? `Mín ${suggestedPortion.cant}` : "Cant."}
                             value={newRuleCantidad}
                             onChange={(e) => setNewRuleCantidad(e.target.value)}
-                            className="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 dark:text-gray-100 rounded-lg text-xs font-bold focus:outline-none focus:ring-1 focus:ring-[#F05454]"
+                            className="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 dark:text-gray-100 rounded-lg text-xs font-bold focus:outline-none focus:ring-1 focus:ring-[#c95454]"
                           />
                         </div>
                         <select
@@ -2523,7 +2523,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                             setNewRuleCantidad(conv);
                             setNewRuleUnidad(nextU);
                           }}
-                          className="w-24 px-2 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 dark:text-gray-100 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#F05454] cursor-pointer"
+                          className="w-24 px-2 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 dark:text-gray-100 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#c95454] cursor-pointer"
                         >
                           {compatibleUnits.map((u) => (
                             <option key={u.value} value={u.value}>
@@ -2537,7 +2537,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                         <button
                           type="button"
                           onClick={() => handleAddInsumoToVariant(v._key)}
-                          className="w-full py-1.5 px-3 bg-[#F05454] hover:bg-[#d84343] text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-2xs active:scale-95"
+                          className="w-full py-1.5 px-3 bg-[#c95454] hover:bg-[#ad4242] text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-2xs active:scale-95"
                         >
                           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                           <span>Añadir</span>
@@ -3073,7 +3073,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
         {/* Requerimiento 9: FILTRO SUPERIOR DE VERSIONAMIENTO (Arriba del menú de pasos) */}
         <div className="px-5 py-2.5 bg-slate-50 dark:bg-gray-850/90 border-b border-gray-150 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[#F05454] flex items-center justify-center shrink-0 border border-rose-100 dark:border-rose-900/30 shadow-2xs">
+            <div className="w-7 h-7 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[#c95454] flex items-center justify-center shrink-0 border border-rose-100 dark:border-rose-900/30 shadow-2xs">
               <History className="w-3.5 h-3.5" />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -3085,7 +3085,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   <select
                     value={selectedVersionFilter}
                     onChange={(e) => setSelectedVersionFilter(e.target.value)}
-                    className="text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-1 text-gray-800 dark:text-gray-100 focus:ring-1 focus:ring-[#F05454] cursor-pointer shadow-2xs"
+                    className="text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-1 text-gray-800 dark:text-gray-100 focus:ring-1 focus:ring-[#c95454] cursor-pointer shadow-2xs"
                   >
                     <option value="actual">
                       🟢 Versión Actual v{versionActualNum.toFixed(1)} (Vigente / En Edición)
@@ -3180,7 +3180,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
               isStep1Valid
                 ? "bg-emerald-500 text-white shadow-xs"
                 : activeStep === 1
-                ? "bg-[#F05454] text-white shadow-xs"
+                ? "bg-[#c95454] text-white shadow-xs"
                 : "bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
             }`}>
               {isStep1Valid ? <Check className="w-4 h-4 stroke-[3]" /> : "1"}
@@ -3192,7 +3192,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
               </p>
             </div>
             {activeStep === 1 && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#F05454]" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#c95454]" />
             )}
           </button>
 
@@ -3216,7 +3216,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   ? "bg-purple-600 text-white shadow-xs"
                   : (fichaTecnica?.detalles?.length || fichaTecnica?.insumos?.length) > 0
                   ? "bg-emerald-600 text-white shadow-xs"
-                  : activeStep === 2 ? "bg-[#F05454] text-white" : "bg-gray-200 dark:bg-gray-700 text-gray-600"
+                  : activeStep === 2 ? "bg-[#c95454] text-white" : "bg-gray-200 dark:bg-gray-700 text-gray-600"
               }`}>
                 {configCombo.esCombo 
                   ? (configCombo.productosAsociados?.length || "2") 
@@ -3237,7 +3237,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                 </p>
               </div>
               {activeStep === 2 && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#F05454]" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#c95454]" />
               )}
             </button>
           )}
@@ -3257,7 +3257,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                 variantes.length > 0
                   ? "bg-purple-600 text-white shadow-xs"
                   : activeStep === 3
-                  ? "bg-[#F05454] text-white shadow-xs"
+                  ? "bg-[#c95454] text-white shadow-xs"
                   : "bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
               }`}>
                 {variantes.length > 0 ? variantes.length : (isCommercialDrink ? "2" : "3")}
@@ -3271,7 +3271,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                 </p>
               </div>
               {activeStep === 3 && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#F05454]" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#c95454]" />
               )}
             </button>
           )}
@@ -3300,7 +3300,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   : form.adiciones?.length > 0
                   ? "bg-emerald-600 text-white shadow-xs"
                   : activeStep === 4
-                  ? "bg-[#F05454] text-white"
+                  ? "bg-[#c95454] text-white"
                   : "bg-gray-200 dark:bg-gray-700 text-gray-600"
               }`}>
                 {tipoElaboracion === "base" ? <Lock className="w-3.5 h-3.5" /> : (form.adiciones?.length || "4")}
@@ -3314,7 +3314,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                 </p>
               </div>
               {activeStep === 4 && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#F05454]" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#c95454]" />
               )}
             </button>
           )}
@@ -3394,7 +3394,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                     }`}
                   >
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                      !isDrink && !configCombo.esCombo ? "bg-red-50 text-[#F05454] dark:bg-red-950/50" : "bg-gray-200 dark:bg-gray-700"
+                      !isDrink && !configCombo.esCombo ? "bg-red-50 text-[#c95454] dark:bg-red-950/50" : "bg-gray-200 dark:bg-gray-700"
                     }`}>
                       <FoodIcon name="burger" size={20} />
                     </div>
@@ -3478,7 +3478,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                     <div className="p-3.5 bg-slate-50 dark:bg-gray-800/50 rounded-2xl border border-gray-200/80 dark:border-gray-700 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                          <Utensils className="w-3.5 h-3.5 text-[#F05454]" />
+                          <Utensils className="w-3.5 h-3.5 text-[#c95454]" />
                           Modalidad de Elaboración:
                         </span>
                         <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-black ${
@@ -3496,7 +3496,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           onClick={() => setTipoElaboracion("preparado")}
                           className={`p-3 rounded-xl text-left transition border cursor-pointer ${
                             tipoElaboracion === "preparado"
-                              ? "bg-white dark:bg-gray-900 border-[#F05454] shadow-2xs ring-1 ring-[#F05454]/30"
+                              ? "bg-white dark:bg-gray-900 border-[#c95454] shadow-2xs ring-1 ring-[#c95454]/30"
                               : "bg-white/60 dark:bg-gray-850/60 border-gray-200 dark:border-gray-700 hover:bg-white"
                           }`}
                         >
@@ -3599,7 +3599,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   <div className="bg-gray-50/80 dark:bg-gray-800/40 rounded-2xl border border-gray-200 dark:border-gray-700 p-4 space-y-3">
                     <div 
                       onClick={() => !uploading && fileInputRef.current?.click()}
-                      className="relative aspect-video rounded-2xl bg-white dark:bg-gray-900 overflow-hidden border-2 border-dashed border-gray-200 hover:border-[#F05454]/60 dark:border-gray-700 dark:hover:border-[#F05454]/60 flex items-center justify-center group shadow-2xs cursor-pointer transition-all"
+                      className="relative aspect-video rounded-2xl bg-white dark:bg-gray-900 overflow-hidden border-2 border-dashed border-gray-200 hover:border-[#c95454]/60 dark:border-gray-700 dark:hover:border-[#c95454]/60 flex items-center justify-center group shadow-2xs cursor-pointer transition-all"
                       title="Haz clic para seleccionar o cambiar imagen"
                     >
                       {previewUrl ? (
@@ -3608,7 +3608,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                         <div className="flex flex-col items-center justify-center text-gray-400 p-4 text-center">
                           <FoodIcon name={configCombo.esCombo ? "combo" : isDrink ? "drink" : "burger"} size={42} />
                           <span className="text-xs font-bold mt-2 text-gray-700 dark:text-gray-200">Sin fotografía</span>
-                          <span className="text-[11px] text-[#F05454] font-medium mt-0.5">Haz clic aquí para cargar imagen</span>
+                          <span className="text-[11px] text-[#c95454] font-medium mt-0.5">Haz clic aquí para cargar imagen</span>
                         </div>
                       )}
 
@@ -3620,7 +3620,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           disabled={uploading}
                           className="px-3.5 py-1.5 bg-white text-gray-900 rounded-xl text-xs font-bold shadow-md hover:bg-gray-100 transition flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Camera className="w-3.5 h-3.5 text-[#F05454]" />
+                          <Camera className="w-3.5 h-3.5 text-[#c95454]" />
                           <span>{previewUrl ? "Cambiar Foto" : "Subir Foto"}</span>
                         </button>
                         {previewUrl && (
@@ -3643,7 +3643,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                         disabled={uploading}
                         className="px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
                       >
-                        {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F05454]" /> : <UploadCloud className="w-3.5 h-3.5 text-[#F05454]" />}
+                        {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#c95454]" /> : <UploadCloud className="w-3.5 h-3.5 text-[#c95454]" />}
                         <span>{uploading ? "Subiendo..." : previewUrl ? "Cambiar Imagen" : "Cargar Imagen"}</span>
                       </button>
                       <span className="text-[10px] text-gray-400">JPG, PNG o WEBP (Máx. 5MB)</span>
@@ -3662,7 +3662,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">
                           {form.categoria || "Categoría"}
                         </span>
-                        <span className="text-xs font-mono font-black text-[#F05454]">
+                        <span className="text-xs font-mono font-black text-[#c95454]">
                           {Number(form.precio) > 0 ? `$${Number(form.precio).toLocaleString("es-CO")} COP` : "$0 COP"}
                         </span>
                       </div>
@@ -4438,14 +4438,14 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                       }`}
                     >
                       {isSelected && (
-                        <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#F05454]" />
+                        <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#c95454]" />
                       )}
 
                       <div className={`w-9 h-9 rounded-lg shrink-0 flex items-center justify-center overflow-hidden border ${
                         v.previewUrl || v.imagen
                           ? "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                           : isSelected
-                            ? "border-red-100 dark:border-red-900/40 bg-red-50/70 dark:bg-red-950/30 text-[#F05454]"
+                            ? "border-red-100 dark:border-red-900/40 bg-red-50/70 dark:bg-red-950/30 text-[#c95454]"
                             : "border-gray-200/80 dark:border-gray-700 bg-white/80 dark:bg-gray-800 text-gray-400"
                       }`}>
                         {v.previewUrl || v.imagen ? (
@@ -4580,7 +4580,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                     }}
                                     className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-1.5 transition cursor-pointer"
                                   >
-                                    <Plus className="w-3 h-3 text-[#F05454] shrink-0" />
+                                    <Plus className="w-3 h-3 text-[#c95454] shrink-0" />
                                     <span className="truncate">{sug}</span>
                                   </button>
                                 ))}
@@ -4602,7 +4602,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                             <button
                               type="button"
                               onClick={() => handleAddSabor()}
-                              className="px-3 py-1.5 bg-[#F05454] hover:bg-[#d84343] text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
+                              className="px-3 py-1.5 bg-[#c95454] hover:bg-[#ad4242] text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
                             >
                               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                               <span>Sabor</span>
@@ -4612,7 +4612,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           <button
                             type="button"
                             onClick={() => handleAddVariante()}
-                            className="px-3.5 py-1.5 bg-[#F05454] hover:bg-[#d84343] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+                            className="px-3.5 py-1.5 bg-[#c95454] hover:bg-[#ad4242] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                             <span>Nueva variante</span>
@@ -4660,7 +4660,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                               key={item.label}
                               type="button"
                               onClick={item.action}
-                              className="px-3 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-[#F05454]/50 hover:text-[#F05454] text-xs font-medium text-gray-600 dark:text-gray-300 transition shadow-2xs cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-[#c95454]/50 hover:text-[#c95454] text-xs font-medium text-gray-600 dark:text-gray-300 transition shadow-2xs cursor-pointer"
                             >
                               + {item.label}
                             </button>
@@ -4701,7 +4701,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                             <button
                               type="button"
                               onClick={() => handleAddVariante()}
-                              className="w-full py-2 px-3 rounded-xl border border-dashed border-gray-300/90 dark:border-gray-700 hover:border-[#F05454]/60 hover:bg-white dark:hover:bg-gray-800 text-xs font-semibold text-gray-500 hover:text-[#F05454] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="w-full py-2 px-3 rounded-xl border border-dashed border-gray-300/90 dark:border-gray-700 hover:border-[#c95454]/60 hover:bg-white dark:hover:bg-gray-800 text-xs font-semibold text-gray-500 hover:text-[#c95454] transition flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>Agregar otra</span>
@@ -4752,7 +4752,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   {/* Encabezado con Contador y Acciones */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-red-50/50 dark:bg-red-950/20 rounded-2xl border border-red-100 dark:border-red-900/40">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-red-100 dark:bg-red-900/50 text-[#F05454] flex items-center justify-center font-bold text-xs">
+                      <div className="w-8 h-8 rounded-xl bg-red-100 dark:bg-red-900/50 text-[#c95454] flex items-center justify-center font-bold text-xs">
                         {form.adiciones?.length || 0}
                       </div>
                       <div>
@@ -4787,7 +4787,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                               });
                             }
                           }}
-                          className="px-3 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-bold text-[#F05454] rounded-xl hover:bg-gray-50 transition shadow-2xs cursor-pointer"
+                          className="px-3 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-bold text-[#c95454] rounded-xl hover:bg-gray-50 transition shadow-2xs cursor-pointer"
                         >
                           {todasAdiciones.every(ad => form.adiciones.some(a => (a.idAdicion || a.id || a) === (ad.idAdicion || ad.id)))
                             ? "Desmarcar todas"
@@ -4805,7 +4805,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                       value={busquedaAdicion}
                       onChange={(e) => setBusquedaAdicion(e.target.value)}
                       placeholder="Filtrar adiciones por nombre (ej. Queso, Tocineta, Salsas, Papas)..."
-                      className="w-full pl-9 pr-8 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F05454]/40 transition"
+                      className="w-full pl-9 pr-8 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#c95454]/40 transition"
                     />
                     {busquedaAdicion && (
                       <button
@@ -4833,7 +4833,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                             key={adId}
                             className={`flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer transition select-none ${
                               isSelected 
-                                ? "border-[#F05454] bg-red-50/70 dark:bg-red-950/30 shadow-2xs" 
+                                ? "border-[#c95454] bg-red-50/70 dark:bg-red-950/30 shadow-2xs" 
                                 : "border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/60"
                             }`}
                           >
@@ -4841,7 +4841,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleAdicion(adicion)}
-                              className="rounded text-[#F05454] focus:ring-[#F05454] cursor-pointer"
+                              className="rounded text-[#c95454] focus:ring-[#c95454] cursor-pointer"
                             />
                             <span className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-sm shrink-0 border border-gray-200/60 overflow-hidden">
                               {adicion.imagen && (adicion.imagen.startsWith("http") || adicion.imagen.startsWith("/")) ? (
@@ -4854,7 +4854,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                               <p className="text-xs font-bold text-gray-900 dark:text-gray-100 truncate">
                                 {adicion.nombre}
                               </p>
-                              <p className="text-[11px] text-[#F05454] font-semibold font-mono">
+                              <p className="text-[11px] text-[#c95454] font-semibold font-mono">
                                 +${Number(adicion.precio).toLocaleString('es-CO')}
                               </p>
                             </div>
@@ -4880,7 +4880,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                 {form.nombre || "Sin nombre"}
               </span>
               <span>•</span>
-              <span className="font-mono font-black text-[#F05454]">
+              <span className="font-mono font-black text-[#c95454]">
                 {Number(form.precio) > 0 ? `$${Number(form.precio).toLocaleString("es-CO")}` : "$0"}
               </span>
               <span>•</span>
@@ -4956,7 +4956,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                       return;
                     }
                   }}
-                  className="px-4 py-2 text-xs font-bold text-white bg-[#F05454] hover:bg-[#d84343] rounded-xl transition cursor-pointer shadow-xs flex items-center gap-1"
+                  className="px-4 py-2 text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition cursor-pointer shadow-xs flex items-center gap-1"
                 >
                   <span>
                     {activeStep === 1

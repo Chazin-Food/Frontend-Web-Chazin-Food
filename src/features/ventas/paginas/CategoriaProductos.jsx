@@ -110,13 +110,13 @@ export function CategoriaProductos() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar categoría..."
-              className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-[#F05454] focus:border-transparent transition-colors"
+              className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors"
             />
           </div>
           {canCreate && (
             <button
               onClick={handleOpenCreate}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#F05454] hover:bg-[#d84343] text-white font-medium rounded-xl shadow-md transition-colors shrink-0 cursor-pointer"
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#c95454] hover:bg-[#ad4242] text-white font-medium rounded-xl shadow-md transition-colors shrink-0 cursor-pointer"
             >
               <Plus className="w-5 h-5" />
               <span>Nueva Categoría</span>

@@ -239,7 +239,7 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
               <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100">
                 {producto.nombre}
               </h2>
-              <span className="px-3.5 py-1 bg-red-50 dark:bg-red-950/40 text-[#F05454] dark:text-red-400 border border-red-200/60 dark:border-red-900/50 rounded-full text-xs font-bold shrink-0">
+              <span className="px-3.5 py-1 bg-red-50 dark:bg-red-950/40 text-[#c95454] dark:text-red-400 border border-red-200/60 dark:border-red-900/50 rounded-full text-xs font-bold shrink-0">
                 {producto.categoria || "General"}
               </span>
             </div>
@@ -392,13 +392,13 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <PlusCircle className="w-4 h-4 text-[#F05454]" />
+                    <PlusCircle className="w-4 h-4 text-[#c95454]" />
                     <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
                       Adiciones Disponibles
                     </h3>
                   </div>
                   {adiciones.length > 0 && (
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/50 text-[#F05454]">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/50 text-[#c95454]">
                       {adiciones.length} activas
                     </span>
                   )}
@@ -411,7 +411,7 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
                           <span className="text-gray-800 dark:text-gray-200 font-medium truncate pr-2">
                             {a.nombre}
                           </span>
-                          <span className="text-[#F05454] font-bold shrink-0 font-mono">
+                          <span className="text-[#c95454] font-bold shrink-0 font-mono">
                             +${Number(a.precio || 0).toLocaleString("es-CO")}
                           </span>
                         </li>
@@ -445,14 +445,14 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
             <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-[#F05454]" />
+                  <Award className="w-4 h-4 text-[#c95454]" />
                   Especificaciones y Procedimiento de la Ficha Técnica
                 </h4>
                 {onEdit && (
                   <button
                     type="button"
                     onClick={() => onEdit(producto)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-[#F05454] text-xs font-bold transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-[#c95454] text-xs font-bold transition cursor-pointer"
                   >
                     <Edit className="w-3.5 h-3.5" />
                     <span>Editar Ficha Técnica</span>
@@ -981,7 +981,7 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
                   onClose();
                   onDuplicate(producto);
                 }}
-                className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 shadow-sm"
+                className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2"
                 title="Duplicar este producto"
               >
                 <Copy className="w-4 h-4" />
@@ -992,7 +992,7 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
               <button
                 type="button"
                 onClick={() => onEdit(producto)}
-                className="px-5 py-2.5 bg-[#F05454] hover:bg-[#d84343] text-white text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 shadow-sm"
+                className="px-5 py-2.5 bg-[#c95454] hover:bg-[#ad4242] text-white text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 shadow-sm"
               >
                 <Edit className="w-4 h-4" />
                 <span>{isCombo ? "Editar Combo" : isCommercialDrink ? "Editar Producto" : "Editar Producto y Ficha Técnica"}</span>

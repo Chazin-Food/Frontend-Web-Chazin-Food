@@ -88,7 +88,7 @@ export function CategoriaProductosTable({
               <div key={c.id} className="p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 flex items-center justify-center shrink-0 overflow-hidden text-[#F05454]">
+                    <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 flex items-center justify-center shrink-0 overflow-hidden text-[#c95454]">
                       {isCustomImg ? (
                         <img src={c.icon} alt={c.nombre} width="40" height="40" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       ) : (
@@ -124,7 +124,7 @@ export function CategoriaProductosTable({
                         <button
                           onClick={() => onEdit(c)}
                           title="Editar categoría"
-                          className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 cursor-pointer"
+                          className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
@@ -133,7 +133,7 @@ export function CategoriaProductosTable({
                         <button
                           onClick={() => onDelete(c.id, c.nombre)}
                           title="Eliminar categoría"
-                          className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 cursor-pointer"
+                          className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#ad4242] dark:hover:text-red-400 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -185,7 +185,7 @@ export function CategoriaProductosTable({
                   >
                     <td className="px-6 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 flex items-center justify-center shrink-0 overflow-hidden text-[#F05454] shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 flex items-center justify-center shrink-0 overflow-hidden text-[#c95454] shadow-2xs">
                           {isCustomImg ? (
                             <img src={c.icon} alt={c.nombre} className="w-full h-full object-cover" />
                           ) : (
@@ -239,7 +239,7 @@ export function CategoriaProductosTable({
                             <button
                               onClick={() => onEdit(c)}
                               title="Editar categoría"
-                              className="p-2 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                             >
                               <Edit className="w-4 h-4" />
                             </button>
@@ -274,7 +274,7 @@ export function CategoriaProductosTable({
               setPageSize(Number(e.target.value));
               setCurrentPage(1);
             }}
-            className="px-2.5 py-1.5 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#F05454]/40 cursor-pointer text-xs"
+            className="px-2.5 py-1.5 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer text-xs"
           >
             <option value={5}>5</option>
             <option value={10}>10</option>
@@ -334,7 +334,7 @@ export function CategoriaProductosTable({
                   onClick={() => setCurrentPage(page)}
                   className={`w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center transition cursor-pointer ${
                     validCurrentPage === page
-                      ? "bg-[#F05454] text-white shadow-2xs"
+                      ? "bg-[#c95454] text-white shadow-2xs"
                       : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
                   }`}
                 >

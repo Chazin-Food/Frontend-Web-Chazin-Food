@@ -43,7 +43,7 @@ export function Cart({
               <X className="h-4 w-4" />
             </button>
           )}
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fef2f2] dark:bg-red-900/30 text-[#f05454] dark:text-red-400">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fef2f2] dark:bg-red-900/30 text-[#c95454] dark:text-red-400">
             <ShoppingCart className="h-4 w-4" />
           </div>
         </div>
@@ -75,7 +75,7 @@ export function Cart({
                   <button
                     type="button"
                     onClick={() => decrement(idx)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-[#fef2f2] dark:bg-red-900/30 text-[#f05454] dark:text-red-400 transition hover:bg-[#fde7e7] dark:hover:bg-red-900/50 shrink-0 cursor-pointer"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-[#fef2f2] dark:bg-red-900/30 text-[#c95454] dark:text-red-400 transition hover:bg-[#fde7e7] dark:hover:bg-red-900/50 shrink-0 cursor-pointer"
                     aria-label="Eliminar producto"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -91,7 +91,7 @@ export function Cart({
                       return (
                         <span
                           key={`${typeof adicion === 'object' ? (adicion.idAdicion || adicion.id || i) : i}-${i}`}
-                          className="rounded-full bg-[#fef2f2] dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 px-2 py-0.5 text-[10px] font-semibold text-[#f05454] dark:text-red-300 flex items-center gap-1"
+                          className="rounded-full bg-[#fef2f2] dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 px-2 py-0.5 text-[10px] font-semibold text-[#c95454] dark:text-red-300 flex items-center gap-1"
                         >
                           <span>+{adQty}{adName}</span>
                           {adPrice > 0 && (
@@ -117,7 +117,7 @@ export function Cart({
                     <button
                       type="button"
                       onClick={() => increment(idx)}
-                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f05454] text-white shadow-sm text-xs cursor-pointer active:scale-95"
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[#c95454] text-white shadow-sm text-xs cursor-pointer active:scale-95"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -133,7 +133,7 @@ export function Cart({
                         {it.cantidad} × ${unitPrice.toLocaleString("es-CO")}
                       </div>
                     )}
-                    <div className="text-xs sm:text-sm font-black text-[#f05454] dark:text-red-400 tracking-tight">
+                    <div className="text-xs sm:text-sm font-black text-[#c95454] dark:text-red-400 tracking-tight">
                       ${lineTotal.toLocaleString("es-CO")}
                     </div>
                   </div>
@@ -159,7 +159,7 @@ export function Cart({
                   )}
                   <input
                     placeholder="Instrucción de cocina..."
-                    className="w-full rounded-lg border border-[#e2e8f0] dark:border-gray-700 bg-[#f8fafc] dark:bg-gray-800 px-2.5 py-1 text-xs text-[#29384d] dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none transition focus:border-[#f05454]"
+                    className="w-full rounded-lg border border-[#e2e8f0] dark:border-gray-700 bg-[#f8fafc] dark:bg-gray-800 px-2.5 py-1 text-xs text-[#29384d] dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none transition focus:border-[#c95454]"
                     value={it.observacion || ""}
                     onChange={(e) => setItemObservacion(idx, e.target.value)}
                   />
@@ -184,7 +184,7 @@ export function Cart({
         )}
         <div className="mt-2.5 flex items-center justify-between border-t border-[#edf1f5] dark:border-gray-800 pt-2 text-sm font-black text-[#1e2b39] dark:text-gray-100">
           <span className="font-sans">Total</span>
-          <span className="text-[#f05454] dark:text-red-400 tabular-nums text-base">${Number(total || 0).toLocaleString("es-CO")}</span>
+          <span className="text-[#c95454] dark:text-red-400 tabular-nums text-base">${Number(total || 0).toLocaleString("es-CO")}</span>
         </div>
       </div>
 
@@ -193,7 +193,7 @@ export function Cart({
         onClick={handleProceed}
         disabled={loading || isEmpty}
         title={isEmpty ? "Agregue al menos un producto a la comanda para continuar" : "Finalizar y cobrar pedido"}
-        className="mt-3 w-full rounded-[16px] bg-[#f05454] hover:bg-[#e04545] px-4 py-3 text-xs sm:text-sm font-black text-white shadow-[0_8px_18px_rgba(240,84,84,0.25)] transition disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer active:scale-98"
+        className="mt-3 w-full rounded-[16px] bg-[#c95454] hover:bg-[#e04545] px-4 py-3 text-xs sm:text-sm font-black text-white shadow-[0_8px_18px_rgba(240,84,84,0.25)] transition disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer active:scale-98"
       >
         {loading ? "Procesando..." : "Finalizar Pedido"}
       </button>

@@ -27,30 +27,30 @@ export function ConfirmModal({
   const config = {
     danger: {
       icon: Trash2,
-      iconBg: "bg-red-100 dark:bg-red-900/30",
-      iconColor: "text-red-600 dark:text-red-400",
-      confirmBg: "bg-red-500 hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700",
+      iconBg: "bg-[#fff5f5] dark:bg-red-950/40 border border-[#f7d4d4] dark:border-red-900/50",
+      iconColor: "text-[#c95454] dark:text-red-300",
+      confirmBg: "bg-[#c95454] hover:bg-[#ad4242]",
       confirmText: "text-white"
     },
     warning: {
       icon: AlertTriangle,
-      iconBg: "bg-yellow-100 dark:bg-yellow-900/30",
-      iconColor: "text-yellow-600 dark:text-yellow-400",
-      confirmBg: "bg-yellow-500 hover:bg-yellow-600 dark:bg-yellow-600 dark:hover:bg-yellow-700",
+      iconBg: "bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50",
+      iconColor: "text-amber-600 dark:text-amber-300",
+      confirmBg: "bg-[#c95454] hover:bg-[#ad4242]",
       confirmText: "text-white"
     },
     info: {
       icon: Info,
-      iconBg: "bg-blue-100 dark:bg-blue-900/30",
-      iconColor: "text-blue-600 dark:text-blue-400",
-      confirmBg: "bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700",
+      iconBg: "bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700",
+      iconColor: "text-gray-600 dark:text-gray-300",
+      confirmBg: "bg-[#c95454] hover:bg-[#ad4242]",
       confirmText: "text-white"
     },
     success: {
       icon: CheckCircle,
-      iconBg: "bg-green-100 dark:bg-green-900/30",
-      iconColor: "text-green-600 dark:text-green-400",
-      confirmBg: "bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700",
+      iconBg: "bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/50",
+      iconColor: "text-emerald-600 dark:text-emerald-400",
+      confirmBg: "bg-emerald-600 hover:bg-emerald-700",
       confirmText: "text-white"
     }
   };
@@ -62,54 +62,56 @@ export function ConfirmModal({
     <div
       className={`
         fixed inset-0 z-[9998] flex items-center justify-center p-3 sm:p-4
-        transition-all duration-300
+        transition-all duration-200
         ${isVisible ? "opacity-100" : "opacity-0"}
       `}
       onClick={onCancel}
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" />
 
       <div
+        role="alertdialog"
+        aria-modal="true"
         className={`
-          relative bg-white dark:bg-gray-900 rounded-2xl shadow-2xl
+          relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border border-gray-200/80 dark:border-gray-800
           max-w-md w-full max-h-[92dvh] overflow-y-auto custom-modal-scrollbar
-          transform transition-all duration-300
-          ${isVisible ? "scale-100 translate-y-0" : "scale-95 translate-y-4"}
+          transform transition-all duration-200
+          ${isVisible ? "scale-100 translate-y-0" : "scale-95 translate-y-3"}
         `}
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onCancel}
-          className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
           aria-label="Cerrar"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        <div className="p-6">
-          <div className={`w-16 h-16 rounded-full ${currentConfig.iconBg} flex items-center justify-center mx-auto mb-4`}>
-            <Icon className={`w-8 h-8 ${currentConfig.iconColor}`} />
+        <div className="p-6 sm:p-7">
+          <div className={`w-14 h-14 rounded-2xl ${currentConfig.iconBg} flex items-center justify-center mx-auto mb-4`}>
+            <Icon className={`w-6 h-6 ${currentConfig.iconColor}`} />
           </div>
 
           <div className="text-center mb-6">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-1.5">
               {title}
             </h3>
-            <p className="text-gray-600 dark:text-gray-400 text-sm">
+            <p className="text-gray-500 dark:text-gray-400 text-sm leading-relaxed">
               {message}
             </p>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex gap-2.5">
             <button
               onClick={onCancel}
-              className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors font-medium"
+              className="flex-1 px-4 py-2.5 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm font-semibold cursor-pointer"
             >
               {cancelText}
             </button>
             <button
               onClick={onConfirm}
-              className={`flex-1 px-4 py-3 ${currentConfig.confirmBg} ${currentConfig.confirmText} rounded-lg transition-colors font-medium shadow-lg`}
+              className={`flex-1 px-4 py-2.5 ${currentConfig.confirmBg} ${currentConfig.confirmText} rounded-xl transition-colors text-sm font-semibold shadow-xs cursor-pointer`}
             >
               {confirmText}
             </button>

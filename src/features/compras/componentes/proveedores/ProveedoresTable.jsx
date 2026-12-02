@@ -89,7 +89,7 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
 
                 <div className="flex items-center justify-end gap-1.5 pt-1">
                   {onView && (
-                    <button onClick={() => onView(p)} title="Visualizar proveedor" className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 cursor-pointer">
+                    <button onClick={() => onView(p)} title="Visualizar proveedor" className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer">
                       <Eye className="w-4 h-4" />
                     </button>
                   )}
@@ -105,7 +105,7 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
                     </button>
                   )}
                   {canEdit && (
-                    <button onClick={() => onEdit(p)} title="Editar proveedor" className="p-2 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 cursor-pointer">
+                    <button onClick={() => onEdit(p)} title="Editar proveedor" className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer">
                       <Edit className="w-4 h-4" />
                     </button>
                   )}
@@ -227,7 +227,7 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
                           <button
                             onClick={() => onView(p)}
                             title="Visualizar proveedor"
-                            className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -250,7 +250,7 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
                           <button
                             onClick={() => onEdit(p)}
                             title="Editar proveedor"
-                            className="p-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
@@ -317,7 +317,7 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="w-8 h-8 rounded-full bg-[#F05454] text-white flex items-center justify-center font-bold text-xs mx-1">
+          <span className="w-8 h-8 rounded-full bg-[#c95454] text-white flex items-center justify-center font-bold text-xs mx-1">
             {currentPage}
           </span>
           <button

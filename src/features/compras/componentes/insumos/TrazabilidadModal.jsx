@@ -220,7 +220,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Todos")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Todos"
-                  ? "bg-[#F05454] text-white"
+                  ? "bg-[#c95454] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >
@@ -258,7 +258,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Creados")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Creados"
-                  ? "bg-[#F05454] text-white"
+                  ? "bg-[#c95454] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >
@@ -270,7 +270,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Editados")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Editados"
-                  ? "bg-[#F05454] text-white"
+                  ? "bg-[#c95454] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >
@@ -282,7 +282,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Eliminados")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Eliminados"
-                  ? "bg-[#F05454] text-white"
+                  ? "bg-[#c95454] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >
@@ -294,7 +294,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Restaurados")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Restaurados"
-                  ? "bg-[#F05454] text-white"
+                  ? "bg-[#c95454] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >

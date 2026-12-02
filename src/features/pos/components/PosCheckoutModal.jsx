@@ -377,17 +377,17 @@ export function PosCheckoutModal({
     <div
       className={
         asPage
-          ? "relative w-full min-h-full bg-[#F8FAFC] dark:bg-gray-950 flex flex-col"
-          : "relative z-10 w-full max-w-5xl bg-[#F8FAFC] dark:bg-gray-950 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] border border-slate-200 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-150"
+          ? "relative w-full min-h-full bg-[#faf8f8] dark:bg-gray-950 flex flex-col"
+          : "relative z-10 w-full max-w-5xl bg-[#faf8f8] dark:bg-gray-950 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] border border-gray-200 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-150"
       }
     >
       {/* Loading Overlay */}
       {loading && (
         <div className="fixed lg:absolute inset-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm flex flex-col items-center justify-center animate-in fade-in duration-200">
           <div className="relative flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full border-4 border-[#D9383A]/25 animate-ping" />
+            <div className="absolute inset-0 rounded-full border-4 border-[#c95454]/25 animate-ping" />
             <div className="relative bg-white dark:bg-gray-800 p-4 rounded-full shadow-xl border border-slate-200 dark:border-gray-700">
-              <Flame className="w-10 h-10 text-[#D9383A] animate-bounce" />
+              <Flame className="w-10 h-10 text-[#c95454] animate-bounce" />
             </div>
           </div>
           <h3 className="mt-5 text-lg font-black text-slate-900 dark:text-white">
@@ -421,7 +421,7 @@ export function PosCheckoutModal({
               <span className="h-4 w-px bg-slate-200 dark:bg-gray-800 shrink-0" />
             </>
           )}
-          <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 flex items-center justify-center text-[#D9383A] dark:text-red-400 shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 flex items-center justify-center text-[#c95454] dark:text-red-400 shrink-0">
             <Store className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -668,7 +668,7 @@ export function PosCheckoutModal({
                   <div className="bg-slate-50/80 dark:bg-gray-800/60 rounded-xl p-3 border border-slate-200 dark:border-gray-700 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
-                        <Search className="w-3.5 h-3.5 text-[#D9383A]" />
+                        <Search className="w-3.5 h-3.5 text-[#c95454]" />
                         <span>{selectedCliente ? "Cambiar cliente asociado" : "Buscar cliente por cédula o nombre"}</span>
                       </span>
                       <button
@@ -768,7 +768,7 @@ export function PosCheckoutModal({
                                   </span>
                                 )}
                                 {!isInactive && (
-                                  <span className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-[#D9383A] text-white text-[11px] font-bold">
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-[#c95454] text-white text-[11px] font-bold">
                                     Asociar
                                   </span>
                                 )}
@@ -824,7 +824,7 @@ export function PosCheckoutModal({
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 dark:text-gray-300 mb-1">
-                        Nombre en comanda / recibo <span className="text-[#D9383A]">*</span>
+                        Nombre en comanda / recibo <span className="text-[#c95454]">*</span>
                       </label>
                       <input
                         type="text"
@@ -849,12 +849,12 @@ export function PosCheckoutModal({
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <label className="block text-xs font-semibold text-slate-700 dark:text-gray-300">
-                        Nombre del cliente (comanda / mesa) <span className="text-[#D9383A]">*</span>
+                        Nombre del cliente (comanda / mesa) <span className="text-[#c95454]">*</span>
                       </label>
                       <button
                         type="button"
                         onClick={() => setIsSearchingClient(true)}
-                        className="text-[11px] font-bold text-[#D9383A] dark:text-red-400 hover:underline cursor-pointer inline-flex items-center gap-1"
+                        className="text-[11px] font-bold text-[#c95454] dark:text-red-400 hover:underline cursor-pointer inline-flex items-center gap-1"
                       >
                         <Search className="w-3 h-3" />
                         <span>Buscar cuenta</span>
@@ -907,7 +907,7 @@ export function PosCheckoutModal({
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1">
-                    Monto recibido del cliente <span className="text-[#D9383A]">*</span>
+                    Monto recibido del cliente <span className="text-[#c95454]">*</span>
                   </label>
                   <div
                     className={`flex items-center bg-white dark:bg-gray-900 border rounded-xl px-3.5 py-2 transition ${
@@ -1044,7 +1044,7 @@ export function PosCheckoutModal({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-extrabold text-slate-900 dark:text-gray-100 leading-snug">
-                            <span className="text-[#D9383A] dark:text-red-400 mr-1 tabular-nums">
+                            <span className="text-[#c95454] dark:text-red-400 mr-1 tabular-nums">
                               {item.cantidad || 1}x
                             </span>
                             {sanitizeBrandProductName(item.nombre || "Producto")}
@@ -1132,7 +1132,7 @@ export function PosCheckoutModal({
                       Sin IVA · Cobro en caja
                     </span>
                   </div>
-                  <span className="text-2xl font-black text-[#D9383A] dark:text-red-400 tabular-nums">
+                  <span className="text-2xl font-black text-[#c95454] dark:text-red-400 tabular-nums">
                     {formatCOP(finalTotal)}
                   </span>
                 </div>
@@ -1144,7 +1144,7 @@ export function PosCheckoutModal({
                     className={`w-full py-3.5 px-4 rounded-xl text-white text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 ${
                       !isFormValid || loading
                         ? "bg-slate-300 dark:bg-gray-700 text-slate-500 dark:text-gray-400 cursor-not-allowed"
-                        : "bg-[#D9383A] hover:bg-[#B91C1C] shadow-md shadow-[#D9383A]/20 cursor-pointer active:scale-[0.99]"
+                        : "bg-[#c95454] hover:bg-[#ad4242] shadow-md shadow-[#c95454]/20 cursor-pointer active:scale-[0.99]"
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />

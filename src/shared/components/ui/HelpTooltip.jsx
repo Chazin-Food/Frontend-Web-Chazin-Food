@@ -64,15 +64,15 @@ export function HelpTooltip({
       {open && (
         <div
           role="tooltip"
-          className={`absolute top-full mt-2 ${alignClasses} z-50 w-64 sm:w-72 p-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-[11.5px] leading-relaxed shadow-xl border border-slate-700/80 animate-in fade-in zoom-in-95 duration-150 text-left font-normal`}
+          className={`absolute top-full mt-2 ${alignClasses} z-50 w-64 sm:w-72 p-3.5 rounded-2xl bg-[#1c191a] dark:bg-gray-800 text-white text-[11.5px] leading-relaxed shadow-xl border border-gray-700/80 animate-in fade-in zoom-in-95 duration-150 text-left font-normal`}
         >
           {title && (
             <p className="font-bold text-white text-xs mb-1 flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <HelpCircle className="w-3.5 h-3.5 text-[#e38484] shrink-0" />
               <span>{title}</span>
             </p>
           )}
-          <p className="text-slate-200">{text}</p>
+          <p className="text-gray-200">{text}</p>
         </div>
       )}
     </span>

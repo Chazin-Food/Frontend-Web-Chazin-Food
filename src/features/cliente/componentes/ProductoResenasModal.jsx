@@ -26,7 +26,7 @@ function Iniciales({ nombre }) {
     ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
     : parts[0].slice(0, 2).toUpperCase();
   return (
-    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#f05454] to-[#c43d3d] text-white flex items-center justify-center text-xs font-black shrink-0 shadow-sm">
+    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#c95454] to-[#c43d3d] text-white flex items-center justify-center text-xs font-black shrink-0 shadow-sm">
       {initials}
     </div>
   );
@@ -37,7 +37,7 @@ function StarsDisplay({ valor }) {
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map(s => (
-        <svg key={s} className="w-3.5 h-3.5" viewBox="0 0 24 24" fill={s <= estrellasLlenas ? "#f59e0b" : "none"} stroke="#f59e0b" strokeWidth="1.5">
+        <svg key={s} className="w-3.5 h-3.5" viewBox="0 0 24 24" fill={s <= estrellasLlenas ? "#be8636" : "none"} stroke="#be8636" strokeWidth="1.5">
           <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" strokeLinejoin="round" />
         </svg>
       ))}
@@ -201,9 +201,9 @@ export function ProductoResenasModal({ isOpen, onClose, producto, onReviewChange
         className="bg-white dark:bg-gray-900 w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh] my-auto overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
-        {/* ── Header ── */}
-        <div className="bg-gradient-to-r from-amber-500 to-orange-500 p-4 sm:p-5 text-white relative flex items-center gap-3.5 sm:gap-4 shrink-0">
-          <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center overflow-hidden shrink-0">
+        {/* ── Header editorial sobrio ── */}
+        <div className="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 p-4 sm:p-5 relative flex items-center gap-3.5 sm:gap-4 shrink-0">
+          <div className="w-14 h-14 rounded-2xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 flex items-center justify-center overflow-hidden shrink-0">
             {imagenProducto ? (
               <img
                 src={getOptimizedImageUrl(imagenProducto, 160)}
@@ -215,27 +215,27 @@ export function ProductoResenasModal({ isOpen, onClose, producto, onReviewChange
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Star className="w-7 h-7 text-white" />
+              <Star className="w-6 h-6 text-[#be8636]" />
             )}
           </div>
           <div className="min-w-0 pr-10">
-            <p className="text-xs font-bold text-white/70 uppercase tracking-wider">Reseñas del producto</p>
-            <h2 className="text-lg font-black truncate">{nombreProducto}</h2>
+            <p className="text-[11px] font-bold text-[#ad4242] dark:text-red-300 uppercase tracking-wider">Reseñas del producto</p>
+            <h2 className="text-lg font-extrabold text-gray-900 dark:text-white truncate">{nombreProducto}</h2>
             {totalResenas > 0 ? (
               <div className="flex items-center gap-1.5 mt-0.5">
                 <StarRating value={promedio} readonly size="sm" />
-                <span className="text-sm font-bold text-white/90">{promedio.toFixed(1)}</span>
-                <span className="text-xs text-white/70">({totalResenas} {totalResenas === 1 ? "reseña" : "reseñas"})</span>
+                <span className="text-sm font-bold text-gray-900 dark:text-gray-100">{promedio.toFixed(1)}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">({totalResenas} {totalResenas === 1 ? "reseña" : "reseñas"})</span>
               </div>
             ) : (
-              <p className="text-xs text-white/70 mt-0.5">Sin reseñas aún</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Sin reseñas aún</p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 transition-colors flex items-center justify-center cursor-pointer"
+            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 transition-colors flex items-center justify-center cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -256,7 +256,7 @@ export function ProductoResenasModal({ isOpen, onClose, producto, onReviewChange
                     return (
                       <div key={star} className="flex items-center gap-2 text-xs">
                         <span className="text-gray-500 dark:text-gray-400 w-4 text-right">{star}</span>
-                        <svg className="w-3 h-3 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" strokeWidth="1.5">
+                        <svg className="w-3 h-3 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="#be8636" stroke="#be8636" strokeWidth="1.5">
                           <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" strokeLinejoin="round" />
                         </svg>
                         <div className="flex-1 bg-gray-100 dark:bg-gray-800 rounded-full h-2 overflow-hidden">

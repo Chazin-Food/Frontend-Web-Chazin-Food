@@ -57,7 +57,7 @@ export function PermisosModal({ isOpen, onClose, onSave, rol }) {
         <div className="bg-gradient-to-r from-[#1e293b] via-[#243042] to-[#1e293b] p-3.5 sm:p-6 flex items-center justify-between gap-2 text-white shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             <div className="w-9 h-9 sm:w-11 sm:h-11 bg-white/10 backdrop-blur-md rounded-xl sm:rounded-2xl flex items-center justify-center text-white shrink-0 border border-white/15">
-              <Shield className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] text-[#F05454]" />
+              <Shield className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] text-[#c95454]" />
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-xl font-bold text-white leading-tight truncate">
@@ -121,7 +121,7 @@ export function PermisosModal({ isOpen, onClose, onSave, rol }) {
                 className={`px-6 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer ${
                   isSubmitting || editingPermisos.length === 0 || Boolean(error)
                     ? "bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed shadow-none"
-                    : "bg-[#F05454] hover:bg-[#d94444] text-white"
+                    : "bg-[#c95454] hover:bg-[#ad4242] text-white"
                 }`}
               >
                 {isSubmitting ? (

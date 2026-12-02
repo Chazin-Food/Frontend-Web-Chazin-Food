@@ -90,8 +90,8 @@ export function RolModal({ isOpen, onClose, onSave, rol = null }) {
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-2 px-4 py-3.5 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-white dark:bg-gray-900">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-[#F05454] flex items-center justify-center border border-rose-100/80 dark:border-rose-900/40 shrink-0">
-              <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-[#F05454] stroke-[2.2]" />
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-[#c95454] flex items-center justify-center border border-rose-100/80 dark:border-rose-900/40 shrink-0">
+              <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-[#c95454] stroke-[2.2]" />
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-gray-100 leading-tight truncate">
@@ -147,7 +147,7 @@ export function RolModal({ isOpen, onClose, onSave, rol = null }) {
                     className={`w-full px-4 py-2.5 rounded-2xl text-sm transition-all duration-150 font-medium outline-none ${
                       touched.nombre && errors.nombre
                         ? "border border-red-500 bg-red-50/30 text-red-900 dark:bg-red-950/20 dark:text-red-300 focus:ring-2 focus:ring-red-400 focus:border-red-500"
-                        : "border border-gray-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]/40 focus:border-transparent"
+                        : "border border-gray-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 focus:border-transparent"
                     }`}
                     placeholder="Ej. Cajero Principal"
                   />
@@ -167,7 +167,7 @@ export function RolModal({ isOpen, onClose, onSave, rol = null }) {
                     type="text"
                     value={descripcion}
                     onChange={(e) => setDescripcion(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]/40 focus:border-transparent transition-colors font-medium outline-none"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 focus:border-transparent transition-colors font-medium outline-none"
                     placeholder="Ej. Control de caja y cobros del punto de venta"
                   />
                 </div>
@@ -215,8 +215,8 @@ export function RolModal({ isOpen, onClose, onSave, rol = null }) {
               disabled={isSubmitting || (touched.nombre && Boolean(errors.nombre))}
               className={`px-6 py-2.5 rounded-2xl text-white text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer ${
                 isSubmitting || (touched.nombre && Boolean(errors.nombre))
-                  ? "bg-[#F05454]/60 cursor-not-allowed shadow-none"
-                  : "bg-[#F05454] hover:bg-[#d94444]"
+                  ? "bg-[#c95454]/60 cursor-not-allowed shadow-none"
+                  : "bg-[#c95454] hover:bg-[#ad4242]"
               }`}
             >
               {isSubmitting ? (

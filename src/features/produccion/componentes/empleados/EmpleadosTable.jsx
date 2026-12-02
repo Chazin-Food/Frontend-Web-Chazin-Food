@@ -258,7 +258,7 @@ export function EmpleadosTable({
                     <button
                       onClick={() => onView && onView(emp)}
                       title="Ver detalle del empleado"
-                      className="p-2 text-gray-600 hover:text-blue-600 bg-gray-100 dark:bg-gray-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-colors cursor-pointer"
+                      className="p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors cursor-pointer"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
@@ -266,7 +266,7 @@ export function EmpleadosTable({
                       <button
                         onClick={() => onEdit && onEdit(emp)}
                         title="Editar empleado"
-                        className="p-2 text-amber-600 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 rounded-xl transition-colors cursor-pointer"
+                        className="p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors cursor-pointer"
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
@@ -275,7 +275,7 @@ export function EmpleadosTable({
                       <button
                         onClick={() => onDelete && onDelete(emp)}
                         title="Enviar a papelera"
-                        className="p-2 text-red-500 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 rounded-xl transition-colors cursor-pointer"
+                        className="p-2 text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#ad4242] dark:hover:text-red-400 rounded-xl transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -454,7 +454,7 @@ export function EmpleadosTable({
                           <button
                             onClick={() => onView && onView(emp)}
                             title="Ver detalle del empleado"
-                            className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -462,7 +462,7 @@ export function EmpleadosTable({
                             <button
                               onClick={() => onRestore(emp)}
                               title="Restaurar empleado"
-                              className="p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                             </button>
@@ -474,7 +474,7 @@ export function EmpleadosTable({
                           <button
                             onClick={() => onView && onView(emp)}
                             title="Ver detalle del empleado"
-                            className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -484,7 +484,7 @@ export function EmpleadosTable({
                             <button
                               onClick={() => onEdit && onEdit(emp)}
                               title="Editar empleado"
-                              className="p-1.5 text-gray-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 dark:hover:text-amber-400 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>

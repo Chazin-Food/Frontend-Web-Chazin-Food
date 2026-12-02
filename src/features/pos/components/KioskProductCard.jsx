@@ -113,7 +113,7 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
       {/* Indicador de unidades ya agregadas al pedido actual */}
       {inCartQty > 0 && !isAgotado && (
         <span
-          className="absolute top-3.5 right-3.5 z-10 inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-slate-900 dark:bg-[#D9383A] text-white text-[10.5px] font-black shadow-sm tabular-nums"
+          className="absolute top-3.5 right-3.5 z-10 inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#c95454] text-white text-[10.5px] font-bold shadow-xs tabular-nums"
           title={`${inCartQty} en el pedido actual`}
         >
           {inCartQty} en pedido
@@ -121,7 +121,7 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
       )}
 
       {/* Imagen del producto */}
-      <div className="relative w-full h-28 sm:h-32 rounded-xl bg-slate-50 dark:bg-gray-800/80 overflow-hidden flex items-center justify-center border border-slate-100 dark:border-gray-700/60">
+      <div className="relative w-full h-28 sm:h-32 rounded-xl bg-[#faf6f6] dark:bg-gray-800/80 overflow-hidden flex items-center justify-center border border-gray-100 dark:border-gray-700/60">
         {displayImage ? (
           <img
             src={displayImage}
@@ -153,7 +153,7 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
       {/* Información y precio */}
       <div className="mt-2 flex-1 flex flex-col justify-between gap-1.5">
         <div>
-          <h3 className="text-[13px] sm:text-sm font-extrabold text-slate-900 dark:text-gray-100 leading-snug line-clamp-2 group-hover:text-[#D9383A] dark:group-hover:text-red-400 transition-colors">
+          <h3 className="text-[13px] sm:text-sm font-extrabold text-slate-900 dark:text-gray-100 leading-snug line-clamp-2 group-hover:text-[#c95454] dark:group-hover:text-red-400 transition-colors">
             {cleanName}
           </h3>
           <div className="mt-1 flex items-center flex-wrap gap-1">
@@ -199,7 +199,7 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
             className={`shrink-0 flex items-center justify-center gap-1 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow-2xs transition-all whitespace-nowrap ${
               isAgotado
                 ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed opacity-90"
-                : "bg-[#D9383A] hover:bg-[#B91C1C] active:scale-95 cursor-pointer"
+                : "bg-[#c95454] hover:bg-[#ad4242] active:scale-95 cursor-pointer"
             }`}
           >
             {isAgotado ? (

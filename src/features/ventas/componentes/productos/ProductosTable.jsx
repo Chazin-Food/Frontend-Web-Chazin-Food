@@ -233,7 +233,7 @@ export function ProductosTable({
                     {p.imagen ? (
                       <img src={p.imagen} alt={p.nombre} width="44" height="44" loading="lazy" decoding="async" className="w-11 h-11 rounded-xl object-cover border border-gray-200 dark:border-gray-700 shrink-0" />
                     ) : (
-                      <div className="w-11 h-11 rounded-xl bg-red-50 dark:bg-red-900/30 text-[#F05454] flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-red-50 dark:bg-red-900/30 text-[#c95454] flex items-center justify-center shrink-0">
                         <Utensils className="w-5 h-5" />
                       </div>
                     )}
@@ -302,18 +302,18 @@ export function ProductosTable({
                       title={activeEvt ? "Editar Evento Activo" : "Crear Evento / Promoción"}
                       className={`p-2 rounded-xl transition-colors cursor-pointer ${
                         activeEvt
-                          ? "bg-rose-50 dark:bg-rose-950/50 text-[#881337] dark:text-rose-300 border border-[#9F1239]/25"
+                          ? "bg-rose-50 dark:bg-rose-950/50 text-[#ad4242] dark:text-rose-300 border border-[#c95454]/25"
                           : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
                       }`}
                     >
                       <Zap className="w-4 h-4" />
                     </button>
                   )}
-                  <button type="button" onClick={() => onView && onView(p)} title="Ver detalle" className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 cursor-pointer">
+                  <button type="button" onClick={() => onView && onView(p)} title="Ver detalle" className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer">
                     <Eye className="w-4 h-4" />
                   </button>
                   {canEdit && (
-                    <button type="button" onClick={() => onDuplicate && onDuplicate(p)} title="Duplicar producto" className="p-2 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 cursor-pointer">
+                    <button type="button" onClick={() => onDuplicate && onDuplicate(p)} title="Duplicar producto" className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer">
                       <Copy className="w-4 h-4" />
                     </button>
                   )}
@@ -338,7 +338,7 @@ export function ProductosTable({
                     </button>
                   )}
                   {canDelete && (
-                    <button type="button" onClick={() => onDelete && onDelete(p.id || p.idProducto, p.nombre)} title="Eliminar producto" className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 cursor-pointer">
+                    <button type="button" onClick={() => onDelete && onDelete(p.id || p.idProducto, p.nombre)} title="Eliminar producto" className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#ad4242] dark:hover:text-red-400 transition-colors cursor-pointer">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   )}
@@ -397,7 +397,7 @@ export function ProductosTable({
                           className="w-10 h-10 rounded-xl object-cover border border-gray-200 dark:border-gray-700 shrink-0 shadow-2xs"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-900/30 text-[#F05454] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-900/30 text-[#c95454] flex items-center justify-center shrink-0">
                           <Utensils className="w-5 h-5" />
                         </div>
                       )}
@@ -592,7 +592,7 @@ export function ProductosTable({
                               type="button"
                               onClick={() => onCreateEvento && onCreateEvento(p, activeEvt)}
                               title={`Editar Evento Activo: ${activeEvt.nombreEvento || activeEvt.nombre || "Evento"}`}
-                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-[#881337] dark:text-rose-300 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-[#ad4242] dark:text-rose-300 transition-colors cursor-pointer"
                             >
                               <Zap className="w-4 h-4" />
                             </button>
@@ -614,7 +614,7 @@ export function ProductosTable({
                         type="button"
                         onClick={() => onView && onView(p)}
                         title="Ver detalle del producto"
-                        className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -625,7 +625,7 @@ export function ProductosTable({
                           type="button"
                           onClick={() => onDuplicate && onDuplicate(p)}
                           title="Duplicar producto (crear nuevo plato a partir de este)"
-                          className="p-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                         >
                           <Copy className="w-4 h-4" />
                         </button>
@@ -662,15 +662,11 @@ export function ProductosTable({
                                 ? "Producto con ventas asociadas: Identidad protegida 🔒 • Editar datos del producto"
                                 : "Editar producto"
                             }
-                            className={`p-1.5 rounded-lg transition-colors cursor-pointer relative ${
-                              hasSalesLock
-                                ? "hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400"
-                                : "hover:bg-green-50 dark:hover:bg-green-900/20 text-green-600 dark:text-green-400"
-                            }`}
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer relative"
                           >
                             <Edit className="w-4 h-4" />
                             {hasSalesLock && (
-                              <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 absolute -top-0.5 -right-0.5 bg-white dark:bg-gray-900 rounded-full" />
+                              <Lock className="w-2.5 h-2.5 text-gray-500 dark:text-gray-400 absolute -top-0.5 -right-0.5 bg-white dark:bg-gray-900 rounded-full" />
                             )}
                           </button>
                         );
@@ -681,7 +677,7 @@ export function ProductosTable({
                           type="button"
                           onClick={() => onDelete && onDelete(p.id || p.idProducto, p.nombre)}
                           title="Eliminar producto"
-                          className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#ad4242] dark:hover:text-red-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -703,7 +699,7 @@ export function ProductosTable({
           <select
             value={pageSize}
             onChange={(e) => handlePageSizeChange(Number(e.target.value))}
-            className="px-2.5 py-1.5 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#F05454]/40 cursor-pointer text-xs"
+            className="px-2.5 py-1.5 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer text-xs"
           >
             <option value={5}>5</option>
             <option value={10}>10</option>
@@ -768,7 +764,7 @@ export function ProductosTable({
                   onClick={() => setCurrentPage(page)}
                   className={`w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center transition cursor-pointer ${
                     validCurrentPage === page
-                      ? "bg-[#F05454] text-white shadow-2xs"
+                      ? "bg-[#c95454] text-white shadow-2xs"
                       : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
                   }`}
                 >

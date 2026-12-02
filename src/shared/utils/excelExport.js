@@ -33,19 +33,19 @@ const COLORS = {
   // Semánticos
   greenBg: "#DCFCE7",
   greenText: "#166534",
-  greenAccent: "#16A34A",
+  greenAccent: "#2f7f5d",
   redBg: "#FEE2E2",
   redText: "#991B1B",
   redAccent: "#DC2626",
   amberBg: "#FEF3C7",
   amberText: "#92400E",
-  amberAccent: "#D97706",
+  amberAccent: "#9f6d26",
   blueBg: "#DBEAFE",
   blueText: "#1E40AF",
-  blueAccent: "#2563EB",
+  blueAccent: "#496b8f",
   purpleBg: "#F3E8FF",
   purpleText: "#6B21A8",
-  purpleAccent: "#7C3AED"
+  purpleAccent: "#6b5996"
 };
 
 export const EXCEL_FORMATS = {

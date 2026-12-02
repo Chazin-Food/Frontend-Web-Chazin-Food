@@ -65,7 +65,7 @@ export default function KioskInactivityModal({
           </p>
 
           {/* Giant Countdown Clock */}
-          <div className="my-5 w-24 h-24 rounded-full bg-red-50 border-4 border-[#A91B2E] flex items-center justify-center text-4xl sm:text-5xl font-black text-[#A91B2E] shadow-lg">
+          <div className="my-5 w-24 h-24 rounded-full bg-red-50 border-4 border-[#ad4242] flex items-center justify-center text-4xl sm:text-5xl font-black text-[#ad4242] shadow-lg">
             {seconds}
           </div>
 
@@ -73,7 +73,7 @@ export default function KioskInactivityModal({
           <button
             type="button"
             onClick={onStayActive}
-            className="w-full min-h-[64px] sm:min-h-[72px] bg-linear-to-r from-[#A91B2E] to-red-600 hover:from-[#8F1626] hover:to-red-700 text-white text-xl sm:text-2xl font-black rounded-2xl shadow-xl shadow-red-700/30 flex items-center justify-center gap-2 transition-all active:scale-97 cursor-pointer"
+            className="w-full min-h-[64px] sm:min-h-[72px] bg-linear-to-r from-[#ad4242] to-red-600 hover:from-[#8F1626] hover:to-red-700 text-white text-xl sm:text-2xl font-black rounded-2xl shadow-xl shadow-red-700/30 flex items-center justify-center gap-2 transition-all active:scale-97 cursor-pointer"
           >
             <Check className="w-6 h-6 stroke-[3]" />
             <span>¡Sí, seguir ordenando!</span>

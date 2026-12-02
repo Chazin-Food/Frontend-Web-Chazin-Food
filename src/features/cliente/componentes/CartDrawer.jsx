@@ -351,7 +351,7 @@ export function CartDrawer({
     >
       <aside
         aria-label="Tu Carrito de Compras"
-        className={`bg-[#F8FAFC] dark:bg-gray-950 w-full ${
+        className={`bg-[#faf8f8] dark:bg-gray-950 w-full ${
           cart.length > 0
             ? "sm:max-w-2xl lg:max-w-[1080px] xl:max-w-[1260px] 2xl:max-w-[1380px]"
             : "max-w-lg"
@@ -361,7 +361,7 @@ export function CartDrawer({
         {/* ═══ 1. ENCABEZADO AMPLIO Y RESPIRABLE ═══ */}
         <header className="px-4 sm:px-6 lg:px-7 py-2.5 sm:py-3 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#D9383A]/10 dark:bg-red-950/60 text-[#D9383A] dark:text-red-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#c95454]/10 dark:bg-red-950/60 text-[#c95454] dark:text-red-400 flex items-center justify-center shrink-0">
               <ShoppingCart className="w-5 h-5 stroke-[2.25]" />
             </div>
             <div className="min-w-0">
@@ -370,7 +370,7 @@ export function CartDrawer({
                   {isPosMode ? "Pedido en Mostrador" : "Tu Carrito de Compras"}
                 </h2>
                 {totalUnits > 0 && (
-                  <span className="text-xs bg-slate-900 dark:bg-[#D9383A] text-white font-extrabold px-3 py-0.5 rounded-full shrink-0">
+                  <span className="text-xs bg-slate-900 dark:bg-[#c95454] text-white font-extrabold px-3 py-0.5 rounded-full shrink-0">
                     {totalUnits} {totalUnits === 1 ? "producto" : "productos"}
                   </span>
                 )}
@@ -455,7 +455,7 @@ export function CartDrawer({
                             setSplitDishDraft(null);
                             setUndoToppingsSnapshot(null);
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition"
+                          className="px-3 py-1.5 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white text-xs font-extrabold cursor-pointer transition"
                         >
                           Sí, vaciar
                         </button>
@@ -481,7 +481,7 @@ export function CartDrawer({
         {/* ═══ 2. CONTENIDO SPLIT-PANEL (2 COLUMNAS EN LG+) ═══ */}
         {cart.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center px-6 py-16 text-center space-y-4">
-            <div className="w-20 h-20 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-3xl shadow-xs flex items-center justify-center text-[#D9383A] dark:text-red-400">
+            <div className="w-20 h-20 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-3xl shadow-xs flex items-center justify-center text-[#c95454] dark:text-red-400">
               <ShoppingCart className="w-9 h-9 stroke-[1.75]" />
             </div>
             <div className="space-y-1.5 max-w-xs">
@@ -495,7 +495,7 @@ export function CartDrawer({
             <button
               type="button"
               onClick={handleCloseDrawer}
-              className="px-6 py-3 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-extrabold shadow-sm transition cursor-pointer active:scale-95"
+              className="px-6 py-3 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white text-xs sm:text-sm font-extrabold shadow-sm transition cursor-pointer active:scale-95"
             >
               Explorar el menú
             </button>
@@ -1607,7 +1607,7 @@ export function CartDrawer({
                     }}
                     className={`bg-white dark:bg-gray-900 rounded-3xl border transition-all overflow-hidden ${
                       isEditingThisItem || isEditingDishInline
-                        ? "border-[#D9383A]/55 dark:border-red-500/50 shadow-lg ring-1 ring-[#D9383A]/15"
+                        ? "border-[#c95454]/55 dark:border-red-500/50 shadow-lg ring-1 ring-[#c95454]/15"
                         : lineSharedConflicts.length > 0
                           ? "border-amber-400/90 dark:border-amber-600/75 shadow-sm ring-1 ring-amber-300/40 dark:ring-amber-700/35"
                           : "border-slate-200/85 dark:border-gray-800 shadow-2xs hover:border-slate-300 dark:hover:border-gray-700"
@@ -1714,7 +1714,7 @@ export function CartDrawer({
                               removeFromCart?.(item.uiLineId || item.cartItemId || item.id);
                             }}
                             aria-label={`Eliminar ${item.nombre} del carrito`}
-                            className="w-9 h-9 -mt-1 -mr-1 rounded-xl text-slate-400 hover:text-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center transition cursor-pointer shrink-0"
+                            className="w-9 h-9 -mt-1 -mr-1 rounded-xl text-slate-400 hover:text-[#c95454] hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center transition cursor-pointer shrink-0"
                             title="Eliminar producto del carrito"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1737,7 +1737,7 @@ export function CartDrawer({
                             {Number(item.cantidad || 1) > 1 && (
                               <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-100/85 dark:bg-gray-800/80 border border-slate-200/75 dark:border-gray-700/80 text-[11px]">
                                 <span className="font-semibold text-slate-600 dark:text-gray-300 flex items-center gap-1.5">
-                                  <Split className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
+                                  <Split className="w-3.5 h-3.5 text-[#c95454] shrink-0" />
                                   <span>Tienes {item.cantidad} botellas iguales:</span>
                                 </span>
                                 <div className="inline-flex items-center rounded-lg bg-white dark:bg-gray-900 p-0.5 border border-slate-200/90 dark:border-gray-700 font-extrabold">
@@ -1751,7 +1751,7 @@ export function CartDrawer({
                                     }
                                     className={`px-2.5 py-0.5 rounded-md transition cursor-pointer ${
                                       !shouldSplitDrink
-                                        ? "bg-slate-900 text-white dark:bg-[#D9383A]"
+                                        ? "bg-slate-900 text-white dark:bg-[#c95454]"
                                         : "text-slate-600 dark:text-gray-300"
                                     }`}
                                   >
@@ -1767,7 +1767,7 @@ export function CartDrawer({
                                     }
                                     className={`px-2.5 py-0.5 rounded-md transition cursor-pointer ${
                                       shouldSplitDrink
-                                        ? "bg-slate-900 text-white dark:bg-[#D9383A]"
+                                        ? "bg-slate-900 text-white dark:bg-[#c95454]"
                                         : "text-slate-600 dark:text-gray-300"
                                     }`}
                                   >
@@ -1795,8 +1795,8 @@ export function CartDrawer({
                                     onClick={() => handleSelectDrinkSizeInline(opt)}
                                     className={`relative p-2.5 sm:px-3 sm:py-2.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-[0.98] flex flex-col justify-between min-h-[68px] ${
                                       isActiveSize
-                                        ? "bg-slate-900 border-slate-900 text-white dark:bg-[#D9383A] dark:border-[#D9383A] shadow-sm ring-2 ring-slate-900/10 dark:ring-[#D9383A]/25"
-                                        : "bg-slate-50/85 hover:bg-white dark:bg-gray-800/65 dark:hover:bg-gray-800 border-slate-200/90 hover:border-[#D9383A]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100"
+                                        ? "bg-slate-900 border-slate-900 text-white dark:bg-[#c95454] dark:border-[#c95454] shadow-sm ring-2 ring-slate-900/10 dark:ring-[#c95454]/25"
+                                        : "bg-slate-50/85 hover:bg-white dark:bg-gray-800/65 dark:hover:bg-gray-800 border-slate-200/90 hover:border-[#c95454]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100"
                                     }`}
                                   >
                                     <div className="flex items-center justify-between gap-1 w-full">
@@ -1807,7 +1807,7 @@ export function CartDrawer({
                                           className={`shrink-0 ${
                                             isActiveSize
                                               ? "text-white"
-                                              : "text-[#D9383A] dark:text-red-400"
+                                              : "text-[#c95454] dark:text-red-400"
                                           }`}
                                         />
                                         <span className="text-xs sm:text-sm font-black tracking-tight truncate">
@@ -1816,7 +1816,7 @@ export function CartDrawer({
                                       </span>
 
                                       {isActiveSize ? (
-                                        <span className="w-4 h-4 rounded-full bg-emerald-500 dark:bg-white text-white dark:text-[#D9383A] flex items-center justify-center shrink-0">
+                                        <span className="w-4 h-4 rounded-full bg-emerald-500 dark:bg-white text-white dark:text-[#c95454] flex items-center justify-center shrink-0">
                                           <Check className="w-2.5 h-2.5 stroke-[3.25]" />
                                         </span>
                                       ) : opt.highlightBadge ? (
@@ -1831,7 +1831,7 @@ export function CartDrawer({
                                         className={`text-xs font-extrabold tabular-nums ${
                                           isActiveSize
                                             ? "text-white"
-                                            : "text-[#D9383A] dark:text-red-400"
+                                            : "text-[#c95454] dark:text-red-400"
                                         }`}
                                       >
                                         {formatCOP(opt.price)}
@@ -1888,7 +1888,7 @@ export function CartDrawer({
                                   <FoodIcon
                                     name="drink"
                                     size={13}
-                                    className="text-[#D9383A] shrink-0"
+                                    className="text-[#c95454] shrink-0"
                                   />
                                   <span>
                                     {item.observaciones
@@ -1957,7 +1957,7 @@ export function CartDrawer({
                                   }`}
                                 >
                                   {isExclusion ? (
-                                    <Ban className="w-3 h-3 text-[#D9383A] shrink-0" />
+                                    <Ban className="w-3 h-3 text-[#c95454] shrink-0" />
                                   ) : (
                                     <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                   )}
@@ -2023,7 +2023,7 @@ export function CartDrawer({
                             <button
                               type="button"
                               onClick={handleUndoClearToppings}
-                              className="inline-flex items-center gap-1 font-extrabold text-[#D9383A] dark:text-red-400 hover:underline cursor-pointer shrink-0"
+                              className="inline-flex items-center gap-1 font-extrabold text-[#c95454] dark:text-red-400 hover:underline cursor-pointer shrink-0"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                               <span>Deshacer</span>
@@ -2208,7 +2208,7 @@ export function CartDrawer({
                                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-[13px] font-extrabold transition-all cursor-pointer active:scale-95 ${
                                   isEditingDishInline
                                     ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
-                                    : "bg-white hover:bg-slate-50 dark:bg-gray-800 dark:hover:bg-gray-750 text-slate-800 dark:text-gray-100 border border-slate-200/90 dark:border-gray-700 hover:border-[#D9383A]/45 shadow-2xs"
+                                    : "bg-white hover:bg-slate-50 dark:bg-gray-800 dark:hover:bg-gray-750 text-slate-800 dark:text-gray-100 border border-slate-200/90 dark:border-gray-700 hover:border-[#c95454]/45 shadow-2xs"
                                 }`}
                               >
                                 {isEditingDishInline ? (
@@ -2218,7 +2218,7 @@ export function CartDrawer({
                                   </>
                                 ) : (
                                   <>
-                                    <RefreshCw className="w-3.5 h-3.5 text-[#D9383A] dark:text-red-400 shrink-0" />
+                                    <RefreshCw className="w-3.5 h-3.5 text-[#c95454] dark:text-red-400 shrink-0" />
                                     <span>Cambiar sabor</span>
                                   </>
                                 )}
@@ -2255,7 +2255,7 @@ export function CartDrawer({
                                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-[13px] font-extrabold transition-all cursor-pointer active:scale-95 ${
                                   isEditingDishInline
                                     ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
-                                    : "bg-white hover:bg-slate-50 dark:bg-gray-800 dark:hover:bg-gray-750 text-slate-800 dark:text-gray-100 border border-slate-200/90 dark:border-gray-700 hover:border-[#D9383A]/45 shadow-2xs"
+                                    : "bg-white hover:bg-slate-50 dark:bg-gray-800 dark:hover:bg-gray-750 text-slate-800 dark:text-gray-100 border border-slate-200/90 dark:border-gray-700 hover:border-[#c95454]/45 shadow-2xs"
                                 }`}
                                 title="Cambiar por otra hamburguesa/plato, separar unidades o ajustar receta"
                               >
@@ -2266,10 +2266,10 @@ export function CartDrawer({
                                   </>
                                 ) : (
                                   <>
-                                    <Pencil className="w-3.5 h-3.5 text-[#D9383A] dark:text-red-400 shrink-0" />
+                                    <Pencil className="w-3.5 h-3.5 text-[#c95454] dark:text-red-400 shrink-0" />
                                     <span>Editar plato</span>
                                     {activeDishEditsCount > 0 && (
-                                      <span className="px-1.5 py-0.5 rounded-full bg-slate-900 dark:bg-[#D9383A] text-white text-[10px] font-black leading-none">
+                                      <span className="px-1.5 py-0.5 rounded-full bg-slate-900 dark:bg-[#c95454] text-white text-[10px] font-black leading-none">
                                         {activeDishEditsCount}
                                       </span>
                                     )}
@@ -2304,10 +2304,10 @@ export function CartDrawer({
                                   </>
                                 ) : (
                                   <>
-                                    <Sliders className="w-4 h-4 text-[#D9383A] dark:text-red-400" />
+                                    <Sliders className="w-4 h-4 text-[#c95454] dark:text-red-400" />
                                     <span>Toppings</span>
                                     {totalToppingsUnits > 0 && (
-                                      <span className="px-2 py-0.5 rounded-full bg-[#D9383A] text-white text-[10.5px] font-black leading-none">
+                                      <span className="px-2 py-0.5 rounded-full bg-[#c95454] text-white text-[10.5px] font-black leading-none">
                                         {totalToppingsUnits}
                                       </span>
                                     )}
@@ -2402,11 +2402,11 @@ export function CartDrawer({
                       };
 
                       return (
-                        <div className="border-t border-[#D9383A]/25 dark:border-red-900/50 bg-red-50/45 dark:bg-red-950/20 p-4 sm:p-5 space-y-3 animate-in fade-in duration-150">
+                        <div className="border-t border-[#c95454]/25 dark:border-red-900/50 bg-red-50/45 dark:bg-red-950/20 p-4 sm:p-5 space-y-3 animate-in fade-in duration-150">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div>
                               <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                                <FoodIcon name="drink" size={16} className="text-[#D9383A] dark:text-red-400" />
+                                <FoodIcon name="drink" size={16} className="text-[#c95454] dark:text-red-400" />
                                 <span>
                                   Elige {comboDrinkPrompt.requiredCount} bebida{comboDrinkPrompt.requiredCount > 1 ? "s" : ""} incluida{comboDrinkPrompt.requiredCount > 1 ? "s" : ""} ($0)
                                 </span>
@@ -2416,7 +2416,7 @@ export function CartDrawer({
                               </p>
                             </div>
                             <span className={`px-2.5 py-1 rounded-full text-xs font-black ${
-                              isComplete ? "bg-emerald-600 text-white" : "bg-[#D9383A] text-white"
+                              isComplete ? "bg-emerald-600 text-white" : "bg-[#c95454] text-white"
                             }`}>
                               {chosenTotal} / {comboDrinkPrompt.requiredCount}
                             </span>
@@ -2433,7 +2433,7 @@ export function CartDrawer({
                                   key={dId}
                                   className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition ${
                                     picked > 0
-                                      ? "border-[#D9383A] bg-white dark:bg-gray-900"
+                                      ? "border-[#c95454] bg-white dark:bg-gray-900"
                                       : exhausted
                                       ? "border-slate-200 dark:border-gray-800 bg-slate-100/70 dark:bg-gray-900/40 opacity-60"
                                       : "border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900"
@@ -2471,7 +2471,7 @@ export function CartDrawer({
                                       className={`px-2.5 h-7 rounded-lg text-xs font-extrabold transition ${
                                         exhausted || leftForDrk <= 0 || remainingSlots <= 0
                                           ? "bg-slate-200 dark:bg-gray-800 text-slate-400 cursor-not-allowed"
-                                          : "bg-[#D9383A] hover:bg-[#B91C1C] text-white cursor-pointer"
+                                          : "bg-[#c95454] hover:bg-[#ad4242] text-white cursor-pointer"
                                       }`}
                                     >
                                       {picked > 0 ? "+" : "Elegir"}
@@ -2496,7 +2496,7 @@ export function CartDrawer({
                               onClick={handleConfirmComboIncrease}
                               className={`px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition ${
                                 isComplete
-                                  ? "bg-[#D9383A] hover:bg-[#B91C1C] text-white cursor-pointer shadow-xs"
+                                  ? "bg-[#c95454] hover:bg-[#ad4242] text-white cursor-pointer shadow-xs"
                                   : "bg-slate-300 dark:bg-gray-700 text-slate-500 dark:text-gray-400 cursor-not-allowed"
                               }`}
                             >
@@ -2516,7 +2516,7 @@ export function CartDrawer({
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div>
                             <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                              <RefreshCw className="w-3.5 h-3.5 text-[#D9383A]" />
+                              <RefreshCw className="w-3.5 h-3.5 text-[#c95454]" />
                               <span>Elige otro sabor o bebida</span>
                             </h4>
                             <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5">
@@ -2562,7 +2562,7 @@ export function CartDrawer({
                                   key={altDrink.key}
                                   type="button"
                                   onClick={() => handleSwitchDrinkFlavorInline(altDrink)}
-                                  className="p-3 rounded-2xl bg-white hover:bg-red-50/40 dark:bg-gray-900 dark:hover:bg-red-950/20 border border-slate-200/85 hover:border-[#D9383A]/45 dark:border-gray-700 flex items-center justify-between gap-3 text-left transition-all cursor-pointer group active:scale-[0.99]"
+                                  className="p-3 rounded-2xl bg-white hover:bg-red-50/40 dark:bg-gray-900 dark:hover:bg-red-950/20 border border-slate-200/85 hover:border-[#c95454]/45 dark:border-gray-700 flex items-center justify-between gap-3 text-left transition-all cursor-pointer group active:scale-[0.99]"
                                 >
                                   <div className="flex items-center gap-3 min-w-0">
                                     <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 p-1 flex items-center justify-center shrink-0">
@@ -2586,7 +2586,7 @@ export function CartDrawer({
                                         {altDrink.baseTitle}
                                       </p>
                                       <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                                        <span className="text-xs font-black text-[#D9383A] dark:text-red-400 tabular-nums">
+                                        <span className="text-xs font-black text-[#c95454] dark:text-red-400 tabular-nums">
                                           {formatCOP(altDrink.price)}
                                         </span>
                                         <span className="text-[10.5px] font-semibold text-slate-500 dark:text-gray-400">
@@ -2607,7 +2607,7 @@ export function CartDrawer({
                                     </div>
                                   </div>
 
-                                  <span className="px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-[#D9383A] group-hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 shrink-0 transition">
+                                  <span className="px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-[#c95454] group-hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 shrink-0 transition">
                                     Elegir
                                   </span>
                                 </button>
@@ -2628,7 +2628,7 @@ export function CartDrawer({
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                             <div>
                               <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                                <ChefHat className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0" />
+                                <ChefHat className="w-4 h-4 text-[#c95454] dark:text-red-400 shrink-0" />
                                 <span>
                                   {isSplitFoodMode
                                     ? `Separando 1 unidad de tus ${item.cantidad} para editarla aparte`
@@ -2658,7 +2658,7 @@ export function CartDrawer({
                                   aria-pressed={!isSplitFoodMode}
                                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                                     !isSplitFoodMode
-                                      ? "bg-slate-900 text-white dark:bg-[#D9383A]"
+                                      ? "bg-slate-900 text-white dark:bg-[#c95454]"
                                       : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
                                   }`}
                                 >
@@ -2670,7 +2670,7 @@ export function CartDrawer({
                                   aria-pressed={isSplitFoodMode}
                                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
                                     isSplitFoodMode
-                                      ? "bg-slate-900 text-white dark:bg-[#D9383A]"
+                                      ? "bg-slate-900 text-white dark:bg-[#c95454]"
                                       : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
                                   }`}
                                 >
@@ -2703,14 +2703,14 @@ export function CartDrawer({
                                 : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                             }`}
                           >
-                            <ChefHat className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
+                            <ChefHat className="w-3.5 h-3.5 text-[#c95454] shrink-0" />
                             <span>Receta</span>
                             {effectiveRemovedIngredients.length +
                               (effectiveVariantOpt && !effectiveVariantOpt.esVarianteBase
                                 ? 1
                                 : 0) >
                               0 && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-[#D9383A] text-white text-[10px] font-black leading-none shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-full bg-[#c95454] text-white text-[10px] font-black leading-none shrink-0">
                                 {effectiveRemovedIngredients.length +
                                   (effectiveVariantOpt && !effectiveVariantOpt.esVarianteBase
                                     ? 1
@@ -2731,7 +2731,7 @@ export function CartDrawer({
                                   : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                               }`}
                             >
-                              <Flame className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
+                              <Flame className="w-3.5 h-3.5 text-[#c95454] shrink-0" />
                               <span>Adiciones</span>
                               {splitToppingsUnitsCount > 0 && (
                                 <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black leading-none shrink-0">
@@ -2753,7 +2753,7 @@ export function CartDrawer({
                                   : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                               }`}
                             >
-                              <RefreshCw className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
+                              <RefreshCw className="w-3.5 h-3.5 text-[#c95454] shrink-0" />
                               <span>Cambiar plato</span>
                             </button>
                           ) : (
@@ -2773,7 +2773,7 @@ export function CartDrawer({
                                 : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                             }`}
                           >
-                            <FileText className="w-3.5 h-3.5 text-[#D9383A] shrink-0" />
+                            <FileText className="w-3.5 h-3.5 text-[#c95454] shrink-0" />
                             <span>Notas chef</span>
                             {String(effectiveNoteValue || "").trim() && (
                               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
@@ -2804,8 +2804,8 @@ export function CartDrawer({
                                         onClick={() => handleSelectFoodVariantInline(vOpt)}
                                         className={`p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition cursor-pointer active:scale-[0.99] ${
                                           isCurrentVar
-                                            ? "bg-slate-900 border-slate-900 text-white dark:bg-[#D9383A] dark:border-[#D9383A] shadow-xs"
-                                            : "bg-white hover:bg-red-50/40 dark:bg-gray-900 border-slate-200/90 hover:border-[#D9383A]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100"
+                                            ? "bg-slate-900 border-slate-900 text-white dark:bg-[#c95454] dark:border-[#c95454] shadow-xs"
+                                            : "bg-white hover:bg-red-50/40 dark:bg-gray-900 border-slate-200/90 hover:border-[#c95454]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100"
                                         }`}
                                       >
                                         <div className="min-w-0">
@@ -2817,7 +2817,7 @@ export function CartDrawer({
                                               className={`text-xs font-black tabular-nums ${
                                                 isCurrentVar
                                                   ? "text-white"
-                                                  : "text-[#D9383A] dark:text-red-400"
+                                                  : "text-[#c95454] dark:text-red-400"
                                               }`}
                                             >
                                               {formatCOP(vOpt.precio)}
@@ -2833,7 +2833,7 @@ export function CartDrawer({
                                         <span
                                           className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
                                             isCurrentVar
-                                              ? "bg-emerald-500 border-emerald-500 dark:bg-white dark:border-white text-white dark:text-[#D9383A]"
+                                              ? "bg-emerald-500 border-emerald-500 dark:bg-white dark:border-white text-white dark:text-[#c95454]"
                                               : "border-slate-300 dark:border-gray-600"
                                           }`}
                                         >
@@ -2858,7 +2858,7 @@ export function CartDrawer({
                                     <button
                                       type="button"
                                       onClick={handleRestoreOriginalRecipe}
-                                      className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                      className="text-xs font-extrabold text-[#c95454] dark:text-red-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                                     >
                                       <RotateCcw className="w-3 h-3" />
                                       <span>Restaurar todos</span>
@@ -2886,7 +2886,7 @@ export function CartDrawer({
                                           <span
                                             className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                                               isRemoved
-                                                ? "bg-red-100 dark:bg-red-950/70 text-[#D9383A]"
+                                                ? "bg-red-100 dark:bg-red-950/70 text-[#c95454]"
                                                 : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400"
                                             }`}
                                           >
@@ -2910,7 +2910,7 @@ export function CartDrawer({
                                         <span
                                           className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-lg shrink-0 ${
                                             isRemoved
-                                              ? "bg-white dark:bg-gray-900 text-[#B91C1C] dark:text-red-300 border border-red-200/80 dark:border-red-800/60"
+                                              ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-300 border border-red-200/80 dark:border-red-800/60"
                                               : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"
                                           }`}
                                         >
@@ -2931,7 +2931,7 @@ export function CartDrawer({
                                     <button
                                       type="button"
                                       onClick={() => setActiveDishEditTab("cambiar_plato")}
-                                      className="px-3 py-2 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold shrink-0 cursor-pointer transition"
+                                      className="px-3 py-2 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white text-xs font-extrabold shrink-0 cursor-pointer transition"
                                     >
                                       Cambiar plato
                                     </button>
@@ -2969,7 +2969,7 @@ export function CartDrawer({
                                       adiciones: []
                                     }))
                                   }
-                                  className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 hover:underline cursor-pointer"
+                                  className="text-xs font-extrabold text-[#c95454] dark:text-red-400 hover:underline cursor-pointer"
                                 >
                                   Dejar sin adiciones
                                 </button>
@@ -3063,7 +3063,7 @@ export function CartDrawer({
                                     }
                                     className={`p-3 rounded-2xl border flex flex-col justify-between gap-2 transition-all select-none ${
                                       isSelected
-                                        ? "bg-white dark:bg-gray-900 border-[#D9383A] ring-1 ring-[#D9383A]/20 shadow-xs"
+                                        ? "bg-white dark:bg-gray-900 border-[#c95454] ring-1 ring-[#c95454]/20 shadow-xs"
                                         : isSoldOut
                                           ? "bg-white/60 dark:bg-gray-900/50 border-slate-200/70 opacity-60"
                                           : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 hover:border-slate-300 cursor-pointer"
@@ -3082,7 +3082,7 @@ export function CartDrawer({
                                     </div>
 
                                     <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-gray-800">
-                                      <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
+                                      <span className="text-xs font-extrabold text-[#c95454] dark:text-red-400 tabular-nums">
                                         +{formatCOP(ad.precio)}
                                       </span>
 
@@ -3117,7 +3117,7 @@ export function CartDrawer({
                                             e.stopPropagation();
                                             handleToggleSplitDraftTopping(ad);
                                           }}
-                                          className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-[#D9383A] hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 transition cursor-pointer inline-flex items-center gap-1"
+                                          className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-[#c95454] hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 transition cursor-pointer inline-flex items-center gap-1"
                                         >
                                           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                                           <span>{isSoldOut ? "Agotado" : "Agregar"}</span>
@@ -3216,7 +3216,7 @@ export function CartDrawer({
                                     setDishCategoryFilter("todos");
                                     setDishSwitchSearch("");
                                   }}
-                                  className="font-extrabold text-[#D9383A] underline cursor-pointer"
+                                  className="font-extrabold text-[#c95454] underline cursor-pointer"
                                 >
                                   Todo el menú
                                 </button>
@@ -3239,7 +3239,7 @@ export function CartDrawer({
                                       key={altId}
                                       type="button"
                                       onClick={() => handleSwitchFoodDishInline(altProd)}
-                                      className="p-3 rounded-2xl bg-white hover:bg-red-50/40 dark:bg-gray-900 dark:hover:bg-red-950/20 border border-slate-200/85 hover:border-[#D9383A]/45 dark:border-gray-700 flex items-center justify-between gap-3 text-left transition-all cursor-pointer group active:scale-[0.99]"
+                                      className="p-3 rounded-2xl bg-white hover:bg-red-50/40 dark:bg-gray-900 dark:hover:bg-red-950/20 border border-slate-200/85 hover:border-[#c95454]/45 dark:border-gray-700 flex items-center justify-between gap-3 text-left transition-all cursor-pointer group active:scale-[0.99]"
                                     >
                                       <div className="flex items-center gap-3 min-w-0">
                                         {altImg ? (
@@ -3278,7 +3278,7 @@ export function CartDrawer({
                                         </div>
                                       </div>
 
-                                      <span className="px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-[#D9383A] group-hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 shrink-0 transition">
+                                      <span className="px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-[#c95454] group-hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 shrink-0 transition">
                                         {isSplitFoodMode ? "Separar 1" : "Elegir"}
                                       </span>
                                     </button>
@@ -3320,14 +3320,14 @@ export function CartDrawer({
                                     }}
                                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 ${
                                       isNoteActive
-                                        ? "bg-slate-900 text-white border-slate-900 dark:bg-[#D9383A] dark:border-[#D9383A]"
+                                        ? "bg-slate-900 text-white border-slate-900 dark:bg-[#c95454] dark:border-[#c95454]"
                                         : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-slate-200/90 dark:border-gray-700 hover:border-slate-300"
                                     }`}
                                   >
                                     {isNoteActive ? (
                                       <Check className="w-3.5 h-3.5 stroke-[2.75]" />
                                     ) : (
-                                      <Plus className="w-3.5 h-3.5 text-[#D9383A]" />
+                                      <Plus className="w-3.5 h-3.5 text-[#c95454]" />
                                     )}
                                     <span>{quickNote}</span>
                                   </button>
@@ -3366,7 +3366,7 @@ export function CartDrawer({
                                     ? "border-red-500 focus:border-red-600"
                                     : inlineNoteValidation.matchedRemovable.length > 0
                                       ? "border-emerald-500 focus:border-emerald-600"
-                                      : "border-slate-200/90 dark:border-gray-700 focus:border-[#D9383A]"
+                                      : "border-slate-200/90 dark:border-gray-700 focus:border-[#c95454]"
                                 }`}
                               />
                               {!isSplitFoodMode && (
@@ -3379,7 +3379,7 @@ export function CartDrawer({
                                   className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition shrink-0 ${
                                     !inlineNoteValidation.isValid
                                       ? "bg-slate-200 text-slate-400 dark:bg-gray-800 dark:text-gray-500 cursor-not-allowed"
-                                      : "bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white cursor-pointer"
+                                      : "bg-slate-900 hover:bg-slate-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white cursor-pointer"
                                   }`}
                                 >
                                   Guardar nota
@@ -3432,16 +3432,16 @@ export function CartDrawer({
                                     <button
                                       type="button"
                                       onClick={() => setActiveDishEditTab("adiciones_split")}
-                                      className="px-3.5 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 hover:border-[#D9383A]/50 text-xs font-extrabold text-slate-800 dark:text-gray-200 cursor-pointer transition inline-flex items-center gap-1.5"
+                                      className="px-3.5 py-2 rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 hover:border-[#c95454]/50 text-xs font-extrabold text-slate-800 dark:text-gray-200 cursor-pointer transition inline-flex items-center gap-1.5"
                                     >
-                                      <Flame className="w-3.5 h-3.5 text-[#D9383A]" />
+                                      <Flame className="w-3.5 h-3.5 text-[#c95454]" />
                                       <span>Personalizar sus adiciones</span>
                                     </button>
                                   )}
                                 <button
                                   type="button"
                                   onClick={() => handleCommitSplitFoodDraft(false)}
-                                  className="px-4 py-2.5 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition shadow-sm inline-flex items-center gap-1.5"
+                                  className="px-4 py-2.5 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white text-xs font-extrabold cursor-pointer transition shadow-sm inline-flex items-center gap-1.5"
                                 >
                                   <Split className="w-3.5 h-3.5" />
                                   <span>
@@ -3458,7 +3458,7 @@ export function CartDrawer({
                               <button
                                 type="button"
                                 onClick={handleCloseDishStudio}
-                                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition inline-flex items-center gap-1.5"
+                                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white text-xs font-extrabold cursor-pointer transition inline-flex items-center gap-1.5"
                               >
                                 <Check className="w-3.5 h-3.5 stroke-[2.75]" />
                                 <span>Listo</span>
@@ -3474,7 +3474,7 @@ export function CartDrawer({
                       <div className="border-t border-slate-100 dark:border-gray-800 bg-slate-50/90 dark:bg-gray-800/35 p-4 sm:p-6 space-y-4 animate-in fade-in duration-150">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <Flame className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0" />
+                            <Flame className="w-4 h-4 text-[#c95454] dark:text-red-400 shrink-0" />
                             <span className="text-sm font-black text-slate-900 dark:text-white">
                               Personaliza tus toppings y salsas
                             </span>
@@ -3492,7 +3492,7 @@ export function CartDrawer({
                             <button
                               type="button"
                               onClick={handleClearAllToppingsWithUndo}
-                              className="text-xs font-bold text-slate-500 hover:text-[#D9383A] dark:text-gray-400 dark:hover:text-red-400 cursor-pointer transition underline-offset-2 hover:underline"
+                              className="text-xs font-bold text-slate-500 hover:text-[#c95454] dark:text-gray-400 dark:hover:text-red-400 cursor-pointer transition underline-offset-2 hover:underline"
                             >
                               Quitar todos ({totalToppingsUnits})
                             </button>
@@ -3516,7 +3516,7 @@ export function CartDrawer({
                             <button
                               type="button"
                               onClick={handleQuickSplitForToppings}
-                              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-[#D9383A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0 text-center leading-snug"
+                              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-[#c95454] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0 text-center leading-snug"
                             >
                               <Split className="w-3.5 h-3.5 shrink-0" />
                               <span>Separar 1 unidad para sus propios toppings</span>
@@ -3543,7 +3543,7 @@ export function CartDrawer({
                           activeToppingCat === "todos" && (
                             <div className="bg-white dark:bg-gray-900/90 rounded-2xl border border-slate-200/80 dark:border-gray-700/80 p-3.5 space-y-2.5">
                               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-gray-300 flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 text-[#D9383A] dark:text-red-400" />
+                                <Sparkles className="w-3.5 h-3.5 text-[#c95454] dark:text-red-400" />
                                 <span>Recomendados para acompañar este plato</span>
                               </span>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -3558,7 +3558,7 @@ export function CartDrawer({
                                       key={recId}
                                       type="button"
                                       onClick={() => handleToggleOrAddTopping(recAd)}
-                                      className="p-2.5 rounded-xl bg-slate-50/90 hover:bg-red-50/50 dark:bg-gray-800 dark:hover:bg-red-950/25 border border-slate-200/80 hover:border-[#D9383A]/40 dark:border-gray-700 text-left flex items-center justify-between gap-2.5 transition cursor-pointer group"
+                                      className="p-2.5 rounded-xl bg-slate-50/90 hover:bg-red-50/50 dark:bg-gray-800 dark:hover:bg-red-950/25 border border-slate-200/80 hover:border-[#c95454]/40 dark:border-gray-700 text-left flex items-center justify-between gap-2.5 transition cursor-pointer group"
                                     >
                                       <AdicionAvatar adicion={recAd} size="sm" />
                                       <div className="min-w-0 flex-1">
@@ -3566,7 +3566,7 @@ export function CartDrawer({
                                           {recAd.nombre}
                                         </p>
                                         <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                                          <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
+                                          <span className="text-xs font-extrabold text-[#c95454] dark:text-red-400 tabular-nums">
                                             +{formatCOP(recAd.precio)}
                                           </span>
                                           <span className="text-[11px] font-medium text-slate-600 dark:text-gray-400">
@@ -3579,7 +3579,7 @@ export function CartDrawer({
                                           )}
                                         </div>
                                       </div>
-                                      <span className="w-7 h-7 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-600 group-hover:bg-[#D9383A] group-hover:text-white group-hover:border-[#D9383A] text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0 transition">
+                                      <span className="w-7 h-7 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-600 group-hover:bg-[#c95454] group-hover:text-white group-hover:border-[#c95454] text-slate-700 dark:text-gray-200 flex items-center justify-center shrink-0 transition">
                                         <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                                       </span>
                                     </button>
@@ -3687,7 +3687,7 @@ export function CartDrawer({
                                   }
                                   className={`p-3 rounded-2xl border flex flex-col justify-between gap-2.5 transition-all select-none ${
                                     isSelected
-                                      ? "bg-white dark:bg-gray-900 border-[#D9383A] ring-1 ring-[#D9383A]/20 shadow-xs"
+                                      ? "bg-white dark:bg-gray-900 border-[#c95454] ring-1 ring-[#c95454]/20 shadow-xs"
                                       : isSoldOut || isDishCapReached
                                         ? "bg-white/60 dark:bg-gray-900/50 border-slate-200/70 dark:border-gray-800 opacity-65"
                                         : "bg-white dark:bg-gray-900/90 border-slate-200/85 dark:border-gray-700/80 hover:border-slate-300 dark:hover:border-gray-600 cursor-pointer"
@@ -3727,7 +3727,7 @@ export function CartDrawer({
 
                                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-gray-800">
                                     <div className="flex items-center gap-2 flex-wrap min-w-0">
-                                      <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums whitespace-nowrap">
+                                      <span className="text-xs font-extrabold text-[#c95454] dark:text-red-400 tabular-nums whitespace-nowrap">
                                         +{formatCOP(ad.precio)}
                                       </span>
                                       <span
@@ -3792,7 +3792,7 @@ export function CartDrawer({
                                             ? "bg-slate-100 dark:bg-gray-800 text-slate-400 cursor-not-allowed"
                                             : isDishCapReached
                                               ? "bg-slate-100 dark:bg-gray-800 text-slate-500 cursor-pointer"
-                                              : "bg-slate-100 dark:bg-gray-800 hover:bg-[#D9383A] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
+                                              : "bg-slate-100 dark:bg-gray-800 hover:bg-[#c95454] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
                                         }`}
                                       >
                                         <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -3823,7 +3823,7 @@ export function CartDrawer({
                               setToppingSearch("");
                               setActiveToppingCat("todos");
                             }}
-                            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-xs font-extrabold cursor-pointer transition inline-flex items-center gap-1.5"
+                            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white text-xs font-extrabold cursor-pointer transition inline-flex items-center gap-1.5"
                           >
                             <Check className="w-3.5 h-3.5 stroke-[2.75]" />
                             <span>Listo</span>
@@ -3849,7 +3849,7 @@ export function CartDrawer({
                 >
                   <div className="flex items-center justify-between mb-2.5">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-gray-300 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#D9383A] dark:text-red-400" />
+                      <Sparkles className="w-4 h-4 text-[#c95454] dark:text-red-400" />
                       <span>Recomendados para acompañar</span>
                     </span>
 
@@ -3901,7 +3901,7 @@ export function CartDrawer({
                               {cleanCompName}
                             </p>
                             <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                              <span className="text-xs font-extrabold text-[#D9383A] dark:text-red-400 tabular-nums">
+                              <span className="text-xs font-extrabold text-[#c95454] dark:text-red-400 tabular-nums">
                                 {formatCOP(comp.precio)}
                               </span>
                               {comp.tamano && (
@@ -3918,7 +3918,7 @@ export function CartDrawer({
                               onAddComplemento?.({ ...comp, nombre: cleanCompName })
                             }
                             aria-label={`Agregar ${cleanCompName} al carrito`}
-                            className="px-3 py-2 rounded-xl bg-white dark:bg-gray-900 hover:bg-[#D9383A] hover:text-white text-slate-800 dark:text-gray-200 border border-slate-200 dark:border-gray-700 hover:border-[#D9383A] text-xs font-extrabold shadow-2xs active:scale-95 transition cursor-pointer shrink-0 inline-flex items-center gap-1"
+                            className="px-3 py-2 rounded-xl bg-white dark:bg-gray-900 hover:bg-[#c95454] hover:text-white text-slate-800 dark:text-gray-200 border border-slate-200 dark:border-gray-700 hover:border-[#c95454] text-xs font-extrabold shadow-2xs active:scale-95 transition cursor-pointer shrink-0 inline-flex items-center gap-1"
                           >
                             <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
                             <span>Agregar</span>
@@ -4053,7 +4053,7 @@ export function CartDrawer({
                             : "Domicilio aparte al recibir"}
                       </span>
                     </div>
-                    <span className="text-xl sm:text-[26px] font-black text-[#D9383A] dark:text-red-400 tabular-nums tracking-tight">
+                    <span className="text-xl sm:text-[26px] font-black text-[#c95454] dark:text-red-400 tabular-nums tracking-tight">
                       {formatCOP(totalCheckout)}
                     </span>
                   </div>
@@ -4064,7 +4064,7 @@ export function CartDrawer({
                   onClick={onProceedToCheckout}
                   className={`w-full ${
                     isAnyStudioOpen ? "py-3 lg:py-4" : "py-4"
-                  } px-5 bg-[#D9383A] hover:bg-[#B91C1C] text-white font-extrabold rounded-2xl text-sm sm:text-base shadow-lg shadow-[#D9383A]/25 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-between gap-3`}
+                  } px-5 bg-[#c95454] hover:bg-[#ad4242] text-white font-extrabold rounded-2xl text-sm sm:text-base shadow-lg shadow-[#c95454]/25 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-between gap-3`}
                 >
                   <span className="flex items-center gap-2">
                     <Lock className="w-4 h-4 opacity-90" />

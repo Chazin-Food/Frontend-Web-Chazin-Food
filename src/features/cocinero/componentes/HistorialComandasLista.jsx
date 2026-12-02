@@ -211,7 +211,7 @@ export function HistorialComandasLista({
       {/* ── Top Bar: Título y métricas del historial (sin botón duplicado de Volver) ── */}
       <div className="bg-white dark:bg-gray-900 p-4 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#D9383A] dark:text-red-400 border border-red-100 dark:border-red-900/50 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#c95454] dark:text-red-400 border border-red-100 dark:border-red-900/50 flex items-center justify-center shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div>
@@ -233,7 +233,7 @@ export function HistorialComandasLista({
             </span>
           </div>
           <div className="px-3 py-1.5 bg-gray-100 dark:bg-gray-800 rounded-xl text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-            <UtensilsCrossed className="w-3.5 h-3.5 text-[#F05454]" />
+            <UtensilsCrossed className="w-3.5 h-3.5 text-[#c95454]" />
             <span>
               Platillos: <strong>{stats.totalPlatillos}</strong>
             </span>
@@ -251,7 +251,7 @@ export function HistorialComandasLista({
             placeholder="Buscar en historial por código, cliente o platillo..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-gray-100 dark:bg-gray-800 border border-transparent focus:border-[#F05454] focus:bg-white dark:focus:bg-gray-900 rounded-xl text-xs font-medium text-gray-800 dark:text-gray-200 placeholder-gray-400 outline-hidden transition"
+            className="w-full pl-10 pr-4 py-2 bg-gray-100 dark:bg-gray-800 border border-transparent focus:border-[#c95454] focus:bg-white dark:focus:bg-gray-900 rounded-xl text-xs font-medium text-gray-800 dark:text-gray-200 placeholder-gray-400 outline-hidden transition"
           />
         </div>
 
@@ -273,7 +273,7 @@ export function HistorialComandasLista({
               onClick={() => setFiltroFecha(df.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
                 filtroFecha === df.id
-                  ? "bg-[#F05454] text-white shadow-2xs"
+                  ? "bg-[#c95454] text-white shadow-2xs"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
               }`}
             >
@@ -308,7 +308,7 @@ export function HistorialComandasLista({
       {/* ── Table / List View of Orders ── */}
       {isLoading ? (
         <div className="p-8 sm:p-16 text-center bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 shadow-xs flex-1 flex flex-col items-center justify-center">
-          <div className="w-8 h-8 border-3 border-[#F05454] border-t-transparent rounded-full animate-spin mb-3" />
+          <div className="w-8 h-8 border-3 border-[#c95454] border-t-transparent rounded-full animate-spin mb-3" />
           <p className="text-xs text-gray-400 font-bold">Cargando historial...</p>
         </div>
       ) : filteredOrders.length === 0 ? (
@@ -363,7 +363,7 @@ export function HistorialComandasLista({
                         </span>
                         {timeStr && (
                           <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
-                            <Clock className="w-3 h-3 text-[#F05454]" />
+                            <Clock className="w-3 h-3 text-[#c95454]" />
                             {timeStr}{dateStr ? ` · ${dateStr}` : ""}
                           </span>
                         )}
@@ -374,7 +374,7 @@ export function HistorialComandasLista({
                       aria-label={isExpanded ? "Ocultar platillos" : "Ver platillos"}
                       className="p-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 shrink-0"
                     >
-                      {isExpanded ? <ChevronUp className="w-4 h-4 text-[#F05454]" /> : <ChevronDown className="w-4 h-4" />}
+                      {isExpanded ? <ChevronUp className="w-4 h-4 text-[#c95454]" /> : <ChevronDown className="w-4 h-4" />}
                     </button>
                   </div>
 
@@ -386,7 +386,7 @@ export function HistorialComandasLista({
                           key={idx}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-bold max-w-full"
                         >
-                          <span className="text-[#D9383A] font-black shrink-0">{it.cantidad}×</span>
+                          <span className="text-[#c95454] font-black shrink-0">{it.cantidad}×</span>
                           <span className="truncate">{parsed.fullDisplayName}</span>
                           {isExpanded && onVerReceta && (
                             <button
@@ -395,7 +395,7 @@ export function HistorialComandasLista({
                                 e.stopPropagation();
                                 onVerReceta(ped, it);
                               }}
-                              className="ml-1 text-[10px] text-[#D9383A] underline font-black shrink-0 cursor-pointer"
+                              className="ml-1 text-[10px] text-[#c95454] underline font-black shrink-0 cursor-pointer"
                             >
                               Receta
                             </button>
@@ -485,7 +485,7 @@ export function HistorialComandasLista({
                               className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-400 hover:text-gray-600 transition cursor-pointer shrink-0"
                               title="Desplegar platillos de la comanda"
                             >
-                              {isExpanded ? <ChevronUp className="w-4 h-4 text-[#D9383A]" /> : <ChevronDown className="w-4 h-4" />}
+                              {isExpanded ? <ChevronUp className="w-4 h-4 text-[#c95454]" /> : <ChevronDown className="w-4 h-4" />}
                             </button>
                             <div className="min-w-0">
                               <span className="font-black text-sm text-gray-900 dark:text-gray-100 block font-mono truncate">
@@ -520,7 +520,7 @@ export function HistorialComandasLista({
                         {/* Date & Time */}
                         <td className="py-3 px-3 text-gray-500 dark:text-gray-400 text-xs">
                           <div className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                            <Clock className="w-3 h-3 text-[#D9383A] shrink-0" />
+                            <Clock className="w-3 h-3 text-[#c95454] shrink-0" />
                             <span>{timeStr}</span>
                           </div>
                           {dateStr && <span className="text-[10.5px] text-gray-400 block">{dateStr}</span>}
@@ -537,7 +537,7 @@ export function HistorialComandasLista({
                                   title={parsed.fullDisplayName}
                                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-[11px] font-bold"
                                 >
-                                  <span className="text-[#D9383A] font-black shrink-0">{it.cantidad}×</span>
+                                  <span className="text-[#c95454] font-black shrink-0">{it.cantidad}×</span>
                                   <span className="truncate max-w-[210px]">{parsed.fullDisplayName}</span>
                                 </span>
                               );
@@ -632,7 +632,7 @@ export function HistorialComandasLista({
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-gray-300 inline-flex items-center gap-1.5">
-                                    <Flame className="w-3.5 h-3.5 text-[#D9383A]" />
+                                    <Flame className="w-3.5 h-3.5 text-[#c95454]" />
                                     <span>Detalle completo ({items.length} ítem{items.length === 1 ? "" : "s"})</span>
                                   </span>
 
@@ -665,9 +665,9 @@ export function HistorialComandasLista({
                                   <button
                                     type="button"
                                     onClick={() => imprimirComanda(ped)}
-                                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 hover:border-[#D9383A] hover:text-[#D9383A] text-[11px] font-black transition cursor-pointer inline-flex items-center gap-1"
+                                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 hover:border-[#c95454] hover:text-[#c95454] text-[11px] font-black transition cursor-pointer inline-flex items-center gap-1"
                                   >
-                                    <Printer className="w-3.5 h-3.5 text-[#D9383A]" />
+                                    <Printer className="w-3.5 h-3.5 text-[#c95454]" />
                                     <span>Imprimir</span>
                                   </button>
                                 </div>
@@ -702,7 +702,7 @@ export function HistorialComandasLista({
                                       >
                                         <div className="flex items-start justify-between gap-2">
                                           <div className="flex items-start gap-1.5 min-w-0">
-                                            <span className="px-1.5 py-0.5 rounded-md bg-[#D9383A] text-white text-[11px] font-black tabular-nums shrink-0">
+                                            <span className="px-1.5 py-0.5 rounded-md bg-[#c95454] text-white text-[11px] font-black tabular-nums shrink-0">
                                               {it.cantidad}×
                                             </span>
                                             <div className="min-w-0">
@@ -732,7 +732,7 @@ export function HistorialComandasLista({
                                               type="button"
                                               onClick={() => onVerReceta(ped, it)}
                                               title="Ver receta"
-                                              className="p-1 rounded-lg text-slate-400 hover:text-[#D9383A] hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer shrink-0 transition"
+                                              className="p-1 rounded-lg text-slate-400 hover:text-[#c95454] hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer shrink-0 transition"
                                             >
                                               <BookOpen className="w-3.5 h-3.5" />
                                             </button>
@@ -834,7 +834,7 @@ export function HistorialComandasLista({
                     setItemsPerPage(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="px-2.5 py-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl font-bold text-gray-800 dark:text-gray-200 text-xs focus:ring-2 focus:ring-[#F05454] outline-hidden cursor-pointer"
+                  className="px-2.5 py-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl font-bold text-gray-800 dark:text-gray-200 text-xs focus:ring-2 focus:ring-[#c95454] outline-hidden cursor-pointer"
                 >
                   <option value={5}>5 comandas</option>
                   <option value={8}>8 comandas</option>
@@ -887,7 +887,7 @@ export function HistorialComandasLista({
                       onClick={() => setCurrentPage(pageNum)}
                       className={`min-w-[28px] h-7 px-2 rounded-xl text-xs font-black transition cursor-pointer ${
                         validCurrentPage === pageNum
-                          ? "bg-[#F05454] text-white shadow-2xs"
+                          ? "bg-[#c95454] text-white shadow-2xs"
                           : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
                       }`}
                     >

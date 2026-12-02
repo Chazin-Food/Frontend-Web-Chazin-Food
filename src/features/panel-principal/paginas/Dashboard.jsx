@@ -137,7 +137,7 @@ function CustomProductoTooltip({ active, payload }) {
         <p className="font-extrabold text-gray-900 dark:text-gray-100 text-sm leading-snug">
           {nombre}
         </p>
-        <p className="font-extrabold text-[#10B981] text-sm">
+        <p className="font-extrabold text-[#3d9a72] text-sm">
           Unidades vendidas: {qty} {qty === 1 ? "unidad" : "unidades"}
         </p>
         {totalVentas > 0 && (
@@ -193,8 +193,8 @@ export function Dashboard() {
 
   const axisColor = isDark ? "#e0ecf8" : "#374151";
   const axisColorMuted = isDark ? "#b8cde0" : "#6b7280";
-  const comprasColor = isDark ? "#818cf8" : "#4f46e5";
-  const ventasColor = isDark ? "#4ade80" : "#16a34a";
+  const comprasColor = isDark ? "#818cf8" : "#5d82a8";
+  const ventasColor = isDark ? "#4ade80" : "#2f7f5d";
   const tooltipStyle = {
     borderRadius: "12px",
     border: "none",
@@ -328,14 +328,14 @@ export function Dashboard() {
         value: puntoFisico,
         ingresos: ingresosFisico,
         pct: Math.round((puntoFisico / total) * 100),
-        color: "#3b82f6"
+        color: "#5d82a8"
       },
       {
         name: "Online / Domicilio",
         value: onlineDomicilio,
         ingresos: ingresosOnline,
         pct: Math.round((onlineDomicilio / total) * 100),
-        color: "#10b981"
+        color: "#3d9a72"
       }
     ].filter((d) => d.value > 0);
   })();
@@ -578,8 +578,8 @@ export function Dashboard() {
           <div className="mt-3 pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between text-xs">
             <StatVariation value={stats.pedidosVariacion} label={stats.labelVariacion} />
             {stats.frecuenciaVentas !== undefined && (
-              <span className="text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded-md flex items-center gap-1 text-[11px]">
-                <Zap className="w-3 h-3 text-blue-500 shrink-0" />
+              <span className="text-gray-600 dark:text-gray-300 font-semibold bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-md flex items-center gap-1 text-[11px]">
+                <Zap className="w-3 h-3 text-gray-500 dark:text-gray-400 shrink-0" />
                 <span>{Number(stats.frecuenciaVentas || 0).toFixed(1)} ventas/día</span>
               </span>
             )}
@@ -657,11 +657,11 @@ export function Dashboard() {
 
       {/* ── Solicitudes de Devolución Pendientes por Revisión (renderizado estrictamente condicional) ── */}
       {pendingDevoluciones.length > 0 && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border p-4 sm:p-5 border-amber-200/90 dark:border-amber-800/60 min-w-0 transition-colors">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border p-4 sm:p-5 border-gray-200/90 dark:border-gray-800 min-w-0 transition-colors">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-amber-100/90 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/50">
-                <RotateCcw className="w-4 h-4 stroke-[2.3]" />
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200/80 dark:border-gray-700">
+                <RotateCcw className="w-4 h-4 stroke-[2.1]" />
               </div>
               <div className="min-w-0">
                 <h2 className="font-bold text-gray-900 dark:text-gray-100 text-sm sm:text-base leading-tight">
@@ -673,7 +673,7 @@ export function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-full border border-amber-200 dark:border-amber-800/60 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-full border border-amber-200/80 dark:border-amber-800/60 whitespace-nowrap">
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
                 <span>
                   {pendingDevoluciones.length}{" "}
@@ -683,7 +683,7 @@ export function Dashboard() {
               {canViewDevoluciones && (
                 <Link
                   to="/ventas/devoluciones?estado=PENDIENTE"
-                  className="text-xs text-red-600 dark:text-red-400 inline-flex items-center gap-0.5 hover:underline font-bold whitespace-nowrap"
+                  className="text-xs text-[#ad4242] dark:text-red-400 inline-flex items-center gap-0.5 hover:underline font-bold whitespace-nowrap"
                 >
                   <span>Ver todas</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -774,7 +774,7 @@ export function Dashboard() {
                         )}
                       </div>
                       {canViewDevoluciones && (
-                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500 group-hover:bg-amber-600 text-white text-xs font-bold shadow-2xs transition-colors whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1c191a] group-hover:bg-[#c95454] dark:bg-gray-800 dark:group-hover:bg-[#c95454] text-white text-xs font-bold shadow-2xs transition-colors whitespace-nowrap">
                           <span>Revisar</span>
                           <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                         </span>
@@ -789,7 +789,7 @@ export function Dashboard() {
                   <Link
                     key={idDev || idx}
                     to={`/ventas/devoluciones?ver=${idDev}`}
-                    className="group p-3.5 bg-amber-50/50 dark:bg-amber-950/15 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-xl border border-amber-200/80 dark:border-amber-900/50 hover:border-amber-400 dark:hover:border-amber-700 transition-all space-y-2 min-w-0 block focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+                    className="group p-3.5 bg-[#faf8f8] dark:bg-gray-800/50 hover:bg-gray-100/80 dark:hover:bg-gray-800 rounded-xl border border-gray-200/80 dark:border-gray-700/80 hover:border-gray-300 dark:hover:border-gray-600 transition-all space-y-2 min-w-0 block focus:outline-none focus:ring-2 focus:ring-[#c95454]/40"
                   >
                     {cardInner}
                   </Link>
@@ -799,7 +799,7 @@ export function Dashboard() {
               return (
                 <div
                   key={idDev || idx}
-                  className="p-3.5 bg-amber-50/50 dark:bg-amber-950/15 rounded-xl border border-amber-200/80 dark:border-amber-900/50 space-y-2 min-w-0"
+                  className="p-3.5 bg-[#faf8f8] dark:bg-gray-800/50 rounded-xl border border-gray-200/80 dark:border-gray-700/80 space-y-2 min-w-0"
                 >
                   {cardInner}
                 </div>
@@ -922,7 +922,7 @@ export function Dashboard() {
                 />
                 <Bar dataKey="ventas" radius={[0, 6, 6, 0]} barSize={20}>
                   {enrichedPopulares.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={index === 0 ? "#16a34a" : "#22c55e"} fillOpacity={1 - index * 0.12} />
+                    <Cell key={`cell-${index}`} fill={index === 0 ? "#2f7f5d" : "#3d9a72"} fillOpacity={1 - index * 0.12} />
                   ))}
                 </Bar>
               </BarChart>
@@ -944,7 +944,7 @@ export function Dashboard() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <BarChart3 className="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
                 <h2 className="font-bold text-gray-800 dark:text-gray-100 text-base">
                   Balance Operativo
                 </h2>
@@ -1003,7 +1003,7 @@ export function Dashboard() {
                   {balanceOperativoData.map((entry, idx) => (
                     <Cell
                       key={`balance-cell-${idx}`}
-                      fill={entry.balance >= 0 ? "#10b981" : "#e11d48"}
+                      fill={entry.balance >= 0 ? "#3d9a72" : "#c95454"}
                     />
                   ))}
                 </Bar>
@@ -1021,7 +1021,7 @@ export function Dashboard() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                <Globe className="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
                 <h2 className="font-bold text-gray-800 dark:text-gray-100 text-base">
                   Canales de Venta y Entrega
                 </h2>
@@ -1130,8 +1130,8 @@ export function Dashboard() {
         <div className="xl:col-span-5 bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-800 min-w-0 flex flex-col">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex items-start gap-2.5 min-w-0">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${finalAlertas.length > 0 ? "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400" : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"}`}>
-                <Package className="w-4 h-4 stroke-[2.2]" />
+              <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                <Package className="w-4 h-4 stroke-[2.1]" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -1240,8 +1240,8 @@ export function Dashboard() {
         <div className="xl:col-span-7 bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-800 min-w-0 flex flex-col">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex items-start gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <Clock className="w-4 h-4 stroke-[2.2]" />
+              <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4 stroke-[2.1]" />
               </div>
               <div className="min-w-0">
                 <h2 className="font-bold text-gray-800 dark:text-gray-100 text-base leading-tight">
@@ -1401,7 +1401,7 @@ export function Dashboard() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-bold text-gray-800 dark:text-gray-100 text-base sm:text-lg flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-amber-500 shrink-0" />
+                  <MessageSquare className="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
                   <span>Observaciones y Comentarios Recibidos</span>
                 </h2>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -1426,8 +1426,8 @@ export function Dashboard() {
               <div className="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-800 min-w-0 flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-500 dark:text-rose-400 flex items-center justify-center shrink-0">
-                      <Heart className="w-4 h-4 fill-current" />
+                    <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <Heart className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-bold text-gray-800 dark:text-gray-100 text-sm sm:text-base leading-tight truncate">
@@ -1526,8 +1526,8 @@ export function Dashboard() {
               <div className="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-800 min-w-0 flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                      <MessageSquare className="w-4 h-4 stroke-[2.2]" />
+                    <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <MessageSquare className="w-4 h-4 stroke-[2.1]" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-bold text-gray-800 dark:text-gray-100 text-sm sm:text-base leading-tight truncate">

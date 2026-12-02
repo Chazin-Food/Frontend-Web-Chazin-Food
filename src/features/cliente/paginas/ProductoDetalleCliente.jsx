@@ -365,7 +365,7 @@ export function ProductoDetalleCliente() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#F8FAFC] dark:bg-gray-950 flex flex-col transition-colors">
+    <div className="min-h-[100dvh] bg-[#faf8f8] dark:bg-gray-950 flex flex-col transition-colors">
       {/* Navbar superior panorámica y compacta (SIN llamado a iniciar sesión) */}
       <header className="sticky top-0 z-40 bg-white/92 dark:bg-gray-900/92 backdrop-blur-xl border-b border-slate-200/75 dark:border-gray-800/90">
         <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-14 flex items-center justify-between gap-3">
@@ -380,7 +380,7 @@ export function ProductoDetalleCliente() {
             </button>
 
             <nav aria-label="Ruta de navegación" className="hidden sm:flex items-center gap-2 text-xs text-slate-500 dark:text-gray-400 min-w-0">
-              <Link to="/" className="inline-flex items-center gap-2 hover:text-[#D9383A] transition-colors shrink-0">
+              <Link to="/" className="inline-flex items-center gap-2 hover:text-[#c95454] transition-colors shrink-0">
                 <img
                   src={logoImg}
                   alt="Chazin Food"
@@ -421,12 +421,12 @@ export function ProductoDetalleCliente() {
             <button
               type="button"
               onClick={() => navigate("/?openCart=1")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#D9383A] dark:hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white text-xs sm:text-sm font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
             >
               <ShoppingCart className="w-4 h-4" />
               <span className="hidden xs:inline">Carrito</span>
               {totalCartItems > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#D9383A] dark:bg-white text-white dark:text-[#B91C1C] text-[10.5px] font-black leading-none min-w-[18px] text-center">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#c95454] dark:bg-white text-white dark:text-[#ad4242] text-[10.5px] font-black leading-none min-w-[18px] text-center">
                   {totalCartItems}
                 </span>
               )}
@@ -452,7 +452,7 @@ export function ProductoDetalleCliente() {
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="px-6 py-2.5 rounded-xl bg-[#D9383A] hover:bg-[#B91C1C] text-white text-sm font-bold cursor-pointer transition"
+              className="px-6 py-2.5 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white text-sm font-bold cursor-pointer transition"
             >
               Explorar menú principal
             </button>
@@ -482,7 +482,7 @@ export function ProductoDetalleCliente() {
               <section aria-labelledby="recomendados-heading" className="pt-6 border-t border-slate-200/80 dark:border-gray-800 space-y-5">
                 <div className="flex items-end justify-between gap-4">
                   <div>
-                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#D9383A] dark:text-red-400 block mb-1">
+                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#c95454] dark:text-red-400 block mb-1">
                       Sugerencias de la Casa
                     </span>
                     <h2 id="recomendados-heading" className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -491,7 +491,7 @@ export function ProductoDetalleCliente() {
                   </div>
                   <Link
                     to="/"
-                    className="text-xs sm:text-sm font-bold text-slate-600 dark:text-gray-300 hover:text-[#D9383A] dark:hover:text-red-400 inline-flex items-center gap-1 transition-colors shrink-0"
+                    className="text-xs sm:text-sm font-bold text-slate-600 dark:text-gray-300 hover:text-[#c95454] dark:hover:text-red-400 inline-flex items-center gap-1 transition-colors shrink-0"
                   >
                     <span>Ver todo el menú</span>
                     <ArrowUpRight className="w-4 h-4" />
@@ -554,7 +554,7 @@ export function ProductoDetalleCliente() {
 
                         <div className="p-4 flex-1 flex flex-col justify-between gap-2">
                           <div>
-                            <h3 className="font-extrabold text-sm text-slate-900 dark:text-gray-100 line-clamp-1 group-hover:text-[#D9383A] dark:group-hover:text-red-400 transition-colors">
+                            <h3 className="font-extrabold text-sm text-slate-900 dark:text-gray-100 line-clamp-1 group-hover:text-[#c95454] dark:group-hover:text-red-400 transition-colors">
                               {rec.nombre}
                             </h3>
                             {rec.descripcion && (
@@ -575,7 +575,7 @@ export function ProductoDetalleCliente() {
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] font-bold text-[#D9383A] dark:text-red-400 group-hover:translate-x-0.5 transition-transform">
+                            <span className="text-[11px] font-bold text-[#c95454] dark:text-red-400 group-hover:translate-x-0.5 transition-transform">
                               Personalizar →
                             </span>
                           </div>

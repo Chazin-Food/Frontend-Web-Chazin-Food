@@ -2362,7 +2362,7 @@ export function ClientePerfil() {
 
                 <div className="flex items-center gap-2 flex-wrap">
 
-                  <h1 className="text-base sm:text-2xl font-bold text-gray-800 dark:text-gray-100 group-hover:text-[#f05454] transition-colors truncate">Chazin Food</h1>
+                  <h1 className="text-base sm:text-2xl font-bold text-gray-800 dark:text-gray-100 group-hover:text-[#c95454] transition-colors truncate">Chazin Food</h1>
 
                   <FidelidadBadge
 
@@ -2413,7 +2413,7 @@ export function ClientePerfil() {
                   className="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-gray-200 bg-slate-100 dark:bg-gray-800 hover:bg-slate-200/80 dark:hover:bg-gray-700 rounded-xl transition-colors text-sm font-semibold cursor-pointer"
                   title="Volver al Panel"
                 >
-                  <Store className="w-4 h-4 text-[#f05454]" />
+                  <Store className="w-4 h-4 text-[#c95454]" />
                   <span className="hidden sm:inline">Panel</span>
                 </Link>
               )}
@@ -2428,7 +2428,7 @@ export function ClientePerfil() {
 
               >
 
-                <ArrowLeft className="w-4 h-4 text-[#f05454]" />
+                <ArrowLeft className="w-4 h-4 text-[#c95454]" />
 
                 <span className="hidden sm:inline">Volver al Menú</span>
 
@@ -2440,7 +2440,7 @@ export function ClientePerfil() {
 
               >
 
-                <User className="w-5 h-5 text-[#f05454]" />
+                <User className="w-5 h-5 text-[#c95454]" />
 
                 <span className="hidden sm:inline">Mi Perfil</span>
 
@@ -2619,7 +2619,7 @@ export function ClientePerfil() {
                   </span>
 
                   {comprasFaltantes === 0 && (
-                    <span className="text-[11px] font-extrabold text-[#f05454] flex items-center gap-1">
+                    <span className="text-[11px] font-extrabold text-[#c95454] flex items-center gap-1">
                       <span>¡Meta alcanzada!</span> <Sparkles className="w-3.5 h-3.5 text-amber-500 inline" />
                     </span>
                   )}
@@ -2642,7 +2642,7 @@ export function ClientePerfil() {
 
                         className={`h-2.5 rounded-full transition-all ${isCompleted
 
-                            ? "bg-gradient-to-r from-orange-500 to-[#f05454] shadow-xs"
+                            ? "bg-gradient-to-r from-[#d96666] to-[#c95454] shadow-xs"
 
                             : "bg-gray-200 dark:bg-gray-700"
 
@@ -2736,13 +2736,13 @@ export function ClientePerfil() {
 
                           <span className="flex items-center gap-1.5">
 
-                            <Clock className="w-3.5 h-3.5 text-[#f05454]" />
+                            <Clock className="w-3.5 h-3.5 text-[#c95454]" />
 
                             <span>Vigencia del Nivel (Tiempo Real):</span>
 
                           </span>
 
-                          <span className="text-[#f05454] font-mono font-bold text-[11px] bg-red-50 dark:bg-red-950/30 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-900/40">
+                          <span className="text-[#c95454] font-mono font-bold text-[11px] bg-red-50 dark:bg-red-950/30 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-900/40">
 
                             {liveFidelityStatus.formattedCountdown}
 
@@ -2788,7 +2788,7 @@ export function ClientePerfil() {
 
               {descuentoPorcentaje > 0 && (
 
-                <div className="bg-[#f05454] text-white px-3.5 py-2 rounded-xl font-black text-center shrink-0 self-stretch sm:self-center flex sm:flex-col items-center justify-center gap-1 shadow-2xs">
+                <div className="bg-[#c95454] text-white px-3.5 py-2 rounded-xl font-black text-center shrink-0 self-stretch sm:self-center flex sm:flex-col items-center justify-center gap-1 shadow-2xs">
 
                   <span className="text-lg leading-none">{descuentoPorcentaje}%</span>
 
@@ -2812,7 +2812,7 @@ export function ClientePerfil() {
 
             <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-gray-100 flex items-center gap-2">
 
-              <TrendingUp className="w-5 h-5 text-[#f05454]" />
+              <TrendingUp className="w-5 h-5 text-[#c95454]" />
 
               <span>Estadísticas & Hábitos de Consumo</span>
 
@@ -2864,7 +2864,7 @@ export function ClientePerfil() {
 
               <div>
 
-                <p className="text-lg sm:text-2xl font-black text-[#f05454]">
+                <p className="text-lg sm:text-2xl font-black text-[#c95454]">
 
                   ${stats.totalAhorrado.toLocaleString("es-CO")}
 
@@ -2970,7 +2970,7 @@ export function ClientePerfil() {
 
               className={`flex-1 min-w-[130px] sm:min-w-0 py-3.5 sm:py-4 px-3 text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer border-b-2 whitespace-nowrap ${tab === "fidelidad"
 
-                  ? "border-[#f05454] text-[#f05454] bg-red-50/40 dark:bg-red-950/20"
+                  ? "border-[#c95454] text-[#c95454] bg-red-50/40 dark:bg-red-950/20"
 
                   : "border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
 
@@ -2990,7 +2990,7 @@ export function ClientePerfil() {
 
               className={`flex-1 min-w-[130px] sm:min-w-0 py-3.5 sm:py-4 px-3 text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer border-b-2 whitespace-nowrap ${tab === "editar"
 
-                  ? "border-[#f05454] text-[#f05454] bg-red-50/40 dark:bg-red-950/20"
+                  ? "border-[#c95454] text-[#c95454] bg-red-50/40 dark:bg-red-950/20"
 
                   : "border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
 
@@ -3010,7 +3010,7 @@ export function ClientePerfil() {
 
               className={`flex-1 min-w-[130px] sm:min-w-0 py-3.5 sm:py-4 px-3 text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer border-b-2 whitespace-nowrap ${tab === "pedidos"
 
-                  ? "border-[#f05454] text-[#f05454] bg-red-50/40 dark:bg-red-950/20"
+                  ? "border-[#c95454] text-[#c95454] bg-red-50/40 dark:bg-red-950/20"
 
                   : "border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
 
@@ -3072,7 +3072,7 @@ export function ClientePerfil() {
 
                       {descuentoPorcentaje > 0 && (
 
-                        <span className="px-2.5 py-0.5 rounded-lg bg-[#f05454] text-white text-xs font-black">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-[#c95454] text-white text-xs font-black">
 
                           {descuentoPorcentaje}% OFF
 
@@ -3098,7 +3098,7 @@ export function ClientePerfil() {
 
                     <span className="text-[10px] uppercase font-bold text-gray-400 block">Tiempo Restante:</span>
 
-                    <span className="font-mono font-black text-sm text-[#f05454] block mt-0.5">
+                    <span className="font-mono font-black text-sm text-[#c95454] block mt-0.5">
 
                       {liveFidelityStatus.formattedCountdown}
 
@@ -3157,7 +3157,7 @@ export function ClientePerfil() {
                             </div>
                             <div className="w-full sm:w-28 bg-gray-100 dark:bg-gray-700 h-2 rounded-full overflow-hidden shrink-0">
                               <div
-                                className="bg-[#f05454] h-full rounded-full transition-all"
+                                className="bg-[#c95454] h-full rounded-full transition-all"
                                 style={{ width: `${item.percent}%` }}
                               />
                             </div>
@@ -3382,7 +3382,7 @@ export function ClientePerfil() {
 
                           </span>
 
-                          <span className="px-2 py-0.5 bg-amber-500 text-amber-950 text-[10px] font-black rounded-lg">15% OFF</span>
+                          <span className="px-2 py-0.5 bg-[#fdf6ea] text-[#80551a] border border-[#ebd7b4] text-[10px] font-bold rounded-lg">15% OFF</span>
 
                         </div>
 
@@ -3460,7 +3460,7 @@ export function ClientePerfil() {
 
                       to="/"
 
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#f05454] text-white rounded-xl text-xs font-bold shadow-xs hover:bg-red-600 transition"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#c95454] text-white rounded-xl text-xs font-bold shadow-xs hover:bg-red-600 transition"
 
                     >
 
@@ -3696,7 +3696,7 @@ export function ClientePerfil() {
 
                               onClick={() => setSelectedPedidoDetalle(ped)}
 
-                              className="px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-700/80 hover:bg-[#f05454] hover:text-white text-gray-700 dark:text-gray-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                              className="px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-700/80 hover:bg-[#c95454] hover:text-white text-gray-700 dark:text-gray-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
 
                             >
 
@@ -3736,7 +3736,7 @@ export function ClientePerfil() {
 
                     <h4 className="text-base font-black text-gray-900 dark:text-gray-100 flex items-center gap-2">
 
-                      <User className="w-4 h-4 text-[#f05454]" />
+                      <User className="w-4 h-4 text-[#c95454]" />
 
                       <span>Información Personal</span>
 
@@ -3882,7 +3882,7 @@ export function ClientePerfil() {
 
                         <label className="text-xs font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
 
-                          <FileText className="w-3.5 h-3.5 text-[#f05454]" />
+                          <FileText className="w-3.5 h-3.5 text-[#c95454]" />
 
                           <span>Documento de Identidad</span>
 
@@ -4251,7 +4251,7 @@ export function ClientePerfil() {
 
                         disabled={saving}
 
-                        className="w-full sm:w-auto px-7 py-3 bg-[#D9383A] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-60 cursor-pointer"
+                        className="w-full sm:w-auto px-7 py-3 bg-[#c95454] hover:bg-[#b92d2f] text-white font-bold rounded-2xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-60 cursor-pointer"
 
                       >
 
@@ -4293,7 +4293,7 @@ export function ClientePerfil() {
 
                         <h4 className="text-base font-black text-gray-900 dark:text-gray-100 flex items-center gap-2">
 
-                          <Key className="w-4 h-4 text-[#f05454]" />
+                          <Key className="w-4 h-4 text-[#c95454]" />
 
                           <span>Seguridad &amp; Contraseña de Acceso</span>
 
@@ -4643,7 +4643,7 @@ export function ClientePerfil() {
 
                       <h4 className="text-sm font-black text-gray-900 dark:text-gray-100 flex items-center gap-2">
 
-                        <Camera className="w-4 h-4 text-[#f05454]" />
+                        <Camera className="w-4 h-4 text-[#c95454]" />
 
                         <span>Foto de Perfil & Avatar</span>
 
@@ -4739,7 +4739,7 @@ export function ClientePerfil() {
 
                         >
 
-                          <Upload className="w-3.5 h-3.5 text-[#f05454]" />
+                          <Upload className="w-3.5 h-3.5 text-[#c95454]" />
 
                           <span>Subir Imagen</span>
 
@@ -4847,7 +4847,7 @@ export function ClientePerfil() {
 
                               className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-150 active:scale-95 cursor-pointer relative group ${isSelected
 
-                                  ? "bg-red-500/15 border-2 border-[#f05454] shadow-xs text-[#f05454] scale-105"
+                                  ? "bg-red-500/15 border-2 border-[#c95454] shadow-xs text-[#c95454] scale-105"
 
                                   : "bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300"
 
@@ -4861,7 +4861,7 @@ export function ClientePerfil() {
 
                               {isSelected && (
 
-                                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#f05454] text-white rounded-full flex items-center justify-center text-[9px] font-black shadow-xs">
+                                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#c95454] text-white rounded-full flex items-center justify-center text-[9px] font-black shadow-xs">
 
                                   ✓
 
@@ -5165,7 +5165,7 @@ export function ClientePerfil() {
 
               <div className="p-3.5 rounded-2xl bg-red-50/50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30 space-y-1.5 text-xs">
 
-                <div className="flex items-center gap-1.5 text-[#f05454] font-black">
+                <div className="flex items-center gap-1.5 text-[#c95454] font-black">
 
                   <MapPin className="w-4 h-4 shrink-0" />
 
@@ -5472,7 +5472,7 @@ export function ClientePerfil() {
 
                 onClick={() => setSelectedPedidoDetalle(null)}
 
-                className="w-full py-3 rounded-2xl bg-[#f05454] hover:bg-red-600 text-white font-bold text-xs transition cursor-pointer active:scale-98 shadow-md"
+                className="w-full py-3 rounded-2xl bg-[#c95454] hover:bg-red-600 text-white font-bold text-xs transition cursor-pointer active:scale-98 shadow-md"
 
               >
 

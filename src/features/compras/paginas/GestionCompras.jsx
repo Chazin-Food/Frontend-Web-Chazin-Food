@@ -298,7 +298,7 @@ export function GestionCompras() {
             Filtros activos:
           </span>
           {filterEstado !== "Todos" && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#F05454] border border-red-200 dark:border-red-900/60 font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#c95454] border border-red-200 dark:border-red-900/60 font-medium">
               <span>Estado: {filterEstado === "RECIBIDA" ? "Confirmadas" : filterEstado}</span>
               <button
                 type="button"

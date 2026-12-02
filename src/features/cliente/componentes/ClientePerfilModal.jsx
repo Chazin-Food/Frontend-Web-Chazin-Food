@@ -269,7 +269,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#f05454] p-6 text-white relative flex items-center gap-4 shrink-0">
+        <div className="bg-[#c95454] p-6 text-white relative flex items-center gap-4 shrink-0">
           <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-white shrink-0 shadow-inner font-bold text-xl backdrop-blur-xs">
             <User className="w-7 h-7 stroke-[2.5]" />
           </div>
@@ -293,13 +293,13 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
         <div className="flex border-b border-gray-100 dark:border-gray-800 shrink-0">
           <button
             onClick={() => setTab("fidelidad")}
-            className={`flex-1 py-3 text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${tab === "fidelidad" ? "text-[#f05454] border-b-2 border-[#f05454]" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"}`}
+            className={`flex-1 py-3 text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${tab === "fidelidad" ? "text-[#c95454] border-b-2 border-[#c95454]" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"}`}
           >
             <Crown className="w-3.5 h-3.5" /> Fidelidad
           </button>
           <button
             onClick={() => setTab("editar")}
-            className={`flex-1 py-3 text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${tab === "editar" ? "text-[#f05454] border-b-2 border-[#f05454]" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"}`}
+            className={`flex-1 py-3 text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${tab === "editar" ? "text-[#c95454] border-b-2 border-[#c95454]" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"}`}
           >
             <Edit2 className="w-3.5 h-3.5" /> Editar Datos
           </button>
@@ -337,7 +337,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                     </div>
                   </div>
                   {descuentoPorcentaje > 0 && (
-                    <span className="px-3 py-1 bg-[#f05454] text-white text-xs font-black rounded-xl shadow-2xs">
+                    <span className="px-3 py-1 bg-[#c95454] text-white text-xs font-black rounded-xl shadow-2xs">
                       {descuentoPorcentaje}% OFF
                     </span>
                   )}
@@ -349,7 +349,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                       <Flame className="w-4 h-4 text-orange-500" />
                       <span>Racha de Compras ({comprasCiclo} de 3)</span>
                     </span>
-                    <span className="text-[11px] font-extrabold text-[#f05454] flex items-center gap-1">
+                    <span className="text-[11px] font-extrabold text-[#c95454] flex items-center gap-1">
                       {comprasFaltantes === 0
                         ? <><span>¡Meta alcanzada!</span> <Sparkles className="w-3.5 h-3.5 text-amber-500 inline" /></>
                         : tipoFidelidad === "VIP"
@@ -366,7 +366,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                           key={step}
                           className={`h-3 rounded-full flex items-center justify-center transition-all ${
                             isCompleted
-                              ? "bg-gradient-to-r from-orange-500 to-[#f05454] shadow-xs"
+                              ? "bg-gradient-to-r from-[#d96666] to-[#c95454] shadow-xs"
                               : "bg-gray-200/80 dark:bg-gray-700"
                           }`}
                         />
@@ -391,8 +391,8 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                       ) : (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px]">
                           <span className="text-gray-700 dark:text-gray-300 font-bold flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-[#f05454]" />
-                            <span>Vigencia: <span className="text-[#f05454] font-black">{diasRestantes !== null ? `${diasRestantes} días restantes` : "1 mes"}</span></span>
+                            <Clock className="w-3.5 h-3.5 text-[#c95454]" />
+                            <span>Vigencia: <span className="text-[#c95454] font-black">{diasRestantes !== null ? `${diasRestantes} días restantes` : "1 mes"}</span></span>
                           </span>
                           {fechaVenceFormatted && (
                             <span className="text-gray-500 dark:text-gray-400 text-[10.5px]">
@@ -412,7 +412,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                   <button
                     type="button"
                     onClick={() => setShowBenefitsTable(!showBenefitsTable)}
-                    className="w-full flex items-center justify-between text-[11px] font-bold text-gray-600 dark:text-gray-300 hover:text-[#f05454] dark:hover:text-red-400 transition cursor-pointer"
+                    className="w-full flex items-center justify-between text-[11px] font-bold text-gray-600 dark:text-gray-300 hover:text-[#c95454] dark:hover:text-red-400 transition cursor-pointer"
                   >
                     <span className="flex items-center gap-1">
                       <Sparkles className="w-3.5 h-3.5 text-amber-500" />
@@ -447,31 +447,31 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
 
               {/* ── Section 2: Estadísticas de Compras ── */}
               <div>
-                <h3 className="text-sm font-black uppercase tracking-wider text-gray-400 dark:text-gray-400 mb-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
                   Resumen de Actividad
                 </h3>
-                <div className="grid grid-cols-2 gap-3.5">
-                  <div className="bg-orange-50/60 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30 rounded-2xl p-4 flex flex-col justify-between">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white dark:bg-gray-800/70 border border-gray-200/80 dark:border-gray-700/80 rounded-2xl p-4 flex flex-col justify-between shadow-2xs">
                     <div>
-                      <div className="w-10 h-10 rounded-xl bg-[#f05454] text-white flex items-center justify-center mb-2.5 shadow-xs">
-                        <Package className="w-5 h-5" />
+                      <div className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#ad4242] dark:text-red-300 flex items-center justify-center mb-2.5">
+                        <Package className="w-4 h-4" />
                       </div>
-                      <p className="text-xs font-bold text-gray-700 dark:text-gray-300">Productos Comprados</p>
+                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">Productos Comprados</p>
                     </div>
                     <div className="mt-2">
-                      <p className="text-2xl sm:text-3xl font-black text-[#f05454]">{totalProductosCount}</p>
+                      <p className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tabular-nums">{totalProductosCount}</p>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium mt-0.5">unidades en total</p>
                     </div>
                   </div>
-                  <div className="bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30 rounded-2xl p-4 flex flex-col justify-between">
+                  <div className="bg-white dark:bg-gray-800/70 border border-gray-200/80 dark:border-gray-700/80 rounded-2xl p-4 flex flex-col justify-between shadow-2xs">
                     <div>
-                      <div className="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center mb-2.5 shadow-xs">
-                        <TrendingUp className="w-5 h-5" />
+                      <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 flex items-center justify-center mb-2.5">
+                        <TrendingUp className="w-4 h-4" />
                       </div>
-                      <p className="text-xs font-bold text-gray-700 dark:text-gray-300">Pedidos Realizados</p>
+                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">Pedidos Realizados</p>
                     </div>
                     <div className="mt-2">
-                      <p className="text-2xl sm:text-3xl font-black text-blue-600 dark:text-blue-400">{totalPedidosCount}</p>
+                      <p className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tabular-nums">{totalPedidosCount}</p>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium mt-0.5">pedidos completados</p>
                     </div>
                   </div>
@@ -479,15 +479,15 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
               </div>
 
               {/* ── Section 3: Producto Favorito ── */}
-              <div className="bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/30 rounded-2xl p-4">
+              <div className="bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/80 rounded-2xl p-4">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-10 h-10 rounded-xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#ad4242] dark:text-red-300 flex items-center justify-center shrink-0">
                     <Award className="w-5 h-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-gray-900 dark:text-gray-100">Producto Favorito</p>
-                    <h4 className="text-base sm:text-lg font-black text-amber-900 dark:text-amber-300 truncate mt-0.5">{favoriteProduct}</h4>
-                    <p className="text-xs font-semibold text-amber-700/90 dark:text-amber-400 mt-0.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Producto Favorito</p>
+                    <h4 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white truncate mt-0.5">{favoriteProduct}</h4>
+                    <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mt-0.5">
                       {favoriteCount > 0
                         ? `Lo has pedido ${favoriteCount} ${favoriteCount === 1 ? 'vez' : 'veces'}`
                         : "Realiza tu primera compra para ver tu producto preferido"}
@@ -497,12 +497,12 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
               </div>
 
               {/* ── Section 4: Total Invertido ── */}
-              <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl p-4 flex items-center justify-between">
+              <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/35 rounded-2xl p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-black text-gray-900 dark:text-gray-100">Total Acumulado</p>
+                  <p className="text-sm font-extrabold text-gray-900 dark:text-gray-100">Total Acumulado</p>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">en compras en Chazin Food</p>
                 </div>
-                <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                <p className="text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
                   ${totalGastado.toLocaleString("es-CO")}
                 </p>
               </div>
@@ -525,7 +525,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                     onBlur={() => handleBlur("nombre")}
                     onChange={handleChange}
                     placeholder="Ej: Juan"
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.nombre ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.nombre ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                   <FieldError msg={errors.nombre} />
                 </div>
@@ -540,7 +540,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                     onBlur={() => handleBlur("apellidos")}
                     onChange={handleChange}
                     placeholder="Ej: García"
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.apellidos ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.apellidos ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                   <FieldError msg={errors.apellidos} />
                 </div>
@@ -560,7 +560,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                     onBlur={() => handleBlur("email")}
                     onChange={handleChange}
                     placeholder="correo@ejemplo.com"
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.email ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.email ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                 </div>
                 <FieldError msg={errors.email} />
@@ -574,7 +574,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                     name="tipoDocumento"
                     value={form.tipoDocumento}
                     onChange={handleChange}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition cursor-pointer"
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition cursor-pointer"
                   >
                     {TIPOS_DOCUMENTO.map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -596,7 +596,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                       onChange={handleChange}
                       inputMode={docConfig.numericOnly ? "numeric" : "text"}
                       placeholder={docConfig.helper}
-                      className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.numeroDocumento ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                      className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.numeroDocumento ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                     />
                   </div>
                   <FieldError msg={errors.numeroDocumento} />
@@ -616,7 +616,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                     onChange={handleChange}
                     inputMode="numeric"
                     placeholder="3001234567"
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition ${errors.telefono ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
+                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition ${errors.telefono ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400" : "border-gray-200 dark:border-gray-700"}`}
                   />
                 </div>
                 <FieldError msg={errors.telefono} />
@@ -633,7 +633,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
                     onChange={handleChange}
                     rows={2}
                     placeholder="Ej: Calle 50 #30-20, Medellín"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#f05454]/40 transition resize-none"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#c95454]/40 transition resize-none"
                   />
                 </div>
               </div>
@@ -641,7 +641,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-3 bg-gradient-to-r from-[#f05454] to-[#c43d3d] hover:from-[#e04444] hover:to-[#b52d2d] text-white font-bold rounded-2xl transition-all shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 bg-gradient-to-r from-[#c95454] to-[#c43d3d] hover:from-[#e04444] hover:to-[#b52d2d] text-white font-bold rounded-2xl transition-all shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {saving ? (
                   <>
@@ -667,7 +667,7 @@ export function ClientePerfilModal({ isOpen, onClose, user, pedidos = [] }) {
               onClose();
               navigate("/perfil#pedidos");
             }}
-            className="flex-1 py-2.5 px-4 bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-[#f05454] dark:text-red-400 font-bold rounded-2xl text-xs sm:text-sm border border-red-200 dark:border-red-900/50 transition cursor-pointer flex items-center justify-center gap-2"
+            className="flex-1 py-2.5 px-4 bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-[#c95454] dark:text-red-400 font-bold rounded-2xl text-xs sm:text-sm border border-red-200 dark:border-red-900/50 transition cursor-pointer flex items-center justify-center gap-2"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Ver mis pedidos ({totalPedidosCount})</span>

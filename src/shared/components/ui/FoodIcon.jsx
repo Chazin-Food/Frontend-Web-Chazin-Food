@@ -1477,7 +1477,7 @@ export function EventBadge({
 
 /**
  * Etiqueta unificada para distinguir productos de Evento del catálogo regular
- * manteniendo el mismo color institucional de eventos (#881337 / #9F1239) en todo el sistema.
+ * manteniendo el mismo color institucional de eventos (#ad4242 / #c95454) en todo el sistema.
  */
 export function EventoTag({
   label = "Evento",

@@ -6,6 +6,7 @@ import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { loadPrefs } from "@/shared/utils/secureStorage";
 import { validateContrasena, validateConfirmarContrasena } from "@/shared/utils/validationUtils";
 import { apiClient } from "@/shared/api/apiClient";
+import logoImg from "@/shared/assets/logo_optimized.webp";
 
 export function ActivarCuenta() {
   const navigate = useNavigate();
@@ -116,26 +117,27 @@ export function ActivarCuenta() {
 
   if (isVerifying) {
     return (
-      <div className="min-h-[100dvh] bg-neutral-900 flex flex-col justify-center items-center px-4">
-        <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-neutral-300 font-medium">Verificando enlace de activación...</p>
+      <div className="min-h-[100dvh] bg-[#faf8f8] flex flex-col justify-center items-center px-4">
+        <div className="w-11 h-11 border-4 border-[#c95454] border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-gray-600 text-sm font-semibold">Verificando enlace de activación...</p>
       </div>
     );
   }
 
   if (tokenError) {
     return (
-      <div className="min-h-[100dvh] bg-neutral-900 flex flex-col justify-center items-center px-4">
-        <div className="max-w-md w-full bg-neutral-800/80 border border-neutral-700/60 rounded-2xl p-5 sm:p-8 text-center shadow-xl">
-          <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-8 h-8" />
+      <div className="min-h-[100dvh] bg-[#faf8f8] relative overflow-hidden flex flex-col justify-center items-center px-4">
+        <div className="absolute top-0 left-0 w-96 h-96 bg-[#f7d4d4]/40 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative z-10 max-w-md w-full bg-white border border-gray-200/80 rounded-3xl p-6 sm:p-8 text-center shadow-xl">
+          <div className="w-14 h-14 bg-[#fff5f5] border border-[#f5d5d5] text-[#ad4242] rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-bold text-white mb-2">Enlace inválido o expirado</h2>
-          <p className="text-neutral-400 text-sm mb-6">{tokenError}</p>
+          <h2 className="text-xl font-extrabold text-gray-900 mb-2">Enlace inválido o expirado</h2>
+          <p className="text-gray-500 text-sm mb-6 leading-relaxed">{tokenError}</p>
           <button
             type="button"
             onClick={handleGoToLogin}
-            className="inline-block w-full py-3 px-4 bg-amber-500 hover:bg-amber-600 text-neutral-950 font-semibold rounded-xl transition duration-200 cursor-pointer"
+            className="inline-block w-full py-3 px-4 bg-[#c95454] hover:bg-[#ad4242] text-white font-bold rounded-xl transition duration-200 cursor-pointer shadow-xs"
           >
             Ir al inicio de sesión
           </button>
@@ -146,19 +148,20 @@ export function ActivarCuenta() {
 
   if (activationSuccess) {
     return (
-      <div className="min-h-[100dvh] bg-neutral-900 flex flex-col justify-center items-center px-4">
-        <div className="max-w-md w-full bg-neutral-800/80 border border-neutral-700/60 rounded-2xl p-5 sm:p-8 text-center shadow-xl">
-          <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
-            <CheckCircle className="w-8 h-8" />
+      <div className="min-h-[100dvh] bg-[#faf8f8] relative overflow-hidden flex flex-col justify-center items-center px-4">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-100/40 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative z-10 max-w-md w-full bg-white border border-gray-200/80 rounded-3xl p-6 sm:p-8 text-center shadow-xl">
+          <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-bold text-white mb-2">¡Cuenta Activada!</h2>
-          <p className="text-neutral-300 text-sm mb-6">
+          <h2 className="text-xl font-extrabold text-gray-900 mb-2">¡Cuenta activada!</h2>
+          <p className="text-gray-500 text-sm mb-6 leading-relaxed">
             Tu contraseña ha sido establecida exitosamente. Redirigiéndote al inicio de sesión...
           </p>
           <button
             type="button"
             onClick={handleGoToLogin}
-            className="inline-block w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-neutral-950 font-semibold rounded-xl transition duration-200 cursor-pointer"
+            className="inline-block w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition duration-200 cursor-pointer shadow-xs"
           >
             Iniciar sesión ahora
           </button>
@@ -168,35 +171,39 @@ export function ActivarCuenta() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-neutral-900 flex flex-col justify-center items-center px-4 py-8">
-      <div className="mb-6">
-        <Link to="/menu" className="inline-block transition-transform hover:scale-105">
-          <img src="/logo-chazin.png" alt="Chazin Food" className="h-16 w-auto object-contain mx-auto" onError={(e) => { e.target.style.display = 'none'; }} />
+    <div className="min-h-[100dvh] bg-[#faf8f8] relative overflow-hidden flex flex-col justify-center items-center px-4 py-8">
+      <div className="absolute top-0 left-0 w-96 h-96 bg-[#f7d4d4]/45 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#fdeaea]/40 rounded-full blur-3xl translate-x-1/2 translate-y-1/2 pointer-events-none" />
+
+      <div className="relative z-10 mb-5">
+        <Link to="/menu" className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white border border-[#f5d5d5] shadow-md transition-transform hover:scale-105">
+          <img src={logoImg} alt="Chazin Food" className="w-12 h-12 object-contain" />
         </Link>
       </div>
 
-      <div className="max-w-md w-full bg-neutral-800/80 border border-neutral-700/60 rounded-2xl p-5 sm:p-8 shadow-2xl backdrop-blur-sm">
+      <div className="relative z-10 max-w-md w-full bg-white border border-[#f5e0e0] rounded-3xl p-6 sm:p-8 shadow-xl">
         <div className="text-center mb-6">
-          <div className="w-12 h-12 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center mx-auto mb-3">
+          <div className="w-12 h-12 bg-[#fff5f5] border border-[#f5d5d5] text-[#ad4242] rounded-2xl flex items-center justify-center mx-auto mb-3">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold text-white">Activar tu cuenta</h1>
+          <h1 className="text-2xl font-extrabold text-gray-900">Activar tu cuenta</h1>
           {userData?.nombre && (
-            <p className="text-amber-400 font-medium text-sm mt-1">
+            <p className="text-[#ad4242] font-semibold text-sm mt-1">
               Hola, {userData.nombre} {userData.apellidos || ''}
             </p>
           )}
-          <p className="text-neutral-400 text-xs mt-1">
+          <p className="text-gray-500 text-xs mt-1.5 leading-relaxed">
             Crea una contraseña segura para activar y acceder a tu cuenta en Chazin Food.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-              Nueva Contraseña
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">
+              Nueva Contraseña <span className="text-[#c95454]">*</span>
             </label>
             <div className="relative">
+              <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type={showPasswords ? "text" : "password"}
                 value={nuevaContraseña}
@@ -205,32 +212,33 @@ export function ActivarCuenta() {
                   if (!touched.nueva) setTouched((t) => ({ ...t, nueva: true }));
                 }}
                 placeholder="Mínimo 6 caracteres"
-                className={`w-full px-4 py-2.5 bg-neutral-900/80 border rounded-xl text-white text-sm focus:outline-none transition ${
+                className={`w-full pl-10 pr-10 py-2.5 bg-gray-50 border rounded-xl text-gray-900 text-sm font-medium focus:outline-none focus:bg-white transition ${
                   errorNueva
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-neutral-700 focus:border-amber-500"
+                    ? "border-red-500 bg-red-50/40 focus:ring-2 focus:ring-red-400/30"
+                    : "border-gray-200 focus:border-[#c95454] focus:ring-2 focus:ring-[#c95454]/20"
                 }`}
               />
               <button
                 type="button"
                 onClick={() => setShowPasswords(!showPasswords)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
               >
                 {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
             {errorNueva && (
-              <p className="text-xs text-red-400 mt-1 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" /> {errorNueva}
+              <p className="text-xs text-red-600 mt-1 flex items-center gap-1 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errorNueva}
               </p>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-              Confirmar Contraseña
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">
+              Confirmar Contraseña <span className="text-[#c95454]">*</span>
             </label>
             <div className="relative">
+              <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type={showPasswords ? "text" : "password"}
                 value={confirmarContraseña}
@@ -239,16 +247,16 @@ export function ActivarCuenta() {
                   if (!touched.confirmar) setTouched((t) => ({ ...t, confirmar: true }));
                 }}
                 placeholder="Repite la contraseña"
-                className={`w-full px-4 py-2.5 bg-neutral-900/80 border rounded-xl text-white text-sm focus:outline-none transition ${
+                className={`w-full pl-10 pr-4 py-2.5 bg-gray-50 border rounded-xl text-gray-900 text-sm font-medium focus:outline-none focus:bg-white transition ${
                   errorConfirmar
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-neutral-700 focus:border-amber-500"
+                    ? "border-red-500 bg-red-50/40 focus:ring-2 focus:ring-red-400/30"
+                    : "border-gray-200 focus:border-[#c95454] focus:ring-2 focus:ring-[#c95454]/20"
                 }`}
               />
             </div>
             {errorConfirmar && (
-              <p className="text-xs text-red-400 mt-1 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" /> {errorConfirmar}
+              <p className="text-xs text-red-600 mt-1 flex items-center gap-1 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errorConfirmar}
               </p>
             )}
           </div>
@@ -256,11 +264,11 @@ export function ActivarCuenta() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-neutral-950 font-bold rounded-xl transition duration-200 shadow-lg shadow-amber-500/20 text-sm mt-4 flex items-center justify-center gap-2"
+            className="w-full py-3 bg-[#c95454] hover:bg-[#ad4242] disabled:opacity-50 text-white font-bold rounded-xl transition duration-200 shadow-sm text-sm mt-4 flex items-center justify-center gap-2 cursor-pointer"
           >
             {isLoading ? (
               <>
-                <div className="w-4 h-4 border-2 border-neutral-950 border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 <span>Activando cuenta...</span>
               </>
             ) : (
@@ -270,7 +278,7 @@ export function ActivarCuenta() {
         </form>
 
         <div className="mt-6 text-center">
-          <Link to="/login" className="text-xs text-amber-400 hover:underline">
+          <Link to="/login" className="text-xs font-semibold text-[#ad4242] hover:underline">
             ¿Ya activaste tu cuenta? Inicia sesión
           </Link>
         </div>

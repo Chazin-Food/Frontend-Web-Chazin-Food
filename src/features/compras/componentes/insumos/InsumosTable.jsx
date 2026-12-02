@@ -261,7 +261,7 @@ export function InsumosTable({
                     <button
                       onClick={() => (onRegistrarCompra || onReabastecer)(i)}
                       title="Registrar compra del insumo"
-                      className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 cursor-pointer"
+                      className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                       <ShoppingCart className="w-4 h-4" />
                     </button>
@@ -292,7 +292,7 @@ export function InsumosTable({
                     <button
                       onClick={() => onView(i)}
                       title="Ver detalles"
-                      className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 cursor-pointer"
+                      className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
@@ -301,7 +301,7 @@ export function InsumosTable({
                     <button
                       onClick={() => onEdit(i)}
                       title="Editar insumo"
-                      className="p-2 rounded-xl bg-red-50 dark:bg-red-950/30 text-[#F05454] cursor-pointer"
+                      className="p-2 rounded-xl bg-red-50 dark:bg-red-950/30 text-[#c95454] cursor-pointer"
                     >
                       <Edit className="w-4 h-4" />
                     </button>
@@ -531,7 +531,7 @@ export function InsumosTable({
                           <button
                             onClick={() => (onRegistrarCompra || onReabastecer)(i)}
                             title="Registrar compra del insumo"
-                            className="p-1 rounded-lg text-amber-600 dark:text-amber-400 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                           >
                             <ShoppingCart className="w-3.5 h-3.5" />
                           </button>
@@ -564,7 +564,7 @@ export function InsumosTable({
                           <button
                             onClick={() => onView(i)}
                             title="Ver detalles del insumo"
-                            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 transition-colors p-1 cursor-pointer"
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5 stroke-[2]" />
                           </button>
@@ -573,7 +573,7 @@ export function InsumosTable({
                           <button
                             onClick={() => onEdit(i)}
                             title="Editar insumo"
-                            className="text-[#F05454] dark:text-[#F05454] hover:text-[#d84343] transition-colors p-1 cursor-pointer"
+                            className="text-[#c95454] dark:text-[#c95454] hover:text-[#ad4242] transition-colors p-1 cursor-pointer"
                           >
                             <Edit className="w-3.5 h-3.5 stroke-[2]" />
                           </button>
@@ -649,7 +649,7 @@ export function InsumosTable({
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="w-7 h-7 rounded-full bg-[#F05454] text-white flex items-center justify-center font-bold text-xs mx-1">
+          <span className="w-7 h-7 rounded-full bg-[#c95454] text-white flex items-center justify-center font-bold text-xs mx-1">
             {safePage}
           </span>
           <button

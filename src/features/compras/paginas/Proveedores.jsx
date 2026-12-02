@@ -337,7 +337,7 @@ export function Proveedores() {
                     <span>Trazabilidad</span>
                   </button>
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-[#F05454] text-white font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
+                    <span className="absolute -top-1.5 -right-1.5 bg-[#c95454] text-white font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
                       {unreadCount}
                     </span>
                   )}
@@ -364,7 +364,7 @@ export function Proveedores() {
                 Filtros activos:
               </span>
               {filterEstado !== "Todos" && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#F05454] border border-red-200 dark:border-red-900/60 font-medium">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#c95454] border border-red-200 dark:border-red-900/60 font-medium">
                   <span>Estado: {filterEstado}</span>
                   <button type="button" onClick={() => setFilterEstado("Todos")} className="hover:text-red-700 cursor-pointer font-bold ml-0.5">×</button>
                 </span>
