@@ -127,7 +127,14 @@ export function ClienteCheckout() {
   const [isProcessingWompi, setIsProcessingWompi] = useState(false);
   const [stockConflictAlert, setStockConflictAlert] = useState(null);
   const [isAdjustingStock, setIsAdjustingStock] = useState(false);
+  const stockConflictRef = useRef(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+
+  useEffect(() => {
+    if (stockConflictAlert && stockConflictRef.current) {
+      stockConflictRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [stockConflictAlert]);
   const [fallbackOrdersCount, setFallbackOrdersCount] = useState(null);
   const [fichasLookup, setFichasLookup] = useState({
     byProduct: {},
@@ -1567,6 +1574,86 @@ export function ClienteCheckout() {
                 context="checkout"
               />
             </section>
+
+            {/* ── ALERTA DE STOCK COMPARTIDO (HTTP 409) DEBAJO DE LEGAL Y PRIVACIDAD ── */}
+            {stockConflictAlert && (
+              <section
+                ref={stockConflictRef}
+                role="alert"
+                className="rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300/90 dark:border-amber-700/60 p-4 sm:p-5 shadow-2xs space-y-3 text-xs animate-in fade-in duration-200"
+              >
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-sm font-extrabold text-amber-950 dark:text-amber-100 leading-snug">
+                      Stock insuficiente por ingredientes compartidos
+                    </h3>
+                    <p className="text-xs text-amber-900/90 dark:text-amber-200/90 leading-snug">
+                      Varios platos de tu pedido usan los mismos ingredientes frescos. Al sumarlos superan el inventario disponible actual:
+                    </p>
+                  </div>
+                </div>
+
+                {Array.isArray(stockConflictAlert.conflicts) && stockConflictAlert.conflicts.length > 0 && (
+                  <ul className="space-y-1.5 max-h-60 overflow-y-auto pr-1 scrollbar-thin">
+                    {stockConflictAlert.conflicts.map((c, idx) => (
+                      <li
+                        key={`${c.idInsumo || idx}-${c.insumoNombre}`}
+                        className="text-xs px-3 py-2 rounded-xl bg-white/90 dark:bg-gray-900/70 border border-amber-200/80 dark:border-amber-800/50 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-800 dark:text-gray-100 truncate">
+                            {c.insumoNombre}
+                          </span>
+                          {c.stockVigente !== null && c.requerido !== null ? (
+                            <span className="shrink-0 tabular-nums font-semibold text-amber-800 dark:text-amber-300">
+                              Disp: {Number(c.stockVigente.toFixed(2))} {c.unidad} · Req: {Number(c.requerido.toFixed(2))}
+                            </span>
+                          ) : (
+                            <span className="shrink-0 font-semibold text-amber-800 dark:text-amber-300">
+                              Agotado
+                            </span>
+                          )}
+                        </div>
+                        {Array.isArray(c.productos) && c.productos.length > 0 && (
+                          <p className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug">
+                            <span className="font-semibold text-amber-900/90 dark:text-amber-300/90">
+                              Productos afectados ({c.productos.length}):{" "}
+                            </span>
+                            {c.productos.join(", ")}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={isAdjustingStock}
+                    onClick={handleAutoAdjustCartStock}
+                    className="flex-1 min-w-[180px] py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+                  >
+                    {isAdjustingStock ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Ajustando...</span>
+                      </>
+                    ) : (
+                      <span>Ajustar carrito al stock real</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`${homePath}?openCart=1&stockConflict=1`)}
+                    className="py-2.5 px-4 rounded-xl bg-white dark:bg-gray-800 hover:bg-amber-100/70 dark:hover:bg-gray-700 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 font-bold text-xs transition cursor-pointer"
+                  >
+                    Editar carrito
+                  </button>
+                </div>
+              </section>
+            )}
           </div>
 
           {/* ══════════════════════════════════════════════════════════════════
@@ -1796,85 +1883,6 @@ export function ClienteCheckout() {
                     ))}
                   </div>
                 </div>
-
-                {/* Alerta estructurada cuando hay conflicto real de stock compartido (HTTP 409) */}
-                {stockConflictAlert && (
-                  <div
-                    role="alert"
-                    className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300/90 dark:border-amber-700/60 space-y-2.5 text-xs"
-                  >
-                    <div className="flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                      <div className="min-w-0 space-y-1">
-                        <p className="font-extrabold text-amber-950 dark:text-amber-100 leading-snug">
-                          Stock insuficiente por ingredientes compartidos
-                        </p>
-                        <p className="text-[11px] text-amber-900/90 dark:text-amber-200/90 leading-snug">
-                          Varios platos de tu pedido usan los mismos ingredientes frescos. Al sumarlos superan el inventario disponible actual:
-                        </p>
-                      </div>
-                    </div>
-
-                    {Array.isArray(stockConflictAlert.conflicts) && stockConflictAlert.conflicts.length > 0 && (
-                      <ul className="space-y-1.5 max-h-44 overflow-y-auto pr-1 scrollbar-thin">
-                        {stockConflictAlert.conflicts.map((c, idx) => (
-                          <li
-                            key={`${c.idInsumo || idx}-${c.insumoNombre}`}
-                            className="text-[11px] px-2.5 py-1.5 rounded-lg bg-white/85 dark:bg-gray-900/65 border border-amber-200/80 dark:border-amber-800/50 space-y-0.5"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-slate-800 dark:text-gray-100 truncate">
-                                {c.insumoNombre}
-                              </span>
-                              {c.stockVigente !== null && c.requerido !== null ? (
-                                <span className="shrink-0 tabular-nums font-semibold text-amber-800 dark:text-amber-300">
-                                  Disp: {Number(c.stockVigente.toFixed(2))} {c.unidad} · Req: {Number(c.requerido.toFixed(2))}
-                                </span>
-                              ) : (
-                                <span className="shrink-0 font-semibold text-amber-800 dark:text-amber-300">
-                                  Agotado
-                                </span>
-                              )}
-                            </div>
-                            {Array.isArray(c.productos) && c.productos.length > 0 && (
-                              <p className="text-[10.5px] text-slate-600 dark:text-gray-400 leading-snug">
-                                <span className="font-semibold text-amber-900/90 dark:text-amber-300/90">
-                                  Productos afectados ({c.productos.length}):{" "}
-                                </span>
-                                {c.productos.join(", ")}
-                              </p>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <div className="flex flex-wrap gap-2 pt-0.5">
-                      <button
-                        type="button"
-                        disabled={isAdjustingStock}
-                        onClick={handleAutoAdjustCartStock}
-                        className="flex-1 min-w-[160px] py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11.5px] transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
-                      >
-                        {isAdjustingStock ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>Ajustando...</span>
-                          </>
-                        ) : (
-                          <span>Ajustar carrito al stock real</span>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`${homePath}?openCart=1&stockConflict=1`)}
-                        className="py-2 px-3 rounded-lg bg-white dark:bg-gray-800 hover:bg-amber-100/70 dark:hover:bg-gray-700 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 font-bold text-[11.5px] transition cursor-pointer"
-                      >
-                        Editar carrito
-                      </button>
-                    </div>
-                  </div>
-                )}
 
                 {/* Botón principal de pago con Wompi */}
                 <div className="space-y-1.5">
