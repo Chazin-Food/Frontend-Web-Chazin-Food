@@ -111,7 +111,7 @@ export function RolDetalleView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-[#F05454] dark:hover:text-[#F05454] transition-colors cursor-pointer self-start"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#ad4242] dark:hover:text-rose-300 transition-colors cursor-pointer self-start"
         >
           <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
           <span>Volver a Gestión de Roles</span>
@@ -121,7 +121,7 @@ export function RolDetalleView({
           <button
             type="button"
             onClick={() => onEdit(rol)}
-            className="px-5 py-2 rounded-2xl text-white text-xs sm:text-sm font-bold bg-[#F05454] hover:bg-[#d94444] transition-all shadow-sm flex items-center gap-2 cursor-pointer self-end sm:self-auto"
+            className="px-5 py-2 rounded-2xl text-white text-xs sm:text-sm font-bold bg-[#c95454] hover:bg-[#ad4242] transition-all shadow-xs flex items-center gap-2 cursor-pointer self-end sm:self-auto"
           >
             <Edit className="w-4 h-4 stroke-[2.2]" />
             <span>Editar Rol</span>
@@ -133,8 +133,8 @@ export function RolDetalleView({
       <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-gray-100 dark:border-gray-800 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-[#F05454] border border-rose-100/80 dark:border-rose-900/40 flex items-center justify-center shrink-0">
-              <Shield className="w-6 h-6 stroke-[2.2]" />
+            <div className="w-12 h-12 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#c95454] border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shrink-0">
+              <Shield className="w-6 h-6 stroke-[2]" />
             </div>
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
@@ -145,7 +145,7 @@ export function RolDetalleView({
                   ID #{rol.id}
                 </span>
                 {isAdministrador && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/50 text-[#F05454] border border-rose-200/70 dark:border-rose-900/60">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#fff5f5] dark:bg-rose-950/50 text-[#ad4242] dark:text-rose-300 border border-[#f5cfcf] dark:border-rose-900/60">
                     Rol del Sistema
                   </span>
                 )}
@@ -159,7 +159,7 @@ export function RolDetalleView({
           <span
             className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold shrink-0 self-start ${
               isActivo
-                ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300"
+                ? "bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50"
                 : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
             }`}
           >
@@ -167,10 +167,10 @@ export function RolDetalleView({
           </span>
         </div>
 
-        {/* Resumen numérico del rol */}
+        {/* Resumen numérico del rol (iconografía monocromática limpia) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
-          <div className="p-3.5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/25 border border-blue-100 dark:border-blue-900/40 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300 flex items-center justify-center shrink-0">
+          <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-gray-800/40 border border-slate-200/70 dark:border-gray-700/60 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
               <Users className="w-5 h-5" />
             </div>
             <div>
@@ -183,8 +183,8 @@ export function RolDetalleView({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-100 dark:border-emerald-900/40 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-gray-800/40 border border-slate-200/70 dark:border-gray-700/60 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
               <Layers className="w-5 h-5" />
             </div>
             <div>
@@ -198,8 +198,8 @@ export function RolDetalleView({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-100 dark:border-indigo-900/40 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+          <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-gray-800/40 border border-slate-200/70 dark:border-gray-700/60 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
@@ -234,7 +234,7 @@ export function RolDetalleView({
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
                 placeholder="Buscar módulo..."
-                className="w-full sm:w-56 pl-9 pr-3 py-2 bg-slate-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F05454]/40"
+                className="w-full sm:w-56 pl-9 pr-3 py-2 bg-slate-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#c95454]/35"
               />
             </div>
 
@@ -244,7 +244,7 @@ export function RolDetalleView({
                 onClick={() => setShowOnlyActive(true)}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   showOnlyActive
-                    ? "bg-white dark:bg-gray-700 text-[#F05454] shadow-2xs"
+                    ? "bg-white dark:bg-gray-700 text-[#ad4242] dark:text-rose-300 shadow-2xs"
                     : "text-gray-500 dark:text-gray-400 hover:text-gray-700"
                 }`}
               >
@@ -255,7 +255,7 @@ export function RolDetalleView({
                 onClick={() => setShowOnlyActive(false)}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   !showOnlyActive
-                    ? "bg-white dark:bg-gray-700 text-[#F05454] shadow-2xs"
+                    ? "bg-white dark:bg-gray-700 text-[#ad4242] dark:text-rose-300 shadow-2xs"
                     : "text-gray-500 dark:text-gray-400 hover:text-gray-700"
                 }`}
               >

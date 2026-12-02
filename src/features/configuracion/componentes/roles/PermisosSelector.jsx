@@ -23,6 +23,7 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
   const [stateMap, setStateMap] = useState(() => parsePermisosYPrivilegios(value));
   const [expandedGroups, setExpandedGroups] = useState({ configuracion: true, compras: true, produccion: true, ventas: true });
   const [searchFilter, setSearchFilter] = useState("");
+  const [activePlantilla, setActivePlantilla] = useState(null);
 
   // Sincronizar si value cambia desde fuera
   useEffect(() => {
@@ -126,6 +127,7 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
   // Plantillas rápidas
   const aplicarPlantilla = (tipo) => {
     const templateState = getPlantillaRol(tipo);
+    setActivePlantilla(tipo);
     updateStateAndEmit(templateState);
   };
 
@@ -177,57 +179,54 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
             placeholder="Buscar módulo o permiso..."
-            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F05454]/40"
+            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#c95454]/35"
           />
         </div>
 
         {/* Resumen de selección */}
-        <div className="flex items-center gap-2 text-xs font-semibold px-3 py-2 bg-slate-100 dark:bg-gray-800 rounded-xl text-slate-700 dark:text-gray-300 shrink-0">
-          <ShieldCheck className="w-4 h-4 text-[#F05454]" />
+        <div className="flex items-center gap-2 text-xs font-semibold px-3 py-2 bg-slate-50 dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 rounded-xl text-slate-700 dark:text-gray-300 shrink-0">
+          <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span>
             {stats.modulosActivos} de {TOTAL_MODULOS} módulos • {stats.privilegiosActivos} privilegios
           </span>
         </div>
       </div>
 
-      {/* Botones de plantillas rápidas: una fila deslizable en móvil, wrap en escritorio */}
+      {/* Botones de plantillas rápidas: tonos neutros y pasteles suaves sin saturación */}
       <div className="flex items-center gap-1.5 pt-0.5 overflow-x-auto sm:flex-wrap no-scrollbar touch-scroll-x pb-0.5">
-        <span className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mr-0.5 flex items-center gap-1 shrink-0 whitespace-nowrap">
-          <Sparkles className="w-3 h-3 text-amber-500" />
+        <span className="text-[11px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mr-1 flex items-center gap-1 shrink-0 whitespace-nowrap">
+          <Sparkles className="w-3 h-3 text-slate-400 dark:text-slate-500" />
           Plantillas:
         </span>
+        {[
+          { key: "admin", label: "Administrador" },
+          { key: "cocinero", label: "Cocinero" },
+          { key: "vendedor", label: "Vendedor" },
+          { key: "cliente", label: "Cliente" }
+        ].map((tpl) => {
+          const isTplActive = activePlantilla === tpl.key;
+          return (
+            <button
+              key={tpl.key}
+              type="button"
+              onClick={() => aplicarPlantilla(tpl.key)}
+              className={`px-3 py-1 text-xs font-medium rounded-lg border transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+                isTplActive
+                  ? "bg-[#fff5f5] dark:bg-rose-950/35 text-[#ad4242] dark:text-rose-200 border-[#f3c8c8] dark:border-rose-800/60 font-semibold shadow-2xs"
+                  : "bg-slate-50 dark:bg-gray-800/80 text-slate-600 dark:text-slate-300 border-slate-200/90 dark:border-gray-700 hover:bg-slate-100/90 dark:hover:bg-gray-700/80 hover:text-slate-800 dark:hover:text-white"
+              }`}
+            >
+              {tpl.label}
+            </button>
+          );
+        })}
         <button
           type="button"
-          onClick={() => aplicarPlantilla("admin")}
-          className="px-2.5 py-1 text-xs font-medium rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 hover:bg-purple-100 transition-colors shrink-0 whitespace-nowrap cursor-pointer"
-        >
-          Administrador
-        </button>
-        <button
-          type="button"
-          onClick={() => aplicarPlantilla("cocinero")}
-          className="px-2.5 py-1 text-xs font-medium rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors shrink-0 whitespace-nowrap cursor-pointer"
-        >
-          Cocinero
-        </button>
-        <button
-          type="button"
-          onClick={() => aplicarPlantilla("vendedor")}
-          className="px-2.5 py-1 text-xs font-medium rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition-colors shrink-0 whitespace-nowrap cursor-pointer"
-        >
-          Vendedor
-        </button>
-        <button
-          type="button"
-          onClick={() => aplicarPlantilla("cliente")}
-          className="px-2.5 py-1 text-xs font-medium rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-colors shrink-0 whitespace-nowrap cursor-pointer"
-        >
-          Cliente
-        </button>
-        <button
-          type="button"
-          onClick={() => updateStateAndEmit(parsePermisosYPrivilegios([]))}
-          className="px-2.5 py-1 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 transition-colors flex items-center gap-1 sm:ml-auto shrink-0 whitespace-nowrap cursor-pointer"
+          onClick={() => {
+            setActivePlantilla(null);
+            updateStateAndEmit(parsePermisosYPrivilegios([]));
+          }}
+          className="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100/80 dark:bg-gray-800 text-slate-500 dark:text-gray-400 border border-slate-200/70 dark:border-gray-700 hover:bg-slate-200/80 hover:text-slate-700 transition-colors flex items-center gap-1 sm:ml-auto shrink-0 whitespace-nowrap cursor-pointer"
           title="Deseleccionar todos"
         >
           <RotateCcw className="w-3 h-3" />
@@ -310,9 +309,9 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
                 key={grupo.id}
                 className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
                   isAllGroupSelected
-                    ? "border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/20 dark:bg-emerald-950/10"
+                    ? "border-emerald-200/90 dark:border-emerald-800/60 bg-emerald-50/25 dark:bg-emerald-950/15"
                     : isPartial
-                    ? "border-amber-200 dark:border-amber-800/60 bg-amber-50/20 dark:bg-amber-950/10"
+                    ? "border-emerald-200/70 dark:border-emerald-800/40 bg-emerald-50/10 dark:bg-emerald-950/10"
                     : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-850"
                 }`}
               >
@@ -333,7 +332,7 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
                       )}
                     </button>
 
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isAllGroupSelected ? "bg-emerald-500 text-white" : isPartial ? "bg-amber-500 text-white" : "bg-slate-100 dark:bg-gray-800 text-slate-500"}`}>
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isAllGroupSelected ? "bg-emerald-500/90 text-white" : isPartial ? "bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50" : "bg-slate-100 dark:bg-gray-800 text-slate-500"}`}>
                       <IconComponent className="w-4 h-4 stroke-[2]" />
                     </div>
 
@@ -342,7 +341,7 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
                         {grupo.nombre}
                       </span>
                       {activeSubCount > 0 && (
-                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full text-white shrink-0 ${isAllGroupSelected ? "bg-emerald-500" : "bg-amber-500"}`}>
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isAllGroupSelected ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60" : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40"}`}>
                           {activeSubCount}/{subIds.length}
                         </span>
                       )}
@@ -356,11 +355,11 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
                     title={isAllGroupSelected ? "Deseleccionar todos" : "Seleccionar todos"}
                   >
                     {isAllGroupSelected ? (
-                      <div className="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+                      <div className="w-7 h-7 rounded-full bg-emerald-500/90 text-white flex items-center justify-center shadow-xs">
                         <Check className="w-4 h-4 stroke-[3]" />
                       </div>
                     ) : isPartial ? (
-                      <div className="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs font-bold text-xs">
+                      <div className="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700/60 flex items-center justify-center font-bold text-xs">
                         -
                       </div>
                     ) : (

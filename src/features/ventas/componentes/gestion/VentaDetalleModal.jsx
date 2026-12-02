@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from "react";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import {
   X,
   CheckCircle2,
@@ -124,7 +125,7 @@ export function validateTiempoEstimado(text = "") {
   };
 }
 
-export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntrega, onVentaUpdated, canEdit = true }) {
+export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntrega, onVentaUpdated, canEdit = true, asPageView = false }) {
   let obsMeta = {};
   if (venta?.observaciones) {
     try {
@@ -432,10 +433,32 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-      <div className="relative bg-white dark:bg-gray-900 rounded-[28px] max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92dvh] border border-gray-100 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-200">
-        {/* Header con degradado Coral */}
-        <div className="bg-gradient-to-r from-[#d84040] via-[#e05454] to-[#f05454] text-white p-5 sm:p-6 relative shrink-0">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Ventas"
+      pageMaxWidthClass="max-w-4xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
+      cardClassName="relative bg-white dark:bg-gray-900 rounded-[28px] max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92dvh] border border-gray-100 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-200"
+      afterCard={
+        agregarProductosOpen ? (
+          <Suspense fallback={null}>
+            <AgregarProductosPedidoModal
+              isOpen={agregarProductosOpen}
+              onClose={() => setAgregarProductosOpen(false)}
+              venta={venta}
+              onProductosAgregados={(updated) => {
+                if (updated && onVentaUpdated) {
+                  onVentaUpdated(updated);
+                }
+              }}
+            />
+          </Suspense>
+        ) : null
+      }
+    >
+        {/* Header con degradado Coral Pastel */}
+        <div className="bg-gradient-to-r from-[#d96666] via-[#c95454] to-[#bd4d4d] text-white p-5 sm:p-6 relative shrink-0">
           <button
             onClick={onClose}
             className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 text-white transition cursor-pointer"
@@ -1109,26 +1132,10 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             onClick={onClose}
             className="px-6 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold text-xs sm:text-sm transition cursor-pointer"
           >
-            Cerrar
+            {asPageView ? "Volver a Ventas" : "Cerrar"}
           </button>
         </div>
-      </div>
-
-      {agregarProductosOpen && (
-        <Suspense fallback={null}>
-          <AgregarProductosPedidoModal
-            isOpen={agregarProductosOpen}
-            onClose={() => setAgregarProductosOpen(false)}
-            venta={venta}
-            onProductosAgregados={(updated) => {
-              if (updated && onVentaUpdated) {
-                onVentaUpdated(updated);
-              }
-            }}
-          />
-        </Suspense>
-      )}
-    </div>
+    </ModalOrPageView>
   );
 }
 

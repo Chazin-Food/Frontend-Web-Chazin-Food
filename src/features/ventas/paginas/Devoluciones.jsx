@@ -121,6 +121,42 @@ export default function Devoluciones() {
     }
   };
 
+  // Vistas completas (2.8) para Nueva Devolución y Detalle / Resolución
+  if (nuevaModalOpen) {
+    return (
+      <Suspense fallback={null}>
+        <NuevaDevolucionModal
+          asPageView
+          isOpen={nuevaModalOpen}
+          onClose={() => setNuevaModalOpen(false)}
+          onSubmit={async (payload) => {
+            const ok = await crearDevolucion(payload);
+            if (ok) setNuevaModalOpen(false);
+            return ok;
+          }}
+          onCheckElegibilidad={verificarElegibilidadVenta}
+          politicas={politicas}
+        />
+      </Suspense>
+    );
+  }
+
+  if (detailModalOpen && activeSelectedDevolucion) {
+    return (
+      <DevolucionDetalleModal
+        asPageView
+        isOpen={detailModalOpen}
+        onClose={handleCloseDetail}
+        devolucion={activeSelectedDevolucion}
+        onAprobar={aprobarDevolucion}
+        onRechazar={rechazarDevolucion}
+        onCompletar={completarDevolucion}
+        onActualizarReembolso={actualizarReembolso}
+        canManage={canManage}
+      />
+    );
+  }
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 w-full space-y-6">
       {/* Top Header */}
@@ -242,35 +278,6 @@ export default function Devoluciones() {
           onResolve={handleOpenResolve}
           canManage={canManage}
         />
-      )}
-
-      {/* Modal Detalle y Resolución */}
-      <DevolucionDetalleModal
-        isOpen={detailModalOpen}
-        onClose={handleCloseDetail}
-        devolucion={activeSelectedDevolucion}
-        onAprobar={aprobarDevolucion}
-        onRechazar={rechazarDevolucion}
-        onCompletar={completarDevolucion}
-        onActualizarReembolso={actualizarReembolso}
-        canManage={canManage}
-      />
-
-      {/* Modal Nueva Devolución para Staff */}
-      {nuevaModalOpen && (
-        <Suspense fallback={null}>
-          <NuevaDevolucionModal
-            isOpen={nuevaModalOpen}
-            onClose={() => setNuevaModalOpen(false)}
-            onSubmit={async (payload) => {
-              const ok = await crearDevolucion(payload);
-              if (ok) setNuevaModalOpen(false);
-              return ok;
-            }}
-            onCheckElegibilidad={verificarElegibilidadVenta}
-            politicas={politicas}
-          />
-        </Suspense>
       )}
     </div>
   );

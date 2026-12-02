@@ -138,7 +138,7 @@ export function RolFormView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-[#F05454] dark:hover:text-[#F05454] transition-colors cursor-pointer self-start"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-[#c95454] dark:hover:text-red-300 transition-colors cursor-pointer self-start"
         >
           <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
           <span>Volver a Gestión de Roles</span>
@@ -158,8 +158,8 @@ export function RolFormView({
             disabled={isSubmitDisabled}
             className={`px-5 py-2 rounded-2xl text-white text-xs sm:text-sm font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer ${
               isSubmitDisabled
-                ? "bg-[#F05454]/60 cursor-not-allowed shadow-none"
-                : "bg-[#F05454] hover:bg-[#d94444]"
+                ? "bg-[#c95454]/55 cursor-not-allowed shadow-none"
+                : "bg-[#c95454] hover:bg-[#ad4242]"
             }`}
           >
             {isSubmitting ? (
@@ -181,11 +181,7 @@ export function RolFormView({
       <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-gray-100 dark:border-gray-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center border shrink-0 ${
-              isPermisosOnly
-                ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-100 dark:border-indigo-900/40"
-                : "bg-rose-50 dark:bg-rose-950/40 text-[#F05454] border-rose-100/80 dark:border-rose-900/40"
-            }`}
+            className="w-12 h-12 rounded-2xl flex items-center justify-center border shrink-0 bg-[#fff5f5] dark:bg-rose-950/35 text-[#c95454] dark:text-rose-300 border-[#f6d6d7] dark:border-rose-900/40"
           >
             {isPermisosOnly ? (
               <Key className="w-6 h-6 stroke-[2.2]" />
@@ -316,10 +312,10 @@ export function RolFormView({
           <button
             type="submit"
             disabled={isSubmitDisabled}
-            className={`px-6 py-2.5 rounded-2xl text-white text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer ${
+            className={`px-6 py-2.5 rounded-2xl text-white text-xs sm:text-sm font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer ${
               isSubmitDisabled
-                ? "bg-[#F05454]/60 cursor-not-allowed shadow-none"
-                : "bg-[#F05454] hover:bg-[#d94444]"
+                ? "bg-[#c95454]/55 cursor-not-allowed shadow-none"
+                : "bg-[#c95454] hover:bg-[#ad4242]"
             }`}
           >
             {isSubmitting ? (

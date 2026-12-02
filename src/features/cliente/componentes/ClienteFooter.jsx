@@ -10,26 +10,26 @@ export function ClienteFooter() {
   const [ayudaOpen, setAyudaOpen] = useState(false);
 
   return (
-    <footer className="w-full bg-slate-950 text-slate-200 border-t border-slate-800/80 mt-16 relative overflow-hidden transition-colors">
-      {/* Background Decorative Ambient Glow */}
-      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 bg-red-600/10 blur-3xl pointer-events-none rounded-full" />
+    <footer className="w-full bg-gradient-to-b from-[#fff5f5] to-[#fdecec] dark:from-[#121a24] dark:to-[#111822] text-slate-700 dark:text-slate-200 border-t border-[#f5d4d4] dark:border-slate-800/80 mt-12 relative overflow-hidden transition-colors">
+      {/* Background Decorative Ambient Pastel Glow */}
+      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 bg-[#efb1b3]/25 dark:bg-rose-500/10 blur-3xl pointer-events-none rounded-full" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
           {/* Brand Info */}
           <div className="space-y-4">
             <Link to="/" className="inline-flex items-center gap-3 group">
-              <div className="w-12 h-12 rounded-2xl bg-white p-2 shadow-lg border border-red-500/20 group-hover:scale-105 transition-transform flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-white p-2 shadow-xs border border-[#f5d4d4] dark:border-slate-700 group-hover:scale-105 transition-transform flex items-center justify-center">
                 <img src={logoImg} alt="Chazin Food" width="48" height="48" loading="lazy" decoding="async" className="w-full h-full object-contain" />
               </div>
               <div>
-                <span className="text-xl font-black text-white tracking-tight flex items-center gap-1.5">
-                  Chazin <span className="text-[#F05454]">Food</span>
+                <span className="text-xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-1.5">
+                  Chazin <span className="text-[#c95454] dark:text-[#eb9496]">Food</span>
                 </span>
-                <span className="text-[11px] text-slate-400 font-medium block">Sabor artesanal auténtico</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium block">Sabor artesanal auténtico</span>
               </div>
             </Link>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               Las mejores hamburguesas, perros calientes, salchipapas y comida rápida artesanal de Medellín. Calidad premium y frescura en cada mordisco.
             </p>
             <div className="flex items-center gap-2 pt-1">
@@ -38,7 +38,7 @@ export function ClienteFooter() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram Chazin Food"
-                className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 hover:border-pink-500/50 hover:bg-pink-500/10 hover:text-pink-400 flex items-center justify-center text-slate-400 transition"
+                className="w-8 h-8 rounded-xl bg-white/90 dark:bg-slate-900 border border-[#f5d4d4] dark:border-slate-800 hover:border-[#c95454] hover:text-[#c95454] flex items-center justify-center text-slate-500 dark:text-slate-400 transition"
               >
                 <Instagram className="w-4 h-4" />
               </a>
@@ -47,61 +47,61 @@ export function ClienteFooter() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram Saimon Bread"
-                className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 hover:bg-amber-500/10 hover:text-amber-400 flex items-center justify-center text-slate-400 transition"
+                className="w-8 h-8 rounded-xl bg-white/90 dark:bg-slate-900 border border-[#f5d4d4] dark:border-slate-800 hover:border-[#c95454] hover:text-[#c95454] flex items-center justify-center text-slate-500 dark:text-slate-400 transition"
               >
                 <Instagram className="w-4 h-4" />
               </a>
-              <span className="text-[11px] text-slate-500 ml-1">@chazinfood • @saimonbread</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-1">@chazinfood • @saimonbread</span>
             </div>
           </div>
 
           {/* Horario de Atención */}
           <div className="space-y-3">
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#F05454]" /> Horario
+            <h4 className="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[#c95454]" /> Horario
             </h4>
-            <div className="space-y-2 text-xs text-slate-400">
-              <div className="flex justify-between py-1 border-b border-slate-800/60">
+            <div className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
+              <div className="flex justify-between py-1 border-b border-[#f5d4d4]/70 dark:border-slate-800/60">
                 <span>Lunes - Jueves:</span>
-                <span className="font-semibold text-slate-200">4:00 PM - 11:00 PM</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200">4:00 PM - 11:00 PM</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-slate-800/60">
+              <div className="flex justify-between py-1 border-b border-[#f5d4d4]/70 dark:border-slate-800/60">
                 <span>Viernes - Sábado:</span>
-                <span className="font-semibold text-slate-200">4:00 PM - 12:00 AM</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200">4:00 PM - 12:00 AM</span>
               </div>
               <div className="flex justify-between py-1">
                 <span>Domingos y Festivos:</span>
-                <span className="font-semibold text-slate-200">4:00 PM - 11:00 PM</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200">4:00 PM - 11:00 PM</span>
               </div>
             </div>
           </div>
 
           {/* Contacto Oficial */}
           <div className="space-y-3">
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Phone className="w-4 h-4 text-[#F05454]" /> Contacto Directo
+            <h4 className="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <Phone className="w-4 h-4 text-[#c95454]" /> Contacto Directo
             </h4>
-            <ul className="space-y-2.5 text-xs text-slate-400">
+            <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400">
               <li className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-[#c95454] shrink-0 mt-0.5" />
                 <span>Cl. 21 #80-21, Belén, Medellín, Antioquia</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
+                <Phone className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <a
                   href="https://wa.me/573192028562"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-emerald-400 transition font-medium"
+                  className="hover:text-emerald-700 dark:hover:text-emerald-400 transition font-medium"
                 >
                   +57 319 202 8562 (WhatsApp / Pedidos)
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-amber-400 shrink-0" />
+                <Mail className="w-4 h-4 text-[#c95454] shrink-0" />
                 <a
                   href="mailto:simonpaniagua2907@gmail.com"
-                  className="hover:text-amber-400 transition font-medium break-all"
+                  className="hover:text-[#ad4242] dark:hover:text-rose-300 transition font-medium break-all"
                 >
                   simonpaniagua2907@gmail.com
                 </a>
@@ -111,22 +111,22 @@ export function ClienteFooter() {
 
           {/* Redes y Marcas Aliadas */}
           <div className="space-y-3">
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#F05454]" /> Nuestras Marcas
+            <h4 className="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#c95454]" /> Nuestras Marcas
             </h4>
             <div className="space-y-2">
               <a
                 href="https://instagram.com/chazinfood"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-red-500/40 transition group"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-white/90 dark:bg-slate-900 border border-[#f5d4d4]/80 dark:border-slate-800 hover:border-[#c95454]/60 transition group shadow-2xs"
               >
-                <div className="w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-lg bg-[#fff5f5] dark:bg-rose-950/50 text-[#c95454] dark:text-rose-300 border border-[#f5d4d4] dark:border-rose-800/40 flex items-center justify-center font-bold text-xs">
                   CF
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-white group-hover:text-red-400 transition">Chazin Food</p>
-                  <p className="text-[10px] text-slate-400">@chazinfood en Instagram</p>
+                  <p className="text-xs font-bold text-slate-800 dark:text-white group-hover:text-[#ad4242] dark:group-hover:text-rose-300 transition">Chazin Food</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">@chazinfood en Instagram</p>
                 </div>
               </a>
 
@@ -134,14 +134,14 @@ export function ClienteFooter() {
                 href="https://instagram.com/saimonbread"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/40 transition group"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-white/90 dark:bg-slate-900 border border-[#f5d4d4]/80 dark:border-slate-800 hover:border-[#c95454]/60 transition group shadow-2xs"
               >
-                <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-lg bg-[#fff5f5] dark:bg-rose-950/50 text-[#c95454] dark:text-rose-300 border border-[#f5d4d4] dark:border-rose-800/40 flex items-center justify-center font-bold text-xs">
                   SB
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-white group-hover:text-amber-400 transition">Saimon Bread</p>
-                  <p className="text-[10px] text-slate-400">@saimonbread en Instagram</p>
+                  <p className="text-xs font-bold text-slate-800 dark:text-white group-hover:text-[#ad4242] dark:group-hover:text-rose-300 transition">Saimon Bread</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">@saimonbread en Instagram</p>
                 </div>
               </a>
             </div>
@@ -149,47 +149,47 @@ export function ClienteFooter() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-slate-800/80 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div className="pt-7 border-t border-[#f5d4d4]/80 dark:border-slate-800/80 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <p className="text-center md:text-left">
-            © 2026 <strong className="text-slate-300 font-semibold">Chazin Food</strong>. Todos los derechos reservados.
+            © 2026 <strong className="text-slate-700 dark:text-slate-300 font-semibold">Chazin Food</strong>. Todos los derechos reservados.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <button
               type="button"
               onClick={() => setLegalModal({ open: true, tab: "terminos" })}
-              className="inline-flex items-center gap-1 hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
+              className="inline-flex items-center gap-1 hover:text-[#ad4242] dark:hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
             >
-              <FileText className="w-3.5 h-3.5 text-[#F05454]" />
+              <FileText className="w-3.5 h-3.5 text-[#c95454]" />
               <span>Términos y Condiciones</span>
             </button>
-            <span className="hidden sm:inline">•</span>
+            <span className="hidden sm:inline text-[#efb1b3]">•</span>
             <button
               type="button"
               onClick={() => setLegalModal({ open: true, tab: "datos" })}
-              className="inline-flex items-center gap-1 hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
+              className="inline-flex items-center gap-1 hover:text-[#ad4242] dark:hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#c95454]" />
               <span>Tratamiento y Política de Datos</span>
             </button>
-            <span className="hidden sm:inline">•</span>
+            <span className="hidden sm:inline text-[#efb1b3]">•</span>
             <button
               type="button"
               onClick={() => setLegalModal({ open: true, tab: "licencia" })}
-              className="inline-flex items-center gap-1 hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
+              className="inline-flex items-center gap-1 hover:text-[#ad4242] dark:hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
             >
-              <Scale className="w-3.5 h-3.5 text-sky-400" />
+              <Scale className="w-3.5 h-3.5 text-[#c95454]" />
               <span>Licenciamiento</span>
             </button>
-            <span className="hidden sm:inline">•</span>
+            <span className="hidden sm:inline text-[#efb1b3]">•</span>
             <button
               type="button"
               onClick={() => setAyudaOpen(true)}
-              className="inline-flex items-center gap-1 hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
+              className="inline-flex items-center gap-1 hover:text-[#ad4242] dark:hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
             >
-              <HelpCircle className="w-3.5 h-3.5 text-amber-400" />
+              <HelpCircle className="w-3.5 h-3.5 text-[#c95454]" />
               <span>Ayuda en Línea</span>
             </button>
-            <span className="hidden sm:inline">•</span>
+            <span className="hidden sm:inline text-[#efb1b3]">•</span>
             <span>Medellín, Colombia</span>
           </div>
         </div>

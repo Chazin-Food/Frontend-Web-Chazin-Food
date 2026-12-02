@@ -15,6 +15,7 @@ import {
   ShieldAlert
 } from "lucide-react";
 import { useNotifications } from "@/shared/hooks/useNotifications";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import {
   DatosReembolsoFields,
   INITIAL_DATOS_REEMBOLSO,
@@ -27,7 +28,8 @@ export function NuevaDevolucionModal({
   onClose,
   onSubmit,
   onCheckElegibilidad,
-  politicas
+  politicas,
+  asPageView = false
 }) {
   const notify = useNotifications();
 
@@ -239,13 +241,18 @@ export function NuevaDevolucionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl w-full max-w-3xl lg:max-w-4xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden my-4 max-h-[94dvh] flex flex-col">
-        
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Devoluciones"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl w-full max-w-3xl lg:max-w-4xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden my-4 max-h-[94dvh] flex flex-col"
+    >
         {/* Header Compacto */}
         <div className="px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0 bg-gray-50/70 dark:bg-gray-800/50">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-rose-950/50 text-[#c95454] dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shadow-2xs">
               <RotateCcw className="w-4 h-4" />
             </div>
             <div>
@@ -554,14 +561,13 @@ export function NuevaDevolucionModal({
             <button
               type="submit"
               disabled={submitting || !ventaInfo || prodsDevueltos.length === 0}
-              className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-all shadow-md shadow-red-600/20 active:scale-95"
+              className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] disabled:opacity-50 transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               {submitting ? "Registrando..." : "Registrar Devolución"}
             </button>
           </div>
         </form>
 
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

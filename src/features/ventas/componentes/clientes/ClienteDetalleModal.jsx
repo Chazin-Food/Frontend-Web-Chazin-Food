@@ -1,8 +1,9 @@
 import { X, Mail, Phone, MapPin, TrendingUp, Clock, Calendar, AlertCircle } from "lucide-react";
 import { formatNombreCompleto, formatDireccion } from "@/shared/utils/validationUtils";
 import { FidelidadBadge, getFidelidadConfig } from "@/shared/components/ui/FidelidadBadge";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
-export function ClienteDetalleModal({ isOpen, onClose, cliente }) {
+export function ClienteDetalleModal({ isOpen, onClose, cliente, asPageView = false }) {
   if (!isOpen || !cliente) return null;
 
   const tipoCliente = cliente.tipo || (cliente.esVip ? "VIP" : "Nuevo");
@@ -73,8 +74,14 @@ export function ClienteDetalleModal({ isOpen, onClose, cliente }) {
   const descuentoTag = fidelidadTheme.finalDesc > 0 ? `${fidelidadTheme.finalDesc}% de descuento` : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-xl w-full shadow-2xl relative border border-gray-100 dark:border-gray-800 max-h-[92dvh] overflow-y-auto overflow-x-hidden no-scrollbar">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Clientes"
+      pageMaxWidthClass="max-w-4xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl max-w-xl w-full shadow-2xl relative border border-gray-100 dark:border-gray-800 max-h-[92dvh] overflow-y-auto overflow-x-hidden no-scrollbar"
+    >
         {/* Acento visual superior dinámico por nivel de fidelidad */}
         <div className={`h-1.5 w-full ${fidelidadTheme.accentBarCls}`} />
 
@@ -244,12 +251,11 @@ export function ClienteDetalleModal({ isOpen, onClose, cliente }) {
             onClick={onClose}
             className="px-6 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs rounded-xl transition-colors cursor-pointer"
           >
-            Cerrar
+            {asPageView ? "Volver a Clientes" : "Cerrar"}
           </button>
         </div>
 
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

@@ -60,10 +60,10 @@ test('formatEventoToppingsText and isToppingEvento format and detect courtesy to
   assert.equal(formatTipoEvento('Añadir Insumos'), 'Topping Extra');
 });
 
-test('EVENT_UI_THEME keeps unified brand crimson tokens with no orange/amber classes', () => {
+test('EVENT_UI_THEME keeps unified brand pastel red tokens with no orange/amber classes', () => {
   const allTokens = Object.values(EVENT_UI_THEME).join(' ');
-  assert.match(allTokens, /#881337/);
-  assert.match(allTokens, /#9F1239/);
+  assert.match(allTokens, /#c95454/);
+  assert.match(allTokens, /#ad4242/);
   assert.doesNotMatch(allTokens, /\b(orange|amber|yellow)-/);
 });
 

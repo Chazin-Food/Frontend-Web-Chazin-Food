@@ -13,6 +13,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { NumberInput } from "@/shared/components/ui/NumberInput";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import { FichaTecnicaInsumo } from "@/features/fichas-tecnicas/componentes/FichaTecnicaInsumo";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
 import { FoodIcon, AVAILABLE_FOOD_SLUGS } from "@/shared/components/ui/FoodIcon";
@@ -22,7 +23,7 @@ import { validateTexto, validateNumeroPositivo, validateMoneda, validateRequerid
 import { convertirUnidadYCantidad } from "@/features/fichas-tecnicas/utils/costoUtils";
 
 const baseInputCls = "w-full px-3.5 py-2 border rounded-xl transition-all duration-150 text-base placeholder:text-gray-400 outline-none";
-const inputCls = "w-full px-3.5 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#F05454] focus:border-transparent transition-colors text-base placeholder:text-gray-400";
+const inputCls = "w-full px-3.5 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors text-base placeholder:text-gray-400";
 const labelCls = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1";
 
 // Paleta rápida de iconos gastronómicos comunes para adiciones
@@ -72,7 +73,8 @@ export function InsumoModal({
   insumo = null,
   categorias = [],
   proveedores = [],
-  insumosDisponibles = []
+  insumosDisponibles = [],
+  asPageView = false
 }) {
   const notify = useNotifications();
   const isEditing = !!insumo;
@@ -985,15 +987,18 @@ export function InsumoModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-3 bg-black/50 backdrop-blur-sm"
-    /* Evitar cierre accidental al hacer clic fuera (#7) */
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Insumos"
+      pageMaxWidthClass="max-w-7xl"
+      backdropClassName="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-3 bg-black/50 backdrop-blur-sm"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-[96vw] xl:max-w-[1400px] max-h-[96dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
     >
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-[96vw] xl:max-w-[1400px] max-h-[96dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
+        <div className="flex items-center justify-between px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#F05454]/10 text-[#F05454] flex items-center justify-center font-bold">
+            <div className="w-9 h-9 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#c95454] border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center font-bold">
               {tipo === "Preparado" ? (
                 <FlaskConical className="w-5 h-5" />
               ) : (
@@ -1055,7 +1060,7 @@ export function InsumoModal({
                     type="button"
                     onClick={() => handleTipoChange("Base")}
                     className={`flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-bold transition-all cursor-pointer ${tipo === "Base"
-                      ? "bg-white dark:bg-gray-900 text-[#F05454] shadow-sm ring-1 ring-black/5"
+                      ? "bg-white dark:bg-gray-900 text-[#c95454] shadow-sm ring-1 ring-black/5"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                       }`}
                   >
@@ -1066,7 +1071,7 @@ export function InsumoModal({
                     type="button"
                     onClick={() => handleTipoChange("Preparado")}
                     className={`flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-bold transition-all cursor-pointer ${tipo === "Preparado"
-                      ? "bg-white dark:bg-gray-900 text-[#F05454] shadow-sm ring-1 ring-black/5"
+                      ? "bg-white dark:bg-gray-900 text-[#c95454] shadow-sm ring-1 ring-black/5"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                       }`}
                   >
@@ -1108,7 +1113,7 @@ export function InsumoModal({
                           ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                           : touched.nombre && form.nombre && !errors.nombre
                             ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
                         }`}
                       placeholder="Ej. Queso Cheddar o Pan Brioche"
                     />
@@ -1141,7 +1146,7 @@ export function InsumoModal({
                           ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400 cursor-pointer"
                           : touched.idCategoriaInsumo && form.idCategoriaInsumo && !errors.idCategoriaInsumo
                             ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400 cursor-pointer"
-                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454] cursor-pointer"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454] cursor-pointer"
                         }`}
                     >
                       <option value="">Seleccionar categoría</option>
@@ -1297,7 +1302,7 @@ export function InsumoModal({
                           ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                           : touched.precioUnitario && form.precioUnitario !== "" && !errors.precioUnitario
                             ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
                           }`}
                         placeholder="0.00"
                       />
@@ -1350,7 +1355,7 @@ export function InsumoModal({
                               ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                               : touched.stockMinimo && form.stockMinimo !== "" && !errors.stockMinimo
                                 ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                                : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                                : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
                               }`}
                             placeholder="5"
                           />
@@ -1385,7 +1390,7 @@ export function InsumoModal({
                               ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                               : touched.stockMaximo && form.stockMaximo !== "" && !errors.stockMaximo
                                 ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                                : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                                : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
                               }`}
                             placeholder="100"
                           />
@@ -1423,7 +1428,7 @@ export function InsumoModal({
                         type="checkbox"
                         checked={form.controlarStock !== false}
                         onChange={(e) => setForm((prev) => ({ ...prev, controlarStock: e.target.checked }))}
-                        className="h-4 w-4 rounded border-gray-300 text-[#F05454] focus:ring-[#F05454] cursor-pointer shrink-0"
+                        className="h-4 w-4 rounded border-gray-300 text-[#c95454] focus:ring-[#c95454] cursor-pointer shrink-0"
                       />
                     </div>
                   </div>
@@ -1463,7 +1468,7 @@ export function InsumoModal({
                           ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                           : touched.nombre && form.nombre && !errors.nombre
                             ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
                         }`}
                       placeholder="Ej. Salsa Chazin, Carne Sazonada, Cebolla Caramelizada..."
                     />
@@ -1521,7 +1526,7 @@ export function InsumoModal({
                       rows={2}
                       value={form.descripcion}
                       onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-                      className={`${baseInputCls} resize-none border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]`}
+                      className={`${baseInputCls} resize-none border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]`}
                       placeholder="Descripción, características sensoriales o modo de uso del preparado..."
                     />
                   </div>
@@ -1565,7 +1570,7 @@ export function InsumoModal({
                           ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                           : touched.precioUnitario && form.precioUnitario !== "" && !errors.precioUnitario
                             ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
                           }`}
                         placeholder="0"
                       />
@@ -1757,7 +1762,7 @@ export function InsumoModal({
                               ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                               : touched.precioAdicion && form.precioAdicion !== "" && Number(form.precioAdicion) > 0 && !errors.precioAdicion
                                 ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                                : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-[#F05454]"
+                                : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-[#c95454]"
                               }`}
                             placeholder="Ej. 3500"
                           />
@@ -2041,7 +2046,7 @@ export function InsumoModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`px-6 py-2.5 text-sm font-bold text-white rounded-xl transition-all shadow-md flex items-center gap-2 ${isSubmitting ? 'bg-gray-400 cursor-not-allowed opacity-70' : 'bg-[#F05454] hover:bg-[#d84343] hover:shadow-lg cursor-pointer'}`}
+              className={`px-6 py-2.5 text-sm font-bold text-white rounded-xl transition-all shadow-md flex items-center gap-2 ${isSubmitting ? 'bg-gray-400 cursor-not-allowed opacity-70' : 'bg-[#c95454] hover:bg-[#ad4242] hover:shadow-lg cursor-pointer'}`}
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -2054,8 +2059,7 @@ export function InsumoModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }
 

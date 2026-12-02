@@ -356,6 +356,88 @@ export function Insumos() {
     }
   };
 
+  // Vistas completas (2.8) para evitar saturación en modales de insumos, ficha técnica, trazabilidad y adiciones
+  if (modalInsumoOpen) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO FORMULARIO" size="md" />}>
+        <InsumoModal
+          asPageView
+          isOpen={modalInsumoOpen}
+          onClose={() => {
+            setModalInsumoOpen(false);
+            setEditingInsumo(null);
+          }}
+          onSave={handleSaveInsumo}
+          onFichaSaved={refetch}
+          insumo={editingInsumo}
+          categorias={categorias}
+          proveedores={proveedores}
+          insumosDisponibles={insumos.filter((i) => i.tipo !== "Preparado")}
+        />
+      </Suspense>
+    );
+  }
+
+  if (activeViewingInsumo) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO DETALLE" size="md" />}>
+        <VerInsumoModal
+          asPageView
+          isOpen={!!activeViewingInsumo}
+          onClose={() => {
+            setViewingInsumo(null);
+            setViewingInsumoInitialTab("general");
+          }}
+          insumo={activeViewingInsumo}
+          initialTab={viewingInsumoInitialTab}
+          onDeleteLoteVencido={canDeleteLote ? deleteLoteVencido : undefined}
+          onDeleteLotesVencidos={canDeleteLote ? deleteLotesVencidos : undefined}
+          onDiscardLoteSinFecha={canDeleteLote ? discardLotesSinFecha : undefined}
+          onEdit={
+            canEdit
+              ? (ins) => {
+                setViewingInsumo(null);
+                handleOpenEdit(ins);
+              }
+              : undefined
+          }
+        />
+      </Suspense>
+    );
+  }
+
+  if (trazabilidadOpen) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO TRAZABILIDAD" size="md" />}>
+        <TrazabilidadModal
+          asPageView
+          isOpen={trazabilidadOpen}
+          onClose={() => setTrazabilidadOpen(false)}
+          eventos={eventos}
+          onClearAll={clearEventos}
+          onOpenPapelera={() => {
+            setTrazabilidadOpen(false);
+            setViewMode("papelera");
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  if (adicionesModalOpen) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO ADICIONES" size="md" />}>
+        <AdicionesModal
+          asPageView
+          isOpen={adicionesModalOpen}
+          onClose={() => setAdicionesModalOpen(false)}
+          insumos={insumos}
+          onSaved={refetch}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 w-full max-w-full space-y-6">
       {/* Top Header */}
@@ -697,79 +779,6 @@ export function Insumos() {
             />
           )}
         </div>
-      )}
-
-      {/* Unified Insumo Modal (Base + Preparado + Adición) */}
-      {modalInsumoOpen && (
-        <Suspense fallback={null}>
-          <InsumoModal
-            isOpen={modalInsumoOpen}
-            onClose={() => {
-              setModalInsumoOpen(false);
-              setEditingInsumo(null);
-            }}
-            onSave={handleSaveInsumo}
-            onFichaSaved={refetch}
-            insumo={editingInsumo}
-            categorias={categorias}
-            proveedores={proveedores}
-            insumosDisponibles={insumos.filter((i) => i.tipo !== "Preparado")}
-          />
-        </Suspense>
-      )}
-
-      {/* Detail View Modal */}
-      {!!activeViewingInsumo && (
-        <Suspense fallback={null}>
-          <VerInsumoModal
-            isOpen={!!activeViewingInsumo}
-            onClose={() => {
-              setViewingInsumo(null);
-              setViewingInsumoInitialTab("general");
-            }}
-            insumo={activeViewingInsumo}
-            initialTab={viewingInsumoInitialTab}
-            onDeleteLoteVencido={canDeleteLote ? deleteLoteVencido : undefined}
-            onDeleteLotesVencidos={canDeleteLote ? deleteLotesVencidos : undefined}
-            onDiscardLoteSinFecha={canDeleteLote ? discardLotesSinFecha : undefined}
-            onEdit={
-              canEdit
-                ? (ins) => {
-                  setViewingInsumo(null);
-                  handleOpenEdit(ins);
-                }
-                : undefined
-            }
-          />
-        </Suspense>
-      )}
-
-      {/* Trazabilidad Modal */}
-      {trazabilidadOpen && (
-        <Suspense fallback={null}>
-          <TrazabilidadModal
-            isOpen={trazabilidadOpen}
-            onClose={() => setTrazabilidadOpen(false)}
-            eventos={eventos}
-            onClearAll={clearEventos}
-            onOpenPapelera={() => {
-              setTrazabilidadOpen(false);
-              setViewMode("papelera");
-            }}
-          />
-        </Suspense>
-      )}
-
-      {/* Gestión de Toppings / Adiciones Modal */}
-      {adicionesModalOpen && (
-        <Suspense fallback={null}>
-          <AdicionesModal
-            isOpen={adicionesModalOpen}
-            onClose={() => setAdicionesModalOpen(false)}
-            insumos={insumos}
-            onSaved={refetch}
-          />
-        </Suspense>
       )}
     </div>
   );

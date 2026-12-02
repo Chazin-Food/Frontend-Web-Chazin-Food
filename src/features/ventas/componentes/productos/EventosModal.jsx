@@ -19,6 +19,7 @@ import { useNotifications } from "@/shared/hooks/useNotifications";
 import { formatTipoEvento, parseEventoInsumos, formatEventoToppingsText, EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
 import { evaluateEventVigencia } from "@/shared/utils/dateUtils";
 import { eventosService } from "../../servicios/eventosService";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
 export function EventosModal({
   isOpen,
@@ -26,7 +27,8 @@ export function EventosModal({
   eventos = [],
   onOpenCrearEvento,
   onEditEvento,
-  onRefresh
+  onRefresh,
+  asPageView = false
 }) {
   const notify = useNotifications();
   const [activeTab, setActiveTab] = useState("todos"); // 'todos' | 'activos' | 'inactivos'
@@ -115,8 +117,14 @@ export function EventosModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-800 flex flex-col max-h-[92dvh] sm:max-h-[90dvh]">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Productos"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      cardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-800 flex flex-col max-h-[92dvh] sm:max-h-[90dvh]"
+    >
         {/* Header */}
         <div className={`p-3.5 sm:p-6 pb-3 sm:pb-4 flex items-start justify-between gap-2.5 sm:gap-4 border-b border-gray-100 dark:border-gray-800 shrink-0 ${EVENT_UI_THEME.panelBox}`}>
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
@@ -400,10 +408,9 @@ export function EventosModal({
             onClick={onClose}
             className="px-6 py-2.5 w-full sm:w-auto shrink-0 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold rounded-2xl text-xs transition cursor-pointer"
           >
-            Cerrar
+            {asPageView ? "Volver a Productos" : "Cerrar"}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

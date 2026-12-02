@@ -1,4 +1,5 @@
 import { X, FileText, Calendar, User, Package, DollarSign, CheckCircle2, Clock, XCircle, AlertTriangle, Layers, Info, CornerDownRight, ArrowRightLeft, Truck, Wallet, RotateCcw, Edit3, Sparkles, Tag } from "lucide-react";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import { COLOMBIA_TZ, parseDateOnlySafe, formatDateSafe, formatDateTime12h } from "@/shared/utils/dateUtils";
 
 const estadoBadges = {
@@ -30,7 +31,7 @@ const TIPO_OP_LABELS = {
   ANULACION_ADMINISTRATIVA: { label: "Anulación Administrativa", cls: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 border-red-200 dark:border-red-800" }
 };
 
-export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEditarCancelacion }) {
+export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEditarCancelacion, asPageView = false }) {
   if (!isOpen || !compra) return null;
 
   const estadoInfo = estadoBadges[compra.estado] || {
@@ -82,16 +83,28 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
   const esProveedorGenerico = !compra.idProveedor || compra.proveedorNombre === "Proveedor Genérico" || compra.proveedorNombre === "Sin proveedor";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div
-        className="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
-        style={{ animation: "fadeInScale 0.2s ease-out" }}
-      >
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Compras"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      cardClassName="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
+      cardStyle={{ animation: "fadeInScale 0.2s ease-out" }}
+      afterCard={
+        <style>{`
+          @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.96); }
+            to   { opacity: 1; transform: scale(1); }
+          }
+        `}</style>
+      }
+    >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#F05454]/10 flex items-center justify-center">
-              <FileText className="w-5 h-5 text-[#F05454]" />
+            <div className="w-11 h-11 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center">
+              <FileText className="w-5 h-5 text-[#c95454]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -577,19 +590,11 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
         <div className="px-6 py-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 flex justify-end shrink-0">
           <button
             onClick={onClose}
-            className="px-5 py-2 text-sm font-semibold rounded-xl bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-700 transition-colors"
+            className="px-5 py-2 text-sm font-semibold rounded-xl bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-700 transition-colors cursor-pointer"
           >
-            Cerrar
+            {asPageView ? "Volver a Compras" : "Cerrar"}
           </button>
         </div>
-      </div>
-
-      <style>{`
-        @keyframes fadeInScale {
-          from { opacity: 0; transform: scale(0.96); }
-          to   { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
-    </div>
+    </ModalOrPageView>
   );
 }

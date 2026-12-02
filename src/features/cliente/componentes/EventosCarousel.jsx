@@ -30,17 +30,17 @@ import { stripEmojis, formatTipoEvento, parseEventoInsumos, formatEventoToppings
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { calculateCountdown, isEventActiveInColombia } from "@/shared/utils/dateUtils";
 
-// Paleta institucional unificada de Eventos Chazin Food: Deep Navy-Slate (#0F172A) + Vinotinto Carmesí (#881337 / #9F1239) + Rojo Chazin (#D9383A) (sin naranja)
+// Paleta institucional pastel unificada de Eventos Chazin Food: Rojo Pastel / Coral Suave (#FFF5F5 / #FDECEC / #CC5C60)
 const UNIFIED_EVENT_THEME = {
-  bg: "from-[#0F172A] via-[#1C1222] to-[#0B1120]",
-  glow: "rgba(159, 18, 57, 0.22)",
-  border: "border-[#9F1239]/40",
-  badgeBg: "bg-gradient-to-r from-[#881337] to-[#9F1239] text-white border border-rose-300/35 shadow-sm",
-  accent: "text-rose-200",
-  btnGrad: "from-[#881337] via-[#9F1239] to-[#D9383A] hover:from-[#70102D] hover:to-[#B91C1C] text-white shadow-lg shadow-[#881337]/30",
-  pillBg: "bg-white/10 border-white/15 text-slate-200",
-  heroGradient: "from-[#0F172A] via-[#1E1424] to-[#0F172A]",
-  heroSubtext: "text-slate-300"
+  bg: "from-[#fff5f5] via-[#fdecec] to-[#fae0e0] dark:from-[#1a2635] dark:via-[#221f2b] dark:to-[#18222f]",
+  glow: "rgba(217, 111, 115, 0.22)",
+  border: "border-[#f5d4d4] dark:border-rose-900/40",
+  badgeBg: "bg-[#c95454] text-white border border-[#efb1b3]/45 shadow-2xs",
+  accent: "text-[#ad4242] dark:text-rose-200",
+  btnGrad: "from-[#d96666] via-[#c95454] to-[#bd4d4d] hover:from-[#c95454] hover:to-[#ad4242] text-white shadow-sm",
+  pillBg: "bg-white/85 dark:bg-white/10 border-[#f5d4d4] dark:border-white/15 text-slate-700 dark:text-slate-200",
+  heroGradient: "from-[#fff5f5] via-[#fdecec] to-[#fff5f5]",
+  heroSubtext: "text-slate-600 dark:text-slate-300"
 };
 
 export const THEMES = {
@@ -448,48 +448,38 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
   return (
     <section
       aria-label="Eventos y Ofertas Exclusivas Chazin Food"
-      className="w-full px-3 sm:px-6 lg:px-8 py-5 select-none"
+      className="w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-6 select-none bg-gradient-to-b from-[#fff5f5] via-[#fff8f8] to-white dark:from-[#16202c] dark:via-[#192533]/60 dark:to-gray-950"
     >
       {/* Estilos CSS locales de animación fluida para el carrusel */}
       <style>{`
         @keyframes floatFoodPlate {
           0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-7px); }
-        }
-        @keyframes timerPulse {
-          0% { opacity: 0.9; }
-          100% { opacity: 1; }
+          50% { transform: translateY(-6px); }
         }
         .animate-float-plate {
-          transform: translateY(0);
-          transition: transform 0.4s ease;
-        }
-        .animate-float-plate:hover {
-          transform: translateY(-6px);
-        }
-        .animate-sweep {
-          display: none;
+          animation: floatFoodPlate 5s ease-in-out infinite;
         }
       `}</style>
 
-      {/* HEADER SUPERIOR CON RELOJ DIGITAL Y ESTADO EN VIVO */}
+      {/* HEADER SUPERIOR CON ESTADO EN VIVO */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 min-h-[52px]">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="w-11 h-11 rounded-2xl bg-[#881337] text-white flex items-center justify-center shadow-sm border border-rose-300/30">
-              <Flame className="w-5 h-5 text-rose-100" />
+            <div className="w-11 h-11 rounded-2xl bg-[#fdeaea] dark:bg-rose-950/50 text-[#c95454] dark:text-rose-300 flex items-center justify-center shadow-2xs border border-[#f5d4d4] dark:border-rose-800/40">
+              <Flame className="w-5 h-5" />
             </div>
             <span className="absolute -top-1 -right-1 flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-white dark:border-gray-900"></span>
             </span>
           </div>
 
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
                 Eventos & Promociones Especiales
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-wide uppercase bg-[#881337] text-white border border-rose-300/35">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase bg-[#fdeaea] dark:bg-rose-950/60 text-[#ad4242] dark:text-rose-200 border border-[#f5d4d4] dark:border-rose-800/45">
                 Evento En Vivo
               </span>
             </div>
@@ -500,7 +490,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
         </div>
       </div>
 
-      {/* BARRA DE HISTORIAS SEGMENTADAS (ESTILO APPLE / INSTAGRAM) */}
+      {/* BARRA DE HISTORIAS SEGMENTADAS */}
       <div className="w-full flex items-center gap-1.5 mb-3.5">
         {combinedEventos.map((evt, idx) => {
           const isCurrent = idx === currentIndex;
@@ -511,14 +501,14 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
               type="button"
               onClick={() => goToSlide(idx)}
               aria-label={`Ver oferta ${idx + 1}`}
-              className="flex-1 h-1.5 sm:h-2 rounded-full overflow-hidden bg-slate-200/90 dark:bg-gray-800 transition-all cursor-pointer relative group"
+              className="flex-1 h-1.5 sm:h-2 rounded-full overflow-hidden bg-[#f7d4d4]/70 dark:bg-gray-800 transition-all cursor-pointer relative group"
             >
               <div
                 className={`h-full transition-all ${
                   isCurrent
-                    ? "bg-[#9F1239] w-full"
+                    ? "bg-[#c95454] w-full"
                     : isPast
-                    ? "bg-slate-400 dark:bg-gray-600 w-full"
+                    ? "bg-[#e38484] dark:bg-gray-600 w-full"
                     : "w-0"
                 }`}
                 style={{
@@ -526,13 +516,13 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                   transitionTimingFunction: "linear"
                 }}
               />
-              <span className="absolute inset-0 group-hover:bg-white/20 transition-colors" />
+              <span className="absolute inset-0 group-hover:bg-white/25 transition-colors" />
             </button>
           );
         })}
       </div>
 
-      {/* CONTENEDOR PRINCIPAL: DESLIZAMIENTO HORIZONTAL SUAVE (SLIDER TRACK 100% ESTABLE) */}
+      {/* CONTENEDOR PRINCIPAL: DESLIZAMIENTO HORIZONTAL SUAVE */}
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
@@ -540,9 +530,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
         onTouchEnd={handleTouchEnd}
         className="relative"
       >
-        {/* Ventana de visualización con esquinas redondeadas y overflow hidden */}
-        <div className="relative overflow-hidden rounded-3xl sm:rounded-4xl border border-slate-800/80 shadow-xl bg-[#0F172A]">
-          {/* TRACK DESLIZANTE CON TRANSICIÓN HORIZONTAL ESTABLE (SIN will-change-transform ni backdrop-filter anidados para evitar límite de textura D3D11 >8192px en Windows) */}
+        <div className="relative overflow-hidden rounded-3xl sm:rounded-4xl border border-[#f5d4d4] dark:border-rose-900/35 shadow-sm bg-[#fff5f5] dark:bg-[#1a2635]">
           <div
             className="flex transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
             style={{ transform: `translateX(-${currentIndex * 100}%)` }}
@@ -570,34 +558,30 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
               return (
                 <div
                   key={evt.idEvento || idx}
-                  className={`w-full shrink-0 relative bg-gradient-to-br ${theme.bg} text-white min-h-[380px] sm:min-h-[400px] flex flex-col justify-between overflow-hidden`}
+                  className={`w-full shrink-0 relative bg-gradient-to-br ${theme.bg} text-slate-800 dark:text-white min-h-[380px] sm:min-h-[400px] flex flex-col justify-between overflow-hidden`}
                 >
-                  {/* Destello suave que barre la tarjeta */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none" />
-
                   {/* Top Bar de la diapositiva */}
                   <div className="relative z-10 px-4 sm:px-10 lg:px-16 pt-4 sm:pt-6 flex items-center justify-between gap-2.5 min-h-[56px]">
                     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar shrink min-w-0 py-0.5">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shrink-0 ${theme.badgeBg}`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shrink-0 ${theme.badgeBg}`}
                       >
                         <Zap className="w-3.5 h-3.5 fill-current" />
                         <span>{formatTipoEvento(evt.tipoEvento) || "Evento Activo"}</span>
                       </span>
 
-                      {/* Píldora de Calificación Real o Sin Reseñas */}
                       {evt.rating && Number(evt.rating) > 0 && evt.totalResenas > 0 ? (
                         <span
-                          className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800/90 text-white border border-slate-700/80 shrink-0 min-w-[88px]"
+                          className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-white/90 dark:bg-slate-800/90 text-slate-700 dark:text-white border border-[#f5d4d4]/80 dark:border-slate-700 shrink-0 min-w-[88px]"
                           title={`Calificación: ${Number(evt.rating).toFixed(1)} / 5 (${evt.totalResenas} ${evt.totalResenas === 1 ? "reseña" : "reseñas"})`}
                         >
                           <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
                           <span>{Number(evt.rating).toFixed(1)}</span>
-                          <span className="text-[10px] text-amber-200/85 font-normal">({evt.totalResenas})</span>
+                          <span className="text-[10px] text-slate-400 dark:text-slate-300 font-normal">({evt.totalResenas})</span>
                         </span>
                       ) : (
                         <span
-                          className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-900/80 text-slate-200 border border-slate-700/70 shrink-0 min-w-[88px]"
+                          className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-white/85 dark:bg-slate-900/80 text-slate-500 dark:text-slate-200 border border-[#f5d4d4]/70 dark:border-slate-700 shrink-0 min-w-[88px]"
                           title="Este producto aún no tiene reseñas de usuarios"
                         >
                           <Star className="w-3 h-3 text-slate-400" />
@@ -605,26 +589,24 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                         </span>
                       )}
 
-                      {/* Tiempo de Preparación Detallado */}
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-900/80 text-slate-100 border border-slate-700/70 shrink-0">
-                        <Clock className="w-3.5 h-3.5 text-rose-300" />
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/85 dark:bg-slate-900/80 text-slate-600 dark:text-slate-100 border border-[#f5d4d4]/70 dark:border-slate-700 shrink-0">
+                        <Clock className="w-3.5 h-3.5 text-[#c95454] dark:text-rose-300" />
                         <span>Preparación artesanal: {evt.tiempoPrep || "12 - 15 min"}</span>
                       </span>
 
-                      {/* Temporizador Reloj Integrado Directamente dentro de la Tarjeta */}
                       {evt.fechaFin ? (() => {
                         const evtTimeLeft = calculateCountdown(evt.fechaFin, currentTick);
                         return (
-                          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border shadow-sm shrink-0 ${
+                          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs shrink-0 ${
                             evtTimeLeft.expirado
-                              ? "bg-rose-950/90 text-rose-300 border-rose-500/40"
-                              : "bg-[#881337]/75 text-rose-100 border-rose-300/35"
+                              ? "bg-slate-100 dark:bg-rose-950/90 text-slate-500 dark:text-rose-300 border-slate-200 dark:border-rose-500/40"
+                              : "bg-white/95 dark:bg-rose-950/60 text-[#ad4242] dark:text-rose-100 border-[#f3c8c8] dark:border-rose-400/35"
                           }`}>
-                            <Clock className={`w-3.5 h-3.5 ${evtTimeLeft.expirado ? "text-rose-400" : "text-rose-200 animate-pulse"}`} />
-                            <span className="text-[10.5px] font-bold text-slate-200">
+                            <Clock className={`w-3.5 h-3.5 ${evtTimeLeft.expirado ? "text-slate-400" : "text-[#c95454] dark:text-rose-200 animate-pulse"}`} />
+                            <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-300">
                               {evtTimeLeft.expirado ? "Estado:" : "Disponible:"}
                             </span>
-                            <span className={`font-mono font-black ${evtTimeLeft.expirado ? "text-rose-300" : "text-white"}`}>
+                            <span className={`font-mono font-bold ${evtTimeLeft.expirado ? "text-slate-500" : "text-[#ad4242] dark:text-white"}`}>
                               {evtTimeLeft.expirado
                                 ? "¡Finalizado!"
                                 : `${String(evtTimeLeft.dias).padStart(2, "0")}d : ${String(evtTimeLeft.horas).padStart(2, "0")}h : ${String(evtTimeLeft.minutos).padStart(2, "0")}m : ${String(evtTimeLeft.segundos).padStart(2, "0")}s`}
@@ -632,15 +614,15 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                           </div>
                         );
                       })() : (
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border shadow-sm shrink-0 bg-emerald-950/85 text-emerald-200 border-emerald-400/40">
-                          <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs shrink-0 bg-emerald-50 dark:bg-emerald-950/75 text-emerald-700 dark:text-emerald-200 border-emerald-200 dark:border-emerald-400/40">
+                          <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>Vigencia Permanente</span>
                         </div>
                       )}
                     </div>
 
                     {savePct > 0 && (
-                      <div className="shrink-0 flex items-center gap-1.5 bg-[#D9383A] text-white px-3 py-1 rounded-full text-xs font-black shadow-md">
+                      <div className="shrink-0 flex items-center gap-1.5 bg-[#c95454] text-white px-3 py-1 rounded-full text-xs font-bold shadow-xs">
                         <Percent className="w-3.5 h-3.5" />
                         <span>-{savePct}% OFF</span>
                       </div>
@@ -649,53 +631,52 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
 
                   {/* Contenido Central: Información gastronómica + Plato fotográfico */}
                   <div className="relative z-10 px-4 sm:px-10 lg:px-16 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                    {/* Información y detalles */}
                     <div className="lg:col-span-7 space-y-3.5 text-left">
                       <div>
-                        <div className={`inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest ${theme.accent} mb-2 px-3 py-1 rounded-full bg-[#881337]/80 border border-rose-300/30 shadow-xs`}>
+                        <div className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${theme.accent} mb-2 px-3 py-1 rounded-full bg-white/90 dark:bg-rose-950/60 border border-[#f5d4d4] dark:border-rose-400/30 shadow-2xs`}>
                           {evt.TagIcon && (
                             <evt.TagIcon size={14} className="shrink-0" />
                           )}
                           <span>Evento · {evt.customTag || theme.tagText || theme.tag}</span>
                         </div>
-                        <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight flex items-center gap-2.5 flex-wrap">
+                        <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight flex items-center gap-2.5 flex-wrap">
                           {evt.TitleIcon && (
-                            <evt.TitleIcon size={28} className="shrink-0 text-rose-300" />
+                            <evt.TitleIcon size={28} className="shrink-0 text-[#c95454] dark:text-rose-300" />
                           )}
                           <span>{stripEmojis(evt.nombreEvento || evt.nombre)}</span>
                         </h3>
                       </div>
 
-                      <p className="text-xs sm:text-sm text-slate-200/95 leading-relaxed font-normal max-w-xl break-words">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-xl break-words">
                         {evt.descripcion && !/^(test|prueba|asdf)$/i.test(evt.descripcion.trim())
                           ? evt.descripcion
                           : "Disfruta de este plato seleccionado preparado con los ingredientes más frescos de la casa."}
                       </p>
 
                       {parseEventoInsumos(evt).length > 0 && (
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-400/35 max-w-full">
-                          <Gift className="w-4 h-4 text-emerald-300 shrink-0" />
-                          <span className="text-xs sm:text-sm font-extrabold text-emerald-100 truncate">
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50/95 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-400/35 max-w-full">
+                          <Gift className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
+                          <span className="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-100 truncate">
                             Incluye Topping Extra Gratis: {formatEventoToppingsText(evt)}
                           </span>
                         </div>
                       )}
 
-                      {/* Comparativa de precio + Acción directa siempre visible */}
-                      <div className="pt-2 flex items-center gap-3.5 flex-wrap">
+                      {/* Comparativa de precio */}
+                      <div className="pt-1 flex items-center gap-3.5 flex-wrap">
                         <div className="flex items-baseline gap-2.5 flex-wrap">
                           {origPrice > curPrice && (
-                            <div className="text-sm sm:text-base font-bold text-slate-400 line-through">
+                            <div className="text-sm sm:text-base font-semibold text-slate-400 line-through">
                               ${Number(origPrice).toLocaleString("es-CO")} COP
                             </div>
                           )}
-                          <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-white flex items-center gap-1 tracking-tight">
-                            <span className="text-emerald-400">$</span>
+                          <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white flex items-center gap-1 tracking-tight">
+                            <span className="text-[#c95454] dark:text-rose-300">$</span>
                             <span>{Number(curPrice).toLocaleString("es-CO")}</span>
-                            <span className="text-xs font-bold text-emerald-300 ml-1">COP</span>
+                            <span className="text-xs font-bold text-slate-500 dark:text-slate-300 ml-1">COP</span>
                           </div>
                           {saveAmount > 0 && (
-                            <span className="px-2.5 py-1 rounded-xl text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-xs">
+                            <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-500/40">
                               Ahorras ${Number(saveAmount).toLocaleString("es-CO")}
                             </span>
                           )}
@@ -706,7 +687,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                         <button
                           type="button"
                           onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
-                          className={`px-6 py-3 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider inline-flex items-center justify-center gap-2.5 bg-gradient-to-r ${theme.btnGrad} transition-all duration-200 shadow-xl hover:scale-[1.02] active:scale-95 cursor-pointer`}
+                          className={`px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm uppercase tracking-wider inline-flex items-center justify-center gap-2.5 bg-gradient-to-r ${theme.btnGrad} transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95 cursor-pointer`}
                         >
                           <Sparkles className="w-4 h-4 text-white" />
                           <span>{evt.esProductoAleatorio ? "Pedir Ahora" : "Ver y Pedir Oferta"}</span>
@@ -715,7 +696,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                       </div>
                     </div>
 
-                    {/* Plato gastronómico flotante clickeable */}
+                    {/* Plato gastronómico flotante clickeable en marco blanco limpio */}
                     <div className="lg:col-span-5 flex justify-center items-center relative">
                       <div
                         onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
@@ -728,9 +709,8 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                           }
                         }}
                         title={`Abrir ${stripEmojis(evt.nombreEvento || evt.nombre || "promoción")}`}
-                        className="relative w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 flex items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
+                        className="relative w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 flex items-center justify-center cursor-pointer animate-float-plate"
                       >
-                        {/* Glow radial libre de filtros GPU */}
                         <div
                           className="absolute -inset-4 rounded-full pointer-events-none"
                           style={{
@@ -738,7 +718,7 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                           }}
                         />
 
-                        <div className="relative z-10 w-full h-full rounded-3xl overflow-hidden border-2 border-white/15 bg-slate-950/90 shadow-2xl p-2 flex items-center justify-center">
+                        <div className="relative z-10 w-full h-full rounded-3xl overflow-hidden border-2 border-white dark:border-white/15 bg-white/95 dark:bg-slate-900/90 shadow-lg p-2 flex items-center justify-center">
                           <img
                             src={getOptimizedImageUrl(cardImage, 360)}
                             alt={evt.nombreEvento || "Plato Chazin Food"}
@@ -755,11 +735,11 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                             }}
                           />
 
-                          <div className="absolute bottom-3 left-3 right-3 bg-slate-950/90 px-3 py-1.5 rounded-xl border border-white/15 flex items-center justify-between text-xs">
-                            <span className="text-[11px] font-bold text-rose-200 flex items-center gap-1">
-                              <ChefHat className="w-3.5 h-3.5 text-rose-300" /> Receta Chazin
+                          <div className="absolute bottom-3 left-3 right-3 bg-white/95 dark:bg-slate-900/90 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-[#f5d4d4]/80 dark:border-white/15 flex items-center justify-between text-xs shadow-xs">
+                            <span className="text-[11px] font-bold text-[#ad4242] dark:text-rose-200 flex items-center gap-1">
+                              <ChefHat className="w-3.5 h-3.5 text-[#c95454] dark:text-rose-300" /> Receta Chazin
                             </span>
-                            <span className="text-[10px] text-slate-300">{evt.calorias || "~700 kcal"}</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-300">{evt.calorias || "~700 kcal"}</span>
                           </div>
                         </div>
                       </div>
@@ -767,17 +747,16 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                   </div>
 
                   {/* Footer de indicadores del carrusel */}
-                  <div className="relative z-10 px-4 sm:px-10 lg:px-16 pb-4 pt-2 flex items-center justify-between gap-4 border-t border-white/10 bg-slate-950/65">
+                  <div className="relative z-10 px-4 sm:px-10 lg:px-16 pb-4 pt-2.5 flex items-center justify-between gap-4 border-t border-[#f5d4d4]/70 dark:border-white/10 bg-white/75 dark:bg-slate-950/55">
                     <button
                       type="button"
                       onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
-                      className="text-xs font-bold text-rose-200 hover:text-white transition inline-flex items-center gap-1.5 cursor-pointer"
+                      className="text-xs font-bold text-[#ad4242] dark:text-rose-200 hover:text-[#91383d] dark:hover:text-white transition inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <span>Personalizar y agregar al carrito</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
 
-                    {/* Indicadores de diapositivas */}
                     <div className="flex items-center justify-center gap-1">
                       {combinedEventos.map((_, dotIdx) => (
                         <button
@@ -790,15 +769,15 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                           <span
                             className={`h-2 rounded-full transition-all duration-300 block ${
                               currentIndex === dotIdx
-                                ? "w-7 bg-white shadow-sm"
-                                : "w-2 bg-white/35 hover:bg-white/70"
+                                ? "w-7 bg-[#c95454] shadow-2xs"
+                                : "w-2 bg-[#efb1b3]/70 dark:bg-white/30 hover:bg-[#d96666]"
                             }`}
                           />
                         </button>
                       ))}
                     </div>
 
-                    <div className="hidden sm:flex items-center gap-1 text-xs font-bold text-white/60">
+                    <div className="hidden sm:flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-white/60">
                       <span>{currentIndex + 1}</span>
                       <span>/</span>
                       <span>{totalSlides}</span>
@@ -809,90 +788,93 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
             })}
           </div>
 
-          {/* BOTÓN NAVEGACIÓN IZQUIERDO */}
-          <button
-            type="button"
-            onClick={prevSlide}
-            aria-label="Slide anterior"
-            className="hidden sm:flex absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-white/20 text-white items-center justify-center transition-all duration-200 shadow-2xl hover:scale-110 active:scale-95 cursor-pointer group"
-          >
-            <ChevronLeft className="w-6 h-6 transition-transform group-hover:-translate-x-0.5" />
-          </button>
+          {totalSlides > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={prevSlide}
+                aria-label="Slide anterior"
+                className="hidden sm:flex absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 dark:bg-slate-900/85 hover:bg-white border border-[#f5d4d4] dark:border-white/15 text-slate-700 dark:text-white items-center justify-center transition-all duration-200 shadow-md hover:scale-105 active:scale-95 cursor-pointer group"
+              >
+                <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" />
+              </button>
 
-          {/* BOTÓN NAVEGACIÓN DERECHO */}
-          <button
-            type="button"
-            onClick={nextSlide}
-            aria-label="Siguiente slide"
-            className="hidden sm:flex absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-white/20 text-white items-center justify-center transition-all duration-200 shadow-2xl hover:scale-110 active:scale-95 cursor-pointer group"
-          >
-            <ChevronRight className="w-6 h-6 transition-transform group-hover:translate-x-0.5" />
-          </button>
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label="Siguiente slide"
+                className="hidden sm:flex absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 dark:bg-slate-900/85 hover:bg-white border border-[#f5d4d4] dark:border-white/15 text-slate-700 dark:text-white items-center justify-center transition-all duration-200 shadow-md hover:scale-105 active:scale-95 cursor-pointer group"
+              >
+                <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* DOCK INFERIOR: SELECTOR DE PÍLDORAS CON ACCESO DIRECTO Y ARRASTRE SUAVE */}
-      <div
-        ref={pillsRef}
-        onMouseDown={handlePillsMouseDown}
-        onMouseMove={handlePillsMouseMove}
-        onMouseUp={handlePillsMouseUp}
-        onMouseLeave={handlePillsMouseLeave}
-        className={`mt-4 flex items-center gap-3 overflow-x-auto no-scrollbar touch-scroll-x py-2.5 px-4 sm:px-6 select-none ${
-          isPillsDragging ? "cursor-grabbing" : "cursor-grab"
-        }`}
-        style={{ scrollBehavior: isPillsDragging ? "auto" : "smooth" }}
-      >
-        {combinedEventos.map((evt, idx) => {
-          const isSelected = idx === currentIndex;
-          const badgeConfig = getEventBadgeConfig(evt);
-          const BadgeIcon = badgeConfig?.Icon;
-          const cleanName = badgeConfig?.fullLabel || stripEmojis(evt.nombreEvento || evt.nombre || "");
+      {/* DOCK INFERIOR: SELECTOR DE PÍLDORAS */}
+      {totalSlides > 1 && (
+        <div
+          ref={pillsRef}
+          onMouseDown={handlePillsMouseDown}
+          onMouseMove={handlePillsMouseMove}
+          onMouseUp={handlePillsMouseUp}
+          onMouseLeave={handlePillsMouseLeave}
+          className={`mt-4 flex items-center gap-2.5 overflow-x-auto no-scrollbar touch-scroll-x py-2 px-2 sm:px-4 select-none ${
+            isPillsDragging ? "cursor-grabbing" : "cursor-grab"
+          }`}
+          style={{ scrollBehavior: isPillsDragging ? "auto" : "smooth" }}
+        >
+          {combinedEventos.map((evt, idx) => {
+            const isSelected = idx === currentIndex;
+            const badgeConfig = getEventBadgeConfig(evt);
+            const BadgeIcon = badgeConfig?.Icon;
+            const cleanName = badgeConfig?.fullLabel || stripEmojis(evt.nombreEvento || evt.nombre || "");
 
-          return (
-            <button
-              key={evt.idEvento || idx}
-              type="button"
-              onClick={() => {
-                if (pillsHasDragged.current) return;
-                if (isSelected) {
-                  const matchedProd = productos.find(
-                    (p) => String(p.id || p.idProducto) === String(evt.idProducto)
-                  );
-                  onSelectEvento?.(evt, matchedProd || evt.producto);
-                } else {
-                  goToSlide(idx);
-                }
-              }}
-              className={`shrink-0 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
-                isSelected
-                  ? "bg-[#881337] text-white border-[#881337] shadow-md shadow-[#881337]/25"
-                  : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-300 border-[#9F1239]/25 dark:border-rose-800/40 hover:bg-rose-50/50 dark:hover:bg-rose-950/30 shadow-2xs"
-              }`}
-            >
-              {BadgeIcon ? (
-                <BadgeIcon size={16} stroke={2} className={isSelected ? "text-rose-200" : "text-[#881337] dark:text-rose-300"} />
-              ) : (
-                <FoodIcon name={evt.icono || "burger"} size={16} />
-              )}
-              <span className="truncate max-w-[150px] sm:max-w-[200px] whitespace-nowrap">{cleanName}</span>
-              {Number(evt.descuento) > 0 && (
-                <span
-                  className={`text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 ${
-                    isSelected
-                      ? "bg-white text-[#881337] font-black"
-                      : "bg-rose-50 dark:bg-rose-950/60 text-[#881337] dark:text-rose-200 border border-[#9F1239]/30 dark:border-rose-800/50 font-extrabold"
-                  }`}
-                >
-                  -{evt.descuento}%
-                </span>
-              )}
-            </button>
-          );
-        })}
-        {/* Espaciador al final para garantizar que la última píldora nunca quede pegada ni recortada */}
-        <div className="w-4 shrink-0 pointer-events-none" />
-      </div>
+            return (
+              <button
+                key={evt.idEvento || idx}
+                type="button"
+                onClick={() => {
+                  if (pillsHasDragged.current) return;
+                  if (isSelected) {
+                    const matchedProd = productos.find(
+                      (p) => String(p.id || p.idProducto) === String(evt.idProducto)
+                    );
+                    onSelectEvento?.(evt, matchedProd || evt.producto);
+                  } else {
+                    goToSlide(idx);
+                  }
+                }}
+                className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold transition-all duration-200 cursor-pointer border ${
+                  isSelected
+                    ? "bg-[#c95454] text-white border-[#c95454] shadow-sm"
+                    : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-300 border-[#f5d4d4]/80 dark:border-rose-800/40 hover:bg-[#fff5f5] dark:hover:bg-rose-950/30 shadow-2xs"
+                }`}
+              >
+                {BadgeIcon ? (
+                  <BadgeIcon size={15} stroke={2} className={isSelected ? "text-rose-100" : "text-[#c95454] dark:text-rose-300"} />
+                ) : (
+                  <FoodIcon name={evt.icono || "burger"} size={15} />
+                )}
+                <span className="truncate max-w-[150px] sm:max-w-[200px] whitespace-nowrap">{cleanName}</span>
+                {Number(evt.descuento) > 0 && (
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
+                      isSelected
+                        ? "bg-white text-[#ad4242]"
+                        : "bg-[#fff5f5] dark:bg-rose-950/60 text-[#ad4242] dark:text-rose-200 border border-[#f5d4d4] dark:border-rose-800/50"
+                    }`}
+                  >
+                    -{evt.descuento}%
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <div className="w-4 shrink-0 pointer-events-none" />
+        </div>
+      )}
     </section>
   );
 }

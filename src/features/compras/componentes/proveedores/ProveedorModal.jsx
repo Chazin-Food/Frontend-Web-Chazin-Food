@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { X, Building, User, AlertCircle, Lock } from "lucide-react";
 import { validateEmail } from "@/shared/utils/validationUtils";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
 const TIPOS_PROVEEDOR = [
   { id: 1, nombre: "Mayorista" },
@@ -22,7 +23,7 @@ const labelCls = "block text-sm font-semibold text-gray-700 dark:text-gray-300 m
 
 const errorMsgCls = "text-xs sm:text-sm text-red-500 mt-1 font-medium flex items-center gap-1";
 
-export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, proveedores = [] }) {
+export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, proveedores = [], asPageView = false }) {
   const isEditing = !!proveedor;
 
   const [form, setForm] = useState({
@@ -283,12 +284,18 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-5xl max-h-[95dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Proveedores"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-4 bg-black/50 backdrop-blur-sm"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-5xl max-h-[95dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
+    >
         {/* Header */}
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gray-50/60 dark:bg-gray-800/40">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#F05454]/10 text-[#F05454] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#c95454] border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center">
               <Building className="w-5 h-5" />
             </div>
             <div>
@@ -566,13 +573,12 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-medium text-white bg-[#F05454] hover:bg-[#d84343] rounded-xl transition-colors shadow-md cursor-pointer"
+              className="px-5 py-2 text-sm font-medium text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition-colors shadow-xs cursor-pointer"
             >
               {isEditing ? "Guardar Cambios" : "Crear Proveedor"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

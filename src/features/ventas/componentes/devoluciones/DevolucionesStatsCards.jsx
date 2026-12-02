@@ -24,10 +24,10 @@ export function DevolucionesStatsCards({ stats = null, devoluciones = [] }) {
       title: "Total Devoluciones",
       value: total,
       subtext: "solicitudes registradas",
-      subtextColor: "text-gray-400 dark:text-gray-500",
+      subtextColor: "text-slate-400 dark:text-gray-500",
       icon: RotateCcw,
-      bgColor: "bg-blue-50 dark:bg-blue-950/40",
-      iconColor: "text-blue-500 dark:text-blue-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "pendientes",
@@ -36,8 +36,8 @@ export function DevolucionesStatsCards({ stats = null, devoluciones = [] }) {
       subtext: "por revisar / aprobar",
       subtextColor: "text-amber-600 dark:text-amber-400 font-semibold",
       icon: Clock,
-      bgColor: "bg-amber-50 dark:bg-amber-950/40",
-      iconColor: "text-amber-500 dark:text-amber-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "aprobadas",
@@ -46,8 +46,8 @@ export function DevolucionesStatsCards({ stats = null, devoluciones = [] }) {
       subtext: "en reposición / cambio",
       subtextColor: "text-sky-600 dark:text-sky-400 font-semibold",
       icon: CheckCircle2,
-      bgColor: "bg-sky-50 dark:bg-sky-950/40",
-      iconColor: "text-sky-500 dark:text-sky-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "completadas",
@@ -56,18 +56,18 @@ export function DevolucionesStatsCards({ stats = null, devoluciones = [] }) {
       subtext: "resueltas con éxito",
       subtextColor: "text-emerald-600 dark:text-emerald-400 font-semibold",
       icon: CheckCheck,
-      bgColor: "bg-emerald-50 dark:bg-emerald-950/40",
-      iconColor: "text-emerald-500 dark:text-emerald-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "canceladas",
       title: "Canceladas",
       value: canceladas,
       subtext: "solicitudes denegadas",
-      subtextColor: "text-rose-600 dark:text-rose-400 font-semibold",
+      subtextColor: "text-[#ad4242] dark:text-rose-300 font-semibold",
       icon: XCircle,
-      bgColor: "bg-rose-50 dark:bg-rose-950/40",
-      iconColor: "text-rose-500 dark:text-rose-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     }
   ];
 

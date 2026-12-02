@@ -135,10 +135,10 @@ export function GestionCompras() {
       title: "Total de Compras", // #85: No denominar orden de compras, llamar algo como total de compras en kpis
       value: stats.total,
       subtext: "registradas",
-      subtextColor: "text-gray-400 dark:text-gray-500",
+      subtextColor: "text-slate-400 dark:text-gray-500",
       icon: FileText,
-      bgColor: "bg-blue-50 dark:bg-blue-950/40",
-      iconColor: "text-blue-500 dark:text-blue-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "completadas",
@@ -147,30 +147,67 @@ export function GestionCompras() {
       subtext: "stock reabastecido",
       subtextColor: "text-emerald-600 dark:text-emerald-400",
       icon: CheckCircle2,
-      bgColor: "bg-emerald-50 dark:bg-emerald-950/40",
-      iconColor: "text-emerald-500 dark:text-emerald-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "anuladas",
       title: "Compras Anuladas",
       value: stats.anuladas,
       subtext: "canceladas",
-      subtextColor: "text-rose-500 dark:text-rose-400",
+      subtextColor: "text-[#ad4242] dark:text-rose-300",
       icon: XCircle,
-      bgColor: "bg-rose-50 dark:bg-rose-950/40",
-      iconColor: "text-rose-500 dark:text-rose-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "monto",
       title: "Total Invertido",
       value: `$${stats.montoTotal.toLocaleString("es-CO", { minimumFractionDigits: 0 })}`,
       subtext: "monto acumulado",
-      subtextColor: "text-purple-600 dark:text-purple-400",
+      subtextColor: "text-slate-500 dark:text-slate-400",
       icon: DollarSign,
-      bgColor: "bg-purple-50 dark:bg-purple-950/40",
-      iconColor: "text-purple-500 dark:text-purple-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     }
   ];
+
+  // Vistas completas (2.8) para Nueva Compra y Detalle de Compra
+  if (modalOpen) {
+    return (
+      <NuevaCompraModal
+        asPageView
+        isOpen={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setInitialInsumo(null);
+        }}
+        onCreated={handleCompraCreated}
+        initialInsumo={initialInsumo}
+      />
+    );
+  }
+
+  if (selectedCompra) {
+    return (
+      <>
+        <DetalleCompraModal
+          asPageView
+          isOpen={!!selectedCompra}
+          onClose={() => setSelectedCompra(null)}
+          compra={selectedCompra}
+          onCancelar={canCancel ? handleCancelar : null}
+          onEditarCancelacion={null}
+        />
+        <CancelarCompraModal
+          isOpen={!!cancelarCompraModal}
+          onClose={() => setCancelarCompraModal(null)}
+          compra={cancelarCompraModal}
+          onConfirm={handleConfirmarCancelacion}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 w-full max-w-full space-y-6">
@@ -308,25 +345,7 @@ export function GestionCompras() {
         />
       )}
 
-      {/* Modals */}
-      <NuevaCompraModal
-        isOpen={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setInitialInsumo(null);
-        }}
-        onCreated={handleCompraCreated}
-        initialInsumo={initialInsumo}
-      />
-
-      <DetalleCompraModal
-        isOpen={!!selectedCompra && !modalOpen}
-        onClose={() => setSelectedCompra(null)}
-        compra={selectedCompra}
-        onCancelar={canCancel ? handleCancelar : null}
-        onEditarCancelacion={null}
-      />
-
+      {/* Confirmación ligera de anulación */}
       <CancelarCompraModal
         isOpen={!!cancelarCompraModal}
         onClose={() => setCancelarCompraModal(null)}

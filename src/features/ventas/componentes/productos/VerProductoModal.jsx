@@ -8,13 +8,14 @@ import { apiClient } from "@/shared/api/apiClient";
 import { isSizeVariantName } from "./ProductoModal";
 import { classifyVariantIngredientStatus, summarizeVariantExtras } from "../../utils/variantFichaUtils";
 import { FoodIcon, FoodIconBadge } from "@/shared/components/ui/FoodIcon";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import { formatTipoEvento, isDummyOrBaseVariant, parseEventoInsumos, formatEventoToppingsText } from "@/shared/utils/foodEmojiUtils";
 import { calculateRecipeTotals } from "@/features/fichas-tecnicas/utils/costoUtils";
 import { isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
 import { productosService } from "../../servicios/productosService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 
-export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicate, onVariantToggled }) {
+export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicate, onVariantToggled, asPageView = false }) {
   const notify = useNotifications();
   const [fichaTecnica, setFichaTecnica] = useState(null);
   const [loadingFicha, setLoadingFicha] = useState(false);
@@ -172,13 +173,17 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
     : [];
 
   return (
-    <div
-      onClick={(e) => {
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Productos"
+      pageMaxWidthClass="max-w-6xl"
+      backdropOnClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-sm"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-sm"
+      cardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-5xl xl:max-w-6xl flex flex-col overflow-hidden relative max-h-[94dvh] border border-gray-100 dark:border-gray-800"
     >
-      <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-5xl xl:max-w-6xl flex flex-col overflow-hidden relative max-h-[94dvh] border border-gray-100 dark:border-gray-800">
 
         {/* Top Showcase Header */}
         <div className="relative w-full bg-gradient-to-b from-gray-50/90 via-gray-100/40 to-white dark:from-gray-800/60 dark:via-gray-850 dark:to-gray-900 p-4 sm:p-6 flex flex-col items-center justify-center border-b border-gray-100 dark:border-gray-800 shrink-0">
@@ -998,12 +1003,11 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
               onClick={onClose}
               className="px-6 py-2.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm font-bold rounded-xl transition-colors cursor-pointer"
             >
-              Cerrar
+              {asPageView ? "Volver a Productos" : "Cerrar"}
             </button>
           </div>
 
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

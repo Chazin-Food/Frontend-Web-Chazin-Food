@@ -252,6 +252,38 @@ export function Usuarios() {
     );
   }
 
+  // Vistas completas (2.8) para Crear/Editar Usuario y Ver Detalle de Usuario
+  if (modalOpen) {
+    return (
+      <UsuarioModal
+        asPageView
+        isOpen={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingUsuario(null);
+        }}
+        onSave={handleSaveUsuario}
+        usuario={editingUsuario}
+        rolesList={rolesList}
+        usuariosList={usuarios}
+      />
+    );
+  }
+
+  if (viewModalOpen && viewingUsuario) {
+    return (
+      <UsuarioDetalleModal
+        asPageView
+        isOpen={viewModalOpen}
+        onClose={() => {
+          setViewModalOpen(false);
+          setViewingUsuario(null);
+        }}
+        usuario={viewingUsuario}
+      />
+    );
+  }
+
   return (
     <div className="p-4 md:p-6 lg:p-8 bg-gray-50 dark:bg-gray-950 min-h-full">
       {/* Header */}
@@ -262,10 +294,10 @@ export function Usuarios() {
 
       {/* KPI Cards: 2x2 compacto en móvil, 4 columnas en escritorio */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-5 sm:mb-6">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-3 sm:p-4 min-w-0">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/60 p-3 sm:p-4 min-w-0">
           <div className="flex items-center gap-2.5 sm:gap-3.5">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-rose-50 dark:bg-rose-900/20 rounded-xl flex items-center justify-center shrink-0">
-              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-[#F05454]" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 rounded-xl flex items-center justify-center shrink-0">
+              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600 dark:text-slate-300" />
             </div>
             <div className="min-w-0">
               <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium truncate">Total Usuarios</p>
@@ -274,10 +306,10 @@ export function Usuarios() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-3 sm:p-4 min-w-0">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/60 p-3 sm:p-4 min-w-0">
           <div className="flex items-center gap-2.5 sm:gap-3.5">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl flex items-center justify-center shrink-0">
-              <UserCheck className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500 dark:text-emerald-400" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 rounded-xl flex items-center justify-center shrink-0">
+              <UserCheck className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600 dark:text-slate-300" />
             </div>
             <div className="min-w-0">
               <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium truncate">Activos</p>
@@ -286,10 +318,10 @@ export function Usuarios() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-3 sm:p-4 min-w-0">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/60 p-3 sm:p-4 min-w-0">
           <div className="flex items-center gap-2.5 sm:gap-3.5">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-slate-100 dark:bg-slate-800 rounded-xl flex items-center justify-center shrink-0">
-              <UserX className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500 dark:text-slate-400" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 rounded-xl flex items-center justify-center shrink-0">
+              <UserX className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600 dark:text-slate-300" />
             </div>
             <div className="min-w-0">
               <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium truncate">Inactivos</p>
@@ -298,10 +330,10 @@ export function Usuarios() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-3 sm:p-4 min-w-0">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/60 p-3 sm:p-4 min-w-0">
           <div className="flex items-center gap-2.5 sm:gap-3.5">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-blue-50 dark:bg-blue-900/20 rounded-xl flex items-center justify-center shrink-0">
-              <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 dark:text-blue-400" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 rounded-xl flex items-center justify-center shrink-0">
+              <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600 dark:text-slate-300" />
             </div>
             <div className="min-w-0">
               <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium truncate">Roles en Uso</p>
@@ -427,28 +459,6 @@ export function Usuarios() {
         onPageChange={setCurrentPage}
         canEdit={canEdit}
         canDelete={canDelete}
-      />
-
-      {/* Modals */}
-      <UsuarioModal
-        isOpen={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingUsuario(null);
-        }}
-        onSave={handleSaveUsuario}
-        usuario={editingUsuario}
-        rolesList={rolesList}
-        usuariosList={usuarios}
-      />
-
-      <UsuarioDetalleModal
-        isOpen={viewModalOpen}
-        onClose={() => {
-          setViewModalOpen(false);
-          setViewingUsuario(null);
-        }}
-        usuario={viewingUsuario}
       />
     </div>
   );

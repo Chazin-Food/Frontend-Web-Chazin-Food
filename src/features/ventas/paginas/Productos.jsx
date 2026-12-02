@@ -200,6 +200,101 @@ export function Productos() {
     refetch();
   };
 
+  // Vistas completas (2.8) para evitar saturación de modales con mucha información
+  if (crearEventoModalOpen) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO CAMPAÑA" size="md" />}>
+        <CrearEventoModal
+          asPageView
+          isOpen={crearEventoModalOpen}
+          onClose={() => {
+            setCrearEventoModalOpen(false);
+            setProductoParaEvento(null);
+            setEventoParaEditar(null);
+          }}
+          producto={productoParaEvento}
+          eventoToEdit={eventoParaEditar}
+          onCreated={handleEventoCreated}
+        />
+      </Suspense>
+    );
+  }
+
+  if (eventosModalOpen) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO EVENTOS" size="md" />}>
+        <EventosModal
+          asPageView
+          isOpen={eventosModalOpen}
+          onClose={() => setEventosModalOpen(false)}
+          eventos={eventos}
+          onOpenCrearEvento={() => {
+            setEventosModalOpen(false);
+            setProductoParaEvento(null);
+            setEventoParaEditar(null);
+            setCrearEventoModalOpen(true);
+          }}
+          onEditEvento={(evt) => {
+            setEventosModalOpen(false);
+            const relatedProd = productos.find(p => p.id === (evt.idProducto || evt.producto?.id)) || evt.producto || null;
+            setProductoParaEvento(relatedProd);
+            setEventoParaEditar(evt);
+            setCrearEventoModalOpen(true);
+          }}
+          onRefresh={() => {
+            fetchEventos();
+            refetch();
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  if (modalOpen && !isViewMode) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO FORMULARIO" size="md" />}>
+        <ProductoModal
+          asPageView
+          isOpen={modalOpen}
+          onClose={() => {
+            setModalOpen(false);
+            setIsDuplicateMode(false);
+          }}
+          onSave={handleSave}
+          producto={editingProducto}
+          categorias={categorias}
+          isDuplicate={isDuplicateMode}
+          onVariantToggled={() => {
+            refetch();
+            fetchEventos();
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  if (modalOpen && isViewMode) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO DETALLE" size="md" />}>
+        <VerProductoModal
+          asPageView
+          isOpen={modalOpen}
+          onClose={() => {
+            setModalOpen(false);
+            setIsDuplicateMode(false);
+          }}
+          producto={editingProducto}
+          onEdit={canEdit ? (prod) => handleOpenEdit(prod) : undefined}
+          onDuplicate={canEdit ? handleOpenDuplicate : undefined}
+          onVariantToggled={() => {
+            refetch();
+            fetchEventos();
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 w-full space-y-6">
       {/* Header */}
@@ -218,21 +313,21 @@ export function Productos() {
       {/* Stat Cards - Grid Balanceado 2x2 en móvil, 4 Columnas en escritorio */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Card 1: Total Productos */}
-        <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-sm min-w-0">
-          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center shrink-0">
-            <Package className="w-4 h-4 sm:w-6 sm:h-6 text-blue-500" />
+        <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-xs min-w-0">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+            <Package className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
             <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Total Productos</p>
             <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">{stats.total}</p>
-            <p className="text-[11px] sm:text-xs text-green-500 font-medium truncate">en catálogo</p>
+            <p className="text-[11px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium truncate">en catálogo</p>
           </div>
         </div>
 
         {/* Card 2: Más Vendido */}
-        <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-sm min-w-0">
-          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-yellow-50 dark:bg-yellow-900/20 flex items-center justify-center shrink-0">
-            <Star className="w-4 h-4 sm:w-6 sm:h-6 text-yellow-500" />
+        <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-xs min-w-0">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+            <Star className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
             <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Más Vendido</p>
@@ -242,26 +337,26 @@ export function Productos() {
         </div>
 
         {/* Card 3: Total Vendidos */}
-        <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-sm min-w-0">
-          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-4 h-4 sm:w-6 sm:h-6 text-green-500" />
+        <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-xs min-w-0">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
             <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Total Vendidos</p>
             <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">{stats.totalVendidos}</p>
-            <p className="text-[11px] sm:text-xs text-green-500 font-medium truncate">unidades</p>
+            <p className="text-[11px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium truncate">unidades</p>
           </div>
         </div>
 
         {/* Card 4: Eventos Activos */}
-        <div className={`flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border shadow-sm min-w-0 ${EVENT_UI_THEME.cardFrame}`}>
-          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-rose-50 dark:bg-rose-950/50 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4 sm:w-6 sm:h-6 text-[#881337] dark:text-rose-300" />
+        <div className={`flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border shadow-xs min-w-0 ${EVENT_UI_THEME.cardFrame}`}>
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
             <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Con Evento</p>
             <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">{stats.eventosActivos}</p>
-            <p className="text-[11px] sm:text-xs text-[#881337] dark:text-rose-300 font-bold truncate">promociones</p>
+            <p className="text-[11px] sm:text-xs text-[#ad4242] dark:text-rose-300 font-semibold truncate">promociones</p>
           </div>
         </div>
       </div>
@@ -410,92 +505,6 @@ export function Productos() {
             />
           )}
         </div>
-      )}
-
-      {/* Producto Modal (Create/Edit/Duplicate) */}
-      {modalOpen && !isViewMode && (
-        <Suspense fallback={null}>
-          <ProductoModal
-            isOpen={modalOpen}
-            onClose={() => {
-              setModalOpen(false);
-              setIsDuplicateMode(false);
-            }}
-            onSave={handleSave}
-            producto={editingProducto}
-            categorias={categorias}
-            isDuplicate={isDuplicateMode}
-            onVariantToggled={() => {
-              refetch();
-              fetchEventos();
-            }}
-          />
-        </Suspense>
-      )}
-
-      {/* Ver Producto Modal (Read Only) */}
-      {modalOpen && isViewMode && (
-        <Suspense fallback={null}>
-          <VerProductoModal
-            isOpen={modalOpen}
-            onClose={() => {
-              setModalOpen(false);
-              setIsDuplicateMode(false);
-            }}
-            producto={editingProducto}
-            onEdit={canEdit ? (prod) => handleOpenEdit(prod) : undefined}
-            onDuplicate={canEdit ? handleOpenDuplicate : undefined}
-            onVariantToggled={() => {
-              refetch();
-              fetchEventos();
-            }}
-          />
-        </Suspense>
-      )}
-
-      {/* Eventos Modal */}
-      {eventosModalOpen && (
-        <Suspense fallback={null}>
-          <EventosModal
-            isOpen={eventosModalOpen}
-            onClose={() => setEventosModalOpen(false)}
-            eventos={eventos}
-            onOpenCrearEvento={() => {
-              setEventosModalOpen(false);
-              setProductoParaEvento(null);
-              setEventoParaEditar(null);
-              setCrearEventoModalOpen(true);
-            }}
-            onEditEvento={(evt) => {
-              setEventosModalOpen(false);
-              const relatedProd = productos.find(p => p.id === (evt.idProducto || evt.producto?.id)) || evt.producto || null;
-              setProductoParaEvento(relatedProd);
-              setEventoParaEditar(evt);
-              setCrearEventoModalOpen(true);
-            }}
-            onRefresh={() => {
-              fetchEventos();
-              refetch();
-            }}
-          />
-        </Suspense>
-      )}
-
-      {/* Crear / Editar Evento Modal */}
-      {crearEventoModalOpen && (
-        <Suspense fallback={null}>
-          <CrearEventoModal
-            isOpen={crearEventoModalOpen}
-            onClose={() => {
-              setCrearEventoModalOpen(false);
-              setProductoParaEvento(null);
-              setEventoParaEditar(null);
-            }}
-            producto={productoParaEvento}
-            eventoToEdit={eventoParaEditar}
-            onCreated={handleEventoCreated}
-          />
-        </Suspense>
       )}
     </div>
   );

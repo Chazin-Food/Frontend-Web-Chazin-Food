@@ -79,8 +79,8 @@ import {
   extractAllDishInsumosForValidation,
   mergeRemovedIngredientNames
 } from "@/shared/utils/observationInsumoUtils";
-import postobonUvaImg from "@/shared/assets/drinks/postobon_uva.jpg";
-import postobonNaranjaImg from "@/shared/assets/drinks/postobon_naranja.jpg";
+import postobonUvaImg from "@/shared/assets/drinks/postobon_uva.webp";
+import postobonNaranjaImg from "@/shared/assets/drinks/postobon_naranja.webp";
 
 export const getAdicionDisplayImage = (ad) => {
   return resolveValidAdicionImage(ad);

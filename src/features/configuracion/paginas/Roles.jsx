@@ -112,10 +112,10 @@ export function Roles() {
       title: "Total Roles",
       value: totalRoles,
       subtext: "configurados",
-      subtextColor: "text-gray-400 dark:text-gray-500",
+      subtextColor: "text-slate-400 dark:text-gray-500",
       icon: Shield,
-      bgColor: "bg-blue-50 dark:bg-blue-950/40",
-      iconColor: "text-blue-500 dark:text-blue-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "activos",
@@ -124,28 +124,28 @@ export function Roles() {
       subtext: "en operación",
       subtextColor: "text-emerald-600 dark:text-emerald-400",
       icon: ShieldCheck,
-      bgColor: "bg-emerald-50 dark:bg-emerald-950/40",
-      iconColor: "text-emerald-500 dark:text-emerald-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "inactivos",
       title: "Roles Inactivos",
       value: rolesInactivos,
       subtext: "deshabilitados",
-      subtextColor: "text-rose-500 dark:text-rose-400",
+      subtextColor: "text-[#ad4242] dark:text-rose-300",
       icon: ShieldAlert,
-      bgColor: "bg-rose-50 dark:bg-rose-950/40",
-      iconColor: "text-rose-500 dark:text-rose-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "usuarios",
       title: "Usuarios Asignados",
       value: totalUsuariosAsignados,
       subtext: "con rol activo",
-      subtextColor: "text-purple-600 dark:text-purple-400",
+      subtextColor: "text-slate-500 dark:text-slate-400",
       icon: Users,
-      bgColor: "bg-purple-50 dark:bg-purple-950/40",
-      iconColor: "text-purple-500 dark:text-purple-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     }
   ];
 
@@ -233,7 +233,7 @@ export function Roles() {
                 onClick={() => setViewMode("table")}
                 title="Vista en tabla"
                 aria-label="Vista en tabla"
-                className={`p-2 rounded-xl transition-all cursor-pointer ${viewMode === "table" ? "bg-white dark:bg-gray-700 text-[#F05454] shadow-xs" : "text-gray-400 hover:text-gray-600"}`}
+                className={`p-2 rounded-xl transition-all cursor-pointer ${viewMode === "table" ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs" : "text-gray-400 hover:text-gray-600"}`}
               >
                 <List className="w-4 h-4" />
               </button>
@@ -242,7 +242,7 @@ export function Roles() {
                 onClick={() => setViewMode("grid")}
                 title="Vista en tarjetas"
                 aria-label="Vista en tarjetas"
-                className={`p-2 rounded-xl transition-all cursor-pointer ${viewMode === "grid" ? "bg-white dark:bg-gray-700 text-[#F05454] shadow-xs" : "text-gray-400 hover:text-gray-600"}`}
+                className={`p-2 rounded-xl transition-all cursor-pointer ${viewMode === "grid" ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs" : "text-gray-400 hover:text-gray-600"}`}
               >
                 <LayoutGrid className="w-4 h-4" />
               </button>
@@ -253,9 +253,9 @@ export function Roles() {
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-2 w-full sm:w-auto shrink-0 cursor-pointer"
+              className="px-5 py-2.5 bg-[#c95454] hover:bg-[#ad4242] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-2 w-full sm:w-auto shrink-0 cursor-pointer"
             >
-              <Plus className="w-4 h-4 stroke-[3]" />
+              <Plus className="w-4 h-4 stroke-[2.6]" />
               <span>Nuevo Rol</span>
             </button>
           )}

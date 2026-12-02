@@ -8,8 +8,9 @@ import { FoodIcon, FoodIconBadge, AVAILABLE_FOOD_SLUGS } from "@/shared/componen
 import { NumberInput } from "@/shared/components/ui/NumberInput";
 import { uploadImageToCloudinary, deleteImageFromCloudinary } from "@/shared/servicios/cloudinaryService";
 import { validateTexto, validateMoneda, validateRequerido } from "@/shared/utils/validationUtils";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
-export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
+export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageView = false }) {
   const toast = useToast();
   const { confirm } = useConfirm();
   const [adiciones, setAdiciones] = useState([]);
@@ -269,10 +270,17 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" onClick={handleCloseModal} />
-
-      <div className="relative bg-white dark:bg-gray-900 rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={handleCloseModal}
+      backLabel="Volver a Gestión de Insumos"
+      pageMaxWidthClass="max-w-5xl"
+      backdropOnClick={(e) => {
+        if (e.target === e.currentTarget) handleCloseModal();
+      }}
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm"
+      cardClassName="relative bg-white dark:bg-gray-900 rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col"
+    >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
           <div>
@@ -636,8 +644,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved }) {
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }
 

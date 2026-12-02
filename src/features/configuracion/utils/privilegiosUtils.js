@@ -12,11 +12,14 @@ import {
 } from "lucide-react";
 import { isAdminUser } from "@/shared/utils/userRoleUtils";
 
+const PRIVILEGIO_ACTIVE_GREEN =
+  "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300/90 dark:border-emerald-700/70 shadow-2xs";
+
 export const ACCIONES_PRIVILEGIOS = [
-  { id: "ver", label: "Ver", key: "Ver", icon: Eye, color: "text-slate-600 dark:text-slate-300", bgActive: "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600" },
-  { id: "crear", label: "Crear", key: "Crear", icon: PlusCircle, color: "text-slate-600 dark:text-slate-300", bgActive: "bg-red-50/80 dark:bg-red-950/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60" },
-  { id: "editar", label: "Editar", key: "Editar", icon: Edit3, color: "text-slate-600 dark:text-slate-300", bgActive: "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600" },
-  { id: "eliminar", label: "Eliminar", key: "Eliminar", icon: Trash2, color: "text-slate-600 dark:text-slate-300", bgActive: "bg-red-50/80 dark:bg-red-950/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60" }
+  { id: "ver", label: "Ver", key: "Ver", icon: Eye, color: "text-emerald-600 dark:text-emerald-400", bgActive: PRIVILEGIO_ACTIVE_GREEN },
+  { id: "crear", label: "Crear", key: "Crear", icon: PlusCircle, color: "text-emerald-600 dark:text-emerald-400", bgActive: PRIVILEGIO_ACTIVE_GREEN },
+  { id: "editar", label: "Editar", key: "Editar", icon: Edit3, color: "text-emerald-600 dark:text-emerald-400", bgActive: PRIVILEGIO_ACTIVE_GREEN },
+  { id: "eliminar", label: "Eliminar", key: "Eliminar", icon: Trash2, color: "text-emerald-600 dark:text-emerald-400", bgActive: PRIVILEGIO_ACTIVE_GREEN }
 ];
 
 export const GRUPOS_PERMISOS = [

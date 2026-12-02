@@ -1,17 +1,17 @@
 /**
  * Helpers puros y tokens de diseño unificados para eventos en Chazin Food.
- * Paleta oficial de Eventos: Vinotinto / Carmesí Chazin (#881337 / #9F1239) sobre acentos #D9383A y #0F172A (sin naranja).
+ * Paleta pastel oficial de Eventos: Rojo Pastel / Coral Suave (#CC5C60 / #D96F73 / #FFF5F5).
  */
 export const EVENT_UI_THEME = {
-  solidBg: "bg-[#881337] hover:bg-[#9F1239] text-white",
-  gradient: "bg-gradient-to-r from-[#881337] via-[#9F1239] to-[#D9383A] text-white",
-  pillSolid: "bg-[#881337] text-white border border-rose-300/35 shadow-sm",
-  pillSoft: "bg-rose-50 dark:bg-rose-950/55 text-[#881337] dark:text-rose-200 border border-[#9F1239]/30 dark:border-rose-700/60",
-  cardFrame: "border-[#9F1239]/45 ring-1 ring-[#9F1239]/15 dark:border-rose-500/50 hover:border-[#881337] dark:hover:border-rose-400",
-  topAccentStripe: "bg-gradient-to-r from-[#0F172A] via-[#881337] to-[#D9383A]",
-  iconBox: "bg-gradient-to-br from-[#881337] to-[#9F1239] text-white",
-  panelBox: "bg-rose-50/75 dark:bg-rose-950/35 border-[#9F1239]/25 dark:border-rose-800/55",
-  accentText: "text-[#881337] dark:text-rose-300"
+  solidBg: "bg-[#c95454] hover:bg-[#ad4242] text-white",
+  gradient: "bg-gradient-to-r from-[#d96666] via-[#c95454] to-[#bd4d4d] text-white",
+  pillSolid: "bg-[#c95454] text-white border border-rose-200/45 shadow-xs",
+  pillSoft: "bg-[#fff5f5] dark:bg-rose-950/45 text-[#a94247] dark:text-rose-200 border border-[#f3c8c8] dark:border-rose-800/55",
+  cardFrame: "border-[#f3c8c8] ring-1 ring-[#f7d4d4]/50 dark:border-rose-500/40 hover:border-[#e38484] dark:hover:border-rose-400",
+  topAccentStripe: "bg-gradient-to-r from-[#f7d4d4] via-[#d96666] to-[#f7d4d4]",
+  iconBox: "bg-gradient-to-br from-[#d96666] to-[#c95454] text-white",
+  panelBox: "bg-[#fff6f6] dark:bg-rose-950/30 border-[#f7d4d4] dark:border-rose-800/45",
+  accentText: "text-[#ad4242] dark:text-rose-300"
 };
 
 export const formatTipoEvento = (tipo) => {

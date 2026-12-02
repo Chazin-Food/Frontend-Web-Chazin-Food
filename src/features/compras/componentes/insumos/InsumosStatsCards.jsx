@@ -14,10 +14,10 @@ export function InsumosStatsCards({ insumos = [] }) {
       title: "Total Insumos",
       value: total,
       subtext: "registrados",
-      subtextColor: "text-gray-400 dark:text-gray-500",
+      subtextColor: "text-slate-400 dark:text-gray-500",
       icon: Package,
-      bgColor: "bg-blue-50 dark:bg-blue-950/40",
-      iconColor: "text-blue-500 dark:text-blue-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "normal",
@@ -26,28 +26,28 @@ export function InsumosStatsCards({ insumos = [] }) {
       subtext: "en inventario",
       subtextColor: "text-emerald-600 dark:text-emerald-400",
       icon: CheckCircle2,
-      bgColor: "bg-emerald-50 dark:bg-emerald-950/40",
-      iconColor: "text-emerald-500 dark:text-emerald-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "bajo",
       title: "Stock Bajo / Agotado",
       value: stockBajo,
       subtext: "requiere compra",
-      subtextColor: "text-rose-500 dark:text-rose-400",
+      subtextColor: "text-[#ad4242] dark:text-rose-300",
       icon: TrendingDown,
-      bgColor: "bg-rose-50 dark:bg-rose-950/40",
-      iconColor: "text-rose-500 dark:text-rose-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "preparados",
       title: "Insumos Preparados",
       value: preparadosCount,
       subtext: "con receta activa",
-      subtextColor: "text-purple-600 dark:text-purple-400",
+      subtextColor: "text-slate-500 dark:text-slate-400",
       icon: ChefHat,
-      bgColor: "bg-purple-50 dark:bg-purple-950/40",
-      iconColor: "text-purple-500 dark:text-purple-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     }
   ];
 

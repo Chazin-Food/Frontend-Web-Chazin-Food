@@ -686,122 +686,122 @@ export const getFoodColorTheme = (nameOrCategory = "") => {
 
   if (k.includes("hambur")) {
     return {
-      bg: "bg-amber-100 dark:bg-amber-950/50",
-      text: "text-amber-600 dark:text-amber-400",
-      border: "border-amber-200/70 dark:border-amber-900/50",
-      pill: "bg-amber-500 text-white"
+      bg: "bg-[#fdf7ef] dark:bg-amber-950/35",
+      text: "text-[#b07d44] dark:text-amber-300",
+      border: "border-[#f2e2cb] dark:border-amber-900/45",
+      pill: "bg-[#c99557] text-white"
     };
   }
   if (k.includes("perro") || k.includes("hot dog") || k.includes("salchicha")) {
     return {
-      bg: "bg-orange-100 dark:bg-orange-950/50",
-      text: "text-orange-600 dark:text-orange-400",
-      border: "border-orange-200/70 dark:border-orange-900/50",
-      pill: "bg-orange-500 text-white"
+      bg: "bg-[#fdf5f1] dark:bg-orange-950/35",
+      text: "text-[#bd6d52] dark:text-orange-300",
+      border: "border-[#f3ddd3] dark:border-orange-900/45",
+      pill: "bg-[#d18268] text-white"
     };
   }
   if (k.includes("salchipapa") || k.includes("papa")) {
     return {
-      bg: "bg-yellow-100 dark:bg-yellow-950/50",
-      text: "text-yellow-700 dark:text-yellow-400",
-      border: "border-yellow-200/70 dark:border-yellow-900/50",
-      pill: "bg-yellow-600 text-white"
+      bg: "bg-[#fcf8ee] dark:bg-amber-950/35",
+      text: "text-[#a6833e] dark:text-amber-300",
+      border: "border-[#efe3c6] dark:border-amber-900/45",
+      pill: "bg-[#c4a15a] text-white"
     };
   }
   if (k.includes("bebida") || k.includes("gaseosa") || k.includes("refresco") || k.includes("sprite") || k.includes("coca") || k.includes("pepsi") || k.includes("jugo") || k.includes("agua")) {
     return {
-      bg: "bg-sky-100 dark:bg-sky-950/50",
-      text: "text-sky-600 dark:text-sky-400",
-      border: "border-sky-200/70 dark:border-sky-900/50",
-      pill: "bg-sky-500 text-white"
+      bg: "bg-[#f2f7fc] dark:bg-sky-950/35",
+      text: "text-[#5883ad] dark:text-sky-300",
+      border: "border-[#d8e6f4] dark:border-sky-900/45",
+      pill: "bg-[#6d98c2] text-white"
     };
   }
   if (k.includes("combo")) {
     return {
-      bg: "bg-purple-100 dark:bg-purple-950/50",
-      text: "text-purple-600 dark:text-purple-400",
-      border: "border-purple-200/70 dark:border-purple-900/50",
-      pill: "bg-purple-500 text-white"
+      bg: "bg-[#f8f5fc] dark:bg-purple-950/35",
+      text: "text-[#826ba6] dark:text-purple-300",
+      border: "border-[#e5dcf2] dark:border-purple-900/45",
+      pill: "bg-[#9780ba] text-white"
     };
   }
   if (k.includes("pizza")) {
     return {
-      bg: "bg-rose-100 dark:bg-rose-950/50",
-      text: "text-rose-600 dark:text-rose-400",
-      border: "border-rose-200/70 dark:border-rose-900/50",
-      pill: "bg-rose-500 text-white"
+      bg: "bg-[#fff5f6] dark:bg-rose-950/35",
+      text: "text-[#c4646c] dark:text-rose-300",
+      border: "border-[#f6d8dc] dark:border-rose-900/45",
+      pill: "bg-[#d47a81] text-white"
     };
   }
   if (k.includes("toci") || k.includes("bacon")) {
     return {
-      bg: "bg-red-100 dark:bg-red-950/50",
-      text: "text-red-600 dark:text-red-400",
-      border: "border-red-200/70 dark:border-red-900/50",
-      pill: "bg-red-500 text-white"
+      bg: "bg-[#fff5f5] dark:bg-red-950/35",
+      text: "text-[#c06064] dark:text-red-300",
+      border: "border-[#f5d5d6] dark:border-red-900/45",
+      pill: "bg-[#d47478] text-white"
     };
   }
   if (k.includes("guacamole") || k.includes("aguacate") || k.includes("avocado")) {
     return {
-      bg: "bg-emerald-100 dark:bg-emerald-950/50",
-      text: "text-emerald-700 dark:text-emerald-300",
-      border: "border-emerald-200/70 dark:border-emerald-900/50",
-      pill: "bg-emerald-600 text-white"
+      bg: "bg-[#f1f9f4] dark:bg-emerald-950/35",
+      text: "text-[#4e8f6d] dark:text-emerald-300",
+      border: "border-[#d2eadc] dark:border-emerald-900/45",
+      pill: "bg-[#63a582] text-white"
     };
   }
   if (k.includes("jalap") || k.includes("picante") || k.includes("chile") || k.includes("pepper")) {
     return {
-      bg: "bg-red-100 dark:bg-red-950/50",
-      text: "text-red-700 dark:text-red-400",
-      border: "border-red-200/70 dark:border-red-900/50",
-      pill: "bg-red-600 text-white"
+      bg: "bg-[#fff5f5] dark:bg-red-950/35",
+      text: "text-[#b85a5e] dark:text-red-300",
+      border: "border-[#f3d3d4] dark:border-red-900/45",
+      pill: "bg-[#cc6e72] text-white"
     };
   }
   if (k.includes("cebolla") || k.includes("onion")) {
     return {
-      bg: "bg-purple-100 dark:bg-purple-950/50",
-      text: "text-purple-700 dark:text-purple-300",
-      border: "border-purple-200/70 dark:border-purple-900/50",
-      pill: "bg-purple-600 text-white"
+      bg: "bg-[#f7f4fb] dark:bg-purple-950/35",
+      text: "text-[#7d699e] dark:text-purple-300",
+      border: "border-[#e3daf0] dark:border-purple-900/45",
+      pill: "bg-[#917db3] text-white"
     };
   }
   if (k.includes("tomate") || k.includes("tomato")) {
     return {
-      bg: "bg-rose-100 dark:bg-rose-950/50",
-      text: "text-rose-600 dark:text-rose-400",
-      border: "border-rose-200/70 dark:border-rose-900/50",
-      pill: "bg-rose-500 text-white"
+      bg: "bg-[#fff5f6] dark:bg-rose-950/35",
+      text: "text-[#c4646c] dark:text-rose-300",
+      border: "border-[#f6d8dc] dark:border-rose-900/45",
+      pill: "bg-[#d47a81] text-white"
     };
   }
   if (k.includes("salsa") || k.includes("queso") || k.includes("cheddar")) {
     return {
-      bg: "bg-amber-100 dark:bg-amber-950/50",
-      text: "text-amber-700 dark:text-amber-300",
-      border: "border-amber-200/70 dark:border-amber-900/50",
-      pill: "bg-amber-600 text-white"
+      bg: "bg-[#fdf8ef] dark:bg-amber-950/35",
+      text: "text-[#ab7f41] dark:text-amber-300",
+      border: "border-[#f0e2c8] dark:border-amber-900/45",
+      pill: "bg-[#c79958] text-white"
     };
   }
   if (k.includes("postre") || k.includes("helado") || k.includes("torta")) {
     return {
-      bg: "bg-pink-100 dark:bg-pink-950/50",
-      text: "text-pink-600 dark:text-pink-400",
-      border: "border-pink-200/70 dark:border-pink-900/50",
-      pill: "bg-pink-500 text-white"
+      bg: "bg-[#fdf4f7] dark:bg-pink-950/35",
+      text: "text-[#b86784] dark:text-pink-300",
+      border: "border-[#f3d7e1] dark:border-pink-900/45",
+      pill: "bg-[#cc7d9a] text-white"
     };
   }
   if (k.includes("acompa") || k.includes("ensalada") || k.includes("veggie")) {
     return {
-      bg: "bg-emerald-100 dark:bg-emerald-950/50",
-      text: "text-emerald-600 dark:text-emerald-400",
-      border: "border-emerald-200/70 dark:border-emerald-900/50",
-      pill: "bg-emerald-500 text-white"
+      bg: "bg-[#f2f9f5] dark:bg-emerald-950/35",
+      text: "text-[#518d6f] dark:text-emerald-300",
+      border: "border-[#d4eadd] dark:border-emerald-900/45",
+      pill: "bg-[#65a384] text-white"
     };
   }
 
   return {
-    bg: "bg-red-100 dark:bg-red-950/50",
-    text: "text-[#f05454] dark:text-red-400",
-    border: "border-red-200/70 dark:border-red-900/50",
-    pill: "bg-[#f05454] text-white"
+    bg: "bg-[#fff5f5] dark:bg-red-950/35",
+    text: "text-[#c95454] dark:text-red-300",
+    border: "border-[#f6d6d7] dark:border-red-900/45",
+    pill: "bg-[#c95454] text-white"
   };
 };
 
@@ -1224,7 +1224,7 @@ export function FoodIconBadge({
   if (isSelected) {
     return (
       <div
-        className={`flex items-center justify-center shrink-0 bg-white dark:bg-gray-900 text-[#f05454] dark:text-red-400 shadow-md transition-all ${sizeClasses} ${className}`}
+        className={`flex items-center justify-center shrink-0 bg-white dark:bg-gray-900 text-[#c95454] dark:text-red-300 shadow-sm transition-all ${sizeClasses} ${className}`}
         {...props}
       >
         <FoodIcon name={name} category={category} size={actualIconSize} stroke={2} />
@@ -1277,14 +1277,14 @@ export function getEventBadgeConfig(event, product = null) {
   const combined = `${rawIcon} ${rawType} ${rawName}`;
   const cleanName = stripEmojis(event.nombreEvento || event.nombre || "");
 
-  // Paleta unificada de Eventos Chazin Food: Vinotinto Carmesí (#881337 / #9F1239, sin naranjado)
+  // Paleta pastel unificada de Eventos Chazin Food: Rojo Pastel / Coral Suave (#CC5C60 / #D96F73)
   const eventBrandStyle = {
-    gradient: "from-[#881337] to-[#9F1239]",
-    border: "border-rose-300/35",
-    glow: "shadow-md shadow-[#881337]/25",
+    gradient: "from-[#d96666] to-[#c95454]",
+    border: "border-rose-200/45",
+    glow: "shadow-sm shadow-[#c95454]/20",
     textColor: "text-white",
     pillBg: EVENT_UI_THEME.pillSoft + " font-extrabold",
-    accentColor: "#9F1239"
+    accentColor: "#c95454"
   };
 
   // 1. PROMOCIÓN 2X1 (Evento 1: Jueves 2x1)

@@ -31,6 +31,7 @@ import {
 } from "@/shared/utils/validationUtils";
 import { getColombiaDateISO, extractDateOnlyISO } from "@/shared/utils/dateUtils";
 import { AceptacionLegalCheckbox } from "@/shared/components/ui/PoliticaDatosModal";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import {
   isTerminoIndefinido,
   getFechaInicioBounds,
@@ -77,7 +78,8 @@ export function EmpleadoModal({
   onSave,
   empleado = null,
   rolesDisponibles = ["Administrador", "Cocinero", "Vendedor"],
-  cargosDisponibles
+  cargosDisponibles,
+  asPageView = false
 }) {
   const notify = useNotifications();
   const isEditing = Boolean(empleado);
@@ -410,13 +412,18 @@ export function EmpleadoModal({
   ).filter(Boolean);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-4xl lg:max-w-5xl border border-gray-100 dark:border-gray-800 my-4 overflow-hidden flex flex-col max-h-[94dvh]">
-        
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Empleados"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-4xl lg:max-w-5xl border border-gray-100 dark:border-gray-800 my-4 overflow-hidden flex flex-col max-h-[94dvh]"
+    >
         {/* Header Compacto */}
         <div className="px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/70 dark:bg-gray-800/50 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400 flex items-center justify-center font-bold shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[#fff5f5] text-[#c95454] dark:bg-rose-950/50 dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center font-bold shadow-2xs">
               <Briefcase className="w-5 h-5" />
             </div>
             <div>
@@ -950,7 +957,7 @@ export function EmpleadoModal({
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-all shadow-md shadow-red-600/20 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition-all shadow-xs active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {submitting ? "Guardando..." : isEditing ? "Actualizar Empleado" : "Registrar Empleado"}
             </button>
@@ -958,7 +965,6 @@ export function EmpleadoModal({
 
         </form>
 
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

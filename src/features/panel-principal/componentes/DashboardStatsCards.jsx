@@ -8,7 +8,7 @@ export function DashboardStatsCards({ stats = {} }) {
       change: "ingresos acumulados",
       isPositive: true,
       icon: Layers,
-      color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40"
+      color: "text-slate-600 dark:text-slate-300 bg-slate-100/85 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700/70"
     },
     {
       title: "Ventas del Mes (COP)",
@@ -16,7 +16,7 @@ export function DashboardStatsCards({ stats = {} }) {
       change: stats.ventasVariacion !== undefined ? `${stats.ventasVariacion >= 0 ? '+' : ''}${stats.ventasVariacion}% vs mes anterior` : "+0% vs mes anterior",
       isPositive: (stats.ventasVariacion || 0) >= 0,
       icon: DollarSign,
-      color: "text-green-600 bg-green-50 dark:bg-green-900/30"
+      color: "text-slate-600 dark:text-slate-300 bg-slate-100/85 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700/70"
     },
     {
       title: "Total Pedidos",
@@ -24,7 +24,7 @@ export function DashboardStatsCards({ stats = {} }) {
       change: stats.frecuenciaVentas !== undefined ? `${stats.frecuenciaVentas} ped/día` : "+8.2% este mes",
       isPositive: true,
       icon: ShoppingCart,
-      color: "text-blue-600 bg-blue-50 dark:bg-blue-900/30"
+      color: "text-slate-600 dark:text-slate-300 bg-slate-100/85 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700/70"
     },
     {
       title: "Clientes Activos",
@@ -32,7 +32,7 @@ export function DashboardStatsCards({ stats = {} }) {
       change: stats.clientesVariacion !== undefined ? `${stats.clientesVariacion >= 0 ? '+' : ''}${stats.clientesVariacion}% vs mes anterior` : "+0% este mes",
       isPositive: true,
       icon: Users,
-      color: "text-purple-600 bg-purple-50 dark:bg-purple-900/30"
+      color: "text-slate-600 dark:text-slate-300 bg-slate-100/85 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700/70"
     },
     {
       title: "Stock Bajo",
@@ -40,7 +40,7 @@ export function DashboardStatsCards({ stats = {} }) {
       change: (stats.insumosBajoStock ?? 0) > 0 ? "Insumos bajo mínimo" : "Inventario óptimo",
       isPositive: (stats.insumosBajoStock ?? 0) === 0,
       icon: AlertCircle,
-      color: (stats.insumosBajoStock ?? 0) > 0 ? "text-red-600 bg-red-50 dark:bg-red-900/30" : "text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30"
+      color: "text-slate-600 dark:text-slate-300 bg-slate-100/85 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700/70"
     }
   ];
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { X, Calendar, Clock, AlertTriangle, CheckCircle, PackageX, User, Phone, Mail, FileText, Check, Ban, CheckCheck, AlertCircle, Landmark, Smartphone, MapPin, ShoppingBag, ShieldCheck } from "lucide-react";
 import { useNotifications } from "@/shared/hooks/useNotifications";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
 export function DevolucionDetalleModal({
   devolucion,
@@ -10,7 +11,8 @@ export function DevolucionDetalleModal({
   onRechazar,
   onCompletar,
   onActualizarReembolso,
-  canManage = true
+  canManage = true,
+  asPageView = false
 }) {
   const notify = useNotifications();
   const [submitting, setSubmitting] = useState(false);
@@ -142,8 +144,14 @@ export function DevolucionDetalleModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto animate-fade-in">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden my-8 max-h-[90dvh] flex flex-col">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Devoluciones"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto animate-fade-in"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden my-8 max-h-[90dvh] flex flex-col"
+    >
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0 bg-gray-50/50 dark:bg-gray-800/50">
           <div className="flex items-center gap-3">
@@ -690,8 +698,7 @@ export function DevolucionDetalleModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }
 

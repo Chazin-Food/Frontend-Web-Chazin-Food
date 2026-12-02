@@ -92,6 +92,37 @@ export function Clientes() {
     }
   };
 
+  // Vistas completas (2.8) para Crear/Editar Cliente y Ver Detalle de Cliente
+  if (modalOpen) {
+    return (
+      <ClienteModal
+        asPageView
+        isOpen={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingCliente(null);
+        }}
+        onSave={handleSave}
+        cliente={editingCliente}
+        clientes={clientes}
+      />
+    );
+  }
+
+  if (detailModalOpen && selectedClienteDetail) {
+    return (
+      <ClienteDetalleModal
+        asPageView
+        isOpen={detailModalOpen}
+        onClose={() => {
+          setDetailModalOpen(false);
+          setSelectedClienteDetail(null);
+        }}
+        cliente={selectedClienteDetail}
+      />
+    );
+  }
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 w-full space-y-6">
       {/* Top Header */}
@@ -182,28 +213,6 @@ export function Clientes() {
           onPageSizeChange={setPageSize}
         />
       )}
-
-      {/* Modal Ver Detalle */}
-      <ClienteDetalleModal
-        isOpen={detailModalOpen}
-        onClose={() => {
-          setDetailModalOpen(false);
-          setSelectedClienteDetail(null);
-        }}
-        cliente={selectedClienteDetail}
-      />
-
-      {/* Modal Crear / Editar */}
-      <ClienteModal
-        isOpen={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingCliente(null);
-        }}
-        onSave={handleSave}
-        cliente={editingCliente}
-        clientes={clientes}
-      />
     </div>
   );
 }

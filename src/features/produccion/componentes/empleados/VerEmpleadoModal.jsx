@@ -14,8 +14,9 @@ import {
   AlertCircle
 } from "lucide-react";
 import { formatDateLong } from "@/shared/utils/dateUtils";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
-export function VerEmpleadoModal({ isOpen, onClose, empleado }) {
+export function VerEmpleadoModal({ isOpen, onClose, empleado, asPageView = false }) {
   if (!isOpen || !empleado) return null;
 
   const initials = `${empleado.nombre?.[0] || ""}${empleado.apellidos?.[0] || ""}`.toUpperCase();
@@ -42,8 +43,14 @@ export function VerEmpleadoModal({ isOpen, onClose, empleado }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-xl max-h-[92dvh] flex flex-col border border-gray-100 dark:border-gray-700 my-auto overflow-hidden transition-all">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Empleados"
+      pageMaxWidthClass="max-w-4xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200"
+      cardClassName="bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-xl max-h-[92dvh] flex flex-col border border-gray-100 dark:border-gray-700 my-auto overflow-hidden transition-all"
+    >
         
         {/* Banner de Cabecera con Avatar y Rol */}
         <div className="relative bg-gradient-to-r from-red-600 to-rose-700 p-4 sm:p-6 text-white shrink-0">
@@ -197,11 +204,10 @@ export function VerEmpleadoModal({ isOpen, onClose, empleado }) {
             onClick={onClose}
             className="px-5 py-2 rounded-xl text-sm font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer"
           >
-            Cerrar
+            {asPageView ? "Volver a Empleados" : "Cerrar"}
           </button>
         </div>
 
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

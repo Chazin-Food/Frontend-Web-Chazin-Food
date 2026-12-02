@@ -119,10 +119,10 @@ export function Proveedores() {
       title: "Total Proveedores",
       value: stats.total,
       subtext: "registrados",
-      subtextColor: "text-gray-400 dark:text-gray-500",
+      subtextColor: "text-slate-400 dark:text-gray-500",
       icon: ClipboardList,
-      bgColor: "bg-blue-50 dark:bg-blue-950/40",
-      iconColor: "text-blue-500 dark:text-blue-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "activos",
@@ -131,30 +131,78 @@ export function Proveedores() {
       subtext: "en operación",
       subtextColor: "text-emerald-600 dark:text-emerald-400",
       icon: CheckCircle2,
-      bgColor: "bg-emerald-50 dark:bg-emerald-950/40",
-      iconColor: "text-emerald-500 dark:text-emerald-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "inactivos",
       title: "Inactivos",
       value: stats.inactivos,
       subtext: "suspendidos",
-      subtextColor: "text-rose-500 dark:text-rose-400",
+      subtextColor: "text-[#ad4242] dark:text-rose-300",
       icon: XCircle,
-      bgColor: "bg-rose-50 dark:bg-rose-950/40",
-      iconColor: "text-rose-500 dark:text-rose-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "juridicas",
       title: "Personas Jurídicas",
       value: stats.juridicas,
       subtext: "empresas con NIT",
-      subtextColor: "text-purple-600 dark:text-purple-400",
+      subtextColor: "text-slate-500 dark:text-slate-400",
       icon: Briefcase,
-      bgColor: "bg-purple-50 dark:bg-purple-950/40",
-      iconColor: "text-purple-500 dark:text-purple-400"
+      bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
+      iconColor: "text-slate-600 dark:text-slate-300"
     }
   ];
+
+  // Vistas completas (2.8) para Proveedores (Crear/Editar, Ver Detalle y Trazabilidad)
+  if (modalOpen) {
+    return (
+      <ProveedorModal
+        asPageView
+        isOpen={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingProveedor(null);
+        }}
+        onSave={handleSave}
+        proveedor={editingProveedor}
+        proveedores={proveedores}
+      />
+    );
+  }
+
+  if (viewingProveedor) {
+    return (
+      <VerProveedorModal
+        asPageView
+        isOpen={!!viewingProveedor}
+        onClose={() => setViewingProveedor(null)}
+        proveedor={viewingProveedor}
+        onEdit={(p) => {
+          setViewingProveedor(null);
+          handleOpenEdit(p);
+        }}
+      />
+    );
+  }
+
+  if (trazabilidadOpen) {
+    return (
+      <TrazabilidadProveedoresModal
+        asPageView
+        isOpen={trazabilidadOpen}
+        onClose={() => setTrazabilidadOpen(false)}
+        eventos={eventos}
+        onClearAll={clearEventos}
+        onOpenPapelera={() => {
+          setTrazabilidadOpen(false);
+          setViewMode("papelera");
+        }}
+      />
+    );
+  }
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 w-full max-w-full space-y-6">
@@ -359,42 +407,6 @@ export function Proveedores() {
           )}
         </div>
       )}
-
-
-      {/* Modal Visualizar Proveedor */}
-      <VerProveedorModal
-        isOpen={!!viewingProveedor}
-        onClose={() => setViewingProveedor(null)}
-        proveedor={viewingProveedor}
-        onEdit={(p) => {
-          setViewingProveedor(null);
-          handleOpenEdit(p);
-        }}
-      />
-
-      {/* Modal Crear/Editar Proveedor */}
-      <ProveedorModal
-        isOpen={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingProveedor(null);
-        }}
-        onSave={handleSave}
-        proveedor={editingProveedor}
-        proveedores={proveedores}
-      />
-
-      {/* Modal Trazabilidad Proveedores */}
-      <TrazabilidadProveedoresModal
-        isOpen={trazabilidadOpen}
-        onClose={() => setTrazabilidadOpen(false)}
-        eventos={eventos}
-        onClearAll={clearEventos}
-        onOpenPapelera={() => {
-          setTrazabilidadOpen(false);
-          setViewMode("papelera");
-        }}
-      />
     </div>
   );
 }

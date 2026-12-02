@@ -1,189 +1,207 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================
-   Chazin Food – Design tokens (Paleta armónica de saturación equilibrada)
-   Palette: #F7F8FA | #D94E4E (terracotta coral) | #2E4257 (slate navy) | #141921
+   Chazin Food – Design tokens (Paleta Pastel Armónica UI/UX)
+   Hue H=0° derivado del logo oficial (#E00000/#B00000 + #FFFFFF)
+   Palette: #FFFFFF / #FFF6F6 | #C95454 (rojo pastel marca) | #272A30 (charcoal)
    ============================================================ */
 
 /* ── Dark mode: Surfaces ─────────────────────────────────── */
-.dark .bg-white        { background-color: #1c2c3d !important; }
-.dark .bg-gray-50      { background-color: #131b24 !important; }
-.dark .bg-gray-100     { background-color: #223345 !important; }
-.dark .bg-gray-200     { background-color: #293e54 !important; }
-.dark .bg-gray-900     { background-color: #1c2c3d !important; }
-.dark .bg-gray-950     { background-color: #131b24 !important; }
+.dark .bg-white        { background-color: #192533 !important; }
+.dark .bg-gray-50      { background-color: #121a24 !important; }
+.dark .bg-gray-100     { background-color: #203042 !important; }
+.dark .bg-gray-200     { background-color: #273a4f !important; }
+.dark .bg-gray-900     { background-color: #192533 !important; }
+.dark .bg-gray-950     { background-color: #111822 !important; }
 
 /* ── Dark mode: Text ─────────────────────────────────────── */
 .dark .text-gray-800   { color: #f1f5f9 !important; }
-.dark .text-gray-700   { color: #e0ecf8 !important; }
-.dark .text-gray-600   { color: #a8c0d5 !important; }
-.dark .text-gray-500   { color: #7a9db8 !important; }
+.dark .text-gray-700   { color: #e2ecf6 !important; }
+.dark .text-gray-600   { color: #acc2d6 !important; }
+.dark .text-gray-500   { color: #84a2bc !important; }
 .dark .text-gray-400   { color: #b8cde0 !important; }
 .dark .text-gray-300   { color: #c8d8e8 !important; }
 .dark .text-gray-100   { color: #f1f5f9 !important; }
 
 /* ── Dark mode: Borders ──────────────────────────────────── */
-.dark .border-gray-200 { border-color: #2a4259 !important; }
-.dark .border-gray-300 { border-color: #2e4d66 !important; }
-.dark .border-gray-700 { border-color: #2a4259 !important; }
-.dark .border-gray-800 { border-color: #1d3349 !important; }
+.dark .border-gray-200 { border-color: #283e54 !important; }
+.dark .border-gray-300 { border-color: #2e4b64 !important; }
+.dark .border-gray-700 { border-color: #283e54 !important; }
+.dark .border-gray-800 { border-color: #1d3145 !important; }
 .dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #2a4259 !important;
+  border-color: #283e54 !important;
 }
 
 /* ── Dark mode: Form fields ──────────────────────────────── */
 .dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 .dark select,
 .dark textarea {
-  background-color: #1d3349 !important;
+  background-color: #1c2f42 !important;
   color: #f1f5f9 !important;
-  border-color: #2a4259 !important;
+  border-color: #283e54 !important;
 }
 .dark input[readonly],
 .dark input.bg-gray-50,
 .dark input.bg-gray-100 {
-  background-color: #121212 !important;
+  background-color: #141d28 !important;
 }
 
 /* ── Dark mode: Hover states ─────────────────────────────── */
-.dark .hover\:bg-gray-50:hover  { background-color: #243748 !important; }
-.dark .hover\:bg-gray-100:hover { background-color: #243748 !important; }
-.dark .hover\:bg-gray-800:hover { background-color: #243748 !important; }
+.dark .hover\:bg-gray-50:hover  { background-color: #223548 !important; }
+.dark .hover\:bg-gray-100:hover { background-color: #223548 !important; }
+.dark .hover\:bg-gray-800:hover { background-color: #223548 !important; }
 
-/* ── Dark mode: Tinted icon backgrounds ──────────────────── */
-.dark .bg-red-50        { background-color: rgba(240, 84, 84, 0.15) !important; }
-.dark .bg-red-100       { background-color: rgba(240, 84, 84, 0.25) !important; }
-.dark .bg-orange-50     { background-color: rgba(154, 52, 18, 0.15) !important; }
-.dark .bg-orange-100    { background-color: rgba(154, 52, 18, 0.25) !important; }
-.dark .bg-blue-50       { background-color: rgba(30, 58, 138, 0.15) !important; }
-.dark .bg-blue-100      { background-color: rgba(30, 58, 138, 0.25) !important; }
-.dark .bg-green-50      { background-color: rgba(20, 83, 45, 0.15) !important; }
-.dark .bg-green-100     { background-color: rgba(20, 83, 45, 0.25) !important; }
-.dark .bg-yellow-100    { background-color: rgba(120, 53, 15, 0.25) !important; }
-.dark .bg-purple-50     { background-color: rgba(76, 29, 149, 0.15) !important; }
-.dark .bg-purple-100    { background-color: rgba(76, 29, 149, 0.25) !important; }
-.dark .bg-pink-100      { background-color: rgba(131, 24, 67, 0.25) !important; }
+/* ── Dark mode: Tinted icon backgrounds (pastel desaturated) ─ */
+.dark .bg-red-50        { background-color: rgba(220, 113, 113, 0.14) !important; }
+.dark .bg-red-100       { background-color: rgba(220, 113, 113, 0.22) !important; }
+.dark .bg-orange-50     { background-color: rgba(234, 158, 108, 0.14) !important; }
+.dark .bg-orange-100    { background-color: rgba(234, 158, 108, 0.22) !important; }
+.dark .bg-blue-50       { background-color: rgba(125, 168, 224, 0.14) !important; }
+.dark .bg-blue-100      { background-color: rgba(125, 168, 224, 0.22) !important; }
+.dark .bg-green-50      { background-color: rgba(104, 196, 152, 0.14) !important; }
+.dark .bg-green-100     { background-color: rgba(104, 196, 152, 0.22) !important; }
+.dark .bg-yellow-100    { background-color: rgba(229, 192, 114, 0.20) !important; }
+.dark .bg-purple-50     { background-color: rgba(176, 148, 218, 0.14) !important; }
+.dark .bg-purple-100    { background-color: rgba(176, 148, 218, 0.22) !important; }
+.dark .bg-pink-100      { background-color: rgba(226, 148, 178, 0.20) !important; }
 
-/* ── Dark mode: Badge text ───────────────────────────────── */
-.dark .text-red-600     { color: #f07878 !important; }
-.dark .text-red-700     { color: #f5a5a5 !important; }
-.dark .text-red-400     { color: #f07878 !important; }
-.dark .text-blue-600    { color: #60a5fa !important; }
-.dark .text-blue-700    { color: #93c5fd !important; }
-.dark .text-green-600   { color: #4ade80 !important; }
-.dark .text-green-700   { color: #86efac !important; }
-.dark .text-yellow-600  { color: #facc15 !important; }
-.dark .text-purple-600  { color: #c084fc !important; }
-.dark .text-purple-700  { color: #d8b4fe !important; }
+/* ── Dark mode: Badge text (pastel contrast AA) ──────────── */
+.dark .text-red-600     { color: #eb9494 !important; }
+.dark .text-red-700     { color: #f4b6b6 !important; }
+.dark .text-red-400     { color: #eb9494 !important; }
+.dark .text-blue-600    { color: #8ab8f2 !important; }
+.dark .text-blue-700    { color: #b1d1f8 !important; }
+.dark .text-green-600   { color: #6ed6a3 !important; }
+.dark .text-green-700   { color: #9ae5bf !important; }
+.dark .text-yellow-600  { color: #ecd078 !important; }
+.dark .text-purple-600  { color: #c7a9f2 !important; }
+.dark .text-purple-700  { color: #dcc7f8 !important; }
 
 /* ── Dark mode: Shadows ──────────────────────────────────── */
-.dark .shadow-md  { box-shadow: 0 4px 6px -1px rgba(0,0,0,.5), 0 2px 4px -2px rgba(0,0,0,.5) !important; }
-.dark .shadow-lg  { box-shadow: 0 10px 15px -3px rgba(0,0,0,.5), 0 4px 6px -4px rgba(0,0,0,.5) !important; }
-.dark .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,.7) !important; }
+.dark .shadow-md  { box-shadow: 0 4px 10px -2px rgba(0,0,0,.38), 0 2px 4px -2px rgba(0,0,0,.32) !important; }
+.dark .shadow-lg  { box-shadow: 0 10px 20px -4px rgba(0,0,0,.42), 0 4px 6px -4px rgba(0,0,0,.34) !important; }
+.dark .shadow-2xl { box-shadow: 0 24px 48px -12px rgba(0,0,0,.55) !important; }
 
 /* ── Dark mode: Red hover/active utilities ───────────────── */
-.dark .hover\:bg-red-50:hover   { background-color: rgba(240, 84, 84, 0.15) !important; }
-.dark .hover\:bg-red-900\/20:hover { background-color: rgba(240, 84, 84, 0.12) !important; }
+.dark .hover\:bg-red-50:hover   { background-color: rgba(220, 113, 113, 0.14) !important; }
+.dark .hover\:bg-red-900\/20:hover { background-color: rgba(220, 113, 113, 0.12) !important; }
 
-/* ── Red color scale (saturación moderada para confort visual prolongado) ── */
+/* ── Escala Rojo Pastel H=0° (armónica con el logo oficial Chazin Food) ── */
 @theme {
-  --color-red-50:  #fdf4f4;
-  --color-red-100: #fbe4e4;
-  --color-red-200: #f5caca;
-  --color-red-300: #eba4a4;
-  --color-red-400: #e07676;
-  --color-red-500: #d95757;
-  --color-red-600: #c84545;
-  --color-red-700: #ad3737;
-  --color-red-800: #8c2b2b;
-  --color-red-900: #6b2222;
-  --color-red-950: #3d1212;
+  --color-red-50:  #fff6f6;
+  --color-red-100: #fdeaea;
+  --color-red-200: #f7d4d4;
+  --color-red-300: #efb0b0;
+  --color-red-400: #e38484;
+  --color-red-500: #d96666;
+  --color-red-600: #c95454;
+  --color-red-700: #ad4242;
+  --color-red-800: #8f3434;
+  --color-red-900: #6e2828;
+  --color-red-950: #401515;
+
+  --color-rose-50:  #fff6f7;
+  --color-rose-100: #fdebee;
+  --color-rose-200: #f8d5da;
+  --color-rose-300: #eeb3bc;
+  --color-rose-400: #e38e9a;
+  --color-rose-500: #d8717f;
+  --color-rose-600: #c85c6b;
+  --color-rose-700: #ad4957;
+  --color-rose-800: #8d3a46;
+  --color-rose-900: #6c2d37;
+  --color-rose-950: #40181f;
 }
 
 /* ── CSS custom properties ───────────────────────────────── */
 :root {
   --font-size: 16px;
-  --background: #f7f8fa;
-  --foreground: #1a2230;
+  --background: #f8f9fb;
+  --foreground: #1e293b;
   --card: #ffffff;
-  --card-foreground: #1a2230;
+  --card-foreground: #1e293b;
   --popover: #ffffff;
-  --popover-foreground: #1a2230;
-  --primary: #c84545;
+  --popover-foreground: #1e293b;
+  --primary: #c95454;
   --primary-foreground: #ffffff;
-  --secondary: #f1f4f8;
-  --secondary-foreground: #2e4257;
-  --muted: #eef0f4;
-  --muted-foreground: #667085;
-  --accent: #f6eeee;
-  --accent-foreground: #2e4257;
-  --destructive: #c84545;
+  --secondary: #f3f5f8;
+  --secondary-foreground: #334155;
+  --muted: #f1f4f8;
+  --muted-foreground: #64748b;
+  --accent: #fff5f5;
+  --accent-foreground: #334155;
+  --destructive: #c45458;
   --destructive-foreground: #ffffff;
-  --border: rgba(15, 23, 42, 0.09);
+  --border: rgba(15, 23, 42, 0.08);
   --input: transparent;
-  --input-background: #f3f4f6;
+  --input-background: #f4f6f9;
   --switch-background: #cbd5e1;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #c84545;
-  --chart-1: #c84545;
-  --chart-2: #2e4257;
-  --chart-3: oklch(0.45 0.06 227.392);
-  --chart-4: oklch(0.75 0.12 84.429);
-  --chart-5: oklch(0.70 0.12 70.08);
-  --radius: 0.625rem;
+  --ring: #d96666;
+  --chart-1: #c95454;
+  --chart-2: #5b7a99;
+  --chart-3: #5aa887;
+  --chart-4: #d8a657;
+  --chart-5: #9882bd;
+  --radius: 0.75rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #1a2230;
-  --sidebar-primary: #c84545;
+  --sidebar-foreground: #1e293b;
+  --sidebar-primary: #c95454;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fdf4f4;
-  --sidebar-accent-foreground: #c84545;
-  --sidebar-border: rgba(15, 23, 42, 0.09);
-  --sidebar-ring: #c84545;
+  --sidebar-accent: #fff5f5;
+  --sidebar-accent-foreground: #ad4242;
+  --sidebar-border: rgba(15, 23, 42, 0.08);
+  --sidebar-ring: #d96666;
+  --brand-pastel-50: #fff6f6;
+  --brand-pastel-100: #fdeaea;
+  --brand-pastel-200: #f7d4d4;
+  --brand-pastel-500: #d96666;
+  --brand-pastel-600: #c95454;
+  --brand-pastel-700: #ad4242;
 }
 
 .dark {
-  --background: #121212;
+  --background: #111822;
   --foreground: #f1f5f9;
-  --card: #1d3349;
+  --card: #192533;
   --card-foreground: #f1f5f9;
-  --popover: #1d3349;
+  --popover: #192533;
   --popover-foreground: #f1f5f9;
-  --primary: #f05454;
+  --primary: #e07d80;
   --primary-foreground: #ffffff;
-  --secondary: #243748;
+  --secondary: #223548;
   --secondary-foreground: #f1f5f9;
-  --muted: #243748;
-  --muted-foreground: #7a9db8;
-  --accent: #243748;
+  --muted: #223548;
+  --muted-foreground: #8aa5bf;
+  --accent: #223548;
   --accent-foreground: #f1f5f9;
-  --destructive: #f05454;
+  --destructive: #e07d80;
   --destructive-foreground: #ffffff;
-  --border: #2a4259;
-  --input: #2a4259;
-  --ring: #f05454;
+  --border: #283e54;
+  --input: #283e54;
+  --ring: #e07d80;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: #f05454;
-  --chart-2: #30475e;
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: #30475e;
+  --chart-1: #e07d80;
+  --chart-2: #7698ba;
+  --chart-3: #6ec49e;
+  --chart-4: #e4ba70;
+  --chart-5: #b49fd8;
+  --sidebar: #1c2c3d;
   --sidebar-foreground: #f1f5f9;
-  --sidebar-primary: #f05454;
+  --sidebar-primary: #d96666;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(240, 84, 84, 0.15);
-  --sidebar-accent-foreground: #f07878;
-  --sidebar-border: #2a4259;
-  --sidebar-ring: #f05454;
+  --sidebar-accent: rgba(220, 113, 113, 0.15);
+  --sidebar-accent-foreground: #eb9496;
+  --sidebar-border: #283e54;
+  --sidebar-ring: #e07d80;
 
-  /* Override high-end gray scale for dark bg-gray / border-gray utilities.
-     Gray 100-600 are intentionally left as-is (used for text colors like dark text-gray-100). */
-  --color-gray-700: #2a4259;
-  --color-gray-800: #3d5a75;
-  --color-gray-900: #30475e;
-  --color-gray-950: #121212;
+  /* Override high-end gray scale for dark bg-gray / border-gray utilities. */
+  --color-gray-700: #283e54;
+  --color-gray-800: #36506b;
+  --color-gray-900: #1c2c3d;
+  --color-gray-950: #111822;
 }
 
 @theme inline {

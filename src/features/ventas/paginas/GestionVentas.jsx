@@ -436,6 +436,27 @@ export function GestionVentas() {
     filteredRecords: filteredVentas.length
   };
 
+  // Vista completa (2.8) para Detalle de Venta
+  if (selectedVentaDetail) {
+    return (
+      <Suspense fallback={null}>
+        <VentaDetalleModal
+          asPageView
+          isOpen={!!selectedVentaDetail}
+          onClose={() => setSelectedVentaDetail(null)}
+          venta={activeVentaDetail}
+          onUpdateTiempoEntrega={canEdit ? updateTiempoEntrega : null}
+          onVentaUpdated={(updated) => {
+            replaceVentaInState(updated);
+            setSelectedVentaDetail(updated);
+            refetch();
+          }}
+          canEdit={canEdit}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="p-3 sm:p-4 lg:p-5 xl:p-6 w-full max-w-full space-y-5">
       {/* Page Header */}
@@ -739,24 +760,6 @@ export function GestionVentas() {
           </div>
         )}
       </div>
-
-      {/* Detail Modal */}
-      {!!selectedVentaDetail && (
-        <Suspense fallback={null}>
-          <VentaDetalleModal
-            isOpen={!!selectedVentaDetail}
-            onClose={() => setSelectedVentaDetail(null)}
-            venta={activeVentaDetail}
-            onUpdateTiempoEntrega={canEdit ? updateTiempoEntrega : null}
-            onVentaUpdated={(updated) => {
-              replaceVentaInState(updated);
-              setSelectedVentaDetail(updated);
-              refetch();
-            }}
-            canEdit={canEdit}
-          />
-        </Suspense>
-      )}
 
       {!!ventaParaAgregarProductos && (
         <Suspense fallback={null}>

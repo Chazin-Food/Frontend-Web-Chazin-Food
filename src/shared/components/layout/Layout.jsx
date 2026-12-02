@@ -333,9 +333,9 @@ export function Layout() {
       {/* ═══════════════════════════════════════════════════════════
          DESKTOP SIDEBAR  (lg+) — totalmente fijo y visible en PC
          ═══════════════════════════════════════════════════════════ */}
-      <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white dark:bg-gray-900 shadow-md border-r border-gray-200 dark:border-gray-800 h-[100dvh] transition-all duration-300 overflow-x-hidden">
+      <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white dark:bg-gray-900 shadow-sm border-r border-slate-200/80 dark:border-gray-800 h-[100dvh] transition-all duration-300 overflow-x-hidden">
         {/* Brand */}
-        <div className="bg-gradient-to-br from-[#30475E] to-[#1e3347] px-5 pt-5 pb-4 shrink-0">
+        <div className="bg-gradient-to-br from-[#272a30] to-[#1d1f25] px-5 pt-5 pb-4 shrink-0">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-4 hover:opacity-90 transition-opacity" title="Ir al inicio">
             <div className="w-7 h-7 rounded-full overflow-hidden bg-white/20 shrink-0">
               <img src={logoImg} alt="Chazin Food" width="28" height="28" loading="eager" decoding="async" className="w-full h-full object-cover" style={{ objectPosition: "50% 56%" }} />
@@ -343,25 +343,25 @@ export function Layout() {
             <span className="font-bold text-white text-sm">Chazin Food</span>
           </Link>
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 bg-red-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0 ring-2 ring-white/30">
+            <div className="w-11 h-11 bg-[#d96666] rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0 ring-2 ring-white/25">
               {user?.nombre?.charAt(0).toUpperCase() ?? "A"}
             </div>
             <div>
               <p className="font-semibold text-white leading-tight">{user?.nombre ?? "Administrador"}</p>
-              <p className="text-xs text-blue-200 capitalize mt-0.5">{user?.rol ?? "administrador"}</p>
+              <p className="text-xs text-slate-300 capitalize mt-0.5">{user?.rol ?? "administrador"}</p>
             </div>
           </div>
         </div>
 
         {/* Nav */}
         <nav className="flex-1 p-3 overflow-y-auto overflow-x-hidden sidebar-scroll-container" style={{ overflowX: "hidden" }}>
-          <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest px-3 mb-1.5 mt-1">Administración</p>
+          <p className="text-[10px] font-bold text-slate-400 dark:text-gray-500 uppercase tracking-widest px-3 mb-1.5 mt-1">Administración</p>
           <ul className="space-y-1">
             {/* Dashboard */}
             {hasPerm("Dashboard") && (
               <li>
-                <Link to="/" onMouseEnter={() => prefetchRoute("/")} onFocus={() => prefetchRoute("/")} title="Dashboard" className={`flex items-center gap-3 px-3 py-3 rounded-lg transition-all ${isActive("/") ? "bg-red-600 text-white shadow-md" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
-                  <Home className="w-5 h-5 shrink-0" />
+                <Link to="/" onMouseEnter={() => prefetchRoute("/")} onFocus={() => prefetchRoute("/")} title="Dashboard" className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all ${isActive("/") ? "bg-[#c95454] text-white shadow-xs" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>
+                  <Home className={`w-5 h-5 shrink-0 ${isActive("/") ? "text-white" : "text-slate-500 dark:text-slate-400"}`} />
                   <span className="font-medium">Dashboard</span>
                 </Link>
               </li>
@@ -370,13 +370,13 @@ export function Layout() {
             {/* Configuración */}
             {showConfig && (
               <li>
-                <button onClick={() => handleSectionClick("config", configExpanded)} onMouseEnter={() => prefetchRoutes(configItems.map((i) => i.to))} title="Configuración" className={`w-full flex items-center justify-between px-3 py-3 rounded-lg transition-all ${isInSection("/configuracion") && !isInSection("/configuracion/usuarios") ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
-                  <div className="flex items-center gap-3"><Settings className="w-5 h-5 shrink-0" /><span className="font-medium">Configuración</span></div>
-                  {configExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <button onClick={() => handleSectionClick("config", configExpanded)} onMouseEnter={() => prefetchRoutes(configItems.map((i) => i.to))} title="Configuración" className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${isInSection("/configuracion") && !isInSection("/configuracion/usuarios") ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/25" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>
+                  <div className="flex items-center gap-3"><Settings className={`w-5 h-5 shrink-0 ${isInSection("/configuracion") && !isInSection("/configuracion/usuarios") ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Configuración</span></div>
+                  {configExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                 </button>
                 {configExpanded && (
                   <ul className="ml-8 mt-1 space-y-1">
-                    {configItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
+                    {configItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-[#fff5f5] dark:bg-rose-950/30 text-[#ad4242] dark:text-rose-300 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
                   </ul>
                 )}
               </li>
@@ -385,13 +385,13 @@ export function Layout() {
             {/* Usuarios */}
             {showUsuarios && (
               <li>
-                <button onClick={() => handleSectionClick("usuarios", usuariosExpanded)} onMouseEnter={() => prefetchRoutes(usuariosItems.map((i) => i.to))} title="Usuarios" className={`w-full flex items-center justify-between px-3 py-3 rounded-lg transition-all ${isInSection("/configuracion/usuarios") ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
-                  <div className="flex items-center gap-3"><Users className="w-5 h-5 shrink-0" /><span className="font-medium">Usuarios</span></div>
-                  {usuariosExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <button onClick={() => handleSectionClick("usuarios", usuariosExpanded)} onMouseEnter={() => prefetchRoutes(usuariosItems.map((i) => i.to))} title="Usuarios" className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${isInSection("/configuracion/usuarios") ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/25" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>
+                  <div className="flex items-center gap-3"><Users className={`w-5 h-5 shrink-0 ${isInSection("/configuracion/usuarios") ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Usuarios</span></div>
+                  {usuariosExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                 </button>
                 {usuariosExpanded && (
                   <ul className="ml-8 mt-1 space-y-1">
-                    {usuariosItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
+                    {usuariosItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-[#fff5f5] dark:bg-rose-950/30 text-[#ad4242] dark:text-rose-300 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
                   </ul>
                 )}
               </li>
@@ -400,13 +400,13 @@ export function Layout() {
             {/* Compras */}
             {showCompras && (
               <li>
-                <button onClick={() => handleSectionClick("compras", comprasExpanded)} onMouseEnter={() => prefetchRoutes(comprasItems.map((i) => i.to))} title="Compras" className={`w-full flex items-center justify-between px-3 py-3 rounded-lg transition-all ${isInSection("/compras") ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
-                  <div className="flex items-center gap-3"><ShoppingCart className="w-5 h-5 shrink-0" /><span className="font-medium">Compras</span></div>
-                  {comprasExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <button onClick={() => handleSectionClick("compras", comprasExpanded)} onMouseEnter={() => prefetchRoutes(comprasItems.map((i) => i.to))} title="Compras" className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${isInSection("/compras") ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/25" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>
+                  <div className="flex items-center gap-3"><ShoppingCart className={`w-5 h-5 shrink-0 ${isInSection("/compras") ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Compras</span></div>
+                  {comprasExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                 </button>
                 {comprasExpanded && (
                   <ul className="ml-8 mt-1 space-y-1">
-                    {comprasItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
+                    {comprasItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-[#fff5f5] dark:bg-rose-950/30 text-[#ad4242] dark:text-rose-300 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
                   </ul>
                 )}
               </li>
@@ -415,13 +415,13 @@ export function Layout() {
             {/* Producción */}
             {showProduccion && (
               <li>
-                <button onClick={() => handleSectionClick("produccion", produccionExpanded)} onMouseEnter={() => prefetchRoutes(produccionItems.map((i) => i.to))} title="Producción" className={`w-full flex items-center justify-between px-3 py-3 rounded-lg transition-all ${isInSection("/produccion") || produccionPaths.includes(location.pathname) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
-                  <div className="flex items-center gap-3"><ChefHat className="w-5 h-5 shrink-0" /><span className="font-medium">Producción</span></div>
-                  {produccionExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <button onClick={() => handleSectionClick("produccion", produccionExpanded)} onMouseEnter={() => prefetchRoutes(produccionItems.map((i) => i.to))} title="Producción" className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${isInSection("/produccion") || produccionPaths.includes(location.pathname) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/25" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>
+                  <div className="flex items-center gap-3"><ChefHat className={`w-5 h-5 shrink-0 ${isInSection("/produccion") || produccionPaths.includes(location.pathname) ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Producción</span></div>
+                  {produccionExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                 </button>
                 {produccionExpanded && (
                   <ul className="ml-8 mt-1 space-y-1">
-                    {produccionItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
+                    {produccionItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-[#fff5f5] dark:bg-rose-950/30 text-[#ad4242] dark:text-rose-300 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
                   </ul>
                 )}
               </li>
@@ -430,68 +430,68 @@ export function Layout() {
             {/* Ventas */}
             {showVentas && (
               <li>
-                <button onClick={() => handleSectionClick("ventas", ventasExpanded)} onMouseEnter={() => prefetchRoutes(ventasItems.map((i) => i.to))} title="Ventas" className={`w-full flex items-center justify-between px-3 py-3 rounded-lg transition-all ${ventasPaths.includes(location.pathname) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
-                  <div className="flex items-center gap-3"><TrendingUp className="w-5 h-5 shrink-0" /><span className="font-medium">Ventas</span></div>
-                  {ventasExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <button onClick={() => handleSectionClick("ventas", ventasExpanded)} onMouseEnter={() => prefetchRoutes(ventasItems.map((i) => i.to))} title="Ventas" className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${ventasPaths.includes(location.pathname) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/25" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>
+                  <div className="flex items-center gap-3"><TrendingUp className={`w-5 h-5 shrink-0 ${ventasPaths.includes(location.pathname) ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Ventas</span></div>
+                  {ventasExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                 </button>
                 {ventasExpanded && (
                   <ul className="ml-8 mt-1 space-y-1">
-                    {ventasItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
+                    {ventasItems.map(({ to, label }) => <li key={to}><Link to={to} onMouseEnter={() => prefetchRoute(to)} onFocus={() => prefetchRoute(to)} className={`block px-4 py-2 rounded-lg text-sm transition-all ${isActive(to) ? "bg-[#fff5f5] dark:bg-rose-950/30 text-[#ad4242] dark:text-rose-300 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}>{label}</Link></li>)}
                   </ul>
                 )}
               </li>
             )}
           </ul>
 
-          {/* CUENTA */}
-          <div className="my-3 h-px bg-gray-100 dark:bg-gray-800" />
-          <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest px-3 mb-1.5">Cuenta</p>
+          {/* CUENTA — Todos los iconos unificados en un solo tono sobrio monocromático */}
+          <div className="my-3 h-px bg-slate-100 dark:bg-gray-800" />
+          <p className="text-[10px] font-bold text-slate-400 dark:text-gray-500 uppercase tracking-widest px-3 mb-1.5">Cuenta</p>
           <div className="space-y-1">
             {canShopAsCliente && (
               <Link
                 to="/menu"
-                className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-blue-700 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/30 hover:bg-blue-100/80 dark:hover:bg-blue-950/50 active:scale-[0.98] text-left cursor-pointer"
+                className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
               >
-                <ShoppingBag className="w-5 h-5 shrink-0 text-blue-600 dark:text-blue-400" />
-                <span className="font-semibold">Ir a la Tienda</span>
+                <ShoppingBag className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
+                <span className="font-medium">Ir a la Tienda</span>
               </Link>
             )}
             <button
               onClick={() => { setPerfilOpen(true); }}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
             >
-              <UserCircle className="w-5 h-5 shrink-0 text-blue-500" />
+              <UserCircle className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="font-medium">Perfil</span>
             </button>
             <button
               onClick={() => setAyudaOpen(true)}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
             >
-              <HelpCircle className="w-5 h-5 shrink-0 text-amber-500" />
+              <HelpCircle className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="font-medium">Ayuda en Línea</span>
             </button>
             <button
               onClick={() => setLegalOpen(true)}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
             >
-              <Scale className="w-5 h-5 shrink-0 text-slate-500" />
+              <Scale className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="font-medium">Legal y Licencia</span>
             </button>
             <button
               onClick={() => toggleDarkMode()}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 cursor-pointer"
             >
-              {darkMode ? <Sun className="w-5 h-5 shrink-0 text-yellow-400" /> : <Moon className="w-5 h-5 shrink-0 text-gray-500" />}
+              {darkMode ? <Sun className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" /> : <Moon className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />}
               <span className="font-medium flex-1 text-left">Modo Oscuro</span>
-              <div className={`w-10 h-6 rounded-full relative transition-colors shrink-0 ${darkMode ? "bg-red-600" : "bg-gray-200 dark:bg-gray-700"}`}>
-                <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${darkMode ? "translate-x-5" : "translate-x-1"}`} />
+              <div className={`w-10 h-6 rounded-full relative transition-colors shrink-0 ${darkMode ? "bg-[#c95454]" : "bg-slate-200 dark:bg-gray-700"}`}>
+                <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-xs transition-transform ${darkMode ? "translate-x-5" : "translate-x-1"}`} />
               </div>
             </button>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:text-[#ad4242] dark:hover:text-rose-300 hover:bg-[#fff5f5] dark:hover:bg-rose-950/25 cursor-pointer group"
             >
-              <LogOut className="w-5 h-5 shrink-0" />
+              <LogOut className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400 group-hover:text-[#c95454] dark:group-hover:text-rose-300 transition-colors" />
               <span className="font-medium">Cerrar Sesión</span>
             </button>
           </div>
@@ -511,7 +511,7 @@ export function Layout() {
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
         `}
       >
-        <div className="bg-gradient-to-br from-[#30475E] to-[#1e3347] px-5 pt-5 pb-4 shrink-0">
+        <div className="bg-gradient-to-br from-[#272a30] to-[#1d1f25] px-5 pt-5 pb-4 shrink-0">
           <div className="flex items-center justify-between mb-4">
             <Link to="/" onClick={handleNavClick} className="flex items-center gap-2.5 hover:opacity-90 transition-opacity" title="Ir al inicio">
               <div className="w-7 h-7 rounded-full overflow-hidden bg-white/20 shrink-0">
@@ -524,12 +524,12 @@ export function Layout() {
             </button>
           </div>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 bg-red-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0 ring-2 ring-white/30">
+            <div className="w-11 h-11 bg-[#c95454] rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0 ring-2 ring-white/25">
               {user?.nombre?.charAt(0).toUpperCase() ?? "A"}
             </div>
             <div className="min-w-0">
               <p className="font-semibold text-white leading-tight truncate">{user?.nombre ?? "Administrador"}</p>
-              <p className="text-xs text-blue-200 capitalize mt-0.5 truncate">{user?.rol ?? "administrador"}</p>
+              <p className="text-xs text-slate-300 capitalize mt-0.5 truncate">{user?.rol ?? "administrador"}</p>
             </div>
           </div>
         </div>
@@ -542,9 +542,9 @@ export function Layout() {
               to="/"
               onClick={handleNavClick}
               onTouchStart={() => prefetchRoute("/")}
-              className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors active:scale-[0.98] ${isActive("/") ? "bg-red-600 text-white shadow-sm" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+              className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors active:scale-[0.98] ${isActive("/") ? "bg-[#c95454] text-white shadow-xs" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
             >
-              <LayoutDashboard className="w-5 h-5 shrink-0" />
+              <LayoutDashboard className={`w-5 h-5 shrink-0 ${isActive("/") ? "text-white" : "text-slate-500 dark:text-slate-400"}`} />
               <span className="font-medium">Dashboard</span>
             </Link>
           )}
@@ -553,10 +553,10 @@ export function Layout() {
             <div className="w-full">
               <button
                 onClick={() => handleMobileSectionClick("config", configExpanded)}
-                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${isInSection("/configuracion") && !isInSection("/configuracion/usuarios") ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${isInSection("/configuracion") && !isInSection("/configuracion/usuarios") ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
               >
-                <div className="flex items-center gap-3"><Settings className="w-5 h-5 shrink-0" /><span className="font-medium">Configuración</span></div>
-                {configExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <div className="flex items-center gap-3"><Settings className={`w-5 h-5 shrink-0 ${isInSection("/configuracion") && !isInSection("/configuracion/usuarios") ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Configuración</span></div>
+                {configExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
               </button>
               {configExpanded && (
                 <ul className="ml-8 mt-1 space-y-0.5">
@@ -567,9 +567,9 @@ export function Layout() {
                         <Link
                           to={to}
                           onClick={handleNavClick}
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
                         >
-                          <Icon className="w-4 h-4 shrink-0" />
+                          <Icon className="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400" />
                           {label}
                         </Link>
                       </li>
@@ -584,10 +584,10 @@ export function Layout() {
             <div className="w-full">
               <button
                 onClick={() => handleMobileSectionClick("usuarios", usuariosExpanded)}
-                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${isInSection("/configuracion/usuarios") ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${isInSection("/configuracion/usuarios") ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
               >
-                <div className="flex items-center gap-3"><Users className="w-5 h-5 shrink-0" /><span className="font-medium">Usuarios</span></div>
-                {usuariosExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <div className="flex items-center gap-3"><Users className={`w-5 h-5 shrink-0 ${isInSection("/configuracion/usuarios") ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Usuarios</span></div>
+                {usuariosExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
               </button>
               {usuariosExpanded && (
                 <ul className="ml-8 mt-1 space-y-0.5">
@@ -596,9 +596,9 @@ export function Layout() {
                       <Link
                         to={to}
                         onClick={handleNavClick}
-                        className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                        className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
                       >
-                        <Users className="w-4 h-4 shrink-0" />
+                        <Users className="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400" />
                         {label}
                       </Link>
                     </li>
@@ -612,10 +612,10 @@ export function Layout() {
             <div className="w-full">
               <button
                 onClick={() => handleMobileSectionClick("compras", comprasExpanded)}
-                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${isInSection("/compras") ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${isInSection("/compras") ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
               >
-                <div className="flex items-center gap-3"><ShoppingCart className="w-5 h-5 shrink-0" /><span className="font-medium">Compras</span></div>
-                {comprasExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <div className="flex items-center gap-3"><ShoppingCart className={`w-5 h-5 shrink-0 ${isInSection("/compras") ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Compras</span></div>
+                {comprasExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
               </button>
               {comprasExpanded && (
                 <ul className="ml-8 mt-1 space-y-0.5">
@@ -624,7 +624,7 @@ export function Layout() {
                       <Link
                         to={to}
                         onClick={handleNavClick}
-                        className={`block px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                        className={`block px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
                       >
                         {label}
                       </Link>
@@ -639,10 +639,10 @@ export function Layout() {
             <div className="w-full">
               <button
                 onClick={() => handleMobileSectionClick("produccion", produccionExpanded)}
-                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${isInSection("/produccion") || produccionPaths.some((p) => isActive(p)) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${isInSection("/produccion") || produccionPaths.some((p) => isActive(p)) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
               >
-                <div className="flex items-center gap-3"><ChefHat className="w-5 h-5 shrink-0" /><span className="font-medium">Producción</span></div>
-                {produccionExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <div className="flex items-center gap-3"><ChefHat className={`w-5 h-5 shrink-0 ${isInSection("/produccion") || produccionPaths.some((p) => isActive(p)) ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Producción</span></div>
+                {produccionExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
               </button>
               {produccionExpanded && (
                 <ul className="ml-8 mt-1 space-y-0.5">
@@ -651,7 +651,7 @@ export function Layout() {
                       <Link
                         to={to}
                         onClick={handleNavClick}
-                        className={`block px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                        className={`block px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
                       >
                         {label}
                       </Link>
@@ -666,10 +666,10 @@ export function Layout() {
             <div className="w-full">
               <button
                 onClick={() => handleMobileSectionClick("ventas", ventasExpanded)}
-                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${ventasPaths.includes(location.pathname) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl transition-colors ${ventasPaths.includes(location.pathname) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
               >
-                <div className="flex items-center gap-3"><TrendingUp className="w-5 h-5 shrink-0" /><span className="font-medium">Ventas</span></div>
-                {ventasExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <div className="flex items-center gap-3"><TrendingUp className={`w-5 h-5 shrink-0 ${ventasPaths.includes(location.pathname) ? "text-[#c95454] dark:text-rose-300" : "text-slate-500 dark:text-slate-400"}`} /><span className="font-medium">Ventas</span></div>
+                {ventasExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
               </button>
               {ventasExpanded && (
                 <ul className="ml-8 mt-1 space-y-0.5">
@@ -678,7 +678,7 @@ export function Layout() {
                       <Link
                         to={to}
                         onClick={handleNavClick}
-                        className={`block px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 font-medium" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                        className={`block px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(to) ? "text-[#ad4242] dark:text-rose-300 bg-[#fff5f5] dark:bg-rose-950/30 font-medium" : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-gray-800"}`}
                       >
                         {label}
                       </Link>
@@ -697,52 +697,52 @@ export function Layout() {
               <Link
                 to="/menu"
                 onClick={handleNavClick}
-                className="flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors text-blue-700 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/30 hover:bg-blue-100/80 dark:hover:bg-blue-950/50 active:scale-[0.98] text-left cursor-pointer"
+                className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
               >
-                <ShoppingBag className="w-5 h-5 shrink-0 text-blue-600 dark:text-blue-400" />
-                <span className="font-semibold">Ir a la Tienda</span>
+                <ShoppingBag className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
+                <span className="font-medium">Ir a la Tienda</span>
               </Link>
             )}
             <button
               onClick={() => { setSidebarOpen(false); setPerfilOpen(true); }}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
             >
-              <UserCircle className="w-5 h-5 shrink-0 text-blue-500" />
+              <UserCircle className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="font-medium">Perfil</span>
             </button>
 
             <button
               onClick={() => { setSidebarOpen(false); setAyudaOpen(true); }}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
             >
-              <HelpCircle className="w-5 h-5 shrink-0 text-amber-500" />
+              <HelpCircle className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="font-medium">Ayuda en Línea</span>
             </button>
 
             <button
               onClick={() => { setSidebarOpen(false); setLegalOpen(true); }}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 active:scale-[0.98] text-left cursor-pointer"
             >
-              <Scale className="w-5 h-5 shrink-0 text-slate-500" />
+              <Scale className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="font-medium">Legal y Licencia</span>
             </button>
 
             <button
               onClick={() => toggleDarkMode()}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-gray-800 cursor-pointer"
             >
-              {darkMode ? <Sun className="w-5 h-5 shrink-0 text-yellow-400" /> : <Moon className="w-5 h-5 shrink-0 text-gray-500" />}
+              {darkMode ? <Sun className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" /> : <Moon className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />}
               <span className="font-medium flex-1 text-left">Modo Oscuro</span>
-              <div className={`w-10 h-6 rounded-full relative transition-colors shrink-0 ${darkMode ? "bg-red-600" : "bg-gray-200 dark:bg-gray-700"}`}>
-                <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${darkMode ? "translate-x-5" : "translate-x-1"}`} />
+              <div className={`w-10 h-6 rounded-full relative transition-colors shrink-0 ${darkMode ? "bg-[#c95454]" : "bg-slate-200 dark:bg-gray-700"}`}>
+                <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-xs transition-transform ${darkMode ? "translate-x-5" : "translate-x-1"}`} />
               </div>
             </button>
 
             <button
               onClick={handleLogout}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-colors text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer"
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl transition-colors text-slate-600 dark:text-slate-300 hover:text-[#ad4242] dark:hover:text-rose-300 hover:bg-[#fff5f5] dark:hover:bg-rose-950/25 cursor-pointer group"
             >
-              <LogOut className="w-5 h-5 shrink-0" />
+              <LogOut className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400 group-hover:text-[#c95454] dark:group-hover:text-rose-300 transition-colors" />
               <span className="font-medium">Cerrar Sesión</span>
             </button>
           </div>
@@ -807,9 +807,9 @@ export function Layout() {
                   to="/menu"
                   title="Ir a la tienda para comprar como cliente"
                   aria-label="Ir a la tienda"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-bold transition-colors cursor-pointer border border-blue-200/80 dark:border-blue-900/60"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer border border-slate-200/80 dark:border-gray-700"
                 >
-                  <ShoppingBag className="w-4 h-4 shrink-0" />
+                  <ShoppingBag className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                   <span>Tienda</span>
                 </Link>
               )}
@@ -818,9 +818,9 @@ export function Layout() {
                 onClick={() => setAyudaOpen(true)}
                 title="Centro de Ayuda en Línea"
                 aria-label="Abrir centro de ayuda en línea"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold transition-colors cursor-pointer border border-gray-200/80 dark:border-gray-700"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer border border-slate-200/80 dark:border-gray-700"
               >
-                <HelpCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                <HelpCircle className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                 <span>Ayuda</span>
               </button>
 
@@ -829,9 +829,9 @@ export function Layout() {
                 onClick={() => toggleDarkMode()}
                 title={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
                 aria-label={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-                className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 flex items-center justify-center transition-colors cursor-pointer border border-gray-200/80 dark:border-gray-700"
+                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-colors cursor-pointer border border-slate-200/80 dark:border-gray-700"
               >
-                {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
 
               <button
@@ -839,15 +839,15 @@ export function Layout() {
                 onClick={() => setPerfilOpen(true)}
                 title="Mi Perfil"
                 aria-label="Abrir mi perfil"
-                className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 dark:bg-gray-800/80 dark:hover:bg-gray-700 border border-gray-200/80 dark:border-gray-700 transition-colors cursor-pointer"
+                className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-gray-800/80 dark:hover:bg-gray-700 border border-slate-200/80 dark:border-gray-700 transition-colors cursor-pointer"
               >
-                <span className="w-6 h-6 rounded-lg bg-[#D9383A] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-lg bg-[#c95454] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                   {user?.nombre?.charAt(0).toUpperCase() ?? "A"}
                 </span>
-                <span className="text-xs font-semibold text-gray-800 dark:text-gray-200 max-w-[130px] truncate">
+                <span className="text-xs font-semibold text-slate-800 dark:text-gray-200 max-w-[130px] truncate">
                   {user?.nombre ?? "Administrador"}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-gray-200/80 dark:bg-gray-700 text-gray-600 dark:text-gray-300 capitalize">
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-gray-700 text-slate-600 dark:text-gray-300 capitalize">
                   {userRol || "admin"}
                 </span>
               </button>
@@ -882,7 +882,7 @@ export function Layout() {
                       <img src={logoImg} alt="Chazin Food" width="36" height="36" loading="eager" decoding="async" className="w-full h-full object-contain" />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-[#D9383A] dark:text-red-400 uppercase block leading-tight">
+                      <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-[#c95454] dark:text-rose-300 uppercase block leading-tight">
                         Chazin Food
                       </span>
                       <h1 className="text-xs sm:text-sm md:text-base font-black text-gray-900 dark:text-gray-100 leading-tight truncate max-w-[140px] sm:max-w-[240px] xl:max-w-none">
@@ -900,13 +900,13 @@ export function Layout() {
                       onClick={() => toggleDarkMode()}
                       title={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
                       aria-label={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-                      className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-600 dark:text-gray-300 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-gray-700"
+                      className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-gray-700"
                     >
-                      {darkMode ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4" />}
+                      {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                     </button>
                     <Link
                       to={hasPerm("Gestión de Ventas") ? "/ventas/gestion-ventas" : "/"}
-                      className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 shadow-xs transition-all active:scale-95 cursor-pointer shrink-0"
+                      className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 shadow-xs transition-all active:scale-95 cursor-pointer shrink-0"
                       title={hasPerm("Gestión de Ventas") ? "Volver a Gestión de Ventas" : "Volver al inicio"}
                     >
                       <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -921,10 +921,10 @@ export function Layout() {
                 {/* Right (visible en móvil/tablet junto al logo para Vendedor, y movido al final en xl) */}
                 {isVendedor && (
                   <div className="flex xl:hidden items-center gap-1.5 shrink-0">
-                    <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 text-xs font-bold text-gray-700 dark:text-gray-300">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                    <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-gray-800/80 border border-slate-200/80 dark:border-gray-700/80 text-xs font-bold text-slate-700 dark:text-gray-300">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                       <span className="truncate max-w-[90px]">{user?.nombre || "Usuario"}</span>
-                      <span className="text-[10px] bg-red-100 dark:bg-red-950/60 text-[#A91B2E] dark:text-red-400 px-1.5 py-0.5 rounded-md font-black">
+                      <span className="text-[10px] bg-[#fff5f5] dark:bg-rose-950/50 text-[#ad4242] dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/50 px-1.5 py-0.5 rounded-md font-bold">
                         {userRolesDisplay}
                       </span>
                     </div>
@@ -933,9 +933,9 @@ export function Layout() {
                         to="/menu"
                         title="Ir a la Tienda (Comprar como Cliente)"
                         aria-label="Ir a la tienda"
-                        className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-bold transition-all cursor-pointer active:scale-95 border border-blue-200 dark:border-blue-900/60"
+                        className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition-all cursor-pointer active:scale-95 border border-slate-200/80 dark:border-gray-700"
                       >
-                        <ShoppingBag className="w-4 h-4 shrink-0" />
+                        <ShoppingBag className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                         <span className="hidden sm:inline">Tienda</span>
                       </Link>
                     )}
@@ -944,25 +944,25 @@ export function Layout() {
                       onClick={() => setPerfilOpen(true)}
                       title="Mi Perfil"
                       aria-label="Abrir mi perfil"
-                      className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-gray-200 dark:border-gray-700"
+                      className="w-9 h-9 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200/80 dark:border-gray-700"
                     >
-                      <UserCircle className="w-5 h-5 text-blue-500" />
+                      <UserCircle className="w-5 h-5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleDarkMode()}
                       title={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
                       aria-label={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-                      className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-gray-200 dark:border-gray-700"
+                      className="w-9 h-9 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200/80 dark:border-gray-700"
                     >
-                      {darkMode ? <Sun className="w-5 h-5 text-yellow-400" /> : <Moon className="w-5 h-5 text-gray-600 dark:text-gray-300" />}
+                      {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                     </button>
                     <button
                       type="button"
                       onClick={handleLogout}
                       title="Cerrar Sesión"
                       aria-label="Cerrar Sesión"
-                      className="w-9 h-9 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-red-200 dark:border-red-900/50"
+                      className="w-9 h-9 rounded-xl bg-slate-100/90 hover:bg-[#fff5f5] dark:bg-gray-800 dark:hover:bg-rose-950/40 text-slate-500 hover:text-[#ad4242] dark:text-slate-300 dark:hover:text-rose-300 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200/80 dark:border-gray-700"
                     >
                       <LogOut className="w-5 h-5" />
                     </button>
@@ -983,8 +983,8 @@ export function Layout() {
                       onMouseEnter={() => prefetchRoute("/")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                         isActive("/")
-                          ? "bg-red-600 text-white shadow-xs font-bold"
-                          : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 font-semibold"
+                          ? "bg-[#c95454] text-white shadow-xs font-bold"
+                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 font-semibold"
                       }`}
                     >
                       <Home className="w-3.5 h-3.5 shrink-0" />
@@ -998,8 +998,8 @@ export function Layout() {
                       onMouseEnter={() => prefetchRoute("/ventas/pos")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                         location.pathname === "/ventas/pos"
-                          ? "bg-red-600 text-white shadow-xs font-bold"
-                          : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 font-semibold"
+                          ? "bg-[#c95454] text-white shadow-xs font-bold"
+                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 font-semibold"
                       }`}
                     >
                       <Store className="w-3.5 h-3.5 shrink-0" />
@@ -1019,8 +1019,8 @@ export function Layout() {
                           onMouseEnter={() => prefetchRoutes(group.items.map((i) => i.to))}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                             groupActive || isOpen
-                              ? "bg-white dark:bg-gray-700 text-red-700 dark:text-red-300 shadow-xs font-bold"
-                              : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-gray-700/70 font-semibold"
+                              ? "bg-white dark:bg-gray-700 text-[#ad4242] dark:text-rose-300 shadow-xs font-bold"
+                              : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-gray-700/70 font-semibold"
                           }`}
                         >
                           <GroupIcon className="w-3.5 h-3.5 shrink-0" />
@@ -1037,8 +1037,8 @@ export function Layout() {
                                 onClick={() => setOpenTopGroup(null)}
                                 className={`block px-3.5 py-2 text-xs font-semibold transition-colors ${
                                   isActive(sub.to)
-                                    ? "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-bold"
-                                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                                    ? "bg-[#fff5f5] dark:bg-rose-950/35 text-[#ad4242] dark:text-rose-300 font-bold"
+                                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-gray-800"
                                 }`}
                               >
                                 {sub.label}
@@ -1052,13 +1052,13 @@ export function Layout() {
                 </nav>
               )}
 
-              {/* Right (Desktop xl+ para Vendedor) */}
+            {/* Right (Desktop xl+ para Vendedor) */}
               {isVendedor && (
                 <div className="hidden xl:flex items-center gap-2 shrink-0">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 text-xs font-bold text-gray-700 dark:text-gray-300">
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-gray-800/80 border border-slate-200 dark:border-gray-700/80 text-xs font-bold text-slate-700 dark:text-gray-300">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="truncate max-w-[120px]">{user?.nombre || "Usuario"}</span>
-                    <span className="text-[10px] bg-red-100 dark:bg-red-950/60 text-[#A91B2E] dark:text-red-400 px-2 py-0.5 rounded-md font-black">
+                    <span className="text-[10px] bg-[#fff5f5] dark:bg-rose-950/50 text-[#ad4242] dark:text-rose-300 px-2 py-0.5 rounded-md font-bold border border-[#f5d4d4] dark:border-rose-900/40">
                       {userRolesDisplay}
                     </span>
                   </div>
@@ -1068,9 +1068,9 @@ export function Layout() {
                       to="/menu"
                       title="Ir a la Tienda (Comprar como Cliente)"
                       aria-label="Ir a la tienda para comprar como cliente"
-                      className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-bold transition-all cursor-pointer active:scale-95 border border-blue-200 dark:border-blue-900/60"
+                      className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-gray-700"
                     >
-                      <ShoppingBag className="w-4 h-4 shrink-0" />
+                      <ShoppingBag className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                       <span>Tienda</span>
                     </Link>
                   )}
@@ -1080,7 +1080,7 @@ export function Layout() {
                     onClick={() => setAyudaOpen(true)}
                     title="Ayuda en Línea"
                     aria-label="Abrir centro de ayuda en línea"
-                    className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-amber-500 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-gray-200 dark:border-gray-700"
+                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-gray-700"
                   >
                     <HelpCircle className="w-5 h-5" />
                   </button>
@@ -1090,9 +1090,9 @@ export function Layout() {
                     onClick={() => setPerfilOpen(true)}
                     title="Mi Perfil"
                     aria-label="Abrir mi perfil"
-                    className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-gray-200 dark:border-gray-700"
+                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-gray-700"
                   >
-                    <UserCircle className="w-5 h-5 text-blue-500" />
+                    <UserCircle className="w-5 h-5" />
                   </button>
 
                   <button
@@ -1100,12 +1100,12 @@ export function Layout() {
                     onClick={() => toggleDarkMode()}
                     title={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
                     aria-label={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-                    className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-gray-200 dark:border-gray-700"
+                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-gray-700"
                   >
                     {darkMode ? (
-                      <Sun className="w-5 h-5 text-yellow-400" />
+                      <Sun className="w-5 h-5" />
                     ) : (
-                      <Moon className="w-5 h-5 text-gray-600 dark:text-gray-300" />
+                      <Moon className="w-5 h-5" />
                     )}
                   </button>
 
@@ -1114,7 +1114,7 @@ export function Layout() {
                     onClick={handleLogout}
                     title="Cerrar Sesión"
                     aria-label="Cerrar Sesión"
-                    className="w-10 h-10 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-red-200 dark:border-red-900/50"
+                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-[#fff5f5] dark:bg-gray-800 dark:hover:bg-rose-950/35 text-slate-500 hover:text-[#ad4242] dark:text-slate-400 dark:hover:text-rose-300 flex items-center justify-center transition-all cursor-pointer active:scale-95 border border-slate-200 hover:border-[#f3c8c8] dark:border-gray-700"
                   >
                     <LogOut className="w-5 h-5" />
                   </button>

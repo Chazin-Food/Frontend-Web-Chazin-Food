@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { matchesSmartSearch } from "@/shared/utils/searchUtils";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import {
   X,
   ShoppingCart,
@@ -252,7 +253,7 @@ function LoteEditor({ lotes, onLotesChange, totalCantidad }) {
 }
 
 /* ─── Main Component: NuevaCompraModal ─── */
-export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) {
+export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, asPageView = false }) {
   const notify = useNotifications();
 
   const [proveedores, setProveedores] = useState([]);
@@ -866,16 +867,48 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
     (parseFloat(configurando?.cantidad) || 0) * (parseFloat(configurando?.precioUnitario) || 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-black/60 backdrop-blur-sm">
-      <div
-        className="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-[96vw] xl:max-w-[1440px] max-h-[96dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
-        style={{ animation: "fadeInScale 0.22s ease-out" }}
-      >
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Compras"
+      pageMaxWidthClass="max-w-7xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-black/60 backdrop-blur-sm"
+      cardClassName="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-[96vw] xl:max-w-[1440px] max-h-[96dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
+      cardStyle={{ animation: "fadeInScale 0.22s ease-out" }}
+      afterCard={
+        <>
+          <style>{`
+            @keyframes fadeInScale {
+              from { opacity: 0; transform: scale(0.97); }
+              to   { opacity: 1; transform: scale(1); }
+            }
+          `}</style>
+
+          {/* Modal de Proveedor Completo (#74) — se mantiene como modal rápido para conservar borrador de compra */}
+          <ProveedorModal
+            isOpen={modalProveedorOpen}
+            onClose={() => setModalProveedorOpen(false)}
+            onSave={handleSaveProveedor}
+            proveedores={proveedores}
+          />
+
+          {/* Modal de Insumo Completo (#77) — se mantiene como modal rápido para conservar borrador de compra */}
+          <InsumoModal
+            isOpen={modalNuevoInsumoOpen}
+            onClose={() => setModalNuevoInsumoOpen(false)}
+            onSave={handleGuardarNuevoInsumo}
+            categorias={categorias}
+            proveedores={proveedores}
+            insumosDisponibles={insumos}
+          />
+        </>
+      }
+    >
         {/* ── Header ── */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gradient-to-r from-white to-gray-50/80 dark:from-gray-900 dark:to-gray-900">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#F05454]/10 flex items-center justify-center shadow-xs">
-              <ShoppingCart className="w-5 h-5 text-[#F05454]" />
+            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shadow-2xs">
+              <ShoppingCart className="w-5 h-5 text-[#c95454]" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
@@ -1601,33 +1634,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
           </form>
         )}
 
-      </div>
-
-      <style>{`
-        @keyframes fadeInScale {
-          from { opacity: 0; transform: scale(0.97); }
-          to   { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
-
-      {/* Modal de Proveedor Completo (#74) */}
-      <ProveedorModal
-        isOpen={modalProveedorOpen}
-        onClose={() => setModalProveedorOpen(false)}
-        onSave={handleSaveProveedor}
-        proveedores={proveedores}
-      />
-
-      {/* Modal de Insumo Completo (#77) */}
-      <InsumoModal
-        isOpen={modalNuevoInsumoOpen}
-        onClose={() => setModalNuevoInsumoOpen(false)}
-        onSave={handleGuardarNuevoInsumo}
-        categorias={categorias}
-        proveedores={proveedores}
-        insumosDisponibles={insumos}
-      />
-    </div>
+    </ModalOrPageView>
   );
 }
 

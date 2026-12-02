@@ -7,6 +7,7 @@ import {
   ChevronDown, Info, ShieldCheck, RotateCcw
 } from "lucide-react";
 import { eventosService } from "../../servicios/eventosService";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import { categoriaProductosService } from "../../servicios/categoriaProductosService";
 import { NumberInput } from "@/shared/components/ui/NumberInput";
 import { FichaTecnicaProducto } from "@/features/fichas-tecnicas/componentes/FichaTecnicaProducto";
@@ -76,7 +77,7 @@ const normalizeTipoEvento = (raw) => {
   return "2x1 / Combo Especial";
 };
 
-export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoToEdit = null }) {
+export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoToEdit = null, asPageView = false }) {
   const { success, warning: notifyWarning, error: notifyError } = useNotifications();
   const isEditing = Boolean(eventoToEdit);
   const currentProducto = producto || eventoToEdit?.producto || null;
@@ -1159,18 +1160,24 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-5xl w-full shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-800 flex flex-col max-h-[92dvh] transition-all">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Productos"
+      pageMaxWidthClass="max-w-6xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-md animate-in fade-in duration-200"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl max-w-5xl w-full shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-800 flex flex-col max-h-[92dvh] transition-all"
+    >
 
-        {/* ═══ 1. HEADER DE IMPACTO VISUAL ═══ */}
-        <div className="bg-linear-to-r from-[#0F172A] via-[#881337] to-[#9F1239] p-4 sm:p-5 text-white flex items-center justify-between shrink-0 shadow-md">
+        {/* ═══ 1. HEADER PASTEL DE IMPACTO VISUAL ═══ */}
+        <div className="bg-linear-to-r from-[#fff5f5] via-[#fdecec] to-[#fae0e0] dark:from-[#261a22] dark:via-[#2c1c26] dark:to-[#1e1820] border-b border-[#f5d4d4] dark:border-rose-900/40 p-4 sm:p-5 text-slate-900 dark:text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center border border-white/25 shadow-inner">
-              <Sparkles className="w-6 h-6 text-rose-200" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white dark:bg-gray-900/70 flex items-center justify-center border border-[#f5cfcf] dark:border-rose-900/50 shadow-2xs">
+              <Sparkles className="w-6 h-6 text-[#c95454] dark:text-rose-300" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-black tracking-tight leading-none text-white">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg sm:text-xl font-black tracking-tight leading-none text-slate-900 dark:text-white">
                   {isEditing
                     ? "Editar Campaña / Evento"
                     : modoCrearProducto
@@ -1179,11 +1186,11 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     ? `Crear Campaña para ${currentProducto.nombre}`
                     : "Crear Campaña o Promoción"}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-white border border-white/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/90 dark:bg-rose-950/50 text-[#ad4242] dark:text-rose-300 border border-[#f2c8c8] dark:border-rose-800/60">
                   {modoCrearProducto ? "Producto Nuevo" : "Productos Existentes"}
                 </span>
               </div>
-              <p className="text-xs text-rose-100 font-medium mt-1">
+              <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-1">
                 {modoCrearProducto
                   ? "Crea un producto exclusivo con su receta culinaria para festivales o ediciones especiales."
                   : "Aplica descuentos, 2x1 o beneficios a platillos ya existentes en tu menú."}
@@ -1193,8 +1200,8 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-white/80 hover:text-white rounded-xl hover:bg-white/15 transition-colors cursor-pointer"
-            title="Cerrar modal"
+            className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white rounded-xl hover:bg-white/70 dark:hover:bg-white/15 transition-colors cursor-pointer"
+            title={asPageView ? "Volver a Productos" : "Cerrar modal"}
           >
             <X className="w-5 h-5" />
           </button>
@@ -3286,7 +3293,6 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
           </div>
         </div>
 
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

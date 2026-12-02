@@ -124,29 +124,29 @@ export function ResetPassword() {
   return (
     <div className="min-h-[100dvh] bg-white relative overflow-hidden flex items-center justify-center p-4">
       {/* Decorative circles background */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-red-500/20 to-red-600/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-blue-900/20 to-blue-800/10 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
+      <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-[#f7d4d4]/45 to-[#fdeaea]/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-[#fdeaea]/40 to-[#fff5f5]/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
 
       {/* Dot pattern */}
-      <div className="absolute inset-0 opacity-5" style={{
-        backgroundImage: "radial-gradient(circle, #000 1px, transparent 1px)",
+      <div className="absolute inset-0 opacity-[0.04]" style={{
+        backgroundImage: "radial-gradient(circle, #ad4242 1px, transparent 1px)",
         backgroundSize: "30px 30px"
       }} />
 
       {/* SVG Wave decoration */}
-      <svg className="absolute bottom-0 left-0 w-full h-32 opacity-10" viewBox="0 0 1440 320" preserveAspectRatio="none">
-        <path fill="#F05454" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z" />
+      <svg className="absolute bottom-0 left-0 w-full h-32 opacity-20" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path fill="#ebb2b2" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z" />
       </svg>
 
       {/* Main content */}
       <div className="relative z-10 w-full max-w-md">
         {/* Card */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-5 sm:p-8 border border-gray-100">
+        <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl p-5 sm:p-8 border border-[#f5e0e0]">
           {!resetSuccess ? (
             <>
               {/* Icon */}
               <div className="flex justify-center mb-6">
-                <div className="w-20 h-20 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center shadow-lg">
+                <div className="w-20 h-20 bg-gradient-to-br from-[#d96666] to-[#c95454] rounded-full flex items-center justify-center shadow-md shadow-[#c95454]/20">
                   <Lock className="w-10 h-10 text-white" />
                 </div>
               </div>

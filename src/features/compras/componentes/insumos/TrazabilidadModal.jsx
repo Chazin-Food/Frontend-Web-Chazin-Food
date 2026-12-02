@@ -14,13 +14,15 @@ import {
   User,
   Search
 } from "lucide-react";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
 export function TrazabilidadModal({
   isOpen,
   onClose,
   eventos = [],
   onClearAll,
-  onOpenPapelera
+  onOpenPapelera,
+  asPageView = false
 }) {
   const [searchTrazabilidad, setSearchTrazabilidad] = useState("");
   const [filterType, setFilterType] = useState("Todos");
@@ -145,12 +147,18 @@ export function TrazabilidadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/40 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-[28px] shadow-2xl w-full max-w-[900px] max-h-[92dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Insumos"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/40 backdrop-blur-sm"
+      cardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-[28px] shadow-2xl w-full max-w-[900px] max-h-[92dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden"
+    >
         {/* Header */}
         <div className="px-4 py-3 sm:p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-red-50 dark:bg-red-900/30 text-[#F05454] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#fff5f5] dark:bg-rose-950/40 text-[#c95454] border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shrink-0">
               <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
@@ -453,10 +461,9 @@ export function TrazabilidadModal({
             onClick={onClose}
             className="px-5 py-1.5 sm:px-6 sm:py-2 rounded-xl sm:rounded-2xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
           >
-            Cerrar
+            {asPageView ? "Volver a Insumos" : "Cerrar"}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

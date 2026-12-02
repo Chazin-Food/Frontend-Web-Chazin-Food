@@ -27,8 +27,9 @@ import {
 import { proveedoresService } from "../../servicios/proveedoresService";
 import { comprasService } from "../../servicios/comprasService";
 import { COLOMBIA_TZ, parseDateOnlySafe } from "@/shared/utils/dateUtils";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
-export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit }) {
+export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageView = false }) {
   const [activeTab, setActiveTab] = useState("general"); // "general" | "compras"
   const [detalles, setDetalles] = useState(null);
   const [comprasProveedor, setComprasProveedor] = useState([]);
@@ -105,11 +106,15 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit }) {
   }, 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div
-        className="relative w-full max-w-3xl bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 flex flex-col max-h-[92dvh] overflow-hidden"
-        style={{ animation: "fadeInScale 0.2s ease-out" }}
-      >
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Proveedores"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      cardClassName="relative w-full max-w-3xl bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 flex flex-col max-h-[92dvh] overflow-hidden"
+      cardStyle={{ animation: "fadeInScale 0.2s ease-out" }}
+    >
         {/* Header Modal */}
         <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4 bg-gradient-to-r from-gray-50/80 via-white to-gray-50/50 dark:from-gray-850 dark:via-gray-900 dark:to-gray-850">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -559,12 +564,11 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit }) {
               onClick={onClose}
               className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold transition-colors cursor-pointer"
             >
-              Cerrar
+              {asPageView ? "Volver a Proveedores" : "Cerrar"}
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }
 

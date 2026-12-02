@@ -6,6 +6,7 @@ import {
 import { usuariosService } from "../../servicios/usuariosService";
 import { formatNombreCompleto } from "@/shared/utils/validationUtils";
 import { getUserRoleNames } from "@/shared/utils/userRoleUtils";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
 function formatFecha(dateStr) {
   if (!dateStr) return "Sin fecha";
@@ -43,7 +44,7 @@ function StarsRating({ valor = 5 }) {
   );
 }
 
-export function UsuarioDetalleModal({ isOpen, onClose, usuario }) {
+export function UsuarioDetalleModal({ isOpen, onClose, usuario, asPageView = false }) {
   const [resenas, setResenas] = useState([]);
   const [loadingResenas, setLoadingResenas] = useState(false);
   const [errorResenas, setErrorResenas] = useState(null);
@@ -85,12 +86,18 @@ export function UsuarioDetalleModal({ isOpen, onClose, usuario }) {
   const estado = usuario.estado || "Activo";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90dvh] flex flex-col border border-gray-100 dark:border-gray-800 overflow-hidden">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Usuarios"
+      pageMaxWidthClass="max-w-4xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90dvh] flex flex-col border border-gray-100 dark:border-gray-800 overflow-hidden"
+    >
         {/* Header con Perfil */}
         <div className="p-6 border-b border-gray-100 dark:border-gray-800 bg-gradient-to-r from-gray-50/80 via-white to-gray-50/50 dark:from-gray-800/40 dark:via-gray-900 dark:to-gray-800/30 flex items-start justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#F05454] to-[#c0392b] text-white font-black text-lg flex items-center justify-center shrink-0 shadow-md shadow-red-500/20">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#d96666] to-[#c95454] text-white font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
               {iniciales}
             </div>
             <div className="min-w-0">
@@ -242,10 +249,9 @@ export function UsuarioDetalleModal({ isOpen, onClose, usuario }) {
             onClick={onClose}
             className="px-5 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors cursor-pointer"
           >
-            Cerrar
+            {asPageView ? "Volver a Usuarios" : "Cerrar"}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

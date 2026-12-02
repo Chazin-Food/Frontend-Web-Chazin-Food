@@ -29,8 +29,9 @@ import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fich
 import { normalizeFichaWithVersions, formatFechaHoraFicha } from "@/features/fichas-tecnicas/utils/fichaVersionUtils";
 import { FichaVersionesHistorial } from "@/features/fichas-tecnicas/componentes/FichaVersionesHistorial";
 import { diffCalendarDaysColombia, extractDateOnlyISO, formatDateSafe } from "@/shared/utils/dateUtils";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
-export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "general", onDeleteLoteVencido, onDeleteLotesVencidos, onDiscardLoteSinFecha }) {
+export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "general", onDeleteLoteVencido, onDeleteLotesVencidos, onDiscardLoteSinFecha, asPageView = false }) {
   const [activeTab, setActiveTab] = useState(initialTab || "general"); // "general" | "receta" | "lotes"
   const [deletingLoteId, setDeletingLoteId] = useState(null);
   const [deletingAllVencidos, setDeletingAllVencidos] = useState(false);
@@ -258,8 +259,14 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
     }));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800">
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Insumos"
+      pageMaxWidthClass="max-w-5xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
+    >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/40">
           <div className="flex items-center gap-3.5">
@@ -1048,7 +1055,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
             <button
               type="button"
               onClick={() => onEdit(insumo)}
-              className="px-4 py-2 text-xs font-bold text-white bg-[#F05454] hover:bg-[#d84343] rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-4 py-2 text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <Edit className="w-3.5 h-3.5" />
               <span>{esPreparado ? "Editar Insumo y Ficha Técnica" : "Editar Insumo"}</span>
@@ -1059,10 +1066,9 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
             onClick={onClose}
             className="px-5 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors cursor-pointer"
           >
-            Cerrar
+            {asPageView ? "Volver a Insumos" : "Cerrar"}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

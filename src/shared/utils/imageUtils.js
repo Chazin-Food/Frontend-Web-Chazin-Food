@@ -18,6 +18,11 @@ export const getOptimizedImageUrl = (url, width = 600, quality = 'auto') => {
     }
   }
 
+  // Optimización de imágenes locales (/images/*.png|jpg|jpeg -> .webp generados con compresión tipo Squoosh)
+  if (resolvedUrl.startsWith('/images/') && /\.(png|jpe?g)(\?.*)?$/i.test(resolvedUrl)) {
+    return resolvedUrl.replace(/\.(png|jpe?g)(\?.*)?$/i, '.webp$2');
+  }
+
   // Optimización de imágenes en Cloudinary
   if (resolvedUrl.includes('res.cloudinary.com') && resolvedUrl.includes('/image/upload/')) {
     // Si ya contiene parámetros de transformación, devolver tal cual

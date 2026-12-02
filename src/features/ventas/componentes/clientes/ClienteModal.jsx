@@ -14,8 +14,9 @@ import {
 import { MedellinAddressStatus, useMedellinAddressValidation } from "@/shared/components/ui/MedellinAddressStatus";
 import { AceptacionLegalCheckbox } from "@/shared/components/ui/PoliticaDatosModal";
 import { clientesService } from "../../servicios/clientesService";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
-export function ClienteModal({ isOpen, onClose, onSave, cliente = null, clientes = [], zIndex = "z-50" }) {
+export function ClienteModal({ isOpen, onClose, onSave, cliente = null, clientes = [], zIndex = "z-50", asPageView = false }) {
   const isEditing = !!cliente;
   const isIdentificationLocked = isEditing;
   const [form, setForm] = useState({
@@ -327,13 +328,19 @@ export function ClienteModal({ isOpen, onClose, onSave, cliente = null, clientes
   const firstChar = form.nombre ? form.nombre.charAt(0).toUpperCase() : "C";
 
   return (
-    <div className={`fixed inset-0 ${zIndex} flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs`}>
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-lg p-5 space-y-3.5 border border-gray-100 dark:border-gray-800 max-h-[95dvh] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-        
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Clientes"
+      pageMaxWidthClass="max-w-4xl"
+      pageCardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-gray-800 shadow-xs w-full p-5 sm:p-6 space-y-4"
+      backdropClassName={`fixed inset-0 ${zIndex} flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs`}
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-lg p-5 space-y-3.5 border border-gray-100 dark:border-gray-800 max-h-[95dvh] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+    >
         {/* Header with initial avatar & close icon */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-red-600 text-white font-bold text-base flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-full bg-[#c95454] text-white font-bold text-base flex items-center justify-center shadow-xs">
               {firstChar}
             </div>
             <div>
@@ -869,10 +876,10 @@ export function ClienteModal({ isOpen, onClose, onSave, cliente = null, clientes
                   ? "Verificando disponibilidad del documento..."
                   : ""
               }
-              className={`px-6 py-2.5 text-xs font-bold text-white rounded-xl transition-all shadow-md ${
+              className={`px-6 py-2.5 text-xs font-bold text-white rounded-xl transition-all shadow-xs ${
                 existingClient || isCheckingDoc || isSubmitting
                   ? "bg-gray-400 dark:bg-gray-700 cursor-not-allowed opacity-60"
-                  : "bg-red-500 hover:bg-red-600 cursor-pointer"
+                  : "bg-[#c95454] hover:bg-[#ad4242] cursor-pointer"
               }`}
             >
               {isSubmitting ? "Guardando..." : isEditing ? "Guardar Cambios" : "Crear Cliente"}
@@ -880,7 +887,6 @@ export function ClienteModal({ isOpen, onClose, onSave, cliente = null, clientes
           </div>
         </form>
 
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }

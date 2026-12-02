@@ -98,28 +98,28 @@ const quickAccess = [
     label: "Compras",
     sub: "Gestión de insumos",
     to: "/compras/gestion",
-    iconBg: "bg-[#30475E]"
+    iconBg: "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-gray-700"
   },
   {
     icon: TrendingUp,
     label: "Ventas",
     sub: "Gestión comercial",
     to: "/ventas/gestion-ventas",
-    iconBg: "bg-red-500"
+    iconBg: "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-gray-700"
   },
   {
     icon: Users,
     label: "Usuarios",
     sub: "Administrar accesos",
     to: "/configuracion/usuarios",
-    iconBg: "bg-purple-500"
+    iconBg: "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-gray-700"
   },
   {
     icon: Settings,
     label: "Configuración",
     sub: "Roles y permisos",
     to: "/configuracion/roles",
-    iconBg: "bg-gray-600"
+    iconBg: "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-gray-700"
   }
 ];
 
@@ -476,7 +476,7 @@ export function Dashboard() {
               className="bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-2xs border border-gray-100 dark:border-gray-800 flex flex-col gap-2.5 active:scale-95 transition-transform"
             >
               <div className={`${item.iconBg} w-9 h-9 rounded-xl flex items-center justify-center shrink-0`}>
-                <item.icon className="w-4 h-4 text-white" />
+                <item.icon className="w-4 h-4" />
               </div>
               <div>
                 <p className="font-bold text-gray-800 dark:text-gray-100 text-sm">{item.label}</p>
@@ -504,8 +504,8 @@ export function Dashboard() {
                 ${Number(stats.totalVentasGlobal ?? stats.ventasTotal ?? 0).toLocaleString("es-CO")} <span className="text-xs font-bold text-gray-400 dark:text-gray-500">COP</span>
               </span>
             </div>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
-              <Layers className="w-5 h-5 stroke-[2.2]" />
+            <div className="w-10 h-10 rounded-2xl bg-slate-100/90 dark:bg-gray-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-gray-700 flex items-center justify-center shrink-0 shadow-2xs">
+              <Layers className="w-5 h-5 stroke-[2.1]" />
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex flex-wrap items-center justify-between gap-1 text-xs">
@@ -550,8 +550,8 @@ export function Dashboard() {
                 </p>
               )}
             </div>
-            <div className="w-10 h-10 rounded-2xl bg-amber-100/80 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-2xs">
-              <DollarSign className="w-5 h-5 stroke-[2.2]" />
+            <div className="w-10 h-10 rounded-2xl bg-slate-100/90 dark:bg-gray-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-gray-700 flex items-center justify-center shrink-0 shadow-2xs">
+              <DollarSign className="w-5 h-5 stroke-[2.1]" />
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between text-xs">
@@ -571,8 +571,8 @@ export function Dashboard() {
                 {Number(stats.pedidosTotal || 0).toLocaleString("es-CO")}
               </span>
             </div>
-            <div className="w-10 h-10 rounded-2xl bg-blue-100/80 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-2xs">
-              <ShoppingCart className="w-5 h-5 stroke-[2.2]" />
+            <div className="w-10 h-10 rounded-2xl bg-slate-100/90 dark:bg-gray-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-gray-700 flex items-center justify-center shrink-0 shadow-2xs">
+              <ShoppingCart className="w-5 h-5 stroke-[2.1]" />
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between text-xs">
@@ -630,8 +630,8 @@ export function Dashboard() {
                     <span className="text-xs font-bold text-gray-400 dark:text-gray-500">COP / ped.</span>
                   </span>
                 </div>
-                <div className="w-10 h-10 rounded-2xl bg-indigo-100/80 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
-                  <BarChart3 className="w-5 h-5 stroke-[2.2]" />
+                <div className="w-10 h-10 rounded-2xl bg-slate-100/90 dark:bg-gray-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-gray-700 flex items-center justify-center shrink-0 shadow-2xs">
+                  <BarChart3 className="w-5 h-5 stroke-[2.1]" />
                 </div>
               </div>
               <div className="mt-3 pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between text-xs gap-2">

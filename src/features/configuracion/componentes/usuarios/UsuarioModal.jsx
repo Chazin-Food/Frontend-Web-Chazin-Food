@@ -14,6 +14,7 @@ import {
   formatNombreCompleto
 } from "@/shared/utils/validationUtils";
 import { AceptacionLegalCheckbox } from "@/shared/components/ui/PoliticaDatosModal";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import {
   MAX_ASSIGNABLE_ROLES,
   getUserRoleIds,
@@ -39,7 +40,7 @@ const FALLBACK_ASSIGNABLE_ROLES = [
   { id: 4, nombre: "Cliente" }
 ];
 
-export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesList = [], usuariosList = [] }) {
+export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesList = [], usuariosList = [], asPageView = false }) {
   const isEditing = !!usuario;
   const isEditingAdminUser = Boolean(isEditing && isAdminUser(usuario));
   const assignableRoles = (() => {
@@ -339,14 +340,19 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
     .join("") || "US";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto border border-gray-100 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-150">
-        
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={onClose}
+      backLabel="Volver a Gestión de Usuarios"
+      pageMaxWidthClass="max-w-4xl"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto border border-gray-100 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-150"
+    >
         {/* Header */}
-        <div className="flex items-start justify-between p-6 pb-2 border-b border-gray-100/60 dark:border-gray-800/60">
+        <div className="flex items-start justify-between p-6 pb-3 border-b border-gray-100/60 dark:border-gray-800/60">
           {isEditing ? (
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#8B5CF6] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-10 h-10 rounded-full bg-[#c95454] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-2xs">
                 {initials}
               </div>
               <div>
@@ -942,13 +948,12 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 text-xs font-bold text-white bg-[#F05454] hover:bg-[#d84343] rounded-2xl transition-colors shadow-xs cursor-pointer"
+              className="px-5 py-2.5 text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-2xl transition-colors shadow-xs cursor-pointer"
             >
               {isEditing ? "Guardar Cambios" : "Crear Usuario"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalOrPageView>
   );
 }
