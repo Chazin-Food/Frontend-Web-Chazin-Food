@@ -1607,7 +1607,7 @@ export function ClienteCheckout() {
                           </span>
                           {c.stockVigente !== null && c.requerido !== null ? (
                             <span className="shrink-0 tabular-nums font-semibold text-amber-800 dark:text-amber-300">
-                              Disp: {Number(c.stockVigente.toFixed(2))} {c.unidad} · Req: {Number(c.requerido.toFixed(2))}
+                              Disp: {Number(c.stockVigente.toFixed(2))} {c.unidad} · Req: {Number(c.requerido.toFixed(2))} {c.unidad}
                             </span>
                           ) : (
                             <span className="shrink-0 font-semibold text-amber-800 dark:text-amber-300">

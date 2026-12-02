@@ -547,7 +547,7 @@ export function CartDrawer({
                             {c.insumoNombre}
                           </span>
                           <span className="shrink-0 tabular-nums font-semibold text-amber-800 dark:text-amber-300">
-                            Disp: {c.stockVigente} {c.unidad} · Req: {c.requerido}
+                            Disp: {c.stockVigente} {c.unidad} · Req: {c.requerido} {c.unidad}
                           </span>
                         </div>
                         <p className="text-[10.5px] text-slate-600 dark:text-gray-400 leading-snug">
