@@ -1703,20 +1703,38 @@ export function ClienteCheckout() {
               {/* Desglose financiero y botón Wompi siempre visibles */}
               <div className="p-4 bg-slate-50/70 dark:bg-gray-900 border-t border-slate-200/80 dark:border-gray-800 space-y-3 shrink-0">
                 <div className="space-y-1.5 text-xs sm:text-[13px]">
-                  <div className="flex justify-between items-center text-slate-600 dark:text-gray-400">
-                    <span>
-                      Subtotal ({totalUnits} {totalUnits === 1 ? "producto" : "productos"})
-                    </span>
-                    <span className="font-semibold text-slate-900 dark:text-gray-100 tabular-nums">
-                      {formatCOP(clientSubtotal)}
-                    </span>
-                  </div>
+                  {promoSavingsTotal > 0 ? (
+                    <>
+                      <div className="flex justify-between items-center text-slate-600 dark:text-gray-400">
+                        <span>
+                          Precio regular ({totalUnits} {totalUnits === 1 ? "producto" : "productos"})
+                        </span>
+                        <span className="font-semibold text-slate-700 dark:text-gray-300 tabular-nums">
+                          {formatCOP(clientSubtotal + promoSavingsTotal)}
+                        </span>
+                      </div>
 
-                  {promoSavingsTotal > 0 && (
-                    <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-400 font-medium">
-                      <span>Ahorro en ofertas</span>
-                      <span className="font-semibold tabular-nums">
-                        -{formatCOP(promoSavingsTotal)}
+                      <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-400 font-medium">
+                        <span>Descuento por eventos</span>
+                        <span className="font-semibold tabular-nums">
+                          -{formatCOP(promoSavingsTotal)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-slate-700 dark:text-gray-300 pt-1 border-t border-slate-200/70 dark:border-gray-800/80">
+                        <span className="font-semibold">Subtotal</span>
+                        <span className="font-bold text-slate-900 dark:text-gray-100 tabular-nums">
+                          {formatCOP(clientSubtotal)}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex justify-between items-center text-slate-600 dark:text-gray-400">
+                      <span>
+                        Subtotal ({totalUnits} {totalUnits === 1 ? "producto" : "productos"})
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-gray-100 tabular-nums">
+                        {formatCOP(clientSubtotal)}
                       </span>
                     </div>
                   )}

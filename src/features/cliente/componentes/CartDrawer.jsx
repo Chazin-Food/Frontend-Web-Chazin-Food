@@ -3838,26 +3838,50 @@ export function CartDrawer({
                     Resumen de tu pedido
                   </h3>
 
-                  <div
-                    className={`${
-                      isAnyStudioOpen ? "hidden lg:flex" : "flex"
-                    } justify-between items-center text-xs sm:text-sm text-slate-700 dark:text-gray-300`}
-                  >
-                    <span>Subtotal de productos ({totalUnits})</span>
-                    <span className="font-bold text-slate-900 dark:text-gray-100 tabular-nums">
-                      {formatCOP(clientSubtotal)}
-                    </span>
-                  </div>
+                  {promoSavingsTotal > 0 ? (
+                    <>
+                      <div
+                        className={`${
+                          isAnyStudioOpen ? "hidden lg:flex" : "flex"
+                        } justify-between items-center text-xs sm:text-sm text-slate-600 dark:text-gray-400`}
+                      >
+                        <span>Precio regular ({totalUnits})</span>
+                        <span className="font-semibold text-slate-700 dark:text-gray-300 tabular-nums">
+                          {formatCOP(clientSubtotal + promoSavingsTotal)}
+                        </span>
+                      </div>
 
-                  {promoSavingsTotal > 0 && (
+                      <div
+                        className={`${
+                          isAnyStudioOpen ? "hidden lg:flex" : "flex"
+                        } justify-between items-center text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400`}
+                      >
+                        <span>Descuento por eventos</span>
+                        <span className="font-bold tabular-nums">
+                          -{formatCOP(promoSavingsTotal)}
+                        </span>
+                      </div>
+
+                      <div
+                        className={`${
+                          isAnyStudioOpen ? "hidden lg:flex" : "flex"
+                        } justify-between items-center text-xs sm:text-sm text-slate-700 dark:text-gray-300 pt-1.5 border-t border-slate-200/75 dark:border-gray-800`}
+                      >
+                        <span className="font-semibold">Subtotal</span>
+                        <span className="font-bold text-slate-900 dark:text-gray-100 tabular-nums">
+                          {formatCOP(clientSubtotal)}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
                     <div
                       className={`${
                         isAnyStudioOpen ? "hidden lg:flex" : "flex"
-                      } justify-between items-center text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400`}
+                      } justify-between items-center text-xs sm:text-sm text-slate-700 dark:text-gray-300`}
                     >
-                      <span>Ahorro aplicado en ofertas</span>
-                      <span className="font-bold tabular-nums">
-                        -{formatCOP(promoSavingsTotal)}
+                      <span>Subtotal de productos ({totalUnits})</span>
+                      <span className="font-bold text-slate-900 dark:text-gray-100 tabular-nums">
+                        {formatCOP(clientSubtotal)}
                       </span>
                     </div>
                   )}
