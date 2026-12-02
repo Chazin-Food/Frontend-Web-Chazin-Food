@@ -121,10 +121,12 @@ export function useInsumos() {
           fichaTecnica: fichaNorm,
           ingredientes: (p.insumos || p.componentes || []).map(d => ({
             id: d.idInsumo,
-            nombre: d.insumoNombre || `Insumo #${d.idInsumo}`,
+            idInsumo: d.idInsumo,
+            nombre: d.insumoNombre || d.insumo?.nombre || `Insumo #${d.idInsumo}`,
             cantidad: parseFloat(d.cantidad || 0),
             unidadMedida: d.unidadMedida || "und",
-            precioUnitario: parseFloat(d.precioUnitario || 0)
+            precioUnitario: parseFloat(d.precioUnitario ?? d.insumo?.precioUnitario ?? 0),
+            insumo: d.insumo || null
           }))
         };
       });
@@ -510,12 +512,13 @@ export function useInsumos() {
         if (data.fichaTecnica && id) {
           await fichasTecnicasService.saveFichaInsumoPreparado(id, data.fichaTecnica);
         }
+        const resolvedPrecioPrep = Number(data.precioUnitario ?? data.precio ?? data.costoTotal ?? data.costo ?? 0) || 0;
         const payload = {
           nombre: data.nombre,
           descripcion: data.descripcion || "",
           unidadMedida: data.unidadMedida || "und",
-          precioVenta: Number(data.precio ?? data.precioUnitario ?? 0) || 0,
-          costoTotal: Number(data.costo ?? data.costoTotal ?? data.precioUnitario ?? data.precio ?? 0) || 0,
+          precioVenta: resolvedPrecioPrep,
+          costoTotal: resolvedPrecioPrep,
           estado: data.estado !== undefined ? data.estado : "Activo",
           esAdicion: data.esAdicion ? 1 : 0,
           precioAdicion: Number(data.precioAdicion) || 0,

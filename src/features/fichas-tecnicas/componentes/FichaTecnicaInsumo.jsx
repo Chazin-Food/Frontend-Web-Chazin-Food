@@ -10,7 +10,7 @@ import { matchesSmartSearch } from "@/shared/utils/searchUtils";
 import { insumosService } from "@/features/compras/servicios/insumosService";
 import { fichasTecnicasService } from "../servicios/fichasTecnicasService";
 import { FichaVersionesHistorial } from "./FichaVersionesHistorial";
-import { normalizeUnidadMedida, resolveRecetaUnidadYCantidad, convertirUnidadYCantidad, getUnidadesCompatibles, parsePorciones, parsePaqueteSize, calculateRecipeTotals, getMaxCantidadByUnidad, checkStockSuficiente } from "../utils/costoUtils";
+import { normalizeUnidadMedida, resolveRecetaUnidadYCantidad, convertirUnidadYCantidad, getUnidadesCompatibles, parsePorciones, parsePaqueteSize, calculateRecipeTotals, calculateInsumoCost, getMaxCantidadByUnidad, checkStockSuficiente } from "../utils/costoUtils";
 export { getMaxCantidadByUnidad, checkStockSuficiente };
 import { diffCalendarDaysColombia } from "@/shared/utils/dateUtils";
 import {
@@ -153,6 +153,7 @@ export function FichaTecnicaInsumo({
   const notify = useNotifications();
   const [activeTab, setActiveTab] = useState("ingredientes"); // "ingredientes" | "proceso" | "calidad" | "versiones"
   const [dbInsumosList, setDbInsumosList] = useState([]);
+  const [dbInsumosLoaded, setDbInsumosLoaded] = useState(false);
   const [insumos, setInsumos] = useState([]);
   const [procedimiento, setProcedimiento] = useState("");
   const [pasosProceso, setPasosProceso] = useState(FASES_DEFAULT);
@@ -388,6 +389,9 @@ export function FichaTecnicaInsumo({
       ? `${parsedCantidad} ${unidadProduccion}`.trim()
       : "";
 
+    const parsedCostoEstimado = calculateRecipeTotals(insumos, rendimiento).costoTotalBatch;
+    const isHydratingInsumos = !dbInsumosLoaded && insumos.some((i) => !i.insumo?.unidadMedida);
+
     const payload = {
       idInsumo: insumoId || null,
       idInsumoPreparado: insumoId || null,
@@ -415,7 +419,8 @@ export function FichaTecnicaInsumo({
         : null,
       _isRestoredVersionCommit: Boolean(cleanPrev?._isRestoredVersionCommit),
       _restoredSnapshot: cleanPrev,
-      costoEstimado: calculateRecipeTotals(insumos, rendimiento).costoTotalBatch,
+      _isHydrating: isHydratingInsumos,
+      costoEstimado: parsedCostoEstimado,
       detalles: insumos.map((i) => ({
         idInsumo: i.idInsumo || i.id,
         nombreInsumo: i.nombreInsumo || i.insumo?.nombre || i.nombre,
@@ -440,7 +445,9 @@ export function FichaTecnicaInsumo({
       obs: observaciones.trim(),
       ver: versionInfo.versionActual,
       vig: versionInfo.fechaInicioVigencia,
-      ins: insumos.map(i => `${i.idInsumo || i.id}:${i.cantidad}:${i.unidadMedida || i.insumo?.unidadMedida || "und"}`).join(','),
+      hydrating: isHydratingInsumos,
+      costo: parsedCostoEstimado,
+      ins: insumos.map(i => `${i.idInsumo || i.id}:${i.cantidad}:${i.unidadMedida || i.insumo?.unidadMedida || "und"}:${i.precioUnitario ?? i.insumo?.precioUnitario ?? 0}:${i.insumo?.unidadMedida || ""}:${i.insumo?.tamanioPaquete || ""}`).join(','),
       ent: entityData ? `${entityData.id || entityData.idInsumo}_${entityData.nombre}_${entityData.precio}_${entityData.unidadMedida}_${entityData.descripcion}_${entityData.estado}` : null
     });
 
@@ -454,12 +461,13 @@ export function FichaTecnicaInsumo({
     insumos, procedimiento, tiempoPreparacion, cantidadReceta, unidadProduccion,
     especificaciones, caracteristicas, informacionNutricional,
     condicionesAlmacenamiento, vidaUtil, observaciones,
-    versionInfo, entityData, prevEntityData, insumoId
+    versionInfo, entityData, prevEntityData, insumoId, dbInsumosLoaded, rendimiento
   ]);
 
-  // Cargar lista de insumos base para autocompletado
+  // Cargar lista de insumos base para autocompletado y enriquecimiento
   useEffect(() => {
     let cancelled = false;
+    setDbInsumosLoaded(false);
     insumosService.getInsumos()
       .then((res) => {
         if (cancelled) return;
@@ -469,11 +477,40 @@ export function FichaTecnicaInsumo({
         );
         dbInsumosListRef.current = filtered;
         setDbInsumosList(filtered);
+        setDbInsumosLoaded(true);
+        // Enriquecer filas ya cargadas con unidad base real, tamanioPaquete y precio vigente
+        if (filtered.length > 0) {
+          setInsumos((prev) => {
+            if (!Array.isArray(prev) || prev.length === 0) return prev;
+            let changed = false;
+            const enriched = prev.map((item) => {
+              const matchDb = filtered.find((d) => String(d.id || d.idInsumo) === String(item.idInsumo || item.id));
+              if (!matchDb) return item;
+              const livePrice = Number(matchDb.precioUnitario ?? matchDb.costo ?? 0);
+              const nextPrice = livePrice > 0 ? livePrice : Number(item.precioUnitario ?? 0);
+              const needsEnrich =
+                !item.insumo ||
+                item.insumo.unidadMedida !== matchDb.unidadMedida ||
+                item.insumo.tamanioPaquete !== matchDb.tamanioPaquete ||
+                Number(item.precioUnitario || 0) !== nextPrice;
+              if (!needsEnrich) return item;
+              changed = true;
+              return {
+                ...item,
+                nombreInsumo: item.nombreInsumo || matchDb.nombre,
+                precioUnitario: nextPrice,
+                insumo: matchDb
+              };
+            });
+            return changed ? enriched : prev;
+          });
+        }
       })
       .catch(() => {
         if (!cancelled) {
           dbInsumosListRef.current = [];
           setDbInsumosList([]);
+          setDbInsumosLoaded(true);
         }
       });
     return () => {
@@ -492,13 +529,16 @@ export function FichaTecnicaInsumo({
     const currentDbList = dbInsumosListRef.current;
     setInsumos(rawInsumos.map(item => {
       const matchDb = currentDbList.find(d => String(d.id || d.idInsumo) === String(item.idInsumo || item.id));
+      const resolvedInsumo = matchDb || item.insumo || null;
+      const liveDbPrice = Number(matchDb?.precioUnitario ?? matchDb?.costo ?? 0);
+      const itemPrice = Number(item.precioUnitario ?? item.costoUnitario ?? item.insumo?.precioUnitario ?? 0);
       return {
         idInsumo: item.idInsumo || item.id,
         nombreInsumo: item.nombreInsumo || item.insumo?.nombre || item.nombre || matchDb?.nombre || `Insumo #${item.idInsumo || item.id}`,
         cantidad: Number(item.cantidad || 1),
         unidadMedida: item.unidadMedida || matchDb?.unidadMedida || "und",
-        precioUnitario: Number(item.precioUnitario ?? item.costoUnitario ?? item.insumo?.precioUnitario ?? matchDb?.precioUnitario ?? 0),
-        insumo: item.insumo || matchDb || null
+        precioUnitario: liveDbPrice > 0 ? liveDbPrice : itemPrice,
+        insumo: resolvedInsumo
       };
     }));
 
@@ -1167,11 +1207,21 @@ export function FichaTecnicaInsumo({
                         const dbMatch = dbInsumosList.find(d => String(d.id || d.idInsumo) === String(item.idInsumo || item.id)) || item.insumo || item;
                         const { vencido, agotado } = checkInsumoInvalido(dbMatch);
                         const stockCheck = checkStockSuficiente(dbMatch, item.cantidad, item.unidadMedida);
+                        const costoFila = Math.round(calculateInsumoCost(
+                          item.cantidad,
+                          normalizeUnidadMedida(item.unidadMedida || "und"),
+                          Number(dbMatch?.precioUnitario ?? dbMatch?.costo ?? item.precioUnitario ?? 0),
+                          normalizeUnidadMedida(dbMatch?.unidadMedida || item.insumo?.unidadMedida || item.unidadMedida || "und"),
+                          dbMatch?.tamanioPaquete || item.insumo?.tamanioPaquete
+                        ));
                         return (
                         <tr key={idx} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition">
                           <td className="px-4 py-2.5 font-bold text-gray-800 dark:text-gray-200">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span>{item.nombreInsumo || item.insumo?.nombre || dbMatch?.nombre || `Insumo #${item.idInsumo || item.id}`}</span>
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
+                                ~${costoFila.toLocaleString("es-CO")}
+                              </span>
                               {vencido && (
                                 <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
                                   ⛔ VENCIDO

@@ -68,6 +68,13 @@ function generarCodigoLote(idx = 0) {
   return `LOT-${fechaStr}-${String(idx + 1).padStart(2, "0")}-${randomStr}`;
 }
 
+function isProveedorActivo(p) {
+  if (!p) return false;
+  if (Number(p.eliminado || 0) === 1) return false;
+  const est = p.estado;
+  return est === 1 || est === "1" || est === true || String(est || "").trim().toLowerCase() === "activo";
+}
+
 function getStockCompraInfo(ins) {
   const controlarStock = ins?.controlarStock !== false && !String(ins?.descripcion || "").includes("[NO_STOCK_CONTROL]");
   const stockActual = Math.max(0, Number(parseFloat(ins?.stock || 0).toFixed(2)));
@@ -423,7 +430,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
       notify.success("Proveedor Creado", `"${data.nombre}" fue registrado correctamente.`);
       await loadCatalogos();
       const newId = created?.idProveedor || created?.id;
-      if (newId) {
+      if (newId && isProveedorActivo(created)) {
         setIdProveedor(String(newId));
         if (formErrors.idProveedor) setFormErrors((err) => ({ ...err, idProveedor: null }));
       }
@@ -528,7 +535,12 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
       setInsumos((prev) => [insumoCreado, ...prev]);
 
       if (!idProveedor && insumoCreado.idProveedor) {
-        setIdProveedor(String(insumoCreado.idProveedor));
+        const provEncontrado = proveedores.find(
+          (p) => String(p.idProveedor || p.id) === String(insumoCreado.idProveedor)
+        );
+        if (isProveedorActivo(provEncontrado)) {
+          setIdProveedor(String(insumoCreado.idProveedor));
+        }
       }
 
       setConfigurando({
@@ -557,7 +569,12 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
       const found = insumos.find((i) => (i.idInsumo || i.id) === targetId);
       if (found) {
         if (found.idProveedor) {
-          setIdProveedor(String(found.idProveedor));
+          const provEncontrado = proveedores.find(
+            (p) => String(p.idProveedor || p.id) === String(found.idProveedor)
+          );
+          if (isProveedorActivo(provEncontrado)) {
+            setIdProveedor(String(found.idProveedor));
+          }
         }
         const cantSugerida = Math.max(
           1,
@@ -575,7 +592,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
 
   if (!isOpen) return null;
 
-  /* ── Filtrado de insumos según proveedor seleccionado ── */
+  /* ── Filtrado de proveedores activos y de insumos según proveedor seleccionado ── */
+  const proveedoresActivos = proveedores.filter(isProveedorActivo);
   const selectedProveedorId = idProveedor ? String(idProveedor) : null;
   const insumosAsociados = selectedProveedorId
     ? insumos.filter((i) => String(i.idProveedor) === selectedProveedorId)
@@ -883,8 +901,12 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
                     : "border-gray-200 dark:border-gray-700 bg-white"
                     }`}
                 >
-                  <option value="">-- Selecciona un proveedor obligatorio --</option>
-                  {proveedores.map((p) => (
+                  <option value="">
+                    {proveedoresActivos.length === 0
+                      ? "-- No hay proveedores activos disponibles --"
+                      : "-- Selecciona un proveedor obligatorio --"}
+                  </option>
+                  {proveedoresActivos.map((p) => (
                     <option key={p.idProveedor || p.id} value={p.idProveedor || p.id}>
                       {p.nombre} {p.nit ? `(${p.nit})` : ""}
                     </option>

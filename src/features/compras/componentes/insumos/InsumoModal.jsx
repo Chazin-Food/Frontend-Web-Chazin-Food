@@ -216,7 +216,8 @@ export function InsumoModal({
             nombreInsumo: ing.nombreInsumo || ing.nombre || ing.insumoNombre || `Insumo #${ing.idInsumo || ing.id}`,
             cantidad: Number(ing.cantidad || 1),
             unidadMedida: ing.unidadMedida || "und",
-            precioUnitario: Number(ing.precioUnitario || 0)
+            precioUnitario: Number(ing.precioUnitario || 0),
+            insumo: ing.insumo || null
           }))
           : [];
 
@@ -698,6 +699,8 @@ export function InsumoModal({
           tipo: "Preparado",
           precio: precioBaseInmutable,
           precioUnitario: precioBaseInmutable,
+          costo: precioBaseInmutable,
+          costoTotal: precioBaseInmutable,
           unidadMedida: unidadInmutable,
           fichaTecnica: {
             ...ft,
@@ -1608,10 +1611,12 @@ export function InsumoModal({
                       setFichaTecnica(data);
                       if (data?.costoEstimado !== undefined) {
                         setCostoAutoPreparado(data.costoEstimado);
-                        const prevAuto = prevAutoCostRef.current;
-                        prevAutoCostRef.current = data.costoEstimado;
-                        if (!costoManualPreparado && (!isEditing || (prevAuto !== null && prevAuto !== data.costoEstimado))) {
-                          setForm(prev => ({ ...prev, precioUnitario: data.costoEstimado }));
+                        if (!data?._isHydrating) {
+                          const prevAuto = prevAutoCostRef.current;
+                          prevAutoCostRef.current = data.costoEstimado;
+                          if (!costoManualPreparado && (!isEditing || (prevAuto !== null && prevAuto !== data.costoEstimado))) {
+                            setForm(prev => ({ ...prev, precioUnitario: data.costoEstimado }));
+                          }
                         }
                       }
                     }}
