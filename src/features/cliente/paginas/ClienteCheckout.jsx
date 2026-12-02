@@ -1816,31 +1816,36 @@ export function ClienteCheckout() {
                     </div>
 
                     {Array.isArray(stockConflictAlert.conflicts) && stockConflictAlert.conflicts.length > 0 && (
-                      <ul className="space-y-1 max-h-32 overflow-y-auto pr-1 scrollbar-thin">
-                        {stockConflictAlert.conflicts.slice(0, 6).map((c, idx) => (
+                      <ul className="space-y-1.5 max-h-44 overflow-y-auto pr-1 scrollbar-thin">
+                        {stockConflictAlert.conflicts.map((c, idx) => (
                           <li
                             key={`${c.idInsumo || idx}-${c.insumoNombre}`}
-                            className="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg bg-white/80 dark:bg-gray-900/60 border border-amber-200/80 dark:border-amber-800/50"
+                            className="text-[11px] px-2.5 py-1.5 rounded-lg bg-white/85 dark:bg-gray-900/65 border border-amber-200/80 dark:border-amber-800/50 space-y-0.5"
                           >
-                            <span className="font-bold text-slate-800 dark:text-gray-100 truncate">
-                              {c.insumoNombre}
-                            </span>
-                            {c.stockVigente !== null && c.requerido !== null ? (
-                              <span className="shrink-0 tabular-nums font-semibold text-amber-800 dark:text-amber-300">
-                                Disp: {Number(c.stockVigente.toFixed(2))} {c.unidad} · Req: {Number(c.requerido.toFixed(2))}
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-slate-800 dark:text-gray-100 truncate">
+                                {c.insumoNombre}
                               </span>
-                            ) : (
-                              <span className="shrink-0 font-semibold text-amber-800 dark:text-amber-300">
-                                Agotado
-                              </span>
+                              {c.stockVigente !== null && c.requerido !== null ? (
+                                <span className="shrink-0 tabular-nums font-semibold text-amber-800 dark:text-amber-300">
+                                  Disp: {Number(c.stockVigente.toFixed(2))} {c.unidad} · Req: {Number(c.requerido.toFixed(2))}
+                                </span>
+                              ) : (
+                                <span className="shrink-0 font-semibold text-amber-800 dark:text-amber-300">
+                                  Agotado
+                                </span>
+                              )}
+                            </div>
+                            {Array.isArray(c.productos) && c.productos.length > 0 && (
+                              <p className="text-[10.5px] text-slate-600 dark:text-gray-400 leading-snug">
+                                <span className="font-semibold text-amber-900/90 dark:text-amber-300/90">
+                                  Productos afectados ({c.productos.length}):{" "}
+                                </span>
+                                {c.productos.join(", ")}
+                              </p>
                             )}
                           </li>
                         ))}
-                        {stockConflictAlert.conflicts.length > 6 && (
-                          <li className="text-[10.5px] font-semibold text-amber-800 dark:text-amber-300 pl-1">
-                            + {stockConflictAlert.conflicts.length - 6} ingrediente(s) adicional(es) en conflicto.
-                          </li>
-                        )}
                       </ul>
                     )}
 
@@ -1862,7 +1867,7 @@ export function ClienteCheckout() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => navigate(`${homePath}?openCart=1`)}
+                        onClick={() => navigate(`${homePath}?openCart=1&stockConflict=1`)}
                         className="py-2 px-3 rounded-lg bg-white dark:bg-gray-800 hover:bg-amber-100/70 dark:hover:bg-gray-700 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 font-bold text-[11.5px] transition cursor-pointer"
                       >
                         Editar carrito

@@ -2780,6 +2780,39 @@ export function FastFoodProductModal({
   // Early-return guard AFTER all hooks (React rules of hooks)
   if (!isOpen || !producto) return null;
 
+  const liveSharedLimitBanner =
+    !stockLimitAlert &&
+    sharedMrpCheck?.isSharedConstrained &&
+    sharedMrpCheck?.limitingInsumo ? (() => {
+      const lim = sharedMrpCheck.limitingInsumo;
+      const compList = Array.isArray(lim.competingProducts) ? lim.competingProducts : [];
+      const compText =
+        compList.length > 0
+          ? `${compList.slice(0, 2).join(", ")}${compList.length > 2 ? ` y ${compList.length - 2} más` : ""}`
+          : "otros productos de tu carrito";
+      return (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-amber-300/85 dark:border-amber-700/65 bg-amber-50/90 dark:bg-amber-950/40 px-3 py-2 text-[11px] font-semibold text-amber-900 dark:text-amber-200 shadow-2xs animate-in fade-in duration-150"
+        >
+          <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <span className="leading-snug">
+            {stockMax <= 0 ? (
+              <>
+                Sin cupo disponible ahora: <strong>{lim.nombre}</strong> ya está reservado al máximo en{" "}
+                <strong>{compText}</strong>.
+              </>
+            ) : (
+              <>
+                Cupo en vivo ajustado a <strong>{stockMax} disp.</strong> por ingrediente compartido (
+                <strong>{lim.nombre}</strong> en uso por <strong>{compText}</strong>).
+              </>
+            )}
+          </span>
+        </div>
+      );
+    })() : null;
+
   const mainStockAlertBanner = stockLimitAlert ? (
     <div
       role="alert"
@@ -2788,7 +2821,7 @@ export function FastFoodProductModal({
       <AlertCircle className="w-4 h-4 text-[#D9383A] dark:text-red-400 shrink-0 mt-0.5" />
       <span className="leading-snug">{stockLimitAlert}</span>
     </div>
-  ) : null;
+  ) : liveSharedLimitBanner;
 
   const modalHeroAndTabs = (
     <>

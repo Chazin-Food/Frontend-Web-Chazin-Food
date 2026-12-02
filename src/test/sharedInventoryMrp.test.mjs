@@ -3,6 +3,7 @@ import {
   buildCatalogInventoryIndex,
   computeCartInsumoReservations,
   computeLiveAvailableStock,
+  analyzeCartSharedConflicts,
   reconcileCartToSharedInventory
 } from "../shared/utils/sharedInventoryUtils.js";
 
@@ -239,6 +240,38 @@ test("reconcileCartToSharedInventory ajusta un carrito saturado para que ningún
   assert.ok(line15 && line15.cantidad === 30);
 });
 
+test("analyzeCartSharedConflicts no muestra alertas en pedidos normales y señala productos exactos solo en conflicto", () => {
+  // Pedido normal: 0 conflictos
+  const normalCart = [
+    { id: 1, idProducto: 1, nombre: "Hamburguesa Clásica Chazin", cantidad: 2, stock: 88, uiLineId: "n1", cartItemId: "n1" },
+    { id: 4, idProducto: 4, nombre: "Perro Caliente Especial Americano", cantidad: 2, stock: 89, uiLineId: "n2", cartItemId: "n2" }
+  ];
+  const normalRes = analyzeCartSharedConflicts(normalCart, CATALOG);
+  assert.equal(normalRes.hasConflicts, false);
+  assert.equal(normalRes.conflicts.length, 0);
+  assert.equal(normalRes.affectedProducts.length, 0);
+
+  // Pedido saturado con conflicto real de Pan Brioche y Tocineta
+  const overCart = [
+    { id: 1, idProducto: 1, nombre: "Hamburguesa Clásica Chazin", cantidad: 88, stock: 88, uiLineId: "o1", cartItemId: "o1" },
+    { id: 2, idProducto: 2, nombre: "Hamburguesa Doble Carne & Tocineta", cantidad: 81, stock: 81, uiLineId: "o2", cartItemId: "o2" }
+  ];
+  const overRes = analyzeCartSharedConflicts(overCart, CATALOG);
+  assert.equal(overRes.hasConflicts, true);
+  assert.ok(overRes.conflicts.some((c) => c.insumoNombre === "Pan Brioche Artesanal" && c.productos.length === 2));
+  assert.equal(overRes.affectedProducts.length, 2);
+  assert.ok(overRes.conflictsByLineKey.get("o1").length >= 1);
+  assert.ok(overRes.conflictsByLineKey.get("o2").length >= 1);
+
+  // En vivo al agregar otro producto con 60 Clásicas en carrito, informa competingProducts
+  const partialCart = [
+    { id: 1, idProducto: 1, nombre: "Hamburguesa Clásica Chazin", cantidad: 60, stock: 88, uiLineId: "p1", cartItemId: "p1" }
+  ];
+  const liveDoble = computeLiveAvailableStock(CATALOG[1], partialCart, CATALOG);
+  assert.equal(liveDoble.isSharedConstrained, true);
+  assert.ok(liveDoble.limitingInsumo.competingProducts.includes("Hamburguesa Clásica Chazin"));
+});
+
 if (!process.exitCode) {
-  console.log(`\nOK: ${passed}/5 pruebas MRP de inventario compartido pasaron.`);
+  console.log(`\nOK: ${passed}/6 pruebas MRP de inventario compartido pasaron.`);
 }

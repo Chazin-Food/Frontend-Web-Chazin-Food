@@ -329,7 +329,7 @@ export function ClienteLanding() {
     if (userRol === "cliente" || Number(user?.idRol) === 4) return false;
     return Boolean(userRol || (user?.idRol !== undefined && user?.idRol !== null));
   }, [isAuthenticated, user]);
-  const { cart, addToCart, replaceCartItem, updateQuantity, updateItemAdiciones, removeFromCart, clearCart, syncCartWithCatalog, getTotalItems, getSubtotal, getProductQuantityInCart, getLiveAvailableStock } = useCart();
+  const { cart, addToCart, replaceCartItem, updateQuantity, updateItemAdiciones, removeFromCart, clearCart, syncCartWithCatalog, getTotalItems, getSubtotal, getProductQuantityInCart, getLiveAvailableStock, autoFitCartToStock } = useCart();
   const [darkMode, toggleDarkMode] = useDarkMode();
   const { success, error, warning, info, confirmAction, confirmLogout } = useNotifications();
 
@@ -2761,6 +2761,15 @@ export function ClienteLanding() {
             getProductQuantityInCart={getProductQuantityInCart}
             onAddComplemento={handleAddComplemento}
             onProceedToCheckout={handleAbrirCheckout}
+            onAutoAdjustCartStock={() => {
+              const res = autoFitCartToStock?.(activeProductos);
+              if (res?.changed) {
+                success(
+                  "Carrito ajustado al stock real",
+                  `Se ajustaron ${res.adjustedCount} producto(s) y se retiraron ${res.removedCount} sin stock compartido disponible.`
+                );
+              }
+            }}
             onStockLimitError={(itemName, maxStock) =>
               error(
                 "Cantidad no disponible",

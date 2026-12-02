@@ -240,14 +240,28 @@ export function computeCartInsumoReservations(cart = [], catalogProducts = [], {
       : buildCatalogInventoryIndex(catalogProducts);
 
   const usedByInsumo = new Map();
-  const addUsage = (insId, qty) => {
+  const contributorsByInsumo = new Map();
+  const addUsage = (insId, qty, lineMeta = null) => {
     const id = Number(insId || 0);
     const amount = Number(qty || 0);
     if (!id || !(amount > 0)) return;
     usedByInsumo.set(id, (usedByInsumo.get(id) || 0) + amount);
+    if (lineMeta) {
+      if (!contributorsByInsumo.has(id)) {
+        contributorsByInsumo.set(id, []);
+      }
+      const list = contributorsByInsumo.get(id);
+      const existing = list.find((c) => c.lineKey === lineMeta.lineKey);
+      if (existing) {
+        existing.amount += amount;
+      } else {
+        list.push({ ...lineMeta, amount });
+      }
+    }
   };
 
-  for (const line of Array.isArray(cart) ? cart : []) {
+  for (let idx = 0; idx < (Array.isArray(cart) ? cart.length : 0); idx++) {
+    const line = cart[idx];
     if (!line) continue;
     if (
       excludeLineId &&
@@ -259,6 +273,14 @@ export function computeCartInsumoReservations(cart = [], catalogProducts = [], {
     const lineQty = Math.max(0, Number(line.cantidad || 0));
     if (lineQty <= 0) continue;
     const kitchenUnits = getLineKitchenUnits(line);
+    const lineKey = line.uiLineId || line.cartItemId || `${line.idProducto ?? line.id ?? "item"}-${idx}`;
+    const lineMeta = {
+      lineKey,
+      productId: line.idProducto ?? line.id ?? null,
+      nombre: String(line.nombre || "Producto"),
+      varianteNombre: line.esVarianteBase ? null : (line.varianteNombre || null),
+      cantidad: lineQty
+    };
 
     const hasExplicitComboDrinks =
       Array.isArray(line.bebidasDelCombo) &&
@@ -271,7 +293,7 @@ export function computeCartInsumoReservations(cart = [], catalogProducts = [], {
       excludeComboPlaceholderDrinks: hasExplicitComboDrinks
     });
     for (const dm of unitDemands) {
-      addUsage(dm.idInsumo, dm.perUnitQty * kitchenUnits);
+      addUsage(dm.idInsumo, dm.perUnitQty * kitchenUnits, lineMeta);
     }
 
     // 2. Bebidas elegidas dentro de combos (`bebidasDelCombo`)
@@ -285,7 +307,7 @@ export function computeCartInsumoReservations(cart = [], catalogProducts = [], {
           ? resolveItemUnitInsumoDemands(drinkProd, index, { excludeComboPlaceholderDrinks: false })
           : [];
         for (const dm of drinkDemands) {
-          addUsage(dm.idInsumo, dm.perUnitQty * cdQty);
+          addUsage(dm.idInsumo, dm.perUnitQty * cdQty, lineMeta);
         }
       }
     }
@@ -307,12 +329,12 @@ export function computeCartInsumoReservations(cart = [], catalogProducts = [], {
                 insMeta.unidadMedida
               )
             : 1;
-        addUsage(adId, perAddQty * adQty * lineQty);
+        addUsage(adId, perAddQty * adQty * lineQty, lineMeta);
       }
     }
   }
 
-  return { usedByInsumo, index };
+  return { usedByInsumo, contributorsByInsumo, index };
 }
 
 /**
@@ -403,7 +425,7 @@ export function computeLiveAvailableStock(
     };
   }
 
-  const { usedByInsumo } = computeCartInsumoReservations(cart, index, { excludeLineId });
+  const { usedByInsumo, contributorsByInsumo } = computeCartInsumoReservations(cart, index, { excludeLineId });
   const unitDemands = resolveItemUnitInsumoDemands(targetWithVariant, index, {
     variant: resolvedVar,
     excludeComboPlaceholderDrinks: true,
@@ -421,13 +443,22 @@ export function computeLiveAvailableStock(
     const maxOrders = Math.floor(maxKitchenUnits / unitsPerOrder);
     if (maxOrders < bySharedInsumoCap) {
       bySharedInsumoCap = maxOrders;
+      const contributors = contributorsByInsumo.get(dm.idInsumo) || [];
+      const competingNames = Array.from(
+        new Set(
+          contributors
+            .filter((c) => String(c.productId) !== String(pid))
+            .map((c) => (c.varianteNombre ? `${c.nombre} (${c.varianteNombre})` : c.nombre))
+        )
+      );
       limitingInsumo = {
         idInsumo: dm.idInsumo,
         nombre: dm.nombre,
         unidadMedida: dm.unidadMedida,
         stockVigente: dm.stockVigente,
         reservadoEnCarrito: used,
-        restante: remaining
+        restante: remaining,
+        competingProducts: competingNames
       };
     }
   }
@@ -489,6 +520,92 @@ export function computeLiveAvailableStock(
     bySharedInsumoCap: effectiveSharedCap,
     limitingInsumo: effectiveSharedCap < byBucketCap ? limitingInsumo : null,
     isSharedConstrained: effectiveSharedCap < byBucketCap
+  };
+}
+
+/**
+ * Detecta en vivo si el carrito actual supera el stock disponible de uno o más
+ * insumos compartidos (útil solo cuando existe conflicto real, p. ej. carrito saturado
+ * o recorte de inventario) y devuelve el mapeo exacto por ingrediente y por línea de producto.
+ */
+export function analyzeCartSharedConflicts(cart = [], catalogProducts = []) {
+  const empty = {
+    hasConflicts: false,
+    conflicts: [],
+    conflictsByLineKey: new Map(),
+    affectedProducts: []
+  };
+  if (!Array.isArray(cart) || cart.length === 0) return empty;
+
+  const index =
+    catalogProducts && catalogProducts.productById && catalogProducts.insumoMap
+      ? catalogProducts
+      : buildCatalogInventoryIndex(catalogProducts);
+  if (index.insumoMap.size === 0) return empty;
+
+  const { usedByInsumo, contributorsByInsumo } = computeCartInsumoReservations(cart, index);
+  const conflicts = [];
+  const conflictsByLineKey = new Map();
+  const affectedMap = new Map();
+
+  for (const [insId, used] of usedByInsumo.entries()) {
+    const meta = index.insumoMap.get(insId);
+    if (!meta || !meta.controlarStock) continue;
+    if (used <= meta.stockVigente + EPSILON) continue;
+
+    const contributors = contributorsByInsumo.get(insId) || [];
+    const productos = contributors.map((c) => ({
+      lineKey: c.lineKey,
+      productId: c.productId,
+      nombre: c.varianteNombre ? `${c.nombre} (${c.varianteNombre})` : c.nombre,
+      cantidad: c.cantidad,
+      consumo: c.amount
+    }));
+
+    const conflictItem = {
+      idInsumo: insId,
+      insumoNombre: meta.nombre,
+      unidad: meta.unidadMedida || "und",
+      stockVigente: Number(meta.stockVigente.toFixed(2)),
+      requerido: Number(used.toFixed(2)),
+      exceso: Number((used - meta.stockVigente).toFixed(2)),
+      productos
+    };
+    conflicts.push(conflictItem);
+
+    for (const prod of productos) {
+      if (!conflictsByLineKey.has(prod.lineKey)) {
+        conflictsByLineKey.set(prod.lineKey, []);
+      }
+      conflictsByLineKey.get(prod.lineKey).push({
+        idInsumo: insId,
+        insumoNombre: meta.nombre,
+        unidad: meta.unidadMedida || "und",
+        stockVigente: conflictItem.stockVigente,
+        requerido: conflictItem.requerido
+      });
+
+      const prevAff = affectedMap.get(prod.lineKey);
+      if (prevAff) {
+        prevAff.conflictIngredients.push(meta.nombre);
+      } else {
+        affectedMap.set(prod.lineKey, {
+          lineKey: prod.lineKey,
+          nombre: prod.nombre,
+          cantidad: prod.cantidad,
+          conflictIngredients: [meta.nombre]
+        });
+      }
+    }
+  }
+
+  conflicts.sort((a, b) => (b.requerido / Math.max(0.01, b.stockVigente)) - (a.requerido / Math.max(0.01, a.stockVigente)));
+
+  return {
+    hasConflicts: conflicts.length > 0,
+    conflicts,
+    conflictsByLineKey,
+    affectedProducts: Array.from(affectedMap.values())
   };
 }
 

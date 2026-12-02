@@ -38,7 +38,8 @@ import {
 } from "@/shared/utils/comboDrinkUtils";
 import {
   buildCatalogInventoryIndex,
-  computeLiveAvailableStock
+  computeLiveAvailableStock,
+  analyzeCartSharedConflicts
 } from "@/shared/utils/sharedInventoryUtils";
 import {
   resolveAdicionUnitMeta,
@@ -195,6 +196,7 @@ export function CartDrawer({
   getProductQuantityInCart,
   onAddComplemento,
   onProceedToCheckout,
+  onAutoAdjustCartStock,
   onStockLimitError,
   isDrinkProduct,
   resolveDrinkImage,
@@ -229,6 +231,10 @@ export function CartDrawer({
   const catalogInventoryIndex = useMemo(
     () => buildCatalogInventoryIndex(productosCatalogo),
     [productosCatalogo]
+  );
+  const cartSharedConflicts = useMemo(
+    () => analyzeCartSharedConflicts(cart, catalogInventoryIndex),
+    [cart, catalogInventoryIndex]
   );
 
   useEffect(() => {
@@ -500,8 +506,80 @@ export function CartDrawer({
                 COLUMNA IZQUIERDA (LG: 8 COLS): LIENZO AMPLIO DE PLATOS Y TOPPINGS
                ══════════════════════════════════════════════════════════════════ */}
             <div className="flex-1 lg:col-span-7 xl:col-span-8 overflow-y-auto px-4 sm:px-6 py-3.5 sm:py-4 space-y-3 scrollbar-thin">
+              {/* Banner contextual de conflictos de ingredientes compartidos (solo visible cuando el carrito excede stock real) */}
+              {cartSharedConflicts.hasConflicts && (
+                <div
+                  role="alert"
+                  className="p-3.5 sm:p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300/90 dark:border-amber-700/60 space-y-2.5 text-xs"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-amber-950 dark:text-amber-100 leading-snug">
+                          {cartSharedConflicts.affectedProducts.length} producto(s) exceden ingredientes compartidos
+                        </p>
+                        <p className="text-[11px] text-amber-900/90 dark:text-amber-200/90 leading-snug mt-0.5">
+                          Haz clic en un producto para ir directo a reducir su cantidad o ajusta todo automáticamente al stock real:
+                        </p>
+                      </div>
+                    </div>
+                    {typeof onAutoAdjustCartStock === "function" && (
+                      <button
+                        type="button"
+                        onClick={onAutoAdjustCartStock}
+                        className="shrink-0 py-1.5 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] transition cursor-pointer"
+                      >
+                        Ajustar al stock real
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Lista compacta de ingredientes en conflicto y los productos involucrados */}
+                  <ul className="space-y-1 max-h-36 overflow-y-auto pr-1 scrollbar-thin">
+                    {cartSharedConflicts.conflicts.map((c) => (
+                      <li
+                        key={c.idInsumo}
+                        className="px-2.5 py-1.5 rounded-xl bg-white/85 dark:bg-gray-900/65 border border-amber-200/80 dark:border-amber-800/50 text-[11px] space-y-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-800 dark:text-gray-100 truncate">
+                            {c.insumoNombre}
+                          </span>
+                          <span className="shrink-0 tabular-nums font-semibold text-amber-800 dark:text-amber-300">
+                            Disp: {c.stockVigente} {c.unidad} · Req: {c.requerido}
+                          </span>
+                        </div>
+                        <p className="text-[10.5px] text-slate-600 dark:text-gray-400 leading-snug">
+                          <span className="font-semibold text-amber-900/90 dark:text-amber-300/90">
+                            En conflicto:{" "}
+                          </span>
+                          {c.productos.map((p) => `${p.cantidad}x ${sanitizeBrandProductName(p.nombre)}`).join(", ")}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Etiquetas clicables para saltar directo a cada producto afectado */}
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {cartSharedConflicts.affectedProducts.map((aff) => (
+                      <button
+                        key={aff.lineKey}
+                        type="button"
+                        onClick={() => scrollCardIntoView(aff.lineKey)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-gray-900 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 border border-amber-300/90 dark:border-amber-700/70 text-[11px] font-bold transition cursor-pointer"
+                      >
+                        <span className="tabular-nums text-amber-700 dark:text-amber-400">{aff.cantidad}x</span>
+                        <span className="truncate max-w-[190px]">{sanitizeBrandProductName(aff.nombre)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {cart.map((item, index) => {
                 const lineKey = item.uiLineId || item.cartItemId || `${item.id}-${index}`;
+                const lineSharedConflicts = cartSharedConflicts.conflictsByLineKey.get(lineKey) || [];
                 const prodId = item.idProducto || item.id;
                 const prodStock = Number(item.stock !== undefined ? item.stock : 0);
                 const totalInCartForProd =
@@ -1530,9 +1608,24 @@ export function CartDrawer({
                     className={`bg-white dark:bg-gray-900 rounded-3xl border transition-all overflow-hidden ${
                       isEditingThisItem || isEditingDishInline
                         ? "border-[#D9383A]/55 dark:border-red-500/50 shadow-lg ring-1 ring-[#D9383A]/15"
-                        : "border-slate-200/85 dark:border-gray-800 shadow-2xs hover:border-slate-300 dark:hover:border-gray-700"
+                        : lineSharedConflicts.length > 0
+                          ? "border-amber-400/90 dark:border-amber-600/75 shadow-sm ring-1 ring-amber-300/40 dark:ring-amber-700/35"
+                          : "border-slate-200/85 dark:border-gray-800 shadow-2xs hover:border-slate-300 dark:hover:border-gray-700"
                     }`}
                   >
+                    {lineSharedConflicts.length > 0 && (
+                      <div className="px-4 py-1.5 bg-amber-50/95 dark:bg-amber-950/45 border-b border-amber-200/85 dark:border-amber-800/60 flex items-center gap-1.5 text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <span className="truncate">
+                          Excede stock compartido:{" "}
+                          {lineSharedConflicts
+                            .slice(0, 3)
+                            .map((c) => c.insumoNombre)
+                            .join(", ")}
+                          {lineSharedConflicts.length > 3 ? ` y ${lineSharedConflicts.length - 3} más` : ""}
+                        </span>
+                      </div>
+                    )}
                     {/* ── ZONA PRINCIPAL DE LA TARJETA: AMPLITUD VISUAL Y JERARQUÍA CLARA ── */}
                     <div className="p-4 sm:p-5 lg:p-6 flex items-start gap-4">
                       {optimizedItemImg ? (
@@ -2082,6 +2175,18 @@ export function CartDrawer({
                                       {comboMeta.isComboWithDrinks && comboAvail?.drinksExhausted
                                         ? "Sin bebidas disp."
                                         : `${liveRemainingProd} disp.`}
+                                    </span>
+                                  )}
+                                  {mrpLineInfo?.isSharedConstrained && mrpLineInfo?.limitingInsumo && (
+                                    <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/50 px-2 py-0.5 rounded-full">
+                                      Tope por {mrpLineInfo.limitingInsumo.nombre}
+                                      {mrpLineInfo.limitingInsumo.competingProducts?.length > 0
+                                        ? ` (en ${mrpLineInfo.limitingInsumo.competingProducts.slice(0, 2).join(", ")}${
+                                            mrpLineInfo.limitingInsumo.competingProducts.length > 2
+                                              ? ` y ${mrpLineInfo.limitingInsumo.competingProducts.length - 2} más`
+                                              : ""
+                                          })`
+                                        : ""}
                                     </span>
                                   )}
                                 </>
