@@ -445,7 +445,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                     <span>Stock Máximo Capacidad</span>
                   </div>
                   <p className="font-semibold text-gray-800 dark:text-gray-200">
-                    {Number(insumo.stockMaximo !== undefined && insumo.stockMaximo !== null ? insumo.stockMaximo : 100).toLocaleString("es-CO")} <span className="text-xs font-medium text-gray-500">{insumo.unidadMedida || "und"}</span>
+                    {Number(insumo.stockMaximo !== undefined && insumo.stockMaximo !== null ? insumo.stockMaximo : 0).toLocaleString("es-CO")} <span className="text-xs font-medium text-gray-500">{insumo.unidadMedida || "und"}</span>
                   </p>
                 </div>
 

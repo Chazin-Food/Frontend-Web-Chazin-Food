@@ -192,8 +192,8 @@ export function InsumoModal({
         idProveedor: insumo.idProveedor || "",
         proveedor: insumo.proveedor || insumo.proveedorNombre || "",
         stock: Math.max(0, Number(insumo.stock || 0)),
-        stockMinimo: Math.max(0, Number(insumo.stockMinimo !== undefined && insumo.stockMinimo !== null ? insumo.stockMinimo : 5)),
-        stockMaximo: Math.max(0, Number(insumo.stockMaximo !== undefined && insumo.stockMaximo !== null ? insumo.stockMaximo : 100)),
+        stockMinimo: Math.max(0, Number(insumo.stockMinimo !== undefined && insumo.stockMinimo !== null ? insumo.stockMinimo : (isPrep ? 0 : 5))),
+        stockMaximo: Math.max(0, Number(insumo.stockMaximo !== undefined && insumo.stockMaximo !== null ? insumo.stockMaximo : (isPrep ? 0 : 100))),
         controlarStock: insumo.controlarStock !== false,
         descripcion: insumo.descripcion || "",
         estado: insumo.estado === 1 || insumo.estado === "Activo" || insumo.estado === "1" ? "Activo" : "Inactivo",
@@ -528,6 +528,11 @@ export function InsumoModal({
   };
 
   const estaEnPreparado = Boolean(insumo?.estaEnPreparado);
+  const tieneLotesActivos = Array.isArray(insumo?.lotes) && insumo.lotes.some(
+    (l) => String(l?.estado || "").toUpperCase() !== "AGOTADO" && Number(l?.cantidadDisponible ?? l?.cantidad ?? 0) > 0
+  );
+  const tieneStockActivo = insumo?.controlarStock !== false && Number(insumo?.stock || 0) > 0;
+  const bloquearUnidadEdicion = isEditing && (estaEnPreparado || tieneLotesActivos || tieneStockActivo);
 
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -729,7 +734,7 @@ export function InsumoModal({
           ...preparedEditExtras,
           controlarStock: form.controlarStock !== false,
           idCategoriaInsumo: tipo === "Base" && !estaEnPreparado ? Number(form.idCategoriaInsumo) : insumo.idCategoriaInsumo,
-          unidadMedida: tipo === "Base" && !estaEnPreparado ? form.unidadMedida : insumo.unidadMedida,
+          unidadMedida: tipo === "Base" && !bloquearUnidadEdicion ? form.unidadMedida : insumo.unidadMedida,
           tamanioPaquete: tipo === "Base" && form.unidadMedida === "Paquete" ? (form.tamanioPaquete || "1x5") : null,
           precioUnitario: tipo === "Base" ? (Number(form.precioUnitario) || 0) : (Number(form.precioUnitario) || Number(insumo.precioUnitario) || 0),
           stockMinimo: minVal,
@@ -892,37 +897,37 @@ export function InsumoModal({
 
       try {
         await Promise.resolve(onSave({
-        nombre: form.nombre.trim(),
-        descripcion: form.descripcion.trim(),
-        precio: Number(form.precioUnitario) || 0,
-        precioUnitario: Number(form.precioUnitario) || 0,
-        unidadMedida: form.unidadMedida,
-        tipo: "Preparado",
-        estado: form.estado,
-        incluyeIva: 0,
-        porcentajeIva: 0,
-        esAdicion: esAdicionFinal,
-        precioAdicion: precioAdicionFinal,
-        porcionMinimaCantidad: porcionMinCantFinal,
-        porcionMinimaUnidad: porcionMinUniFinal,
-        imagen: imagenFinal,
-        fichaTecnica: {
-          ...ft,
-          procedimiento: ft.procedimiento.trim(),
-          tiempoPreparacion: Number(ft.tiempoPreparacion) || 1,
-          rendimiento: String(ft.rendimiento).trim(),
-          especificaciones: ft.especificaciones.trim(),
-          caracteristicas: ft.caracteristicas.trim(),
-          informacionNutricional: ft.informacionNutricional.trim(),
-          condicionesAlmacenamiento: ft.condicionesAlmacenamiento.trim(),
-          vidaUtil: ft.vidaUtil.trim(),
-          observaciones: (ft.observaciones || "").trim(),
-          datosEntidad: entityDataActualInsumo,
-          _prevDatosEntidad: prevEntityDataInicialInsumo,
-          detalles: ingredientes
-        },
-        ingredientes
-      }));
+          nombre: form.nombre.trim(),
+          descripcion: form.descripcion.trim(),
+          precio: Number(form.precioUnitario) || 0,
+          precioUnitario: Number(form.precioUnitario) || 0,
+          unidadMedida: form.unidadMedida,
+          tipo: "Preparado",
+          estado: form.estado,
+          incluyeIva: 0,
+          porcentajeIva: 0,
+          esAdicion: esAdicionFinal,
+          precioAdicion: precioAdicionFinal,
+          porcionMinimaCantidad: porcionMinCantFinal,
+          porcionMinimaUnidad: porcionMinUniFinal,
+          imagen: imagenFinal,
+          fichaTecnica: {
+            ...ft,
+            procedimiento: ft.procedimiento.trim(),
+            tiempoPreparacion: Number(ft.tiempoPreparacion) || 1,
+            rendimiento: String(ft.rendimiento).trim(),
+            especificaciones: ft.especificaciones.trim(),
+            caracteristicas: ft.caracteristicas.trim(),
+            informacionNutricional: ft.informacionNutricional.trim(),
+            condicionesAlmacenamiento: ft.condicionesAlmacenamiento.trim(),
+            vidaUtil: ft.vidaUtil.trim(),
+            observaciones: (ft.observaciones || "").trim(),
+            datosEntidad: entityDataActualInsumo,
+            _prevDatosEntidad: prevEntityDataInicialInsumo,
+            detalles: ingredientes
+          },
+          ingredientes
+        }));
       } finally {
         _resetSubmitting();
       }
@@ -933,27 +938,27 @@ export function InsumoModal({
 
       try {
         await Promise.resolve(onSave({
-        ...form,
-        nombre: form.nombre.trim(),
-        tipo: "Base",
-        idCategoriaInsumo: defaultCatId,
-        idProveedor: defaultProvId,
-        tamanioPaquete: form.unidadMedida === "Paquete" ? (form.tamanioPaquete || "1x5") : null,
-        precioUnitario: Math.max(0, form.precioUnitario === "" ? 0 : Number(form.precioUnitario)),
-        controlarStock: form.controlarStock !== false,
-        stock: 0, // El stock inicial siempre es 0; solo se actualiza por compras
-        stockMinimo: form.controlarStock !== false ? Math.max(0, form.stockMinimo === "" ? 0 : Number(form.stockMinimo)) : 0,
-        stockMaximo: form.controlarStock !== false ? Math.max(0, form.stockMaximo === "" ? 0 : Number(form.stockMaximo)) : 0,
-        fechaExpedicion: null, // #62: Eliminada fecha de expedición
-        fechaVencimiento: null, // #62: Retirada de Insumo maestro, gestionada por Lote en Compras
-        incluyeIva: form.incluyeIva ? 1 : 0,
-        porcentajeIva: form.incluyeIva ? (parseFloat(form.porcentajeIva) >= 0 ? parseFloat(form.porcentajeIva) : 19) : 0,
-        esAdicion: esAdicionFinal,
-        precioAdicion: precioAdicionFinal,
-        porcionMinimaCantidad: porcionMinCantFinal,
-        porcionMinimaUnidad: porcionMinUniFinal,
-        imagen: imagenFinal
-      }));
+          ...form,
+          nombre: form.nombre.trim(),
+          tipo: "Base",
+          idCategoriaInsumo: defaultCatId,
+          idProveedor: defaultProvId,
+          tamanioPaquete: form.unidadMedida === "Paquete" ? (form.tamanioPaquete || "1x5") : null,
+          precioUnitario: Math.max(0, form.precioUnitario === "" ? 0 : Number(form.precioUnitario)),
+          controlarStock: form.controlarStock !== false,
+          stock: 0, // El stock inicial siempre es 0; solo se actualiza por compras
+          stockMinimo: form.controlarStock !== false ? Math.max(0, form.stockMinimo === "" ? 0 : Number(form.stockMinimo)) : 0,
+          stockMaximo: form.controlarStock !== false ? Math.max(0, form.stockMaximo === "" ? 0 : Number(form.stockMaximo)) : 0,
+          fechaExpedicion: null, // #62: Eliminada fecha de expedición
+          fechaVencimiento: null, // #62: Retirada de Insumo maestro, gestionada por Lote en Compras
+          incluyeIva: form.incluyeIva ? 1 : 0,
+          porcentajeIva: form.incluyeIva ? (parseFloat(form.porcentajeIva) >= 0 ? parseFloat(form.porcentajeIva) : 19) : 0,
+          esAdicion: esAdicionFinal,
+          precioAdicion: precioAdicionFinal,
+          porcionMinimaCantidad: porcionMinCantFinal,
+          porcionMinimaUnidad: porcionMinUniFinal,
+          imagen: imagenFinal
+        }));
       } finally {
         _resetSubmitting();
       }
@@ -1013,7 +1018,7 @@ export function InsumoModal({
                     {estaEnPreparado ? (
                       <>Este insumo está asociado a un <strong>insumo preparado</strong>, por lo que su <strong>categoría</strong> y <strong>unidad de medida</strong> están bloqueadas.</>
                     ) : (
-                      <>Puedes editar <strong>categoría</strong>, <strong>unidad de medida</strong> (con conversión automática de stock), <strong>precio de compra</strong>, <strong>stock mín/máx</strong>, <strong>adición</strong> e <strong>IVA</strong>.</>
+                      <>Puedes editar <strong>categoría</strong>, <strong>unidad de medida</strong> (si no tiene stock ni lotes activos), <strong>precio de compra</strong>, <strong>stock mín/máx</strong>, <strong>adición</strong> e <strong>IVA</strong>.</>
                     )}
                   </>
                 )}
@@ -1079,12 +1084,12 @@ export function InsumoModal({
                       onChange={(e) => handleNombreChange(e.target.value)}
                       onBlur={() => handleBlur("nombre")}
                       className={`${baseInputCls} ${isEditing
-                          ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700"
-                          : touched.nombre && errors.nombre
-                            ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
-                            : touched.nombre && form.nombre && !errors.nombre
-                              ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                              : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                        ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700"
+                        : touched.nombre && errors.nombre
+                          ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
+                          : touched.nombre && form.nombre && !errors.nombre
+                            ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
                         }`}
                       placeholder="Ej. Queso Cheddar o Pan Brioche"
                     />
@@ -1112,12 +1117,12 @@ export function InsumoModal({
                       }}
                       onBlur={() => handleBlur("idCategoriaInsumo")}
                       className={`${baseInputCls} ${isEditing && estaEnPreparado
-                          ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700 pointer-events-none"
-                          : touched.idCategoriaInsumo && errors.idCategoriaInsumo
-                            ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400 cursor-pointer"
-                            : touched.idCategoriaInsumo && form.idCategoriaInsumo && !errors.idCategoriaInsumo
-                              ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400 cursor-pointer"
-                              : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454] cursor-pointer"
+                        ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700 pointer-events-none"
+                        : touched.idCategoriaInsumo && errors.idCategoriaInsumo
+                          ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400 cursor-pointer"
+                          : touched.idCategoriaInsumo && form.idCategoriaInsumo && !errors.idCategoriaInsumo
+                            ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454] cursor-pointer"
                         }`}
                     >
                       <option value="">Seleccionar categoría</option>
@@ -1148,10 +1153,10 @@ export function InsumoModal({
                   {/* Unidad de Medida */}
                   <div className="lg:col-span-3">
                     <label className={labelCls}>
-                      Unidad de Medida {isEditing && estaEnPreparado ? <span className="text-amber-600 font-normal text-xs">(En preparado)</span> : <span className="text-red-500">*</span>}
+                      Unidad de Medida {bloquearUnidadEdicion ? <span className="text-amber-600 font-normal text-xs">({estaEnPreparado ? "En preparado" : "Con stock/lotes"})</span> : <span className="text-red-500">*</span>}
                     </label>
                     <select
-                      disabled={isEditing}
+                      disabled={bloquearUnidadEdicion}
                       value={form.unidadMedida}
                       onChange={(e) => {
                         const nuevaUnidad = e.target.value;
@@ -1165,13 +1170,13 @@ export function InsumoModal({
                         setErrors((prev) => ({ ...prev, unidadMedida: validateField("unidadMedida", nuevaUnidad) }));
                       }}
                       onBlur={() => handleBlur("unidadMedida")}
-                      className={`${baseInputCls} ${isEditing
-                          ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700 pointer-events-none"
-                          : touched.unidadMedida && errors.unidadMedida
-                            ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400 cursor-pointer"
-                            : touched.unidadMedida && form.unidadMedida && !errors.unidadMedida
-                              ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400 cursor-pointer"
-                              : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer"
+                      className={`${baseInputCls} ${bloquearUnidadEdicion
+                        ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700 pointer-events-none"
+                        : touched.unidadMedida && errors.unidadMedida
+                          ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400 cursor-pointer"
+                          : touched.unidadMedida && form.unidadMedida && !errors.unidadMedida
+                            ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer"
                         }`}
                     >
                       <option value="">Seleccionar unidad de medida</option>
@@ -1190,9 +1195,15 @@ export function InsumoModal({
                         <span>{errors.unidadMedida}</span>
                       </p>
                     )}
-                    {isEditing && (
+                    {bloquearUnidadEdicion ? (
                       <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5 font-medium">
-                        La unidad de medida no puede cambiarse en edición. Para cambiarla, elimina todos los lotes primero.
+                        {estaEnPreparado
+                          ? "No editable porque este insumo está asociado a un insumo preparado."
+                          : "La unidad de medida no puede cambiarse mientras tenga stock activo o lotes asociados. Descarta o agota el stock primero."}
+                      </p>
+                    ) : isEditing && (
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-medium">
+                        Editable porque este insumo no tiene stock activo ni lotes asociados.
                       </p>
                     )}
                   </div>
@@ -1259,10 +1270,10 @@ export function InsumoModal({
                         onChange={(e) => handleNumberInput("precioUnitario", e.target.value)}
                         onBlur={() => handleBlur("precioUnitario")}
                         className={`${baseInputCls} pl-8 pr-16 ${touched.precioUnitario && errors.precioUnitario
-                            ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
-                            : touched.precioUnitario && form.precioUnitario !== "" && !errors.precioUnitario
-                              ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                              : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                          ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
+                          : touched.precioUnitario && form.precioUnitario !== "" && !errors.precioUnitario
+                            ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
                           }`}
                         placeholder="0.00"
                       />
@@ -1415,12 +1426,12 @@ export function InsumoModal({
                       onChange={(e) => handleNombreChange(e.target.value)}
                       onBlur={() => handleBlur("nombre")}
                       className={`${baseInputCls} ${isEditing
-                          ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700"
-                          : touched.nombre && errors.nombre
-                            ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
-                            : touched.nombre && form.nombre && !errors.nombre
-                              ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                              : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                        ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700"
+                        : touched.nombre && errors.nombre
+                          ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
+                          : touched.nombre && form.nombre && !errors.nombre
+                            ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
                         }`}
                       placeholder="Ej. Salsa Chazin, Carne Sazonada, Cebolla Caramelizada..."
                     />
@@ -1452,10 +1463,10 @@ export function InsumoModal({
                       }}
                       onBlur={() => handleBlur("unidadMedida")}
                       className={`${baseInputCls} ${isEditing
-                          ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700 pointer-events-none"
-                          : touched.unidadMedida && errors.unidadMedida
-                            ? "border-red-500 bg-red-50/30 text-red-900 cursor-pointer"
-                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer"
+                        ? "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-200 dark:border-gray-700 pointer-events-none"
+                        : touched.unidadMedida && errors.unidadMedida
+                          ? "border-red-500 bg-red-50/30 text-red-900 cursor-pointer"
+                          : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer"
                         }`}
                     >
                       <option value="">Seleccionar unidad de medida</option>
@@ -1519,10 +1530,10 @@ export function InsumoModal({
                         }}
                         onBlur={() => handleBlur("precioUnitario")}
                         className={`${baseInputCls} pl-8 font-bold ${touched.precioUnitario && errors.precioUnitario
-                            ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
-                            : touched.precioUnitario && form.precioUnitario !== "" && !errors.precioUnitario
-                              ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                              : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
+                          ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
+                          : touched.precioUnitario && form.precioUnitario !== "" && !errors.precioUnitario
+                            ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#F05454]"
                           }`}
                         placeholder="0"
                       />
@@ -1709,10 +1720,10 @@ export function InsumoModal({
                             onChange={(e) => handleNumberInput("precioAdicion", e.target.value)}
                             onBlur={() => handleBlur("precioAdicion")}
                             className={`${baseInputCls} pl-8 font-bold text-purple-700 dark:text-purple-300 ${touched.precioAdicion && errors.precioAdicion
-                                ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
-                                : touched.precioAdicion && form.precioAdicion !== "" && Number(form.precioAdicion) > 0 && !errors.precioAdicion
-                                  ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
-                                  : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-[#F05454]"
+                              ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
+                              : touched.precioAdicion && form.precioAdicion !== "" && Number(form.precioAdicion) > 0 && !errors.precioAdicion
+                                ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
+                                : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-[#F05454]"
                               }`}
                             placeholder="Ej. 3500"
                           />
@@ -1845,10 +1856,10 @@ export function InsumoModal({
 
               {/* ════ SECCIÓN IVA SELECCIONABLE Y MANUAL (#83) ════ */}
               <div className={`p-4 rounded-3xl border transition-all ${tipo === "Preparado"
-                  ? "opacity-60 border-gray-200 dark:border-gray-800 bg-gray-100/70 dark:bg-gray-800/30"
-                  : form.incluyeIva
-                    ? "border-blue-300 dark:border-blue-800/80 bg-blue-50/40 dark:bg-blue-950/20 shadow-xs"
-                    : "border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/40"
+                ? "opacity-60 border-gray-200 dark:border-gray-800 bg-gray-100/70 dark:bg-gray-800/30"
+                : form.incluyeIva
+                  ? "border-blue-300 dark:border-blue-800/80 bg-blue-50/40 dark:bg-blue-950/20 shadow-xs"
+                  : "border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/40"
                 }`}>
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
@@ -1862,10 +1873,10 @@ export function InsumoModal({
                       <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                         <span>¿Lleva impuesto IVA?</span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${tipo === "Preparado"
-                            ? "bg-gray-200 dark:bg-gray-700 text-gray-500"
-                            : form.incluyeIva
-                              ? "bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300"
-                              : "bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                          ? "bg-gray-200 dark:bg-gray-700 text-gray-500"
+                          : form.incluyeIva
+                            ? "bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300"
+                            : "bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
                           }`}>
                           {tipo === "Preparado"
                             ? "No aplica"
@@ -1897,10 +1908,10 @@ export function InsumoModal({
                       }));
                     }}
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${tipo === "Preparado"
-                        ? "bg-gray-300 dark:bg-gray-700 cursor-not-allowed"
-                        : form.incluyeIva
-                          ? "bg-blue-600 cursor-pointer"
-                          : "bg-gray-300 dark:bg-gray-700 cursor-pointer"
+                      ? "bg-gray-300 dark:bg-gray-700 cursor-not-allowed"
+                      : form.incluyeIva
+                        ? "bg-blue-600 cursor-pointer"
+                        : "bg-gray-300 dark:bg-gray-700 cursor-pointer"
                       }`}
                   >
                     <span

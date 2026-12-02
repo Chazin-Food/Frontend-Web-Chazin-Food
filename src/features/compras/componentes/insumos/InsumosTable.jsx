@@ -245,7 +245,7 @@ export function InsumosTable({
                   <div className="border-x border-gray-200/70 dark:border-gray-700/70">
                     <span className="block text-[10px] text-gray-400 uppercase font-bold">Mín / Máx</span>
                     <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
-                      {controlarStock ? `${i.stockMinimo ?? 0} / ${i.stockMaximo ?? 100}` : "—"}
+                      {controlarStock ? `${i.stockMinimo ?? 0} / ${i.stockMaximo ?? (isPreparado ? 0 : 0)}` : "—"}
                     </span>
                   </div>
                   <div>
@@ -493,7 +493,7 @@ export function InsumosTable({
                     </td>
                     <td className="px-1.5 py-2 text-gray-700 dark:text-gray-300 font-medium text-center whitespace-nowrap text-xs">
                       {controlarStock
-                        ? (i.stockMaximo !== undefined && i.stockMaximo !== null ? i.stockMaximo : 100)
+                        ? (i.stockMaximo !== undefined && i.stockMaximo !== null ? i.stockMaximo : 0)
                         : "—"}
                     </td>
                     <td className="px-2 py-2 text-gray-900 dark:text-gray-100 font-medium whitespace-nowrap text-xs">

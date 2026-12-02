@@ -84,7 +84,7 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div
-        className="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
+        className="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
         style={{ animation: "fadeInScale 0.2s ease-out" }}
       >
         {/* Header */}
@@ -424,10 +424,11 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
             </h3>
 
             <div className="border border-gray-100 dark:border-gray-800 rounded-2xl overflow-x-auto touch-scroll-x shadow-xs">
-              <table className="w-full min-w-[480px] text-left border-collapse">
+              <table className="w-full min-w-[640px] text-left border-collapse">
                 <thead>
                   <tr className="bg-gray-50/80 dark:bg-gray-800/80 border-b border-gray-100 dark:border-gray-800 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     <th className="px-4 py-3">Insumo</th>
+                    <th className="px-4 py-3">Stock / Capacidad</th>
                     <th className="px-4 py-3 text-center">Cantidad</th>
                     <th className="px-4 py-3 text-right">Precio Unitario</th>
                     <th className="px-4 py-3 text-right">Subtotal</th>
@@ -436,7 +437,7 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
                   {detalles.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-4 py-6 text-center text-gray-400 text-xs">
+                      <td colSpan={5} className="px-4 py-6 text-center text-gray-400 text-xs">
                         No hay detalles registrados para esta compra
                       </td>
                     </tr>
@@ -444,6 +445,15 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                     detalles.map((d, i) => {
                       const insNombre = d.insumo?.nombre || `Insumo #${d.idInsumo}`;
                       const unidad = d.insumo?.unidadMedida || "";
+                      const controlarStock = d.insumo?.controlarStock !== false && !String(d.insumo?.descripcion || "").includes("[NO_STOCK_CONTROL]");
+                      const hasStockMeta = d.insumo && d.insumo.stock !== undefined;
+                      const stockActual = hasStockMeta ? Math.max(0, Number(parseFloat(d.insumo.stock || 0).toFixed(2))) : null;
+                      const stockMinimo = hasStockMeta ? Math.max(0, Number(parseFloat(d.insumo.stockMinimo || 0).toFixed(2))) : null;
+                      const stockMaximo = hasStockMeta && controlarStock ? Math.max(0, Number(parseFloat(d.insumo.stockMaximo || 0).toFixed(2))) : 0;
+                      const tieneTope = hasStockMeta && controlarStock && stockMaximo > 0;
+                      const puedeComprar = d.insumo?.puedeComprar !== undefined && d.insumo?.puedeComprar !== null
+                        ? Number(d.insumo.puedeComprar)
+                        : (tieneTope ? Math.max(0, Number((stockMaximo - (stockActual || 0)).toFixed(2))) : null);
                       const lotesArr = Array.isArray(d.lotes) && d.lotes.length > 0
                         ? d.lotes
                         : (d.numeroLote ? [{ numeroLote: d.numeroLote, fechaVencimiento: d.fechaVencimiento }] : []);
@@ -467,6 +477,40 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                                   </span>
                                 ))}
                               </div>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {hasStockMeta ? (
+                              <div className="space-y-1 text-[11px]">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-gray-600 dark:text-gray-300">
+                                  <span>
+                                    Actual: <strong className="text-gray-900 dark:text-gray-100">{stockActual.toLocaleString("es-CO")} {unidad}</strong>
+                                  </span>
+                                  <span>
+                                    Mín: <strong>{stockMinimo.toLocaleString("es-CO")}</strong>
+                                  </span>
+                                  <span>
+                                    Máx: <strong>{tieneTope ? stockMaximo.toLocaleString("es-CO") : "Sin tope"}</strong>
+                                  </span>
+                                </div>
+                                <div>
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold ${
+                                      !tieneTope
+                                        ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300"
+                                        : puedeComprar > 0
+                                          ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
+                                          : "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400"
+                                    }`}
+                                  >
+                                    {tieneTope
+                                      ? `Puede comprar: ${puedeComprar.toLocaleString("es-CO")} ${unidad}`
+                                      : "Compra sin tope"}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-gray-400">—</span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-center">
