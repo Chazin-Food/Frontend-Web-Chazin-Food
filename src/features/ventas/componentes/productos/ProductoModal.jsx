@@ -1060,10 +1060,15 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
 
   const filterInsumosCatalog = useCallback(
     (query) => {
+      const activos = todosInsumosCatalogo.filter((i) => {
+        if (Number(i?.eliminado || 0) === 1) return false;
+        const est = String(i?.estado ?? "Activo").trim().toLowerCase();
+        return i?.estado !== 0 && i?.estado !== false && est !== "0" && est !== "inactivo";
+      });
       if (!query || !query.trim()) {
-        return todosInsumosCatalogo.slice(0, 15);
+        return activos.slice(0, 15);
       }
-      return todosInsumosCatalogo
+      return activos
         .filter((i) =>
           matchesSmartSearch(
             [

@@ -581,6 +581,14 @@ export function useInsumos() {
     const nuevoEstado = item.estado === "Activo" ? "Inactivo" : "Activo";
 
     if (nuevoEstado === "Inactivo") {
+      if (!item.esPreparado && item.controlarStock !== false && Number(item.stock || 0) > 0) {
+        notify.warning(
+          "No se puede inactivar el insumo",
+          `"${item.nombre}" aún tiene stock activo (${Number(item.stock)} ${item.unidadMedida || "und"}). Debes agotar o descartar todo su stock y lotes antes de inactivarlo.`
+        );
+        return false;
+      }
+
       const confirmed = await notify.confirmAction(
         "¿Inactivar insumo?",
         `¿Estás seguro de que deseas inactivar "${item.nombre}"? Este insumo no estará disponible para recetas ni compras hasta que sea activado nuevamente.`,

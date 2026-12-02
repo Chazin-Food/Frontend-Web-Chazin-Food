@@ -68,12 +68,15 @@ function generarCodigoLote(idx = 0) {
   return `LOT-${fechaStr}-${String(idx + 1).padStart(2, "0")}-${randomStr}`;
 }
 
-function isProveedorActivo(p) {
-  if (!p) return false;
-  if (Number(p.eliminado || 0) === 1) return false;
-  const est = p.estado;
+function isEntityActivo(item) {
+  if (!item) return false;
+  if (Number(item.eliminado || 0) === 1) return false;
+  const est = item.estado;
   return est === 1 || est === "1" || est === true || String(est || "").trim().toLowerCase() === "activo";
 }
+
+const isProveedorActivo = isEntityActivo;
+const isInsumoActivo = isEntityActivo;
 
 function getStockCompraInfo(ins) {
   const controlarStock = ins?.controlarStock !== false && !String(ins?.descripcion || "").includes("[NO_STOCK_CONTROL]");
@@ -568,6 +571,13 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
       const targetId = initialInsumo.idInsumo || initialInsumo.id;
       const found = insumos.find((i) => (i.idInsumo || i.id) === targetId);
       if (found) {
+        if (!isInsumoActivo(found)) {
+          notify?.warning?.(
+            "Insumo inactivo",
+            `El insumo "${found.nombre}" está inactivo y no está disponible para compras hasta que sea activado nuevamente.`
+          );
+          return;
+        }
         if (found.idProveedor) {
           const provEncontrado = proveedores.find(
             (p) => String(p.idProveedor || p.id) === String(found.idProveedor)
@@ -592,15 +602,16 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
 
   if (!isOpen) return null;
 
-  /* ── Filtrado de proveedores activos y de insumos según proveedor seleccionado ── */
+  /* ── Filtrado de proveedores activos y de insumos activos según proveedor seleccionado ── */
   const proveedoresActivos = proveedores.filter(isProveedorActivo);
+  const insumosActivos = insumos.filter(isInsumoActivo);
   const selectedProveedorId = idProveedor ? String(idProveedor) : null;
   const insumosAsociados = selectedProveedorId
-    ? insumos.filter((i) => String(i.idProveedor) === selectedProveedorId)
+    ? insumosActivos.filter((i) => String(i.idProveedor) === selectedProveedorId)
     : [];
   const insumosOtros = selectedProveedorId
-    ? insumos.filter((i) => String(i.idProveedor) !== selectedProveedorId)
-    : insumos;
+    ? insumosActivos.filter((i) => String(i.idProveedor) !== selectedProveedorId)
+    : insumosActivos;
 
   const filteredInsumos = (() => {
     const filterList = (list) =>
@@ -632,7 +643,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
         ...filterList(insumosOtros),
       ];
     }
-    return filterList(insumos);
+    return filterList(insumosActivos);
   })();
 
   const idsEnOrden = new Set(ordenItems.map((it) => String(it.insumo?.idInsumo || it.insumo?.id)));
@@ -667,6 +678,13 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
   /* ── Añadir/actualizar ítem en orden con cálculo de IVA individual ── */
   const handleAddToOrden = () => {
     if (!configurando) return;
+    if (!isInsumoActivo(configurando.insumo)) {
+      notify?.warning?.(
+        "Insumo inactivo",
+        `El insumo "${configurando.insumo?.nombre || ""}" está inactivo y no se puede incluir en compras.`
+      );
+      return;
+    }
     const cant = parseFloat(configurando.cantidad);
     const precio = parseFloat(configurando.precioUnitario);
     if (!cant || !precio || cant <= 0 || precio <= 0) return;
@@ -750,6 +768,10 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
     if (ordenItems.length === 0) {
       errs.ordenItems = "Debes agregar al menos un insumo a la compra.";
     }
+    const insumoInactivo = ordenItems.find((it) => !isInsumoActivo(it.insumo));
+    if (insumoInactivo) {
+      errs.inactivo = `El insumo "${insumoInactivo.insumo?.nombre || ""}" está inactivo y no puede incluirse en la compra.`;
+    }
     const fechaHoy = hoy();
     const hasLoteVencido = ordenItems.some((it) =>
       (it.lotes || []).some((l) => l.fechaVencimiento && String(l.fechaVencimiento) < fechaHoy)
@@ -776,6 +798,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo }) 
         notify?.warning?.("Fecha de factura inválida", errs.fechaFactura);
       } else if (errs.lotes) {
         notify?.warning?.("Fecha de vencimiento inválida", errs.lotes);
+      } else if (errs.inactivo) {
+        notify?.warning?.("Insumo inactivo", errs.inactivo);
       } else if (errs.ordenItems) {
         notify?.warning?.("Orden vacía", errs.ordenItems);
       }

@@ -143,8 +143,8 @@ export const checkInsumoInvalido = (insumoItem) => {
   const diasParaVencer = rawVenc ? diffCalendarDaysColombia(rawVenc) : null;
   const vencido = diasParaVencer !== null && diasParaVencer < 0;
   const stockVal = Number(insumoItem.stock ?? insumoItem.insumo?.stock ?? 1);
-  const estadoVal = String(insumoItem.estado ?? insumoItem.insumo?.estado ?? "");
-  const agotado = stockVal <= 0 || estadoVal.toLowerCase() === "agotado" || estadoVal === "0";
+  const estadoVal = String(insumoItem.estado ?? insumoItem.insumo?.estado ?? "").trim().toLowerCase();
+  const agotado = stockVal <= 0 || estadoVal === "agotado" || estadoVal === "inactivo" || estadoVal === "0";
   return { vencido, agotado };
 };
 
@@ -549,12 +549,15 @@ export function FichaTecnicaProducto({
     notify.success("Versión Restaurada", `Se cargaron los datos de la Versión ${snapshot.version}.`);
   };
 
-  // Insumos disponibles filtrados
+  // Insumos disponibles filtrados (excluye insumos inactivos o eliminados)
   const insumosSugeridos = useMemo(() => {
     if (!searchInsumo || !searchInsumo.trim()) return [];
     return dbInsumosList
-      .filter(i =>
-        matchesSmartSearch(
+      .filter((i) => {
+        if (Number(i?.eliminado || 0) === 1) return false;
+        const est = String(i?.estado ?? "Activo").trim().toLowerCase();
+        if (i?.estado === 0 || i?.estado === false || est === "0" || est === "inactivo") return false;
+        return matchesSmartSearch(
           [
             i.nombre,
             i.categoria,
@@ -565,8 +568,8 @@ export function FichaTecnicaProducto({
             `#${i.id || i.idInsumo}`
           ],
           searchInsumo
-        )
-      )
+        );
+      })
       .slice(0, 8);
   }, [dbInsumosList, searchInsumo]);
 

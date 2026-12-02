@@ -723,6 +723,14 @@ export function InsumoModal({
 
       const savePayload = async () => {
         if (insumo?.estado === "Activo" && form.estado === "Inactivo") {
+          if (tipo === "Base" && form.controlarStock !== false && Number(insumo?.stock || 0) > 0) {
+            notify.warning(
+              "No se puede inactivar el insumo",
+              `"${form.nombre || insumo.nombre}" aún tiene stock activo (${Number(insumo.stock)} ${insumo.unidadMedida || "und"}). Debes agotar o descartar todo su stock antes de inactivarlo.`
+            );
+            _resetSubmitting();
+            return;
+          }
           const confirmed = await notify.confirmAction(
             "¿Inactivar insumo?",
             `¿Estás seguro de que deseas inactivar "${form.nombre || insumo.nombre}"? Este insumo no estará disponible en recetas ni compras mientras permanezca inactivo.`,
@@ -1219,7 +1227,12 @@ export function InsumoModal({
                       className={`${inputCls} cursor-pointer font-medium`}
                     >
                       <option value="Activo">Activo</option>
-                      <option value="Inactivo">Inactivo</option>
+                      <option
+                        value="Inactivo"
+                        disabled={Boolean(insumo) && insumo?.estado === "Activo" && form.controlarStock !== false && Number(insumo?.stock || 0) > 0}
+                      >
+                        Inactivo{Boolean(insumo) && insumo?.estado === "Activo" && form.controlarStock !== false && Number(insumo?.stock || 0) > 0 ? " (requiere stock 0)" : ""}
+                      </option>
                     </select>
                   </div>
 

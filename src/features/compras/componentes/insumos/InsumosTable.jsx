@@ -257,7 +257,7 @@ export function InsumosTable({
                 </div>
 
                 <div className="flex items-center justify-end gap-1.5 pt-1">
-                  {!isPreparado && (onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
+                  {isActivo && !isPreparado && (onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
                     <button
                       onClick={() => (onRegistrarCompra || onReabastecer)(i)}
                       title="Registrar compra del insumo"
@@ -266,19 +266,28 @@ export function InsumosTable({
                       <ShoppingCart className="w-4 h-4" />
                     </button>
                   )}
-                  {onToggleEstado && canEdit && (
-                    <button
-                      onClick={() => onToggleEstado(i)}
-                      title={i.estado === "Activo" ? "Inactivar insumo" : "Activar insumo"}
-                      className={`p-2 rounded-xl cursor-pointer ${
-                        i.estado === "Activo"
-                          ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400"
-                          : "bg-gray-100 dark:bg-gray-800 text-gray-400"
-                      }`}
-                    >
-                      <Power className="w-4 h-4" />
-                    </button>
-                  )}
+                  {onToggleEstado && canEdit && (() => {
+                    const bloquearInactivarPorStock = !isPreparado && isActivo && tieneStockActivo;
+                    return (
+                      <button
+                        onClick={() => onToggleEstado(i)}
+                        title={
+                          bloquearInactivarPorStock
+                            ? `No se puede inactivar mientras tenga stock activo (${stockNum} ${i.unidadMedida || "und"})`
+                            : isActivo ? "Inactivar insumo" : "Activar insumo"
+                        }
+                        className={`p-2 rounded-xl cursor-pointer ${
+                          bloquearInactivarPorStock
+                            ? "bg-emerald-50/70 dark:bg-emerald-950/20 text-emerald-500/60 dark:text-emerald-400/50"
+                            : isActivo
+                              ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400"
+                              : "bg-gray-100 dark:bg-gray-800 text-gray-400"
+                        }`}
+                      >
+                        <Power className="w-4 h-4" />
+                      </button>
+                    );
+                  })()}
                   {onView && (
                     <button
                       onClick={() => onView(i)}
@@ -518,7 +527,7 @@ export function InsumosTable({
                     </td>
                     <td className="px-2 py-2 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1">
-                        {!isPreparado && (onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
+                        {isActivo && !isPreparado && (onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
                           <button
                             onClick={() => (onRegistrarCompra || onReabastecer)(i)}
                             title="Registrar compra del insumo"
@@ -527,22 +536,30 @@ export function InsumosTable({
                             <ShoppingCart className="w-3.5 h-3.5" />
                           </button>
                         )}
-                        {onToggleEstado && canEdit && (
-                          <button
-                            onClick={() => onToggleEstado(i)}
-                            title={
-                              i.estado === "Activo"
-                                ? "Inactivar insumo"
-                                : "Activar insumo"
-                            }
-                            className={`p-1 rounded-lg transition-colors cursor-pointer ${i.estado === "Activo"
-                                ? "text-emerald-600 dark:text-emerald-400 hover:text-amber-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-                                : "text-gray-400 hover:text-emerald-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+                        {onToggleEstado && canEdit && (() => {
+                          const bloquearInactivarPorStock = !isPreparado && isActivo && tieneStockActivo;
+                          return (
+                            <button
+                              onClick={() => onToggleEstado(i)}
+                              title={
+                                bloquearInactivarPorStock
+                                  ? `No se puede inactivar mientras tenga stock activo (${stockNum} ${i.unidadMedida || "und"})`
+                                  : isActivo
+                                    ? "Inactivar insumo"
+                                    : "Activar insumo"
+                              }
+                              className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                                bloquearInactivarPorStock
+                                  ? "text-emerald-500/60 dark:text-emerald-400/50 hover:bg-amber-50 dark:hover:bg-amber-950/20"
+                                  : isActivo
+                                    ? "text-emerald-600 dark:text-emerald-400 hover:text-amber-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                                    : "text-gray-400 hover:text-emerald-600 hover:bg-gray-100 dark:hover:bg-gray-800"
                               }`}
-                          >
-                            <Power className="w-3.5 h-3.5 stroke-[2.2]" />
-                          </button>
-                        )}
+                            >
+                              <Power className="w-3.5 h-3.5 stroke-[2.2]" />
+                            </button>
+                          );
+                        })()}
                         {onView && (
                           <button
                             onClick={() => onView(i)}

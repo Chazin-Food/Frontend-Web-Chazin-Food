@@ -655,12 +655,15 @@ export function FichaTecnicaInsumo({
     notify.success("Versión Restaurada", `Se cargaron los datos de la Versión ${snapshot.version}. Guarda los cambios para aplicarla.`);
   };
 
-  // Insumos disponibles filtrados
+  // Insumos disponibles filtrados (excluye insumos inactivos o eliminados)
   const insumosSugeridos = useMemo(() => {
     if (!searchInsumo || !searchInsumo.trim()) return [];
     return dbInsumosList
-      .filter(i =>
-        matchesSmartSearch(
+      .filter((i) => {
+        if (Number(i?.eliminado || 0) === 1) return false;
+        const est = String(i?.estado ?? "Activo").trim().toLowerCase();
+        if (i?.estado === 0 || i?.estado === false || est === "0" || est === "inactivo") return false;
+        return matchesSmartSearch(
           [
             i.nombre,
             i.categoria,
@@ -671,8 +674,8 @@ export function FichaTecnicaInsumo({
             `#${i.id || i.idInsumo}`
           ],
           searchInsumo
-        )
-      )
+        );
+      })
       .slice(0, 8);
   }, [dbInsumosList, searchInsumo]);
 
