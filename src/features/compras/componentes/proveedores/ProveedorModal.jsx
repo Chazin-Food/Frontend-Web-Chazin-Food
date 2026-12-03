@@ -13,7 +13,7 @@ const getInputCls = (hasError) =>
   `w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:border-transparent transition-colors text-base dark:bg-gray-800 dark:text-gray-100 ${
     hasError
       ? "border-red-500 focus:ring-red-400 bg-red-50 dark:bg-red-950/30"
-      : "border-gray-200 dark:border-gray-700 focus:ring-[#c95454]"
+      : "border-gray-200 dark:border-gray-700 focus:ring-[#d2414c]"
   }`;
 
 const getImmutableCls = () =>
@@ -295,7 +295,7 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
         {/* Header */}
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gray-50/60 dark:bg-gray-800/40">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#c95454] border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#d2414c] border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center">
               <Building className="w-5 h-5" />
             </div>
             <div>
@@ -336,7 +336,7 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
                   onClick={() => handleTipoPersonaChange("Jurídica")}
                   className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-bold transition-all ${
                     esJuridica
-                      ? "bg-white dark:bg-gray-900 text-[#c95454] shadow-sm"
+                      ? "bg-white dark:bg-gray-900 text-[#d2414c] shadow-sm"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
                   } ${isEditing ? "cursor-not-allowed" : "cursor-pointer"}`}
                 >
@@ -349,7 +349,7 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
                   onClick={() => handleTipoPersonaChange("Natural")}
                   className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-bold transition-all ${
                     !esJuridica
-                      ? "bg-white dark:bg-gray-900 text-[#c95454] shadow-sm"
+                      ? "bg-white dark:bg-gray-900 text-[#d2414c] shadow-sm"
                       : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
                   } ${isEditing ? "cursor-not-allowed" : "cursor-pointer"}`}
                 >
@@ -573,7 +573,7 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-medium text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition-colors shadow-xs cursor-pointer"
+              className="px-5 py-2 text-sm font-medium text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-colors shadow-xs cursor-pointer"
             >
               {isEditing ? "Guardar Cambios" : "Crear Proveedor"}
             </button>

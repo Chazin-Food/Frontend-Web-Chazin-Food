@@ -24,7 +24,7 @@ import {
 } from "@/shared/utils/userRoleUtils";
 
 const baseInputCls = "w-full px-4 py-2.5 border rounded-xl transition-all duration-150 text-xs placeholder:text-gray-400 outline-none";
-const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#c95454]/40 transition-colors text-xs placeholder:text-gray-400";
+const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#d2414c]/40 transition-colors text-xs placeholder:text-gray-400";
 const labelCls = "block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5";
 
 const isAdminRoleOption = (role) => {
@@ -329,7 +329,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
     if (isValid) {
       return `${baseInputCls} border-emerald-400/80 bg-emerald-50/15 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-emerald-400/40 dark:border-emerald-600 dark:bg-emerald-950/10`;
     }
-    return `${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 focus:border-transparent`;
+    return `${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 focus:border-transparent`;
   };
 
   const displayName = formatNombreCompleto(form.nombre, form.apellidos) || "Usuario";
@@ -352,7 +352,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
         <div className="flex items-start justify-between p-6 pb-3 border-b border-gray-100/60 dark:border-gray-800/60">
           {isEditing ? (
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#c95454] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-10 h-10 rounded-full bg-[#d2414c] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-2xs">
                 {initials}
               </div>
               <div>
@@ -437,7 +437,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
                     setErrors((prev) => ({ ...prev, documento: err }));
                   }}
                   className={`${baseInputCls} border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 ${
-                    isEditing ? "pr-9 opacity-60 bg-gray-100 dark:bg-gray-800/80 cursor-not-allowed select-none appearance-none" : "focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer"
+                    isEditing ? "pr-9 opacity-60 bg-gray-100 dark:bg-gray-800/80 cursor-not-allowed select-none appearance-none" : "focus:ring-2 focus:ring-[#d2414c]/40 cursor-pointer"
                   }`}
                 >
                   <option value="C.C.">Cédula de Ciudadanía (C.C.)</option>
@@ -686,20 +686,20 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
                               }
                               className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left transition-all text-xs font-semibold ${
                                 isSelected
-                                  ? "border-[#c95454] bg-rose-50/70 dark:bg-rose-950/30 text-gray-900 dark:text-gray-100 shadow-2xs cursor-pointer"
+                                  ? "border-[#d2414c] bg-rose-50/70 dark:bg-rose-950/30 text-gray-900 dark:text-gray-100 shadow-2xs cursor-pointer"
                                   : isMaxReached
                                     ? "border-gray-200/70 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 text-gray-400 dark:text-gray-500 opacity-60 cursor-not-allowed"
                                     : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50/80 dark:hover:bg-gray-800/80 cursor-pointer"
                               }`}
                             >
                               <span className="flex items-center gap-2 min-w-0">
-                                <Shield className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-[#c95454]" : "text-gray-400"}`} />
+                                <Shield className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-[#d2414c]" : "text-gray-400"}`} />
                                 <span className="truncate">{r.nombre}</span>
                               </span>
                               <span
                                 className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
                                   isSelected
-                                    ? "bg-[#c95454] border-[#c95454] text-white"
+                                    ? "bg-[#d2414c] border-[#d2414c] text-white"
                                     : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900"
                                 }`}
                               >
@@ -911,7 +911,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
                     type="checkbox"
                     checked={form.enviarCorreoBienvenida}
                     onChange={(e) => setForm({ ...form, enviarCorreoBienvenida: e.target.checked })}
-                    className="w-4 h-4 rounded text-[#c95454] focus:ring-[#c95454] border-gray-300 cursor-pointer"
+                    className="w-4 h-4 rounded text-[#d2414c] focus:ring-[#d2414c] border-gray-300 cursor-pointer"
                   />
                   <span>Enviar correo de bienvenida con credenciales de acceso</span>
                 </label>
@@ -948,7 +948,7 @@ export function UsuarioModal({ isOpen, onClose, onSave, usuario = null, rolesLis
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-2xl transition-colors shadow-xs cursor-pointer"
+              className="px-5 py-2.5 text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-2xl transition-colors shadow-xs cursor-pointer"
             >
               {isEditing ? "Guardar Cambios" : "Crear Usuario"}
             </button>

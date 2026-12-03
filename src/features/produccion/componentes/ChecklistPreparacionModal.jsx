@@ -214,7 +214,7 @@ export function ChecklistPreparacionModal({
                 <h3 className="text-lg sm:text-xl font-black text-gray-900 dark:text-gray-100 leading-tight">
                   Checklist de Verificación del Pedido
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#c95454]/10 text-[#c95454] border border-[#c95454]/20">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#d2414c]/10 text-[#d2414c] border border-[#d2414c]/20">
                   {orden.codigo || `OP-00${orden.id}`}
                 </span>
               </div>
@@ -308,7 +308,7 @@ export function ChecklistPreparacionModal({
                             {adds.map((ad, aIdx) => (
                               <span
                                 key={aIdx}
-                                className="px-2 py-0.5 bg-red-50 dark:bg-red-950/40 text-[#c95454] dark:text-red-300 font-bold rounded text-[10px] border border-red-200/60 dark:border-red-900/50"
+                                className="px-2 py-0.5 bg-red-50 dark:bg-red-950/40 text-[#d2414c] dark:text-red-300 font-bold rounded text-[10px] border border-red-200/60 dark:border-red-900/50"
                               >
                                 + {typeof ad === "object" ? ad.nombre || ad.nombreAdicion : String(ad)}
                               </span>
@@ -447,7 +447,7 @@ export function ChecklistPreparacionModal({
           {hasFailures && (
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-[#c95454]" />
+                <FileText className="w-3.5 h-3.5 text-[#d2414c]" />
                 <span>Observación adicional de cocina (opcional):</span>
               </label>
               <input

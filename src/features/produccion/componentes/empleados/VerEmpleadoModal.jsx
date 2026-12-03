@@ -49,92 +49,93 @@ export function VerEmpleadoModal({ isOpen, onClose, empleado, asPageView = false
       backLabel="Volver a Gestión de Empleados"
       pageMaxWidthClass="max-w-4xl"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200"
-      cardClassName="bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-xl max-h-[92dvh] flex flex-col border border-gray-100 dark:border-gray-700 my-auto overflow-hidden transition-all"
+      cardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-xl max-h-[92dvh] flex flex-col border border-gray-200/80 dark:border-gray-800 my-auto overflow-hidden transition-all"
     >
         
-        {/* Banner de Cabecera con Avatar y Rol */}
-        <div className="relative bg-gradient-to-r from-red-600 to-rose-700 p-4 sm:p-6 text-white shrink-0">
+        {/* Cabecera Editorial Pastel (Modo Claro y Oscuro) */}
+        <div className="relative bg-gradient-to-r from-[#fff7f7] via-white to-white dark:from-[#22191b] dark:via-gray-900 dark:to-gray-900 px-5 sm:px-6 py-5 border-b border-gray-100 dark:border-gray-800 shrink-0">
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 text-white/80 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="Cerrar detalle"
+            className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-white text-red-600 flex items-center justify-center font-extrabold text-xl shadow-lg shrink-0">
+          <div className="flex items-center gap-4 pr-10">
+            <div className="w-14 h-14 rounded-2xl bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/50 flex items-center justify-center font-extrabold text-lg shrink-0 overflow-hidden shadow-2xs">
               {empleado.foto ? (
                 <img
                   src={empleado.foto}
                   alt={empleado.nombre}
-                  className="w-full h-full rounded-2xl object-cover"
+                  className="w-full h-full object-cover"
                 />
               ) : (
                 initials || "EM"
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm uppercase tracking-wider">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200/80 dark:border-gray-700 uppercase tracking-wider">
                   ID #{empleado.idEmpleado}
                 </span>
                 {isIncapacitado ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-500/90 text-white">
-                    <Activity className="w-3.5 h-3.5" /> Incapacitado
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                    <Activity className="w-3 h-3" /> Incapacitado
                   </span>
                 ) : isActivo ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
                     <CheckCircle2 className="w-3 h-3" /> Activo
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-600/90 text-white">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
                     <XCircle className="w-3 h-3" /> Inactivo
                   </span>
                 )}
               </div>
-              <h2 className="text-xl font-bold mt-1 leading-tight">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mt-1 leading-tight truncate">
                 {empleado.nombre} {empleado.apellidos}
               </h2>
-              <p className="text-sm text-red-100 flex items-center gap-1 mt-0.5 font-medium">
-                <Briefcase className="w-3.5 h-3.5" />
-                Rol: {rolDisplay}
+              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-0.5 font-medium">
+                <Briefcase className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300" />
+                <span>Rol: {rolDisplay}</span>
               </p>
             </div>
           </div>
         </div>
 
         {/* Contenido en Rejilla */}
-        <div className="p-4 sm:p-6 space-y-5 flex-1 overflow-y-auto custom-modal-scrollbar">
+        <div className="p-5 sm:p-6 space-y-5 flex-1 overflow-y-auto custom-modal-scrollbar">
           
           {/* Bloque 1: Documento de Identidad y Datos Personales (DE PRIMERO) */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2.5 flex items-center gap-2">
-              <User className="w-4 h-4 text-red-500" /> Identificación y Contacto
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2.5 flex items-center gap-2">
+              <User className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300" /> Identificación y Contacto
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-gray-50 dark:bg-gray-900/50 p-4 rounded-2xl border border-gray-100 dark:border-gray-700/60 text-sm">
-              <div className="p-2.5">
-                <span className="text-xs text-gray-400 block">Documento de Identidad</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 block mt-0.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[#faf8f8] dark:bg-gray-800/50 p-4 rounded-2xl border border-gray-200/75 dark:border-gray-800 text-sm">
+              <div>
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Documento de Identidad</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 block mt-0.5">
                   {empleado.tipoDocumento || "C.C."} {empleado.numeroDocumento}
                 </span>
               </div>
-              <div className="p-2.5">
-                <span className="text-xs text-gray-400 block">Teléfono de Contacto</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1 mt-0.5">
+              <div>
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Teléfono de Contacto</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 mt-0.5">
                   <Phone className="w-3.5 h-3.5 text-gray-400" />
                   {empleado.telefono || "No registrado"}
                 </span>
               </div>
               <div className="sm:col-span-2">
-                <span className="text-xs text-gray-400 block">Correo Electrónico</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1 truncate mt-0.5">
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Correo Electrónico</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 truncate mt-0.5">
                   <Mail className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                   {empleado.correo || "No registrado"}
                 </span>
               </div>
               <div className="sm:col-span-2">
-                <span className="text-xs text-gray-400 block">Dirección de Residencia</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1 mt-0.5">
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Dirección de Residencia</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 mt-0.5">
                   <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                   {empleado.direccion || "No registrada"}
                 </span>
@@ -144,51 +145,51 @@ export function VerEmpleadoModal({ isOpen, onClose, empleado, asPageView = false
 
           {/* Bloque 2: Rol, Turno y Contratación */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2.5 flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-red-500" /> Condiciones de Contratación y Rol
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2.5 flex items-center gap-2">
+              <Briefcase className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300" /> Condiciones de Contratación y Rol
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-gray-50 dark:bg-gray-900/50 p-4 rounded-2xl border border-gray-100 dark:border-gray-700/60 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[#faf8f8] dark:bg-gray-800/50 p-4 rounded-2xl border border-gray-200/75 dark:border-gray-800 text-sm">
               <div>
-                <span className="text-xs text-gray-400 block">Rol Asignado</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 mt-0.5 block">
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Rol Asignado</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 mt-0.5 block">
                   {rolDisplay}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-gray-400 block">Tipo de Contrato</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 mt-0.5 block">
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Tipo de Contrato</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 mt-0.5 block">
                   {empleado.tipoContrato || "Término Fijo"}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-gray-400 block">Turno / Horario</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1 mt-0.5">
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Turno / Horario</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 mt-0.5">
                   <Clock className="w-3.5 h-3.5 text-gray-400" />
                   {empleado.turno || "Completo"}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-gray-400 block">Fecha de Inicio</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1 mt-0.5">
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Fecha de Inicio</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 mt-0.5">
                   <Calendar className="w-3.5 h-3.5 text-gray-400" />
                   {formatDate(empleado.fechaInicio || empleado.fechaContratacion)}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-gray-400 block">Fecha de Finalización</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1 mt-0.5">
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Fecha de Finalización</span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 mt-0.5">
                   <Calendar className="w-3.5 h-3.5 text-gray-400" />
                   {empleado.fechaFin ? formatDate(empleado.fechaFin) : "Indefinido"}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-gray-400 block">Salario Mensual</span>
-                <span className="font-bold text-base text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 block">Salario Mensual</span>
+                <span className="font-bold text-base text-gray-900 dark:text-white mt-0.5 block tabular-nums">
                   {formatMoney(empleado.salario)} <span className="text-xs font-normal text-gray-400">COP</span>
                 </span>
               </div>
               {empleado.contratoVencido && (
-                <div className="sm:col-span-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-1.5 font-medium">
+                <div className="sm:col-span-2 p-2.5 rounded-xl bg-[#fff7f7] dark:bg-rose-950/40 border border-[#fbdce0] dark:border-rose-900/50 text-[#bf3742] dark:text-rose-200 text-xs flex items-center gap-1.5 font-medium">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>Este empleado tiene su fecha de contrato vencida.</span>
                 </div>
@@ -199,10 +200,10 @@ export function VerEmpleadoModal({ isOpen, onClose, empleado, asPageView = false
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-gray-50/50 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-700 flex justify-end shrink-0">
+        <div className="px-5 sm:px-6 py-3.5 sm:py-4 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 flex justify-end shrink-0">
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl text-sm font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer"
+            className="px-5 py-2 rounded-xl text-sm font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer"
           >
             {asPageView ? "Volver a Empleados" : "Cerrar"}
           </button>

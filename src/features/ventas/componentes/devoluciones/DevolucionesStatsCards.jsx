@@ -64,7 +64,7 @@ export function DevolucionesStatsCards({ stats = null, devoluciones = [] }) {
       title: "Canceladas",
       value: canceladas,
       subtext: "solicitudes denegadas",
-      subtextColor: "text-[#ad4242] dark:text-rose-300 font-semibold",
+      subtextColor: "text-[#bf3742] dark:text-rose-300 font-semibold",
       icon: XCircle,
       bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
       iconColor: "text-slate-600 dark:text-slate-300"

@@ -42,7 +42,7 @@ export function ClientesStatsCards({ clientes = [], stats = null }) {
       title: "Nuevos",
       value: nuevosCount,
       subtext: "este mes",
-      subtextColor: "text-[#ad4242] dark:text-rose-300",
+      subtextColor: "text-[#bf3742] dark:text-rose-300",
       icon: ShoppingBag,
       bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
       iconColor: "text-slate-600 dark:text-slate-300"

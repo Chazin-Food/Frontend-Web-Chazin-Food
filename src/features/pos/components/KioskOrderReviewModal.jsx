@@ -28,7 +28,7 @@ export default function KioskOrderReviewModal({
           {/* Header */}
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-150 dark:border-gray-800">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-red-100 dark:bg-red-950/50 text-[#ad4242] dark:text-red-400 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-red-100 dark:bg-red-950/50 text-[#bf3742] dark:text-red-400 flex items-center justify-center shrink-0">
                 <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0">
@@ -37,7 +37,7 @@ export default function KioskOrderReviewModal({
                 </Dialog.Title>
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-0.5">
                   <span className="text-[11px] sm:text-xs font-bold text-gray-500 dark:text-gray-400">Modalidad:</span>
-                  <span className="text-[11px] sm:text-xs font-black text-[#ad4242] dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-lg">
+                  <span className="text-[11px] sm:text-xs font-black text-[#bf3742] dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-lg">
                     Consumo en Mesa
                   </span>
                 </div>
@@ -138,7 +138,7 @@ export default function KioskOrderReviewModal({
                           type="button"
                           onClick={() => onIncrement(idx)}
                           aria-label={`Aumentar cantidad de ${stripEmojis(item.nombre)}`}
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#ad4242] text-white flex items-center justify-center font-black active:scale-95 cursor-pointer"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#bf3742] text-white flex items-center justify-center font-black active:scale-95 cursor-pointer"
                         >
                           <Plus className="w-4 h-4 stroke-[3]" />
                         </button>
@@ -165,7 +165,7 @@ export default function KioskOrderReviewModal({
                             {item.cantidad} × {formatPrice(unitPrice)}
                           </div>
                         )}
-                        <div className="text-base sm:text-xl font-black text-[#ad4242] dark:text-red-400 tabular-nums tracking-tight">
+                        <div className="text-base sm:text-xl font-black text-[#bf3742] dark:text-red-400 tabular-nums tracking-tight">
                           {formatPrice(itemTotal)}
                         </div>
                       </div>
@@ -192,7 +192,7 @@ export default function KioskOrderReviewModal({
               )}
               <div className="pt-2 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
                 <span className="font-sans text-base sm:text-xl font-black text-gray-900 dark:text-gray-100">Total a Pagar</span>
-                <span className="text-2xl sm:text-4xl font-black text-[#ad4242] dark:text-red-400 tabular-nums">
+                <span className="text-2xl sm:text-4xl font-black text-[#bf3742] dark:text-red-400 tabular-nums">
                   {formatPrice(total)}
                 </span>
               </div>

@@ -252,7 +252,7 @@ export function NuevaDevolucionModal({
         {/* Header Compacto */}
         <div className="px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0 bg-gray-50/70 dark:bg-gray-800/50">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-rose-950/50 text-[#c95454] dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-rose-950/50 text-[#d2414c] dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shadow-2xs">
               <RotateCcw className="w-4 h-4" />
             </div>
             <div>
@@ -561,7 +561,7 @@ export function NuevaDevolucionModal({
             <button
               type="submit"
               disabled={submitting || !ventaInfo || prodsDevueltos.length === 0}
-              className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] disabled:opacity-50 transition-all shadow-xs active:scale-95 cursor-pointer"
+              className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-50 transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               {submitting ? "Registrando..." : "Registrar Devolución"}
             </button>

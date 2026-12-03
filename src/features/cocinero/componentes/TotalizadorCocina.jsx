@@ -105,7 +105,7 @@ export function TotalizadorCocina({
             onClick={() => setStationTab("cocina")}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap ${
               effectiveTab === "cocina"
-                ? "bg-[#c95454] text-white shadow-2xs"
+                ? "bg-[#d2414c] text-white shadow-2xs"
                 : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
@@ -145,8 +145,8 @@ export function TotalizadorCocina({
                 onClick={() => handleToggleItem(it)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold transition cursor-pointer select-none shrink-0 whitespace-nowrap border ${
                   isSelected
-                    ? "bg-[#c95454] text-white border-[#c95454] shadow-xs"
-                    : "bg-slate-50 dark:bg-gray-800 text-slate-800 dark:text-gray-100 border-slate-200 dark:border-gray-700 hover:border-[#c95454]/60"
+                    ? "bg-[#d2414c] text-white border-[#d2414c] shadow-xs"
+                    : "bg-slate-50 dark:bg-gray-800 text-slate-800 dark:text-gray-100 border-slate-200 dark:border-gray-700 hover:border-[#d2414c]/60"
                 }`}
                 title={`Filtrar comandas con ${it.fullDisplayName}`}
               >
@@ -156,7 +156,7 @@ export function TotalizadorCocina({
                       ? "bg-white/25 text-white"
                       : effectiveTab === "bebidas"
                         ? "bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-200"
-                        : "bg-red-100 dark:bg-red-900/60 text-[#c95454] dark:text-red-200"
+                        : "bg-red-100 dark:bg-red-900/60 text-[#d2414c] dark:text-red-200"
                   }`}
                 >
                   {it.cantidad}×
@@ -182,7 +182,7 @@ export function TotalizadorCocina({
           <button
             type="button"
             onClick={() => onSeleccionarProducto(null)}
-            className="p-1.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#c95454] dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 transition cursor-pointer shrink-0"
+            className="p-1.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#d2414c] dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 transition cursor-pointer shrink-0"
             title="Quitar filtro de platillo"
             aria-label="Quitar filtro de platillo"
           >
@@ -200,14 +200,14 @@ export function TotalizadorCocina({
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="p-2 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#c95454] dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer"
+          className="p-2 rounded-xl bg-red-50 dark:bg-red-950/50 text-[#d2414c] dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer"
           title="Expandir Resumen de Parrilla (All-Day)"
           aria-label="Expandir Resumen de Parrilla"
         >
           <PanelRightOpen className="w-4 h-4" />
         </button>
         <div className="flex flex-col items-center gap-1 text-center">
-          <Flame className="w-4 h-4 text-[#c95454]" />
+          <Flame className="w-4 h-4 text-[#d2414c]" />
           <span className="text-xs font-black text-slate-900 dark:text-white tabular-nums">
             {totalCocina}
           </span>
@@ -229,7 +229,7 @@ export function TotalizadorCocina({
       {/* Cabecera All-Day Rail */}
       <div className="px-3.5 py-3 border-b border-slate-100 dark:border-gray-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-gray-800/60 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-xl bg-[#c95454] text-white flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-7 h-7 rounded-xl bg-[#d2414c] text-white flex items-center justify-center shrink-0 shadow-2xs">
             <Flame className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -262,7 +262,7 @@ export function TotalizadorCocina({
             onClick={() => setStationTab("cocina")}
             className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-black transition cursor-pointer ${
               effectiveTab === "cocina"
-                ? "bg-[#c95454] text-white shadow-2xs"
+                ? "bg-[#d2414c] text-white shadow-2xs"
                 : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
@@ -299,7 +299,7 @@ export function TotalizadorCocina({
           <button
             type="button"
             onClick={() => onSeleccionarProducto(null)}
-            className="mt-2 w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#c95454] dark:text-red-300 border border-red-200 dark:border-red-800 text-[11px] font-black hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer"
+            className="mt-2 w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#d2414c] dark:text-red-300 border border-red-200 dark:border-red-800 text-[11px] font-black hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer"
           >
             <X className="w-3.5 h-3.5 shrink-0" />
             <span>Quitar filtro activo</span>
@@ -318,8 +318,8 @@ export function TotalizadorCocina({
               onClick={() => handleToggleItem(it)}
               className={`w-full text-left p-2 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 select-none ${
                 isSelected
-                  ? "bg-[#c95454] border-[#c95454] text-white shadow-sm ring-2 ring-red-400/50"
-                  : "bg-slate-50/80 dark:bg-gray-800/70 border-slate-200/80 dark:border-gray-700/80 text-slate-900 dark:text-gray-100 hover:border-[#c95454]/60 hover:bg-red-50/40 dark:hover:bg-gray-800"
+                  ? "bg-[#d2414c] border-[#d2414c] text-white shadow-sm ring-2 ring-red-400/50"
+                  : "bg-slate-50/80 dark:bg-gray-800/70 border-slate-200/80 dark:border-gray-700/80 text-slate-900 dark:text-gray-100 hover:border-[#d2414c]/60 hover:bg-red-50/40 dark:hover:bg-gray-800"
               }`}
               title={`Clic para ver solo comandas con ${it.fullDisplayName}`}
             >
@@ -329,7 +329,7 @@ export function TotalizadorCocina({
                     ? "bg-white/20 text-white"
                     : effectiveTab === "bebidas"
                       ? "bg-sky-600 text-white shadow-2xs"
-                      : "bg-slate-900 dark:bg-[#c95454] text-white shadow-2xs"
+                      : "bg-slate-900 dark:bg-[#d2414c] text-white shadow-2xs"
                 }`}
               >
                 {it.cantidad}×

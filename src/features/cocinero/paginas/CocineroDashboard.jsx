@@ -944,11 +944,11 @@ export function CocineroDashboard() {
             </Link>
 
             <div className="flex items-center gap-1.5 min-w-0">
-              <ChefHat className="w-4 h-4 text-[#c95454] shrink-0 hidden sm:block" />
+              <ChefHat className="w-4 h-4 text-[#d2414c] shrink-0 hidden sm:block" />
               <h1 className="font-black text-slate-900 dark:text-white text-sm sm:text-base tracking-tight truncate">
                 Cocina
               </h1>
-              <span className="px-1.5 py-0.5 rounded-md bg-red-100 dark:bg-red-950/60 text-[#c95454] dark:text-red-400 font-black text-[10px] tracking-wider uppercase shrink-0">
+              <span className="px-1.5 py-0.5 rounded-md bg-red-100 dark:bg-red-950/60 text-[#d2414c] dark:text-red-400 font-black text-[10px] tracking-wider uppercase shrink-0">
                 KDS
               </span>
             </div>
@@ -960,7 +960,7 @@ export function CocineroDashboard() {
                   syncError
                     ? "bg-amber-500 animate-pulse"
                     : refreshing
-                      ? "bg-[#c95454] animate-ping"
+                      ? "bg-[#d2414c] animate-ping"
                       : "bg-emerald-500"
                 }`}
                 title={syncError ? "Sin conexión estable" : refreshing ? "Sincronizando..." : "Conectado en tiempo real"}
@@ -994,9 +994,9 @@ export function CocineroDashboard() {
                   : "text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200"
               }`}
             >
-              <LayoutGrid className="w-3.5 h-3.5 text-[#c95454]" />
+              <LayoutGrid className="w-3.5 h-3.5 text-[#d2414c]" />
               <span>Tablero</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-red-100 dark:bg-red-950/60 text-[#c95454] dark:text-red-300 tabular-nums">
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-red-100 dark:bg-red-950/60 text-[#d2414c] dark:text-red-300 tabular-nums">
                 {pedidosActivos.length}
               </span>
             </button>
@@ -1030,7 +1030,7 @@ export function CocineroDashboard() {
                   placeholder="Buscar comanda o plato..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-7 py-1.5 bg-slate-100 dark:bg-gray-800 border border-transparent focus:border-[#c95454] focus:bg-white dark:focus:bg-gray-900 rounded-xl text-xs font-semibold text-slate-800 dark:text-gray-100 placeholder-slate-400 outline-hidden transition"
+                  className="w-full pl-8 pr-7 py-1.5 bg-slate-100 dark:bg-gray-800 border border-transparent focus:border-[#d2414c] focus:bg-white dark:focus:bg-gray-900 rounded-xl text-xs font-semibold text-slate-800 dark:text-gray-100 placeholder-slate-400 outline-hidden transition"
                 />
                 {searchTerm && (
                   <button
@@ -1063,7 +1063,7 @@ export function CocineroDashboard() {
               type="button"
               onClick={handleOpenRecetarioCatalog}
               aria-label="Abrir recetario rápido de cocina"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-[#c95454] dark:text-red-300 rounded-xl text-xs font-black hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-[#d2414c] dark:text-red-300 rounded-xl text-xs font-black hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer shrink-0"
               title="Consultar fichas técnicas y gramajes sin salir del KDS"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -1077,7 +1077,7 @@ export function CocineroDashboard() {
               aria-label={soundEnabled ? "Silenciar sonido de cocina" : "Activar sonido de cocina"}
               className={`p-2 rounded-xl border transition cursor-pointer shrink-0 ${
                 soundEnabled
-                  ? "bg-red-50 dark:bg-red-950/50 text-[#c95454] dark:text-red-300 border-red-200 dark:border-red-900/60"
+                  ? "bg-red-50 dark:bg-red-950/50 text-[#d2414c] dark:text-red-300 border-red-200 dark:border-red-900/60"
                   : "bg-slate-50 dark:bg-gray-800 text-slate-400 border-slate-200 dark:border-gray-700 hover:text-slate-700 dark:hover:text-gray-200"
               }`}
               title={soundEnabled ? "Timbre activado" : "Timbre silenciado"}
@@ -1130,7 +1130,7 @@ export function CocineroDashboard() {
                       onClick={() => handleAutoFadeConfigChange(opt.val)}
                       className={`w-full text-left px-2.5 py-1.5 rounded-xl font-bold transition flex items-center justify-between cursor-pointer ${
                         autoFadeSegundos === opt.val
-                          ? "bg-red-50 dark:bg-red-950/50 text-[#c95454] dark:text-red-300"
+                          ? "bg-red-50 dark:bg-red-950/50 text-[#d2414c] dark:text-red-300"
                           : "hover:bg-slate-100 dark:hover:bg-gray-800 text-slate-700 dark:text-gray-300"
                       }`}
                     >
@@ -1206,7 +1206,7 @@ export function CocineroDashboard() {
                           }}
                           className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition flex items-center gap-2 cursor-pointer"
                         >
-                          <User className="w-3.5 h-3.5 text-[#c95454]" />
+                          <User className="w-3.5 h-3.5 text-[#d2414c]" />
                           <span>Mis pedidos y fidelidad</span>
                         </button>
                       </>
@@ -1249,7 +1249,7 @@ export function CocineroDashboard() {
               placeholder="Buscar comanda, cliente o platillo..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-8 py-1.5 bg-slate-100 dark:bg-gray-800 border border-transparent focus:border-[#c95454] focus:bg-white dark:focus:bg-gray-900 rounded-xl text-xs font-semibold text-slate-800 dark:text-gray-100 placeholder-slate-400 outline-hidden transition"
+              className="w-full pl-9 pr-8 py-1.5 bg-slate-100 dark:bg-gray-800 border border-transparent focus:border-[#d2414c] focus:bg-white dark:focus:bg-gray-900 rounded-xl text-xs font-semibold text-slate-800 dark:text-gray-100 placeholder-slate-400 outline-hidden transition"
             />
             {searchTerm && (
               <button
@@ -1306,7 +1306,7 @@ export function CocineroDashboard() {
                       onClick={() => setFiltroEstado(tab.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer select-none ${
                         active
-                          ? "bg-[#c95454] text-white shadow-2xs"
+                          ? "bg-[#d2414c] text-white shadow-2xs"
                           : "bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 hover:bg-slate-200 dark:hover:bg-gray-700"
                       }`}
                     >
@@ -1372,8 +1372,8 @@ export function CocineroDashboard() {
                   title="Ocultar bebidas embotelladas dentro de las tarjetas con comida (mantiene aviso de empaque)"
                   className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     soloCocinaCaliente
-                      ? "bg-[#c95454] text-white border-[#c95454] shadow-2xs"
-                      : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#c95454]/50"
+                      ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
+                      : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#d2414c]/50"
                   }`}
                 >
                   <Flame className="w-3.5 h-3.5 shrink-0" />
@@ -1404,7 +1404,7 @@ export function CocineroDashboard() {
             {filtroProductoBatch && (
               <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/70 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Flame className="w-4 h-4 text-[#c95454] shrink-0" />
+                  <Flame className="w-4 h-4 text-[#d2414c] shrink-0" />
                   <span className="font-bold text-red-900 dark:text-red-200 truncate">
                     Mostrando solo comandas con: <strong className="font-black">{filtroProductoBatch.label}</strong>
                   </span>
@@ -1412,7 +1412,7 @@ export function CocineroDashboard() {
                 <button
                   type="button"
                   onClick={() => setFiltroProductoBatch(null)}
-                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-900 border border-red-200 dark:border-red-800 text-[#c95454] dark:text-red-300 font-black hover:bg-red-100 transition cursor-pointer shrink-0 inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-900 border border-red-200 dark:border-red-800 text-[#d2414c] dark:text-red-300 font-black hover:bg-red-100 transition cursor-pointer shrink-0 inline-flex items-center gap-1"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>Quitar</span>
@@ -1444,7 +1444,7 @@ export function CocineroDashboard() {
                       <button
                         type="button"
                         onClick={clearAllFilters}
-                        className="mt-4 px-4 py-2 bg-[#c95454] hover:bg-red-700 text-white rounded-xl text-xs font-black transition cursor-pointer inline-flex items-center gap-1.5"
+                        className="mt-4 px-4 py-2 bg-[#d2414c] hover:bg-red-700 text-white rounded-xl text-xs font-black transition cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Limpiar todos los filtros</span>

@@ -91,7 +91,7 @@ export function ComprasTable({
                         ? "bg-red-50 dark:bg-red-900/30 text-red-400"
                         : estaRecibida
                         ? "bg-green-50 dark:bg-green-900/30 text-green-600"
-                        : "bg-red-50 dark:bg-red-900/30 text-[#c95454]"
+                        : "bg-red-50 dark:bg-red-900/30 text-[#d2414c]"
                     }`}>
                       <FileText className="w-4 h-4" />
                     </div>
@@ -206,7 +206,7 @@ export function ComprasTable({
                             ? "bg-red-50 dark:bg-red-900/30 text-red-400"
                             : estaRecibida
                             ? "bg-green-50 dark:bg-green-900/30 text-green-600"
-                            : "bg-red-50 dark:bg-red-900/30 text-[#c95454]"
+                            : "bg-red-50 dark:bg-red-900/30 text-[#d2414c]"
                         }`}>
                           <FileText className="w-4 h-4" />
                         </div>
@@ -330,7 +330,7 @@ export function ComprasTable({
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="w-8 h-8 rounded-full bg-[#c95454] text-white flex items-center justify-center font-bold text-xs mx-1">
+          <span className="w-8 h-8 rounded-full bg-[#d2414c] text-white flex items-center justify-center font-bold text-xs mx-1">
             {safePage}
           </span>
           <button

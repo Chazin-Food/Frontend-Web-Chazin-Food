@@ -457,39 +457,33 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
         ) : null
       }
     >
-        {/* Header con degradado Coral Pastel */}
-        <div className="bg-gradient-to-r from-[#d96666] via-[#c95454] to-[#bd4d4d] text-white p-5 sm:p-6 relative shrink-0">
+        {/* Cabecera Editorial Limpia (Modo Claro y Oscuro) */}
+        <div className="bg-gradient-to-r from-[#fff7f7] via-white to-white dark:from-[#22191b] dark:via-gray-900 dark:to-gray-900 px-5 sm:px-6 py-5 border-b border-gray-100 dark:border-gray-800 relative shrink-0">
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 text-white transition cursor-pointer"
+            className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
             aria-label="Cerrar modal"
           >
             <X className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="bg-white/20 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+          <div className="flex items-center gap-2 flex-wrap pr-10">
+            <span className="bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/50 text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
               Detalle de la Venta
             </span>
-            <span
-              className={`text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1.5 ${
-                esOnline
-                  ? "bg-sky-500/30 text-white border border-sky-300/40"
-                  : "bg-amber-500/30 text-white border border-amber-300/40"
-              }`}
-            >
-              {esOnline ? <Globe className="w-3 h-3" /> : <Store className="w-3 h-3" />}
+            <span className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-gray-700 text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1.5">
+              {esOnline ? <Globe className="w-3 h-3 text-[#d2414c] dark:text-rose-300" /> : <Store className="w-3 h-3 text-[#d2414c] dark:text-rose-300" />}
               <span>{esOnline ? "Online (Web)" : "Punto Físico"}</span>
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <div className="text-xl sm:text-2xl font-black tracking-tight">{codigo}</div>
+          <div className="flex flex-wrap items-center gap-2 mt-1.5">
+            <div className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">{codigo}</div>
             {esDevolucion && (
-              <span className="bg-amber-400/30 border border-amber-200/60 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              <span className="bg-[#fff7f7] dark:bg-rose-950/50 border border-[#fbdce0] dark:border-rose-800/60 text-[#bf3742] dark:text-rose-200 text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                 Reposición Devolución{(venta.codigoDevolucionAsociada || obsMeta.codigoDevolucionAsociada) ? ` · ${venta.codigoDevolucionAsociada || obsMeta.codigoDevolucionAsociada}` : ""}
               </span>
             )}
           </div>
-          <div className="text-xs sm:text-sm text-red-100 font-medium flex items-center gap-2 mt-1 flex-wrap">
+          <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 font-medium flex items-center gap-2 mt-1 flex-wrap">
             <span>{cliente}</span>
             {(!String(cliente).toLowerCase().includes("mostrador") && venta?.idCliente !== 26 && clienteFidelidad?.tieneCuenta && clienteFidelidad?.tipo && ["Regular", "Frecuente", "VIP"].includes(clienteFidelidad.tipo)) && (
               <FidelidadBadge
@@ -503,24 +497,24 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 text-gray-900 dark:text-gray-100">
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 text-gray-900 dark:text-gray-100">
           {/* 2x2 Grid Info Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Responsable de la Venta */}
-            <div className="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 rounded-2xl p-3 flex items-center justify-between text-xs sm:col-span-2 shadow-2xs">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0">
+            <div className="bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/70 rounded-2xl p-3.5 flex items-center justify-between text-xs sm:col-span-2">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#fff7f7] dark:bg-rose-950/50 text-[#d2414c] dark:text-rose-300 border border-[#fbdce0] dark:border-rose-900/50 flex items-center justify-center shrink-0">
                   <UserCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 flex-wrap">
+                  <div className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 flex-wrap">
                     <span>Responsable: {venta.responsable?.nombre || "Vendedor / POS"}</span>
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
                       {venta.responsable?.rol || "Vendedor"}
                     </span>
                   </div>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>{venta.responsable?.tieneCuenta ? "Cuenta de usuario registrada y activa" : "Venta generada vía catálogo en línea"}</span>
                   </p>
                 </div>
@@ -528,8 +522,8 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             </div>
 
             {/* Fecha */}
-            <div className="bg-[#f8fafc] dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-3 space-y-0.5 shadow-2xs">
-              <div className="text-[11px] text-gray-400 font-bold uppercase tracking-wider flex items-center gap-1">
+            <div className="bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/70 rounded-2xl p-3.5 space-y-0.5">
+              <div className="text-[10.5px] text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-gray-400" />
                 <span>Fecha</span>
               </div>
@@ -537,8 +531,8 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             </div>
 
             {/* Horario */}
-            <div className="bg-[#f8fafc] dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-3 space-y-0.5 shadow-2xs">
-              <div className="text-[11px] text-gray-400 font-bold uppercase tracking-wider flex items-center gap-1">
+            <div className="bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/70 rounded-2xl p-3.5 space-y-0.5">
+              <div className="text-[10.5px] text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-gray-400" />
                 <span>Horario</span>
               </div>
@@ -546,32 +540,32 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             </div>
 
             {/* Método de pago */}
-            <div className="bg-[#f8fafc] dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-3 space-y-0.5 shadow-2xs">
-              <div className="text-[11px] text-gray-400 font-bold uppercase tracking-wider flex items-center gap-1">
+            <div className="bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/70 rounded-2xl p-3.5 space-y-0.5">
+              <div className="text-[10.5px] text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
                 <CreditCard className="w-3.5 h-3.5 text-gray-400" />
                 <span>Método de pago</span>
               </div>
               <div className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
                 {metodoPago.toLowerCase().includes("wompi") || metodoPago.toLowerCase().includes("pasarela") || metodoPago.toLowerCase().includes("pse") ? (
                   <>
-                    <FoodIcon name="card" size={15} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <FoodIcon name="card" size={15} className="text-gray-500 dark:text-gray-400 shrink-0" />
                     <span>Wompi (Pasarela Online)</span>
                   </>
                 ) : metodoPago.toLowerCase().includes("tarjeta") ? (
                   <>
-                    <FoodIcon name="card" size={15} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                    <FoodIcon name="card" size={15} className="text-gray-500 dark:text-gray-400 shrink-0" />
                     <span>Tarjeta</span>
                   </>
                 ) : metodoPago.toLowerCase().includes("trans") ||
                   metodoPago.toLowerCase().includes("nequi") ||
                   metodoPago.toLowerCase().includes("davi") ? (
                   <>
-                    <FoodIcon name="mobile" size={15} className="text-purple-600 dark:text-purple-400 shrink-0" />
+                    <FoodIcon name="mobile" size={15} className="text-gray-500 dark:text-gray-400 shrink-0" />
                     <span>Transferencia</span>
                   </>
                 ) : (
                   <>
-                    <FoodIcon name="cash" size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <FoodIcon name="cash" size={15} className="text-gray-500 dark:text-gray-400 shrink-0" />
                     <span>Efectivo (Punto Físico)</span>
                   </>
                 )}
@@ -579,53 +573,46 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             </div>
 
             {/* Tipo de Entrega */}
-            <div className="bg-[#f8fafc] dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-3 space-y-0.5 shadow-2xs">
-              <div className="text-[11px] text-gray-400 font-bold uppercase tracking-wider flex items-center gap-1">
+            <div className="bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/70 rounded-2xl p-3.5 space-y-0.5">
+              <div className="text-[10.5px] text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
                 <Store className="w-3.5 h-3.5 text-gray-400" />
                 <span>Entrega</span>
               </div>
               <div className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-                <FoodIcon name={entregaInfo.slug} size={15} className="text-gray-600 dark:text-gray-300 shrink-0" />
+                <FoodIcon name={entregaInfo.slug} size={15} className="text-gray-500 dark:text-gray-400 shrink-0" />
                 <span>{entregaInfo.label}</span>
               </div>
             </div>
 
-            {/* Control y Seguimiento del Tiempo Estimado (Switch Híbrido: Automático Inteligente vs Manual Exacto) */}
-            <div className="bg-gradient-to-br from-indigo-50/80 to-blue-50/70 dark:from-indigo-950/40 dark:to-blue-950/30 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl p-4 sm:col-span-2 space-y-3.5 shadow-2xs">
+            {/* Control y Seguimiento del Tiempo Estimado (Limpio y Unificado sin arcoíris) */}
+            <div className="bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/85 dark:border-gray-700/75 rounded-2xl p-4 sm:col-span-2 space-y-3.5">
               <div className="flex items-start sm:items-center justify-between gap-2 flex-wrap">
                 <div className="space-y-0.5">
-                  <div className="text-xs font-bold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5 flex-wrap">
-                    <Timer className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <div className="text-xs font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2 flex-wrap">
+                    <Timer className="w-4 h-4 text-[#d2414c] dark:text-rose-300 shrink-0" />
                     <span>Tiempo Estimado de Entrega / Despacho</span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
-                        modoTiempo === "AUTO"
-                          ? "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
-                          : "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
-                      }`}
-                    >
-                      {modoTiempo === "AUTO" ? "⚡ Automático" : "✋ Manual"}
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+                      {modoTiempo === "AUTO" ? "Automático" : "Manual"}
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-indigo-800/80 dark:text-indigo-300/80 font-medium">
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
                     {hybridInfo.detalleCalculo}
                   </p>
                 </div>
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-black shadow-xs transition-colors shrink-0 ${
-                    modoTiempo === "AUTO"
-                      ? "bg-emerald-600 text-white"
-                      : tiempoValidation.isValid
-                      ? "bg-indigo-600 text-white"
-                      : "bg-red-600 text-white"
+                  className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors shrink-0 inline-flex items-center gap-1.5 ${
+                    !tiempoValidation.isValid && modoTiempo !== "AUTO"
+                      ? "bg-[#d2414c] text-white border-[#d2414c]"
+                      : "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60"
                   }`}
                 >
-                  ⏱ {modoTiempo === "AUTO" ? hybridInfo.estimate : tiempoEstimado || hybridInfo.estimate}
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>{modoTiempo === "AUTO" ? hybridInfo.estimate : tiempoEstimado || hybridInfo.estimate}</span>
                 </span>
               </div>
 
               {/* Switch Principal: Automático vs Manual */}
-              <div className="bg-white/90 dark:bg-gray-900/80 p-1 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 grid grid-cols-1 sm:grid-cols-2 gap-1 shadow-2xs">
+              <div className="bg-white dark:bg-gray-900 p-1 rounded-xl border border-gray-200/80 dark:border-gray-700 grid grid-cols-1 sm:grid-cols-2 gap-1">
                 <button
                   type="button"
                   disabled={isUpdatingTiempo}
@@ -635,14 +622,14 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                     setTiempoEstimado(hybridInfo.estimate);
                     handleSaveTiempo(hybridInfo.estimate, "AUTO");
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     modoTiempo === "AUTO"
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "text-gray-600 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700"
+                      ? "bg-[#d2414c] text-white shadow-2xs"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                  <span>⚡ Automático ({hybridInfo.estimate})</span>
+                  <span>Automático ({hybridInfo.estimate})</span>
                 </button>
                 <button
                   type="button"
@@ -655,40 +642,40 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                         : hybridInfo.savedManualValue || hybridInfo.estimate;
                     setTiempoEstimado(cleanCurrent);
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     modoTiempo === "MANUAL"
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "text-gray-600 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700"
+                      ? "bg-[#d2414c] text-white shadow-2xs"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                   }`}
                 >
                   <Clock className="w-3.5 h-3.5 shrink-0" />
-                  <span>✋ Manual (Control Exacto)</span>
+                  <span>Manual (Control Exacto)</span>
                 </button>
               </div>
 
               {modoTiempo === "AUTO" ? (
                 /* Vista de Modo Automático Activo */
-                <div className="bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl p-3 space-y-2 animate-in fade-in duration-150">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
-                      🍳 Ficha técnica: {hybridInfo.prepFormatted}
+                <div className="bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700 rounded-xl p-3 space-y-2 animate-in fade-in duration-150">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#faf8f8] dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-gray-700">
+                      Ficha técnica: {hybridInfo.prepFormatted}
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
-                      🛵 {hybridInfo.esDomicilio ? "Domicilio (+15-25 min)" : hybridInfo.prepMin <= 2 ? "Servicio rápido (+1-4 min)" : "En Mesa (+3-8 min)"}
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#faf8f8] dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-gray-700">
+                      {hybridInfo.esDomicilio ? "Domicilio (+15-25 min)" : hybridInfo.prepMin <= 2 ? "Servicio rápido (+1-4 min)" : "En Mesa (+3-8 min)"}
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
-                      🔥 Estado cocina: {hybridInfo.estadoCocina}
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#faf8f8] dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-gray-700">
+                      Estado cocina: {hybridInfo.estadoCocina}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-800 dark:text-emerald-200 font-semibold">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-gray-600 dark:text-gray-300 font-medium">
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span>
-                        Sincronizado automáticamente en <strong>{hybridInfo.estimate}</strong> según ficha técnica y cocina.
+                        Sincronizado automáticamente en <strong className="text-gray-900 dark:text-white">{hybridInfo.estimate}</strong> según ficha técnica y cocina.
                       </span>
                     </div>
                     {isUpdatingTiempo && (
-                      <span className="text-[10px] font-black text-emerald-700 animate-pulse">Sincronizando...</span>
+                      <span className="text-[10px] font-semibold text-[#bf3742] dark:text-rose-300 animate-pulse">Sincronizando...</span>
                     )}
                   </div>
                 </div>
@@ -696,16 +683,16 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                 /* Vista de Modo Manual (Control Exacto) */
                 <div className="space-y-2.5 animate-in fade-in duration-150">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mr-1">
+                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mr-1">
                       Ajuste rápido:
                     </span>
                     <button
                       type="button"
                       onClick={handleToggleAprox}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                         tiempoValidation.tags.includes("Aproximado")
-                          ? "bg-amber-500 text-white border-amber-600 shadow-2xs"
-                          : "bg-white dark:bg-gray-800 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700/60 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+                          ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border-[#e5636b]"
+                          : "bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#e5636b] hover:text-[#bf3742]"
                       }`}
                       title="Alternar prefijo 'Aprox.'"
                     >
@@ -721,10 +708,10 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                           handleSaveTiempo(preset, "MANUAL");
                         }}
                         disabled={isUpdatingTiempo}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                           tiempoEstimado === preset
-                            ? "bg-indigo-600 text-white shadow-xs"
-                            : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 hover:border-indigo-400 hover:text-indigo-600"
+                            ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
+                            : "bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:border-[#e5636b] hover:text-[#bf3742]"
                         }`}
                       >
                         {preset}
@@ -748,8 +735,8 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                           placeholder="Ej: Aprox. 35 min, 1 hora, 1 h 20 min..."
                           className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none transition-colors ${
                             !tiempoValidation.isValid
-                              ? "border-red-500 bg-red-50/40 text-red-900 dark:bg-red-950/20 dark:text-red-100 focus:ring-2 focus:ring-red-400/50"
-                              : "bg-white dark:bg-gray-800 border-indigo-400 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-400/50"
+                              ? "border-red-500 bg-red-50/40 text-red-900 dark:bg-red-950/20 dark:text-red-100 focus:ring-2 focus:ring-red-400/40"
+                              : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 focus:border-[#d2414c] focus:ring-2 focus:ring-[#e5636b]/25"
                           }`}
                         />
                       </div>
@@ -757,10 +744,10 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                         type="button"
                         onClick={() => handleSaveTiempo(tiempoEstimado, "MANUAL")}
                         disabled={isUpdatingTiempo || !tiempoValidation.isValid}
-                        className={`px-3.5 py-2 text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1 shrink-0 ${
+                        className={`px-4 py-2 text-xs font-semibold rounded-xl transition cursor-pointer flex items-center gap-1 shrink-0 ${
                           !tiempoValidation.isValid || isUpdatingTiempo
-                            ? "bg-gray-300 dark:bg-gray-700 text-gray-500 cursor-not-allowed"
-                            : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
+                            ? "bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed"
+                            : "bg-[#d2414c] hover:bg-[#bf3742] text-white shadow-2xs"
                         }`}
                       >
                         {isUpdatingTiempo ? (
@@ -768,7 +755,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                         ) : tiempoActualizadoMsg ? (
                           <>
                             <Check className="w-3.5 h-3.5" />
-                            <span>¡Guardado!</span>
+                            <span>Guardado</span>
                           </>
                         ) : (
                           <span>Guardar</span>
@@ -776,30 +763,30 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                       </button>
                     </div>
 
-                    {/* Feedback en vivo: Indicadores de formato válido o alerta de error */}
+                    {/* Feedback en vivo limpio */}
                     {tiempoValidation.isValid ? (
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold bg-emerald-50/80 dark:bg-emerald-950/40 px-2.5 py-1 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 animate-in fade-in duration-150 flex-wrap">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-gray-600 dark:text-gray-300 font-medium bg-white dark:bg-gray-900 px-3 py-1.5 rounded-xl border border-gray-200/80 dark:border-gray-700 animate-in fade-in duration-150 flex-wrap">
                         <div className="flex items-center gap-2">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           <span>Formato válido:</span>
                           <div className="flex items-center gap-1 flex-wrap">
                             {tiempoValidation.tags.map((t) => (
                               <span
                                 key={t}
-                                className="bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-[9.5px] font-black px-1.5 py-0.5 rounded-md"
+                                className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
                               >
                                 {t}
                               </span>
                             ))}
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
-                          ✋ Ajuste manual activo
+                        <span className="text-[10.5px] font-medium text-gray-400 dark:text-gray-500">
+                          Ajuste manual activo
                         </span>
                       </div>
                     ) : (
-                      <div className="flex items-start gap-1.5 text-[11px] text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 px-2.5 py-1.5 rounded-xl border border-red-200 dark:border-red-800/60 animate-in fade-in duration-150">
-                        <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                      <div className="flex items-start gap-1.5 text-[11px] text-[#bf3742] dark:text-rose-200 bg-[#fff7f7] dark:bg-rose-950/40 px-3 py-1.5 rounded-xl border border-[#fbdce0] dark:border-rose-800/60 animate-in fade-in duration-150">
+                        <AlertCircle className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300 shrink-0 mt-0.5" />
                         <span>{tiempoValidation.error}</span>
                       </div>
                     )}
@@ -813,9 +800,9 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
               obsMeta.transferenciaReferencia ||
               obsMeta.transferBanco ||
               obsMeta.tarjetaNumero) && (
-              <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 rounded-2xl p-3 sm:col-span-2 text-xs space-y-1 text-blue-900 dark:text-blue-200">
-                <div className="font-bold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-500" />
+              <div className="bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/70 rounded-2xl p-3.5 sm:col-span-2 text-xs space-y-1 text-gray-700 dark:text-gray-200">
+                <div className="font-bold flex items-center gap-1.5 text-gray-900 dark:text-white">
+                  <Sparkles className="w-3.5 h-3.5 text-[#d2414c]" />
                   <span>Detalles de Transacción</span>
                 </div>
                 {obsMeta.efectivoConCuanto && (
@@ -853,7 +840,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             {direccionEntrega && (
               <div className="bg-[#f8fafc] dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-3 space-y-0.5 sm:col-span-2 shadow-2xs">
                 <div className="text-[11px] text-gray-400 font-bold uppercase tracking-wider flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#c95454]" />
+                  <MapPin className="w-3.5 h-3.5 text-[#d2414c]" />
                   <span>Dirección / Punto de Entrega</span>
                 </div>
                 <div className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
@@ -945,7 +932,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
           {/* Productos Section Title */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-[#c95454]" />
+              <ShoppingBag className="w-4 h-4 text-[#d2414c]" />
               <span>Productos de la Venta ({productos.length})</span>
             </h4>
             {canEdit && editablePreCocina && (
@@ -978,7 +965,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                     {/* Header del producto */}
                     <div className="flex items-center justify-between font-bold text-sm text-gray-900 dark:text-gray-100">
                       <span className="truncate">
-                        <span className="text-[#c95454] font-black mr-1">{p.cantidad || 1}x</span>
+                        <span className="text-[#d2414c] font-black mr-1">{p.cantidad || 1}x</span>
                         {p.nombre || p.nombreProducto || "Producto"}
                       </span>
                       <span className="shrink-0 font-black text-gray-900 dark:text-gray-100">
@@ -1010,7 +997,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                             return (
                               <span
                                 key={aIdx}
-                                className="px-2.5 py-1 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-[#c95454] dark:text-red-300 text-xs font-bold rounded-lg flex items-center gap-1 shadow-2xs"
+                                className="px-2.5 py-1 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-[#d2414c] dark:text-red-300 text-xs font-bold rounded-lg flex items-center gap-1 shadow-2xs"
                               >
                                 <span>+ {adcQty}{adcName}</span>
                                 {adcPrice > 0 && (
@@ -1068,7 +1055,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
               <span className="text-base font-black text-gray-900 dark:text-gray-100">
                 Total
               </span>
-              <span className="text-2xl font-black text-[#c95454] dark:text-red-400">
+              <span className="text-2xl font-black text-[#d2414c] dark:text-red-400">
                 ${total.toLocaleString("es-CO")}
               </span>
             </div>
@@ -1120,7 +1107,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             <button
               type="button"
               onClick={handlePrintComprobante}
-              className="px-4 py-2.5 rounded-2xl bg-red-500 hover:bg-red-600 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] active:scale-95 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 shadow-xs transition cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Imprimir Comprobante</span>

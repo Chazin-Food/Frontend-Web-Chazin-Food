@@ -423,7 +423,7 @@ export function EmpleadoModal({
         {/* Header Compacto */}
         <div className="px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/70 dark:bg-gray-800/50 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#fff5f5] text-[#c95454] dark:bg-rose-950/50 dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center font-bold shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-[#fff5f5] text-[#d2414c] dark:bg-rose-950/50 dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center font-bold shadow-2xs">
               <Briefcase className="w-5 h-5" />
             </div>
             <div>
@@ -957,7 +957,7 @@ export function EmpleadoModal({
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition-all shadow-xs active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-all shadow-xs active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {submitting ? "Guardando..." : isEditing ? "Actualizar Empleado" : "Registrar Empleado"}
             </button>

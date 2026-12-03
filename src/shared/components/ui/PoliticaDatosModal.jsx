@@ -44,7 +44,7 @@ export function PoliticaDatosModal({
         {/* Header */}
         <div className="px-5 py-4 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#ad4242] dark:text-red-300 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#bf3742] dark:text-red-300 flex items-center justify-center shrink-0">
               {activeTab === "datos" ? (
                 <ShieldCheck className="w-5 h-5" />
               ) : activeTab === "licencia" ? (
@@ -79,7 +79,7 @@ export function PoliticaDatosModal({
             onClick={() => setActiveTab("terminos")}
             className={`py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "terminos"
-                ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-400 shadow-xs border border-red-200 dark:border-red-900/50"
+                ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-red-400 shadow-xs border border-red-200 dark:border-red-900/50"
                 : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
             }`}
           >
@@ -91,7 +91,7 @@ export function PoliticaDatosModal({
             onClick={() => setActiveTab("datos")}
             className={`py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "datos"
-                ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-400 shadow-xs border border-red-200 dark:border-red-900/50"
+                ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-red-400 shadow-xs border border-red-200 dark:border-red-900/50"
                 : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
             }`}
           >
@@ -103,7 +103,7 @@ export function PoliticaDatosModal({
             onClick={() => setActiveTab("licencia")}
             className={`py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "licencia"
-                ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-400 shadow-xs border border-red-200 dark:border-red-900/50"
+                ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-red-400 shadow-xs border border-red-200 dark:border-red-900/50"
                 : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
             }`}
           >
@@ -217,7 +217,7 @@ export function PoliticaDatosModal({
           ) : activeTab === "licencia" ? (
             <>
               <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 flex items-start gap-2.5">
-                <Scale className="w-4 h-4 text-[#ad4242] dark:text-red-400 shrink-0 mt-0.5" />
+                <Scale className="w-4 h-4 text-[#bf3742] dark:text-red-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold text-gray-900 dark:text-gray-100">
                     Licencia de Software — Chazin Food Web v2.0 (MIT License)
@@ -285,7 +285,7 @@ export function PoliticaDatosModal({
                 onAccept();
                 onClose?.();
               }}
-              className="px-5 py-2.5 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Entendido y Aceptar</span>
@@ -312,12 +312,12 @@ export function AceptacionLegalCheckbox({
   return (
     <div className="space-y-1.5">
       <div
-        className={`flex items-start gap-2.5 p-3 rounded-2xl border transition-colors ${
+        className={`flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl border transition-colors ${
           error
-            ? "bg-red-50/60 dark:bg-red-950/25 border-red-400 dark:border-red-700"
+            ? "bg-[#fff7f7] dark:bg-rose-950/25 border-[#e5636b] dark:border-rose-700"
             : checked
-            ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/60"
-            : "bg-gray-50/80 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700"
+            ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-300/80 dark:border-emerald-800/60"
+            : "bg-[#faf8f8] dark:bg-gray-800/50 border-gray-200/85 dark:border-gray-700"
         }`}
       >
         <input
@@ -325,11 +325,11 @@ export function AceptacionLegalCheckbox({
           type="checkbox"
           checked={Boolean(checked)}
           onChange={(e) => onChange?.(e.target.checked)}
-          className="w-4 h-4 mt-0.5 rounded text-[#c95454] focus:ring-[#c95454] accent-[#c95454] cursor-pointer shrink-0"
+          className="w-3.5 h-3.5 mt-0.5 rounded text-[#d2414c] focus:ring-[#e5636b] accent-[#d2414c] cursor-pointer shrink-0"
         />
         <label
           htmlFor={id}
-          className="text-[11.5px] sm:text-xs text-gray-700 dark:text-gray-300 leading-snug cursor-pointer select-none"
+          className="text-[11px] font-normal text-gray-600 dark:text-gray-300 leading-relaxed cursor-pointer select-none"
         >
           {context === "register"
             ? "Declaro haber leído y acepto los "
@@ -343,7 +343,7 @@ export function AceptacionLegalCheckbox({
               e.stopPropagation();
               setModalState({ open: true, tab: "terminos" });
             }}
-            className="inline text-left font-bold text-[#ad4242] dark:text-red-400 underline hover:text-[#943636] dark:hover:text-red-300 cursor-pointer"
+            className="inline text-left font-bold text-[11px] leading-relaxed text-[#bf3742] dark:text-rose-300 underline decoration-[#bf3742]/45 underline-offset-2 hover:text-[#9e2b35] hover:decoration-[#9e2b35] dark:hover:text-rose-200 cursor-pointer"
           >
             Términos y Condiciones
           </button>
@@ -355,11 +355,11 @@ export function AceptacionLegalCheckbox({
               e.stopPropagation();
               setModalState({ open: true, tab: "datos" });
             }}
-            className="inline text-left font-bold text-[#ad4242] dark:text-red-400 underline hover:text-[#943636] dark:hover:text-red-300 cursor-pointer"
+            className="inline text-left font-bold text-[11px] leading-relaxed text-[#bf3742] dark:text-rose-300 underline decoration-[#bf3742]/45 underline-offset-2 hover:text-[#9e2b35] hover:decoration-[#9e2b35] dark:hover:text-rose-200 cursor-pointer"
           >
             Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
           </button>
-          <span className="text-red-500 font-bold"> *</span>
+          <span className="text-[#d2414c] dark:text-rose-400 font-semibold"> *</span>
         </label>
       </div>
 

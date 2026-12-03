@@ -89,12 +89,12 @@ export function ForgotPassword() {
   return (
     <div className="min-h-[100dvh] bg-white relative overflow-hidden flex items-center justify-center p-4">
       {/* Decorative circles background */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-[#f7d4d4]/45 to-[#fdeaea]/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-[#fdeaea]/40 to-[#fff5f5]/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
+      <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-[#fbdce0]/45 to-[#feeff0]/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-[#feeff0]/40 to-[#fff5f5]/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
 
       {/* Dot pattern */}
       <div className="absolute inset-0 opacity-[0.04]" style={{
-        backgroundImage: "radial-gradient(circle, #ad4242 1px, transparent 1px)",
+        backgroundImage: "radial-gradient(circle, #bf3742 1px, transparent 1px)",
         backgroundSize: "30px 30px"
       }} />
 
@@ -120,7 +120,7 @@ export function ForgotPassword() {
             <>
               {/* Icon */}
               <div className="flex justify-center mb-6">
-                <div className="w-20 h-20 bg-gradient-to-br from-[#d96666] to-[#c95454] rounded-full flex items-center justify-center shadow-md shadow-[#c95454]/20">
+                <div className="w-20 h-20 bg-gradient-to-br from-[#e5636b] to-[#d2414c] rounded-full flex items-center justify-center shadow-md shadow-[#d2414c]/20">
                   <Mail className="w-10 h-10 text-white" />
                 </div>
               </div>

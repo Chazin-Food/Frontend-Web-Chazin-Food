@@ -93,56 +93,59 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
           handleCardClick();
         }
       }}
-      className={`group relative flex flex-col justify-between rounded-2xl p-2.5 sm:p-3 transition-all cursor-pointer select-none overflow-hidden min-h-[214px] sm:min-h-[248px] bg-white dark:bg-gray-900 border shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] ${
+      className={`group relative flex flex-col justify-between rounded-2xl transition-all cursor-pointer select-none overflow-hidden bg-white dark:bg-gray-900 border shadow-[0_1px_2px_rgba(28,25,26,0.04)] hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] ${
         inCartQty > 0 && !isAgotado
-          ? "border-slate-900 dark:border-red-500/80 ring-1 ring-slate-900/10 dark:ring-red-500/20"
-          : hasEventHighlight && !isAgotado
-            ? EVENT_UI_THEME.cardFrame
-            : "border-slate-200/85 dark:border-gray-800 hover:border-slate-400 dark:hover:border-gray-600"
+          ? "border-[#e5636b] ring-1 ring-[#feeff0] dark:border-rose-500/80 dark:ring-rose-500/20"
+          : "border-gray-200/80 dark:border-gray-800 hover:border-[#f6b9c0] dark:hover:border-gray-700"
       }`}
     >
-      {hasEventHighlight && !isAgotado && (
-        <div className={`absolute top-0 inset-x-0 h-1 ${EVENT_UI_THEME.topAccentStripe}`} />
-      )}
-
-      {/* Etiqueta de Evento */}
-      {hasEventHighlight && (
-        <EventoTag size="xs" className="absolute top-3.5 left-3.5 z-10" />
-      )}
-
-      {/* Indicador de unidades ya agregadas al pedido actual */}
-      {inCartQty > 0 && !isAgotado && (
-        <span
-          className="absolute top-3.5 right-3.5 z-10 inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#c95454] text-white text-[10.5px] font-bold shadow-xs tabular-nums"
-          title={`${inCartQty} en el pedido actual`}
-        >
-          {inCartQty} en pedido
-        </span>
-      )}
-
-      {/* Imagen del producto */}
-      <div className="relative w-full h-28 sm:h-32 rounded-xl bg-[#faf6f6] dark:bg-gray-800/80 overflow-hidden flex items-center justify-center border border-gray-100 dark:border-gray-700/60">
+      {/* Imagen full-bleed limpia */}
+      <div
+        className={`relative w-full aspect-[16/10] overflow-hidden flex items-center justify-center ${
+          isDrink
+            ? "bg-gradient-to-b from-[#faf8f8] to-white dark:from-gray-800/80 dark:to-gray-900"
+            : "bg-[#faf8f8] dark:bg-gray-800/80"
+        }`}
+      >
         {displayImage ? (
           <img
             src={displayImage}
             alt={cleanName}
-            width="200"
-            height="150"
+            width="260"
+            height="162"
             loading="lazy"
             decoding="async"
             className={`w-full h-full transition-transform duration-300 group-hover:scale-105 ${
-              isDrink ? "object-contain p-2" : "object-cover"
+              isDrink ? "object-contain p-3" : "object-cover"
             }`}
           />
         ) : (
-          <div className="flex flex-col items-center justify-center text-slate-300">
-            <Sparkles className="w-7 h-7 text-amber-400/60" />
-            <span className="text-[10px] font-bold text-slate-400 mt-1">Chazin Food</span>
+          <div className="flex flex-col items-center justify-center text-gray-300">
+            <Sparkles className="w-7 h-7 text-[#f6b9c0]" />
+            <span className="text-[10px] font-semibold text-gray-400 mt-1">Chazin Food</span>
           </div>
         )}
+
+        {/* Etiqueta discreta de promoción */}
+        {hasEventHighlight && !isAgotado && (
+          <span className="absolute top-2.5 left-2.5 z-10 inline-flex items-center px-2 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/90 text-[#bf3742] dark:text-rose-300 border border-[#fbdce0] dark:border-rose-800/50 text-[10px] font-bold tracking-wide shadow-xs backdrop-blur-xs">
+            {discountPercent > 0 ? `-${discountPercent}%` : is2x1Promo ? "2x1" : "Evento"}
+          </span>
+        )}
+
+        {/* Indicador de unidades ya agregadas al pedido actual */}
+        {inCartQty > 0 && !isAgotado && (
+          <span
+            className="absolute top-2.5 right-2.5 z-10 inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#d2414c] text-white text-[10.5px] font-bold shadow-xs tabular-nums"
+            title={`${inCartQty} en el pedido actual`}
+          >
+            {inCartQty} en pedido
+          </span>
+        )}
+
         {isAgotado && (
-          <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2">
-            <span className="px-2.5 py-1 rounded-xl bg-red-600 text-white font-black text-[10px] sm:text-xs uppercase tracking-wider flex items-center gap-1 shadow-md">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-2">
+            <span className="px-2.5 py-1 rounded-full bg-white/95 text-[#bf3742] font-bold text-[11px] uppercase tracking-wider flex items-center gap-1 shadow-md">
               <Ban className="w-3 h-3" />
               <span>Agotado</span>
             </span>
@@ -150,24 +153,25 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
         )}
       </div>
 
-      {/* Información y precio */}
-      <div className="mt-2 flex-1 flex flex-col justify-between gap-1.5">
+      {/* Información y precio con aire visual */}
+      <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
         <div>
-          <h3 className="text-[13px] sm:text-sm font-extrabold text-slate-900 dark:text-gray-100 leading-snug line-clamp-2 group-hover:text-[#c95454] dark:group-hover:text-red-400 transition-colors">
+          <h3 className="text-[13.5px] font-bold text-gray-900 dark:text-gray-100 leading-snug line-clamp-2 min-h-[2.3rem] group-hover:text-[#bf3742] dark:group-hover:text-rose-300 transition-colors">
             {cleanName}
           </h3>
-          <div className="mt-1 flex items-center flex-wrap gap-1">
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
             {!isAgotado && prodStock > 0 && (
-              <span className="text-[10px] font-semibold text-slate-500 dark:text-gray-400 bg-slate-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md tabular-nums">
-                {prodStock} disp.
-              </span>
+              <span className="tabular-nums">{prodStock} disp.</span>
+            )}
+            {!isAgotado && prodStock > 0 && variantSummary.hasVariants && (
+              <span className="text-gray-300 dark:text-gray-600">·</span>
             )}
             {variantSummary.hasVariants && (
               <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-200/80 dark:border-gray-700 max-w-full"
+                className="inline-flex items-center gap-1 truncate"
                 title={`Opciones: ${variantSummary.names.join(", ")}`}
               >
-                <Layers className="w-2.5 h-2.5 shrink-0 text-slate-500" />
+                <Layers className="w-3 h-3 shrink-0 text-gray-400" />
                 <span className="truncate">
                   {variantSummary.count} {variantSummary.count === 1 ? "opción" : "opciones"}
                 </span>
@@ -176,14 +180,14 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
           </div>
         </div>
 
-        <div className="pt-2 border-t border-slate-100 dark:border-gray-800 flex items-end justify-between gap-1.5">
-          <div className="flex flex-col justify-end min-w-0 flex-1">
-            {discountPercent > 0 && (
-              <span className="text-[10px] font-semibold text-slate-400 dark:text-gray-500 line-through leading-none mb-0.5 truncate tabular-nums">
+        <div className="pt-2.5 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2">
+          <div className="flex flex-col justify-end min-w-0">
+            {discountPercent > 0 && originalPrice > finalPrice && (
+              <span className="text-[10.5px] font-medium text-gray-400 dark:text-gray-500 line-through leading-none mb-0.5 truncate tabular-nums">
                 ${formatPrice(originalPrice)}
               </span>
             )}
-            <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-tight truncate tabular-nums">
+            <span className="text-[15px] font-extrabold text-gray-900 dark:text-white leading-tight truncate tabular-nums">
               ${formatPrice(finalPrice)}
             </span>
           </div>
@@ -196,10 +200,10 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
             }
             role="button"
             tabIndex={0}
-            className={`shrink-0 flex items-center justify-center gap-1 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow-2xs transition-all whitespace-nowrap ${
+            className={`shrink-0 flex items-center justify-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all whitespace-nowrap ${
               isAgotado
-                ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed opacity-90"
-                : "bg-[#c95454] hover:bg-[#ad4242] active:scale-95 cursor-pointer"
+                ? "bg-gray-200 text-gray-500 dark:bg-gray-800 dark:text-gray-400 cursor-not-allowed"
+                : "bg-[#d2414c] hover:bg-[#bf3742] text-white shadow-2xs active:scale-95 cursor-pointer"
             }`}
           >
             {isAgotado ? (
@@ -209,7 +213,7 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
               </>
             ) : (
               <>
-                <Plus className="w-3.5 h-3.5 stroke-[2.75] shrink-0" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
                 <span>Agregar</span>
               </>
             )}

@@ -331,7 +331,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                     className={`w-full px-4 py-2.5 rounded-xl text-sm transition-all duration-150 outline-none ${
                       touched.nombre && errors.nombre
                         ? "border border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
-                        : "bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-purple-500"
+                        : "bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                     }`}
                     placeholder="Ej. Tocineta Extra"
                   />
@@ -368,7 +368,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                       !isEditing && touched.idInsumo && errors.idInsumo
                         ? "border border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
                         : !isEditing
-                        ? "bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-purple-500"
+                        ? "bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                         : ""
                     }`}
                   >
@@ -411,7 +411,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                     className={`w-full px-4 py-2.5 rounded-xl text-sm transition-all duration-150 outline-none font-bold ${
                       touched.precio && errors.precio
                         ? "border border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
-                        : "bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-purple-500"
+                        : "bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                     }`}
                     placeholder="Ej. 3.500"
                   />
@@ -433,13 +433,13 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                       step={1}
                       value={formData.porcionMinimaCantidad}
                       onChange={(e) => setFormData({ ...formData, porcionMinimaCantidad: e.target.value })}
-                      className="flex-1 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-purple-500"
+                      className="flex-1 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                       placeholder="Ej. 30"
                     />
                     <select
                       value={formData.porcionMinimaUnidad}
                       onChange={(e) => setFormData({ ...formData, porcionMinimaUnidad: e.target.value })}
-                      className="w-28 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-28 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                     >
                       <option value="gr">gr</option>
                       <option value="ml">ml</option>
@@ -457,7 +457,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                   <select
                     value={formData.estado}
                     onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                   >
                     <option value="Activo">Activo (Disponible)</option>
                     <option value="Inactivo">Inactivo (Oculto)</option>
@@ -465,22 +465,22 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                 </div>
 
                 {/* Emoji / Imagen selector with visual preview */}
-                <div className="md:col-span-2 space-y-2 p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700">
+                <div className="md:col-span-2 space-y-2 p-3.5 rounded-2xl bg-[#faf8f8] dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700">
                   <div className="flex items-center justify-between">
                     <label className="text-sm font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-amber-500" />
+                      <Sparkles className="w-4 h-4 text-[#e5636b]" />
                       <span>Ícono o Imagen de la Adición</span>
                     </label>
-                    <span className="text-xs text-gray-500">Selecciona un emoji o pega una URL</span>
+                    <span className="text-xs text-gray-500">Selecciona un ícono o pega una URL</span>
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                     {/* Live Preview Avatar */}
-                    <div className="w-14 h-14 rounded-2xl bg-white dark:bg-gray-900 border-2 border-purple-300 dark:border-purple-850 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+                    <div className="w-14 h-14 rounded-2xl bg-white dark:bg-gray-900 border border-[#fbdce0] dark:border-rose-900/50 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
                       {formData.imagen && (formData.imagen.startsWith("http") || formData.imagen.startsWith("/")) ? (
                         <img src={formData.imagen} alt="Preview" className="w-full h-full object-cover" />
                       ) : (
-                        <FoodIcon name={formData.imagen || formData.nombre} size={28} stroke={1.75} className="text-purple-600 dark:text-purple-400" />
+                        <FoodIcon name={formData.imagen || formData.nombre} size={28} stroke={1.75} className="text-[#d2414c] dark:text-rose-300" />
                       )}
                     </div>
 
@@ -490,14 +490,14 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                           type="text"
                           value={formData.imagen}
                           onChange={(e) => setFormData({ ...formData, imagen: e.target.value })}
-                          className="flex-1 px-4 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-purple-500"
+                          className="flex-1 px-4 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                           placeholder="Pega URL directa de imagen (.jpg, .png) o slug (ej. bacon, cheese)..."
                         />
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           disabled={uploading}
-                          className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer disabled:opacity-50 shrink-0"
+                          className="px-3.5 py-2 bg-[#d2414c] hover:bg-[#bf3742] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer disabled:opacity-50 shrink-0"
                           title="Seleccionar archivo de imagen"
                         >
                           {uploading ? (
@@ -518,7 +518,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                           <button
                             type="button"
                             onClick={handleClearImage}
-                            className="px-2.5 py-2 text-xs font-semibold text-gray-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition cursor-pointer shrink-0"
+                            className="px-2.5 py-2 text-xs font-semibold text-gray-500 hover:text-[#bf3742] hover:bg-[#fff7f7] dark:hover:bg-rose-950/30 rounded-xl transition cursor-pointer shrink-0"
                             title="Limpiar imagen"
                           >
                             <X className="w-4 h-4" />
@@ -528,7 +528,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
 
                       {/* Quick Food Vector Slugs Palette */}
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        <span className="text-[11px] font-black text-gray-400 mr-1">Rápidos:</span>
+                        <span className="text-[11px] font-bold text-gray-400 mr-1">Rápidos:</span>
                         {AVAILABLE_FOOD_SLUGS.map((item) => (
                           <button
                             key={item.slug}
@@ -536,7 +536,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                             onClick={() => handleSelectEmoji(item.slug)}
                             className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-2xs border ${
                               formData.imagen === item.slug
-                                ? "bg-purple-100 dark:bg-purple-900/60 border-purple-500 scale-110 ring-2 ring-purple-300 text-purple-600"
+                                ? "bg-[#fff7f7] dark:bg-rose-950/50 border-[#e5636b] scale-105 ring-2 ring-[#fbdce0] text-[#bf3742] dark:text-rose-300"
                                 : "bg-white dark:bg-gray-850 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-750 text-gray-600 dark:text-gray-300"
                             }`}
                             title={item.label}
@@ -557,7 +557,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                     rows={2}
                     value={formData.descripcion}
                     onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                     placeholder="Detalles sobre esta adición..."
                   />
                 </div>
@@ -573,7 +573,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-xl shadow-md transition-colors cursor-pointer"
+                  className="flex items-center gap-2 px-5 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Guardar</span>
@@ -585,7 +585,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
               <div className="flex justify-end">
                 <button
                   onClick={handleCreateNew}
-                  className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-xl shadow-md transition-colors cursor-pointer"
+                  className="flex items-center gap-2 px-4 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Crear Adición</span>
@@ -599,38 +599,38 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                   No hay adiciones creadas
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {adiciones.map((adicion) => {
                     const isUrl = adicion.imagen && (adicion.imagen.startsWith("http") || adicion.imagen.startsWith("/"));
                     const emojiChar = getAdditionEmoji(adicion.nombre, adicion.imagen);
 
                     return (
-                      <div key={adicion.idAdicion} className="flex items-center gap-3.5 p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm hover:shadow-md transition-all">
+                      <div key={adicion.idAdicion} className="flex items-center gap-3.5 p-4 bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 rounded-2xl shadow-[0_1px_2px_rgba(28,25,26,0.03)] hover:border-[#fbdce0] hover:shadow-sm transition-all">
                         {isUrl ? (
-                          <img src={adicion.imagen} alt={adicion.nombre} className="w-12 h-12 rounded-xl object-cover border border-gray-200 dark:border-gray-700" />
+                          <img src={adicion.imagen} alt={adicion.nombre} className="w-12 h-12 rounded-xl object-cover border border-gray-200 dark:border-gray-700 shrink-0" />
                         ) : (
                           <FoodIconBadge name={adicion.imagen || adicion.nombre} size="md" />
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 dark:text-gray-100 truncate flex items-center gap-1.5">
-                            <span>{adicion.nombre}</span>
+                          <p className="font-bold text-sm text-gray-900 dark:text-gray-100 truncate">
+                            {adicion.nombre}
                           </p>
                           <p className="text-xs text-gray-500 font-medium truncate">Insumo: {adicion.insumo?.nombre || "General"}</p>
-                          <p className="text-sm font-extrabold text-purple-600 dark:text-purple-400">
+                          <p className="text-sm font-bold text-[#bf3742] dark:text-rose-300 tabular-nums mt-0.5">
                             +${Number(adicion.precio).toLocaleString("es-CO")}
                           </p>
                         </div>
-                        <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1 shrink-0">
                           <button
                             onClick={() => handleEdit(adicion)}
-                            className="p-2 text-gray-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-lg transition-colors cursor-pointer"
+                            className="p-2 text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors cursor-pointer"
                             title="Editar adición"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDelete(adicion.idAdicion)}
-                            className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors cursor-pointer"
+                            className="p-2 text-gray-500 hover:text-[#bf3742] hover:bg-[#fff7f7] dark:hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer"
                             title="Eliminar adición"
                           >
                             <Trash2 className="w-4 h-4" />

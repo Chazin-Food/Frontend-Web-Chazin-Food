@@ -861,7 +861,7 @@ export function VentasReportesView({
               onClick={() => setVistaTemporal("historico")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 vistaTemporal === "historico"
-                  ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs"
+                  ? "bg-white dark:bg-gray-700 text-[#d2414c] shadow-xs"
                   : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
             >
@@ -873,7 +873,7 @@ export function VentasReportesView({
               onClick={() => setVistaTemporal("semanal")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 vistaTemporal === "semanal"
-                  ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs"
+                  ? "bg-white dark:bg-gray-700 text-[#d2414c] shadow-xs"
                   : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
             >
@@ -885,7 +885,7 @@ export function VentasReportesView({
               onClick={() => setVistaTemporal("fechas")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 vistaTemporal === "fechas"
-                  ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs"
+                  ? "bg-white dark:bg-gray-700 text-[#d2414c] shadow-xs"
                   : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
             >
@@ -906,7 +906,7 @@ export function VentasReportesView({
           <button
             type="button"
             onClick={handleExportPDF}
-            className="px-3.5 py-2 bg-[#c95454] hover:bg-[#ad4242] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer shrink-0"
+            className="px-3.5 py-2 bg-[#d2414c] hover:bg-[#bf3742] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer shrink-0"
           >
             <FileText className="w-4 h-4" />
             <span>PDF con Logo</span>
@@ -922,10 +922,10 @@ export function VentasReportesView({
             onClick={() => setFiltersOpen((o) => !o)}
             className="flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-100 cursor-pointer"
           >
-            <Filter className="w-4 h-4 text-[#c95454]" />
+            <Filter className="w-4 h-4 text-[#d2414c]" />
             <span>Filtros Específicos del Reporte</span>
             {activeFilterChips.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[#c95454] text-white text-[10px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] font-extrabold">
                 {activeFilterChips.length}
               </span>
             )}
@@ -943,7 +943,7 @@ export function VentasReportesView({
               <button
                 type="button"
                 onClick={clearReportFilters}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#c95454] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#d2414c] hover:underline cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Limpiar filtros</span>
@@ -967,7 +967,7 @@ export function VentasReportesView({
                     value={busqueda}
                     onChange={(e) => setBusqueda(e.target.value)}
                     placeholder="Ej: VEN-0024, María, Hamburguesa Clásica..."
-                    className="w-full pl-9 pr-8 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454]"
+                    className="w-full pl-9 pr-8 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
                   />
                   {busqueda && (
                     <button
@@ -991,7 +991,7 @@ export function VentasReportesView({
                   value={fechaInicio}
                   max={fechaFin || undefined}
                   onChange={(e) => setFechaInicio(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454]"
+                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
                 />
               </div>
 
@@ -1005,7 +1005,7 @@ export function VentasReportesView({
                   value={fechaFin}
                   min={fechaInicio || undefined}
                   onChange={(e) => setFechaFin(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454]"
+                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
                 />
               </div>
 
@@ -1017,7 +1017,7 @@ export function VentasReportesView({
                 <select
                   value={producto}
                   onChange={(e) => setProducto(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454] cursor-pointer"
+                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c] cursor-pointer"
                 >
                   <option value="Todos">Todos los productos ({productosDisponibles.length})</option>
                   {productosDisponibles.map((pName) => (
@@ -1036,7 +1036,7 @@ export function VentasReportesView({
                 <select
                   value={origen}
                   onChange={(e) => setOrigen(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454] cursor-pointer"
+                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c] cursor-pointer"
                 >
                   <option value="Todos">Todos los canales</option>
                   <option value="ONLINE">Venta Online (Web)</option>
@@ -1052,7 +1052,7 @@ export function VentasReportesView({
                 <select
                   value={metodoPago}
                   onChange={(e) => setMetodoPago(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454] cursor-pointer"
+                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c] cursor-pointer"
                 >
                   <option value="Todos">Todos los métodos</option>
                   <option value="Wompi">Wompi (En Línea)</option>
@@ -1070,7 +1070,7 @@ export function VentasReportesView({
                 <select
                   value={tipoEntrega}
                   onChange={(e) => setTipoEntrega(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454] cursor-pointer"
+                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c] cursor-pointer"
                 >
                   <option value="Todos">Todas las modalidades</option>
                   <option value="Domicilio">Domicilio</option>
@@ -1086,7 +1086,7 @@ export function VentasReportesView({
                 <select
                   value={estadoDevolucion}
                   onChange={(e) => setEstadoDevolucion(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454] cursor-pointer"
+                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c] cursor-pointer"
                 >
                   <option value="Todos">Todas las ventas</option>
                   <option value="con_devolucion">Solo ventas con devolución</option>
@@ -1102,7 +1102,7 @@ export function VentasReportesView({
                 <select
                   value={fidelidad}
                   onChange={(e) => setFidelidad(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454] cursor-pointer"
+                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c] cursor-pointer"
                 >
                   <option value="Todos">Todos los niveles</option>
                   <option value="VIP">VIP (15%)</option>
@@ -1124,7 +1124,7 @@ export function VentasReportesView({
                     placeholder="Mínimo ej: 15000"
                     value={montoMin}
                     onChange={(e) => setMontoMin(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454]"
+                    className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
                   />
                   <input
                     type="number"
@@ -1132,7 +1132,7 @@ export function VentasReportesView({
                     placeholder="Máximo ej: 120000"
                     value={montoMax}
                     onChange={(e) => setMontoMax(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#c95454]"
+                    className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
                   />
                 </div>
               </div>
@@ -1149,7 +1149,7 @@ export function VentasReportesView({
                     <button
                       type="button"
                       onClick={chip.clear}
-                      className="text-gray-400 hover:text-[#c95454] cursor-pointer"
+                      className="text-gray-400 hover:text-[#d2414c] cursor-pointer"
                       aria-label={`Quitar filtro ${chip.label}`}
                     >
                       <X className="w-3 h-3" />
@@ -1270,7 +1270,7 @@ export function VentasReportesView({
             />
             <Legend wrapperStyle={{ fontSize: "11px" }} />
             <Bar dataKey="ventas" name="Ingresos Netos" fill="#3d9a72" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="reembolsos" name="Reembolsos" fill="#c95454" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="reembolsos" name="Reembolsos" fill="#d2414c" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

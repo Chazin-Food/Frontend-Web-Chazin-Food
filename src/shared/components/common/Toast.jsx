@@ -62,10 +62,10 @@ export function Toast({
     },
     error: {
       icon: XCircle,
-      accentBar: "bg-[#c95454]",
-      iconPill: "bg-[#fff5f5] dark:bg-red-950/50 text-[#c95454] dark:text-red-300 border border-[#f7d4d4] dark:border-red-900/50",
+      accentBar: "bg-[#d2414c]",
+      iconPill: "bg-[#fff5f5] dark:bg-red-950/50 text-[#d2414c] dark:text-red-300 border border-[#fbdce0] dark:border-red-900/50",
       progressTrack: "bg-[#fff5f5] dark:bg-red-950/30",
-      progressFill: "bg-[#c95454]/85"
+      progressFill: "bg-[#d2414c]/85"
     },
     warning: {
       icon: AlertTriangle,
@@ -181,7 +181,7 @@ export function Toast({
                 className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 flex items-center gap-1 transition cursor-pointer"
                 title="Haz clic para ver la siguiente notificación detrás"
               >
-                <Layers className="w-3 h-3 text-[#c95454] dark:text-red-300" />
+                <Layers className="w-3 h-3 text-[#d2414c] dark:text-red-300" />
                 <span>1 de {totalToasts}</span>
               </button>
             )}
@@ -202,7 +202,7 @@ export function Toast({
                   action.onClick();
                   handleClose();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[#c95454] hover:bg-[#ad4242] text-white shadow-2xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[#d2414c] hover:bg-[#bf3742] text-white shadow-2xs transition-colors cursor-pointer"
               >
                 {action.label}
               </button>

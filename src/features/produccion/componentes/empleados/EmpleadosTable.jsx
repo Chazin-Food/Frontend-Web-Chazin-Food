@@ -275,7 +275,7 @@ export function EmpleadosTable({
                       <button
                         onClick={() => onDelete && onDelete(emp)}
                         title="Enviar a papelera"
-                        className="p-2 text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#ad4242] dark:hover:text-red-400 rounded-xl transition-colors cursor-pointer"
+                        className="p-2 text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#bf3742] dark:hover:text-red-400 rounded-xl transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

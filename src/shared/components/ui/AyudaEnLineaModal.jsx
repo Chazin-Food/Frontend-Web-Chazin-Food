@@ -264,7 +264,7 @@ export function AyudaEnLineaModal({
         {/* Header */}
         <div className="px-5 py-4 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#ad4242] dark:text-red-300 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#bf3742] dark:text-red-300 flex items-center justify-center shrink-0">
               <HelpCircle className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -295,7 +295,7 @@ export function AyudaEnLineaModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar tema de ayuda (ej: Wompi, devoluciones, Excel, contratos, stock, homónimos)..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs sm:text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#c95454]/30 focus:border-[#c95454]"
+              className="w-full pl-10 pr-4 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs sm:text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#d2414c]/30 focus:border-[#d2414c]"
             />
           </div>
         </div>
@@ -317,7 +317,7 @@ export function AyudaEnLineaModal({
                     onClick={() => setSelectedId(mod.id)}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition-all shrink-0 md:shrink cursor-pointer ${
                       active
-                        ? "bg-red-50 dark:bg-red-950/40 text-[#ad4242] dark:text-red-300 border border-red-200/80 dark:border-red-900/50 shadow-2xs"
+                        ? "bg-red-50 dark:bg-red-950/40 text-[#bf3742] dark:text-red-300 border border-red-200/80 dark:border-red-900/50 shadow-2xs"
                         : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
                     }`}
                   >
@@ -334,7 +334,7 @@ export function AyudaEnLineaModal({
             {activeModule && (
               <>
                 <div className="flex items-start gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#fff5f5] dark:bg-red-950/40 text-[#ad4242] dark:text-red-400 border border-[#f5d5d5] dark:border-red-900/40 flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-2xl bg-[#fff5f5] dark:bg-red-950/40 text-[#bf3742] dark:text-red-400 border border-[#f5d5d5] dark:border-red-900/40 flex items-center justify-center shrink-0">
                     <ActiveIcon className="w-5 h-5" />
                   </div>
                   <div>
@@ -352,7 +352,7 @@ export function AyudaEnLineaModal({
 
                 <div className="space-y-2.5">
                   <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-[#ad4242]" />
+                    <BookOpen className="w-3.5 h-3.5 text-[#bf3742]" />
                     <span>Paso a paso</span>
                   </h4>
                   <ol className="space-y-2">
@@ -361,7 +361,7 @@ export function AyudaEnLineaModal({
                         key={idx}
                         className="flex items-start gap-2.5 p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed"
                       >
-                        <span className="w-5 h-5 rounded-full bg-[#1c191a] dark:bg-[#c95454] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="w-5 h-5 rounded-full bg-[#1c191a] dark:bg-[#d2414c] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
                         <span>{step}</span>
@@ -399,7 +399,7 @@ export function AyudaEnLineaModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-[#1c191a] hover:bg-gray-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white font-bold text-xs transition cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#1c191a] hover:bg-gray-800 dark:bg-[#d2414c] dark:hover:bg-[#bf3742] text-white font-bold text-xs transition cursor-pointer"
           >
             Entendido
           </button>

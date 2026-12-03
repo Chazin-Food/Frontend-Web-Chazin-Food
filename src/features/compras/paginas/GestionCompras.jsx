@@ -155,7 +155,7 @@ export function GestionCompras() {
       title: "Compras Anuladas",
       value: stats.anuladas,
       subtext: "canceladas",
-      subtextColor: "text-[#ad4242] dark:text-rose-300",
+      subtextColor: "text-[#bf3742] dark:text-rose-300",
       icon: XCircle,
       bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
       iconColor: "text-slate-600 dark:text-slate-300"
@@ -298,7 +298,7 @@ export function GestionCompras() {
             Filtros activos:
           </span>
           {filterEstado !== "Todos" && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#c95454] border border-red-200 dark:border-red-900/60 font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#d2414c] border border-red-200 dark:border-red-900/60 font-medium">
               <span>Estado: {filterEstado === "RECIBIDA" ? "Confirmadas" : filterEstado}</span>
               <button
                 type="button"

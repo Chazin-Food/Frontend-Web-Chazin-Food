@@ -36,7 +36,7 @@ export const BRAND_REPORT_CSS = `
     gap: 16px;
     padding-bottom: 14px;
     margin-bottom: 18px;
-    border-bottom: 2.5px solid #c95454;
+    border-bottom: 2.5px solid #d2414c;
   }
   .brand-identity {
     display: flex;
@@ -69,7 +69,7 @@ export const BRAND_REPORT_CSS = `
     letter-spacing: -0.02em;
   }
   .brand-title-group h1 .accent {
-    color: #c95454;
+    color: #d2414c;
   }
   .brand-subtitle {
     margin: 2px 0 0 0;
@@ -192,7 +192,7 @@ export const BRAND_REPORT_CSS = `
     background: #d1fae5;
     color: #065f46;
   }
-  .badge-rose { background: #ffe4e6; color: #c95454; }
+  .badge-rose { background: #ffe4e6; color: #d2414c; }
   .badge-amber { background: #fef3c7; color: #92400e; }
   .badge-blue { background: #dbeafe; color: #1e40af; }
   .brand-footer {

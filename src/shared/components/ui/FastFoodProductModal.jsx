@@ -207,7 +207,7 @@ export const getDrinkBrandMeta = (name = "") => {
   if (n.includes("cristal") || n.includes("agua")) {
     return { color: "#0284C7", badge: "100% Pura", badgeColor: "bg-sky-600 text-white", marca: "Postobón" };
   }
-  return { color: "#c95454", badge: "Refrescante", badgeColor: "bg-red-500 text-white", marca: "Bebida Chazin" };
+  return { color: "#d2414c", badge: "Refrescante", badgeColor: "bg-red-500 text-white", marca: "Bebida Chazin" };
 };
 
 export const isWaterProduct = (item) => {
@@ -1906,8 +1906,8 @@ export function FastFoodProductModal({
       : `También en este evento (${tipoLabel})`;
 
     return (
-      <div className="pt-2.5 border-t border-[#c95454]/20 dark:border-rose-800/45 space-y-2">
-        <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#ad4242] dark:text-rose-300">
+      <div className="pt-2.5 border-t border-[#d2414c]/20 dark:border-rose-800/45 space-y-2">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#bf3742] dark:text-rose-300">
           {sectionHeading}
         </p>
         <div className="flex flex-wrap gap-1.5">
@@ -1936,10 +1936,10 @@ export function FastFoodProductModal({
                 className={`group inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all text-left ${
                   item.agotado
                     ? "bg-white/60 dark:bg-gray-900/50 text-slate-500 dark:text-gray-400 border-slate-300/70 dark:border-gray-700"
-                    : "bg-white/95 dark:bg-gray-900/85 text-[#ad4242] dark:text-rose-200 border-[#c95454]/30 dark:border-rose-700/60 shadow-2xs"
+                    : "bg-white/95 dark:bg-gray-900/85 text-[#bf3742] dark:text-rose-200 border-[#d2414c]/30 dark:border-rose-700/60 shadow-2xs"
                 } ${
                   canRedirect
-                    ? "hover:bg-[#ad4242] hover:text-white hover:border-[#ad4242] dark:hover:bg-[#c95454] dark:hover:text-white cursor-pointer active:scale-95"
+                    ? "hover:bg-[#bf3742] hover:text-white hover:border-[#bf3742] dark:hover:bg-[#d2414c] dark:hover:text-white cursor-pointer active:scale-95"
                     : "cursor-default"
                 }`}
               >
@@ -2771,7 +2771,7 @@ export function FastFoodProductModal({
     onClose();
   };
 
-  const ambientGlowColor = isDrink ? brandMeta.color : "#c95454";
+  const ambientGlowColor = isDrink ? brandMeta.color : "#d2414c";
 
   const hasRealRatings = reviewsData.total > 0;
   const effectiveRating = hasRealRatings ? reviewsData.promedio : Number(ratingsInfo?.promedio || 0);
@@ -2818,7 +2818,7 @@ export function FastFoodProductModal({
       role="alert"
       className="flex items-start gap-2 rounded-xl border border-red-200 dark:border-red-800/70 bg-red-50 dark:bg-red-950/45 px-3 py-2 text-[11.5px] font-bold text-red-700 dark:text-red-300 shadow-2xs animate-in fade-in duration-150"
     >
-      <AlertCircle className="w-4 h-4 text-[#c95454] dark:text-red-400 shrink-0 mt-0.5" />
+      <AlertCircle className="w-4 h-4 text-[#d2414c] dark:text-red-400 shrink-0 mt-0.5" />
       <span className="leading-snug">{stockLimitAlert}</span>
     </div>
   ) : liveSharedLimitBanner;
@@ -2832,7 +2832,7 @@ export function FastFoodProductModal({
               <div
                 className="absolute inset-0 pointer-events-none transition-colors duration-500"
                 style={{
-                  background: `radial-gradient(ellipse at 50% 42%, rgba(201, 84, 84, 0.11) 0%, rgba(255, 255, 255, 0.5) 55%, transparent 78%)`
+                  background: `radial-gradient(ellipse at 50% 42%, rgba(210, 65, 76, 0.11) 0%, rgba(255, 255, 255, 0.5) 55%, transparent 78%)`
                 }}
               />
             )}
@@ -2840,12 +2840,12 @@ export function FastFoodProductModal({
             {/* Top-Left Unified Frosted Badges Row */}
             <div className={`relative z-20 pt-3.5 px-3.5 sm:px-4 ${asPage ? "" : "pr-14"} flex flex-wrap items-center gap-2`}>
               <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-gray-900/85 backdrop-blur-md text-gray-800 dark:text-gray-100 border border-gray-200/80 dark:border-gray-700/80 text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap">
-                <FoodIcon name={producto.nombre} category={producto.categoria} size={14} stroke={2} className="text-[#c95454] shrink-0" />
+                <FoodIcon name={producto.nombre} category={producto.categoria} size={14} stroke={2} className="text-[#d2414c] shrink-0" />
                 <span>{producto.categoria || "Plato Especial"}</span>
               </span>
               {eventInfo && (
-                <span className="px-3 py-1 rounded-full bg-[#fff5f5]/95 dark:bg-red-950/85 text-[#ad4242] dark:text-red-200 border border-[#f5d5d5] dark:border-red-800/60 font-bold text-[11px] shadow-2xs inline-flex items-center gap-1.5 backdrop-blur-xs whitespace-nowrap">
-                  <Sparkles className="w-3.5 h-3.5 text-[#c95454] dark:text-red-300 shrink-0" />
+                <span className="px-3 py-1 rounded-full bg-[#fff5f5]/95 dark:bg-red-950/85 text-[#bf3742] dark:text-red-200 border border-[#f5d5d5] dark:border-red-800/60 font-bold text-[11px] shadow-2xs inline-flex items-center gap-1.5 backdrop-blur-xs whitespace-nowrap">
+                  <Sparkles className="w-3.5 h-3.5 text-[#d2414c] dark:text-red-300 shrink-0" />
                   <span>
                     {eventInfo.nombre}
                     {eventInfo.tipo === "Descuento" && eventInfo.discountPercent
@@ -2862,7 +2862,7 @@ export function FastFoodProductModal({
               )}
               {eventInfo && (eventInfo.vigencia?.label || eventInfo.formattedDate) && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 dark:bg-gray-900/85 text-gray-600 dark:text-gray-300 backdrop-blur-md border border-gray-200/80 dark:border-gray-700/80 shadow-2xs whitespace-nowrap">
-                  <Clock className="w-3 h-3 text-[#c95454] shrink-0" />
+                  <Clock className="w-3 h-3 text-[#d2414c] shrink-0" />
                   <span>{eventInfo.vigencia?.label || `Hasta ${eventInfo.formattedDate}`}</span>
                 </span>
               )}
@@ -2895,7 +2895,7 @@ export function FastFoodProductModal({
                 />
               ) : (
                 <div className="flex items-center justify-center w-28 h-28 rounded-3xl bg-white/90 dark:bg-gray-800/80 border border-[#f5d5d5] dark:border-gray-700 shadow-sm">
-                  <FoodIcon name={producto.nombre} category={producto.categoria} size={58} stroke={1.75} className="text-[#c95454]" />
+                  <FoodIcon name={producto.nombre} category={producto.categoria} size={58} stroke={1.75} className="text-[#d2414c]" />
                 </div>
               )}
             </div>
@@ -2912,12 +2912,12 @@ export function FastFoodProductModal({
                 </h2>
                 {isDrink && (
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fff5f5] dark:bg-red-950/40 text-[#ad4242] dark:text-red-300 border border-[#f5d5d5] dark:border-red-900/40">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fff5f5] dark:bg-red-950/40 text-[#bf3742] dark:text-red-300 border border-[#f5d5d5] dark:border-red-900/40">
                       {brandMeta.badge}
                     </span>
                     {drinkHasSizes && (
                       <span className="text-xs text-gray-500 dark:text-gray-400 font-semibold flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#c95454]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#d2414c]" />
                         <span>{selectedSizeObj.title}</span>
                       </span>
                     )}
@@ -2932,7 +2932,7 @@ export function FastFoodProductModal({
                     ${originalPrice.toLocaleString("es-CO")}
                   </span>
                 )}
-                <span className="text-base sm:text-xl font-black text-[#ad4242] dark:text-red-300 tabular-nums">
+                <span className="text-base sm:text-xl font-black text-[#bf3742] dark:text-red-300 tabular-nums">
                   ${basePrice.toLocaleString("es-CO")}
                 </span>
               </div>
@@ -2965,7 +2965,7 @@ export function FastFoodProductModal({
                 </>
               )}
               <span className="h-3 w-px bg-gray-200 dark:bg-gray-700 mx-0.5" />
-              <span className="text-[11px] text-[#ad4242] dark:text-red-300 font-bold hover:underline">
+              <span className="text-[11px] text-[#bf3742] dark:text-red-300 font-bold hover:underline">
                 {isReadOnlyReviews ? "Ver opiniones" : "Calificar"}
               </span>
             </button>
@@ -2983,8 +2983,8 @@ export function FastFoodProductModal({
               </span>
 
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700/70 shadow-2xs whitespace-nowrap" title="Disponibilidad en tiempo real">
-                <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${stockMax > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-[#ad4242]"}`} />
-                <span className={stockMax > 0 ? "text-emerald-700 dark:text-emerald-400 font-bold tabular-nums" : "text-[#ad4242] font-bold"}>
+                <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${stockMax > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-[#bf3742]"}`} />
+                <span className={stockMax > 0 ? "text-emerald-700 dark:text-emerald-400 font-bold tabular-nums" : "text-[#bf3742] font-bold"}>
                   {stockMax > 0 ? `${liveRemainingMainStock} disp.` : "Agotado"}
                 </span>
               </span>
@@ -2994,7 +2994,7 @@ export function FastFoodProductModal({
           {/* ═══ DESCRIPCIÓN COMPLETA DEL PLATILLO (ESTILO EDITORIAL SERENO) ═══ */}
           {(displayDescription || (!isDrink && activeVariantSummary?.especificaciones)) && (
             <div className="mx-4 sm:mx-6 mt-3.5 mb-2.5 p-3.5 sm:p-4 rounded-2xl bg-[#faf8f8] dark:bg-gray-800/50 border border-gray-200/80 dark:border-gray-700/70 flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#ad4242] dark:text-red-300 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-red-950/40 border border-[#f5d5d5] dark:border-red-900/40 text-[#bf3742] dark:text-red-300 flex items-center justify-center shrink-0 mt-0.5">
                 <UtensilsCrossed className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
@@ -3061,7 +3061,7 @@ export function FastFoodProductModal({
               </div>
 
               {/* Grid simétrico y perfectamente balanceado en altura */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 pt-3 border-t border-[#c95454]/20 dark:border-rose-800/50">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 pt-3 border-t border-[#d2414c]/20 dark:border-rose-800/50">
                 {(() => {
                   const eventToppings = parseEventoInsumos(eventInfo);
                   const isToppingType =
@@ -3071,8 +3071,8 @@ export function FastFoodProductModal({
 
                   if (isToppingType) {
                     return (
-                      <div className="p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#c95454]/25 dark:border-rose-900/50 sm:col-span-2 flex flex-col justify-center text-center shadow-2xs">
-                        <p className="text-[10px] sm:text-[11px] text-[#ad4242] dark:text-rose-300 font-bold uppercase tracking-wider mb-0.5">
+                      <div className="p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#d2414c]/25 dark:border-rose-900/50 sm:col-span-2 flex flex-col justify-center text-center shadow-2xs">
+                        <p className="text-[10px] sm:text-[11px] text-[#bf3742] dark:text-rose-300 font-bold uppercase tracking-wider mb-0.5">
                           Toppings Incluidos Sin Costo
                         </p>
                         <p className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400 break-words">
@@ -3086,26 +3086,26 @@ export function FastFoodProductModal({
 
                   return (
                     <>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#c95454]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#d2414c]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
                         <p className="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 font-semibold mb-0.5">Ahorro Directo</p>
                         <p className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
                           {eventInfo.savings > 0 ? `$${eventInfo.savings.toLocaleString('es-CO')} (-${eventInfo.discountPercent}%)` : `${eventInfo.discountPercent}% OFF`}
                         </p>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#c95454]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#d2414c]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
                         <p className="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 font-semibold mb-0.5">
                           {eventToppings.length > 0 ? "Topping Extra" : "Receta Exclusiva"}
                         </p>
-                        <p className="text-xs sm:text-sm font-black text-[#ad4242] dark:text-rose-200 truncate">
+                        <p className="text-xs sm:text-sm font-black text-[#bf3742] dark:text-rose-200 truncate">
                           {eventToppings.length > 0 ? formatEventoToppingsText(eventToppings) : "100% Gourmet"}
                         </p>
                       </div>
                     </>
                   );
                 })()}
-                <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#c95454]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-white/90 dark:bg-gray-800/90 border border-[#d2414c]/20 dark:border-rose-900/40 flex flex-col justify-center text-center shadow-2xs min-h-[66px]">
                   <p className="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 font-semibold mb-0.5">Disponibilidad</p>
-                  <p className={`text-xs sm:text-sm font-black ${eventInfo.vigencia?.urgente ? 'text-rose-600 dark:text-rose-400 animate-pulse' : 'text-[#ad4242] dark:text-rose-300'}`}>
+                  <p className={`text-xs sm:text-sm font-black ${eventInfo.vigencia?.urgente ? 'text-rose-600 dark:text-rose-400 animate-pulse' : 'text-[#bf3742] dark:text-rose-300'}`}>
                     {eventInfo.vigencia?.label || (eventInfo.formattedDate || "Limitada")}
                   </p>
                   {eventInfo.formattedDate && eventInfo.vigencia?.diasRestantes > 0 && (
@@ -3129,7 +3129,7 @@ export function FastFoodProductModal({
                       onClick={() => setActiveTab("presentacion")}
                       className={`flex-1 min-w-0 py-2 px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap ${
                         activeTab === "presentacion"
-                          ? "bg-white dark:bg-gray-900 text-[#c95454] dark:text-red-400 shadow-sm"
+                          ? "bg-white dark:bg-gray-900 text-[#d2414c] dark:text-red-400 shadow-sm"
                           : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                       }`}
                     >
@@ -3138,7 +3138,7 @@ export function FastFoodProductModal({
                       <span
                         className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black leading-none whitespace-nowrap inline-flex items-center justify-center transition-colors ${
                           activeTab === "presentacion"
-                            ? "bg-[#c95454] text-white shadow-xs"
+                            ? "bg-[#d2414c] text-white shadow-xs"
                             : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
                         }`}
                       >
@@ -3153,14 +3153,14 @@ export function FastFoodProductModal({
                     onClick={() => setActiveTab("resenas")}
                     className={`flex-1 min-w-0 py-2 px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none whitespace-nowrap ${
                       activeTab === "resenas"
-                        ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-300 shadow-sm"
+                        ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-red-300 shadow-sm"
                         : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                     }`}
                   >
                     <Star className="w-3.5 h-3.5 fill-[#be8636] text-[#be8636] shrink-0" />
                     <span>Reseñas</span>
                     {effectiveReviewsTotal > 0 && (
-                      <span className="shrink-0 min-w-[16px] px-1.5 py-0.5 rounded-full bg-[#c95454] text-white text-[10px] flex items-center justify-center font-bold leading-none whitespace-nowrap">
+                      <span className="shrink-0 min-w-[16px] px-1.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] flex items-center justify-center font-bold leading-none whitespace-nowrap">
                         {effectiveReviewsTotal}
                       </span>
                     )}
@@ -3175,7 +3175,7 @@ export function FastFoodProductModal({
                       onClick={() => setActiveTab("personalizar")}
                       className={`flex-1 py-2 px-2 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none whitespace-nowrap shrink-0 ${
                         activeTab === "personalizar"
-                          ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-300 shadow-sm"
+                          ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-red-300 shadow-sm"
                           : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                       }`}
                     >
@@ -3188,7 +3188,7 @@ export function FastFoodProductModal({
                             : "Mise & Place"}
                       </span>
                       {removedIngredients.length > 0 && (
-                        <span className="shrink-0 min-w-[16px] px-1 py-0.5 rounded-full bg-[#c95454] text-white text-[9.5px] flex items-center justify-center font-bold leading-none whitespace-nowrap">
+                        <span className="shrink-0 min-w-[16px] px-1 py-0.5 rounded-full bg-[#d2414c] text-white text-[9.5px] flex items-center justify-center font-bold leading-none whitespace-nowrap">
                           -{removedIngredients.length}
                         </span>
                       )}
@@ -3200,14 +3200,14 @@ export function FastFoodProductModal({
                     onClick={() => setActiveTab("adiciones")}
                     className={`flex-1 min-w-0 py-2 px-1 sm:px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none whitespace-nowrap ${
                       activeTab === "adiciones"
-                        ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-300 shadow-sm"
+                        ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-red-300 shadow-sm"
                         : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                     }`}
                   >
                     <Flame className="w-3.5 h-3.5 shrink-0" />
                     <span>Adiciones</span>
                     {selectedAdditions.length > 0 && (
-                      <span className="shrink-0 min-w-[16px] px-1 py-0.5 rounded-full bg-[#c95454] text-white text-[9.5px] flex items-center justify-center font-bold leading-none whitespace-nowrap">
+                      <span className="shrink-0 min-w-[16px] px-1 py-0.5 rounded-full bg-[#d2414c] text-white text-[9.5px] flex items-center justify-center font-bold leading-none whitespace-nowrap">
                         {selectedAdditions.length}
                       </span>
                     )}
@@ -3219,9 +3219,9 @@ export function FastFoodProductModal({
                       onClick={() => setActiveTab("bebidas")}
                       className={`flex-1 min-w-0 py-2 px-1 sm:px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none whitespace-nowrap ${
                         activeTab === "bebidas"
-                          ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-300 shadow-sm"
+                          ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-red-300 shadow-sm"
                           : isComboWithDrinks && !isComboDrinkComplete
-                          ? "text-[#ad4242] dark:text-red-300 bg-[#fff5f5] dark:bg-red-950/30"
+                          ? "text-[#bf3742] dark:text-red-300 bg-[#fff5f5] dark:bg-red-950/30"
                           : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                       }`}
                     >
@@ -3229,12 +3229,12 @@ export function FastFoodProductModal({
                       <span className="truncate">{isComboWithDrinks ? "Bebidas Combo" : "Bebidas"}</span>
                       {isComboWithDrinks ? (
                         <span className={`shrink-0 min-w-[16px] px-1 py-0.5 rounded-full text-[9.5px] flex items-center justify-center font-bold leading-none whitespace-nowrap ${
-                          isComboDrinkComplete ? "bg-emerald-600 text-white" : "bg-[#c95454] text-white"
+                          isComboDrinkComplete ? "bg-emerald-600 text-white" : "bg-[#d2414c] text-white"
                         }`}>
                           {totalSelectedDrinkQty}/{requiredDrinkCount}
                         </span>
                       ) : selectedDrinks.length > 0 ? (
-                        <span className="shrink-0 min-w-[16px] px-1 py-0.5 rounded-full bg-[#c95454] text-white text-[9.5px] flex items-center justify-center font-bold leading-none whitespace-nowrap">
+                        <span className="shrink-0 min-w-[16px] px-1 py-0.5 rounded-full bg-[#d2414c] text-white text-[9.5px] flex items-center justify-center font-bold leading-none whitespace-nowrap">
                           {selectedDrinks.length}
                         </span>
                       ) : null}
@@ -3246,7 +3246,7 @@ export function FastFoodProductModal({
                     onClick={() => setActiveTab("resenas")}
                     className={`flex-1 min-w-0 py-2 px-1 sm:px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none whitespace-nowrap ${
                       activeTab === "resenas"
-                        ? "bg-white dark:bg-gray-900 text-[#ad4242] dark:text-red-300 shadow-sm"
+                        ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-red-300 shadow-sm"
                         : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                     }`}
                   >
@@ -3309,7 +3309,7 @@ export function FastFoodProductModal({
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-gray-800/80 border border-slate-200/90 dark:border-gray-700 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-[#c95454]/10 text-[#c95454] dark:text-red-400 flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-[#d2414c]/10 text-[#d2414c] dark:text-red-400 flex items-center justify-center shrink-0">
                       <Pencil className="w-3.5 h-3.5" />
                     </span>
                     <div className="min-w-0">
@@ -3350,7 +3350,7 @@ export function FastFoodProductModal({
                       }}
                       className={`px-3 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer text-left flex items-center justify-between gap-2 ${
                         splitSingleUnit
-                          ? "bg-[#c95454] border-[#c95454] text-white shadow-2xs"
+                          ? "bg-[#d2414c] border-[#d2414c] text-white shadow-2xs"
                           : "bg-white dark:bg-gray-900 border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300"
                       }`}
                     >
@@ -3369,7 +3369,7 @@ export function FastFoodProductModal({
                       <button
                         type="button"
                         onClick={() => setShowAllSwitchCategories((prev) => !prev)}
-                        className="text-[11px] font-bold text-[#c95454] dark:text-red-400 hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-[#d2414c] dark:text-red-400 hover:underline cursor-pointer"
                       >
                         {showAllSwitchCategories ? "Solo misma categoría" : "Ver todo el menú"}
                       </button>
@@ -3390,7 +3390,7 @@ export function FastFoodProductModal({
                             }}
                             className={`shrink-0 w-44 p-2 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
                               isCurrentProd
-                                ? "bg-white dark:bg-gray-900 border-[#c95454] ring-1 ring-[#c95454]/30 shadow-2xs"
+                                ? "bg-white dark:bg-gray-900 border-[#d2414c] ring-1 ring-[#d2414c]/30 shadow-2xs"
                                 : "bg-white/90 dark:bg-gray-900/70 border-slate-200/80 dark:border-gray-700 hover:border-slate-300"
                             }`}
                           >
@@ -3411,7 +3411,7 @@ export function FastFoodProductModal({
                               <p className="text-[11px] font-bold text-slate-900 dark:text-gray-100 truncate">
                                 {cand.nombre}
                               </p>
-                              <p className="text-[10.5px] font-extrabold text-[#c95454] dark:text-red-400 tabular-nums">
+                              <p className="text-[10.5px] font-extrabold text-[#d2414c] dark:text-red-400 tabular-nums">
                                 ${Number(cand.precio || 0).toLocaleString("es-CO")}
                               </p>
                             </div>
@@ -3449,7 +3449,7 @@ export function FastFoodProductModal({
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                     <div>
                       <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 flex items-center gap-1.5 uppercase tracking-wide">
-                        <Layers className="w-4 h-4 text-[#c95454]" />
+                        <Layers className="w-4 h-4 text-[#d2414c]" />
                         Tamaño & Presentación
                       </h3>
                       <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -3458,7 +3458,7 @@ export function FastFoodProductModal({
                           : "Selecciona el tamaño ideal para refrescarte:"}
                       </p>
                     </div>
-                    <span className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-[#c95454] dark:text-red-400 border border-red-200 dark:border-red-900/40 whitespace-nowrap shrink-0">
+                    <span className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-[#d2414c] dark:text-red-400 border border-red-200 dark:border-red-900/40 whitespace-nowrap shrink-0">
                       {selectedSizeObj.label}
                     </span>
                   </div>
@@ -3480,7 +3480,7 @@ export function FastFoodProductModal({
                           onClick={() => handleSelectDrinkSize(size.id)}
                           className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer select-none relative flex flex-col justify-between group ${
                             isSelected
-                              ? "border-[#c95454] bg-red-50/70 dark:bg-red-950/30 shadow-md ring-2 ring-red-400/30 scale-[1.01]"
+                              ? "border-[#d2414c] bg-red-50/70 dark:bg-red-950/30 shadow-md ring-2 ring-red-400/30 scale-[1.01]"
                               : isSizeSoldOut
                                 ? "border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/50 opacity-75"
                                 : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750"
@@ -3513,7 +3513,7 @@ export function FastFoodProductModal({
                               </div>
                               <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${
                                 isSelected
-                                  ? "bg-[#c95454] text-white shadow-xs"
+                                  ? "bg-[#d2414c] text-white shadow-xs"
                                   : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
                               }`}>
                                 {size.tag}
@@ -3523,7 +3523,7 @@ export function FastFoodProductModal({
                             <div
                               className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all shrink-0 ${
                                 isSelected
-                                  ? "border-[#c95454] bg-[#c95454] text-white"
+                                  ? "border-[#d2414c] bg-[#d2414c] text-white"
                                   : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
                               }`}
                             >
@@ -3625,7 +3625,7 @@ export function FastFoodProductModal({
                             onClick={() => handleSelectDrinkFormula(variant)}
                             className={`p-3 rounded-2xl border text-xs flex items-center justify-between gap-3 transition-all cursor-pointer select-none active:scale-[0.99] ${
                               isSelected
-                                ? "border-[#c95454] bg-red-50/70 dark:bg-red-950/30 shadow-xs ring-2 ring-red-400/40"
+                                ? "border-[#d2414c] bg-red-50/70 dark:bg-red-950/30 shadow-xs ring-2 ring-red-400/40"
                                 : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-750"
                             }`}
                           >
@@ -3670,7 +3670,7 @@ export function FastFoodProductModal({
                             <div
                               className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
                                 isSelected
-                                  ? "border-[#c95454] bg-[#c95454] text-white"
+                                  ? "border-[#d2414c] bg-[#d2414c] text-white"
                                   : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
                               }`}
                             >
@@ -3694,7 +3694,7 @@ export function FastFoodProductModal({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-baseline gap-2">
                     <h3 className="text-sm font-black text-slate-900 dark:text-gray-100 flex items-center gap-1.5">
-                      <ChefHat className="w-4 h-4 text-[#c95454] dark:text-red-400" />
+                      <ChefHat className="w-4 h-4 text-[#d2414c] dark:text-red-400" />
                       <span>Personalización de Receta</span>
                     </h3>
                     <span className="text-xs text-slate-500 dark:text-gray-400">
@@ -3705,7 +3705,7 @@ export function FastFoodProductModal({
                     <button
                       type="button"
                       onClick={() => setRemovedIngredients([])}
-                      className="text-xs font-bold text-[#c95454] dark:text-red-400 hover:underline cursor-pointer"
+                      className="text-xs font-bold text-[#d2414c] dark:text-red-400 hover:underline cursor-pointer"
                     >
                       Restablecer receta original
                     </button>
@@ -3834,7 +3834,7 @@ export function FastFoodProductModal({
                             onClick={() => toggleRemoveIngredient(ing.nombre)}
                             className={`${asPage ? "p-2.5 rounded-xl" : "p-3 rounded-2xl"} border text-xs font-bold transition-all flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] select-none ${
                               isRemoved
-                                ? "border-[#c95454]/60 bg-red-50/60 dark:bg-red-950/30 text-[#ad4242] dark:text-red-300 shadow-2xs ring-1 ring-[#c95454]/25"
+                                ? "border-[#d2414c]/60 bg-red-50/60 dark:bg-red-950/30 text-[#bf3742] dark:text-red-300 shadow-2xs ring-1 ring-[#d2414c]/25"
                                 : ing.variantStatus?.isExtra
                                   ? "border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/40 dark:bg-emerald-950/20 text-slate-900 dark:text-gray-100 hover:bg-emerald-50/70"
                                   : "border-slate-200/90 dark:border-gray-700/80 bg-white dark:bg-gray-800/80 text-slate-800 dark:text-gray-200 hover:border-slate-300 dark:hover:border-gray-600 hover:bg-slate-50/70 dark:hover:bg-gray-800"
@@ -3843,7 +3843,7 @@ export function FastFoodProductModal({
                             <span className="flex items-center gap-2 min-w-0 flex-1">
                               <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                                 isRemoved
-                                  ? "bg-red-100 dark:bg-red-950/60 text-[#c95454] dark:text-red-400"
+                                  ? "bg-red-100 dark:bg-red-950/60 text-[#d2414c] dark:text-red-400"
                                   : "bg-slate-100 dark:bg-gray-700/80 text-slate-700 dark:text-gray-200"
                               }`}>
                                 <FoodIcon name={ing.icono || ing.nombre} size={15} stroke={1.75} />
@@ -3862,7 +3862,7 @@ export function FastFoodProductModal({
                             <span
                               className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 transition-colors ${
                                 isRemoved
-                                  ? "bg-[#c95454] text-white"
+                                  ? "bg-[#d2414c] text-white"
                                   : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50"
                               }`}
                             >
@@ -3881,9 +3881,9 @@ export function FastFoodProductModal({
 
                 {/* Banner de orden personalizada para cocina */}
                 {removedIngredients.length > 0 && (
-                  <div className="p-3 bg-red-50/70 dark:bg-red-950/25 rounded-2xl border border-[#c95454]/30 dark:border-red-900/50 flex items-center gap-2 text-xs">
-                    <Info className="w-4 h-4 text-[#c95454] dark:text-red-400 shrink-0" />
-                    <p className="text-[#ad4242] dark:text-red-300 font-bold">
+                  <div className="p-3 bg-red-50/70 dark:bg-red-950/25 rounded-2xl border border-[#d2414c]/30 dark:border-red-900/50 flex items-center gap-2 text-xs">
+                    <Info className="w-4 h-4 text-[#d2414c] dark:text-red-400 shrink-0" />
+                    <p className="text-[#bf3742] dark:text-red-300 font-bold">
                       Comanda a cocina:{" "}
                       <span className="underline">
                         Sin {removedIngredients.map((r) => r.toLowerCase()).join(", Sin ")}
@@ -3902,7 +3902,7 @@ export function FastFoodProductModal({
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-black text-slate-900 dark:text-gray-100 flex items-center gap-1.5">
-                          <ChefHat className="w-4 h-4 text-[#c95454] shrink-0" />
+                          <ChefHat className="w-4 h-4 text-[#d2414c] shrink-0" />
                           <span>
                             {comboRecipeInfo.isComboProd
                               ? (eventInfo ? "Composición del Combo Promocional" : "Composición del Combo")
@@ -3933,7 +3933,7 @@ export function FastFoodProductModal({
                           >
                             <div className="flex items-center justify-between gap-3">
                               <span className="flex items-center gap-2.5 min-w-0 flex-1 text-xs sm:text-[13px] font-bold text-slate-900 dark:text-gray-100 leading-snug">
-                                <span className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-gray-800 flex items-center justify-center shrink-0 text-[#c95454] dark:text-red-400">
+                                <span className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-gray-800 flex items-center justify-center shrink-0 text-[#d2414c] dark:text-red-400">
                                   <FoodIcon name={item.nombre} size={16} stroke={1.75} />
                                 </span>
                                 <span>{item.nombre}</span>
@@ -3964,7 +3964,7 @@ export function FastFoodProductModal({
                 {comboRecipeInfo.comboItems.length === 0 && comboRecipeInfo.steps.length > 0 && (
                   <div className="p-3.5 rounded-2xl bg-white dark:bg-gray-800/70 border border-slate-200 dark:border-gray-700 space-y-2">
                     <p className="text-xs font-black text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#c95454]" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#d2414c]" />
                       Preparación al momento en cocina
                     </p>
                     <ol className="space-y-1.5 text-xs text-slate-600 dark:text-gray-300 list-decimal list-inside">
@@ -3978,7 +3978,7 @@ export function FastFoodProductModal({
                 {comboRecipeInfo.isComboProd && comboRecipeInfo.includedDrinksCount > 0 && availableBebidas.length > 0 && (
                   <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-gray-800/60 border border-slate-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-8 h-8 rounded-xl bg-[#c95454]/10 dark:bg-red-950/60 text-[#c95454] dark:text-red-400 flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 rounded-xl bg-[#d2414c]/10 dark:bg-red-950/60 text-[#d2414c] dark:text-red-400 flex items-center justify-center shrink-0">
                         <FoodIcon name="drink" size={16} />
                       </span>
                       <p className="text-slate-800 dark:text-gray-200 font-semibold">
@@ -3988,7 +3988,7 @@ export function FastFoodProductModal({
                     <button
                       type="button"
                       onClick={() => setActiveTab("bebidas")}
-                      className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white font-bold text-xs shrink-0 transition cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#d2414c] dark:hover:bg-[#bf3742] text-white font-bold text-xs shrink-0 transition cursor-pointer"
                     >
                       Elegir bebidas →
                     </button>
@@ -4017,7 +4017,7 @@ export function FastFoodProductModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-black text-slate-900 dark:text-gray-100 flex items-center gap-1.5">
-                          <Flame className="w-4 h-4 text-[#c95454] dark:text-red-400" />
+                          <Flame className="w-4 h-4 text-[#d2414c] dark:text-red-400" />
                           <span>Toppings y Extras Gourmet</span>
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-gray-400">
@@ -4070,7 +4070,7 @@ export function FastFoodProductModal({
                           onClick={() => !isSelected && !isAdSoldOut && toggleAddition(ad)}
                           className={`p-3 rounded-2xl border text-xs flex flex-col justify-between gap-2.5 transition-all select-none ${
                             isSelected
-                              ? "border-[#c95454] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#c95454]/20"
+                              ? "border-[#d2414c] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#d2414c]/20"
                               : isAdSoldOut || isDishCapReached
                                 ? "border-slate-200 dark:border-gray-800 bg-slate-50/70 dark:bg-gray-900/50 opacity-65"
                                 : "border-slate-200/90 dark:border-gray-700/80 bg-white dark:bg-gray-800/80 hover:border-slate-300 dark:hover:border-gray-600 cursor-pointer"
@@ -4108,7 +4108,7 @@ export function FastFoodProductModal({
 
                           <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-gray-700/60">
                             <div className="flex items-center gap-2 flex-wrap min-w-0">
-                              <span className="text-[#c95454] dark:text-red-400 font-extrabold text-xs sm:text-[13px] tabular-nums whitespace-nowrap">
+                              <span className="text-[#d2414c] dark:text-red-400 font-extrabold text-xs sm:text-[13px] tabular-nums whitespace-nowrap">
                                 +${Number(ad.precio).toLocaleString("es-CO")}
                               </span>
                               <span
@@ -4173,7 +4173,7 @@ export function FastFoodProductModal({
                                     ? "bg-slate-100 dark:bg-gray-800 text-slate-400 cursor-not-allowed"
                                     : isDishCapReached
                                       ? "bg-slate-100 dark:bg-gray-800 text-slate-500 cursor-pointer"
-                                      : "bg-slate-100 dark:bg-gray-800 hover:bg-[#c95454] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
+                                      : "bg-slate-100 dark:bg-gray-800 hover:bg-[#d2414c] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
                                 }`}
                               >
                                 <Plus className="w-3.5 h-3.5" />
@@ -4195,7 +4195,7 @@ export function FastFoodProductModal({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-black text-slate-900 dark:text-gray-100 flex items-center gap-2">
-                      <FoodIcon name="drink" size={18} className="text-[#c95454] dark:text-red-400 shrink-0" />
+                      <FoodIcon name="drink" size={18} className="text-[#d2414c] dark:text-red-400 shrink-0" />
                       <span>{isComboWithDrinks ? "Bebidas Incluidas en tu Combo" : "Bebidas Frías & Acompañantes"}</span>
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-gray-400">
@@ -4206,7 +4206,7 @@ export function FastFoodProductModal({
                   </div>
                   <span className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full ${
                     isComboWithDrinks
-                      ? (isComboDrinkComplete ? "bg-emerald-600 text-white" : "bg-[#c95454] text-white animate-pulse")
+                      ? (isComboDrinkComplete ? "bg-emerald-600 text-white" : "bg-[#d2414c] text-white animate-pulse")
                       : "bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400"
                   }`}>
                     {isComboWithDrinks ? `${totalSelectedDrinkQty} de ${requiredDrinkCount} elegidas` : `${availableBebidas.length} opciones`}
@@ -4220,7 +4220,7 @@ export function FastFoodProductModal({
                       ? "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/70 text-rose-900 dark:text-rose-200"
                       : isComboDrinkComplete
                       ? "bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200"
-                      : "bg-red-50/70 dark:bg-red-950/30 border-[#c95454]/30 dark:border-red-900/50 text-slate-900 dark:text-gray-100"
+                      : "bg-red-50/70 dark:bg-red-950/30 border-[#d2414c]/30 dark:border-red-900/50 text-slate-900 dark:text-gray-100"
                   }`}>
                     <div className="flex items-center gap-2.5">
                       <FoodIconBadge name="drink" size="md" />
@@ -4246,7 +4246,7 @@ export function FastFoodProductModal({
                         ? "bg-rose-600 text-white"
                         : isComboDrinkComplete
                         ? "bg-emerald-600 text-white"
-                        : "bg-[#c95454] text-white"
+                        : "bg-[#d2414c] text-white"
                     }`}>
                       {isComboDrinksExhausted ? "Sin stock" : `${totalSelectedDrinkQty} / ${requiredDrinkCount}`}
                     </span>
@@ -4271,7 +4271,7 @@ export function FastFoodProductModal({
                         onClick={() => !isSelected && !isDrinkSoldOut && toggleDrink(drink)}
                         className={`p-3 rounded-2xl border text-xs flex flex-col justify-between gap-2.5 transition-all select-none ${
                           isSelected
-                            ? "border-[#c95454] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#c95454]/20"
+                            ? "border-[#d2414c] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#d2414c]/20"
                             : isDrinkSoldOut
                               ? "border-slate-200 dark:border-gray-800 bg-slate-50/70 dark:bg-gray-900/50 opacity-65"
                               : "border-slate-200/90 dark:border-gray-700/80 bg-white dark:bg-gray-800/80 hover:border-slate-300 dark:hover:border-gray-600 cursor-pointer"
@@ -4319,7 +4319,7 @@ export function FastFoodProductModal({
                                 {isSelected ? "Incluida ($0)" : "Elegir ($0)"}
                               </span>
                             ) : (
-                              <span className="text-[#c95454] dark:text-red-400 font-extrabold text-xs sm:text-[13px] tabular-nums whitespace-nowrap">
+                              <span className="text-[#d2414c] dark:text-red-400 font-extrabold text-xs sm:text-[13px] tabular-nums whitespace-nowrap">
                                 +${Number(drink.precio).toLocaleString("es-CO")}
                               </span>
                             )}
@@ -4364,7 +4364,7 @@ export function FastFoodProductModal({
                               }}
                               className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1 active:scale-95 shrink-0 ${
                                 !isDrinkSoldOut
-                                  ? "bg-slate-100 dark:bg-gray-800 hover:bg-[#c95454] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
+                                  ? "bg-slate-100 dark:bg-gray-800 hover:bg-[#d2414c] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
                                   : "bg-slate-100 text-slate-400 cursor-not-allowed"
                               }`}
                             >
@@ -4415,7 +4415,7 @@ export function FastFoodProductModal({
                           }
                           setShowWriteReview((prev) => !prev);
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center gap-1.5 shrink-0"
+                        className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#d2414c] dark:hover:bg-[#bf3742] text-white text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center gap-1.5 shrink-0"
                       >
                         {myReview ? <Pencil className="w-3.5 h-3.5" /> : <MessageSquare className="w-3.5 h-3.5" />}
                         <span>{showWriteReview ? "Cerrar" : myReview ? "Editar mi reseña" : "Escribir reseña"}</span>
@@ -4427,7 +4427,7 @@ export function FastFoodProductModal({
                           disabled={deletingReview}
                           title="Eliminar mi reseña"
                           aria-label="Eliminar mi reseña"
-                          className="p-2 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-[#c95454] dark:text-red-400 border border-red-200 dark:border-red-800/60 transition cursor-pointer disabled:opacity-50"
+                          className="p-2 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-[#d2414c] dark:text-red-400 border border-red-200 dark:border-red-800/60 transition cursor-pointer disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -4439,7 +4439,7 @@ export function FastFoodProductModal({
                 {/* Score Summary Card */}
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-gray-800/55 border border-slate-200/80 dark:border-gray-700/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="flex flex-col items-center justify-center h-16 w-16 rounded-2xl bg-slate-900 dark:bg-[#c95454] text-white shadow-xs shrink-0">
+                    <div className="flex flex-col items-center justify-center h-16 w-16 rounded-2xl bg-slate-900 dark:bg-[#d2414c] text-white shadow-xs shrink-0">
                       {effectiveReviewsTotal > 0 ? (
                         <>
                           <span className="text-2xl font-black leading-none">{effectiveRating.toFixed(1)}</span>
@@ -4517,7 +4517,7 @@ export function FastFoodProductModal({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-200/80 dark:border-gray-700 pb-2.5">
                       <span className="text-xs font-black text-slate-900 dark:text-gray-100 flex items-center gap-1.5">
-                        <ChefHat className="w-4 h-4 text-[#c95454]" />
+                        <ChefHat className="w-4 h-4 text-[#d2414c]" />
                         {myReview ? "Editar tu Calificación" : "Deja tu Calificación Gastronómica"}
                       </span>
                       <span className="text-[11px] font-bold text-slate-600 dark:text-gray-300">
@@ -4560,7 +4560,7 @@ export function FastFoodProductModal({
                     {/* Comment Textarea */}
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 dark:text-gray-300 mb-1">
-                        ¿Qué tal estuvo la cocción, temperatura y salsas? <span className="text-[#c95454]">*</span>
+                        ¿Qué tal estuvo la cocción, temperatura y salsas? <span className="text-[#d2414c]">*</span>
                       </label>
                       <textarea
                         rows={3}
@@ -4571,12 +4571,12 @@ export function FastFoodProductModal({
                         placeholder="Cuéntale a otros comensales qué fue lo que más disfrutaste de este plato..."
                         className={`w-full text-xs p-3 rounded-xl border transition-colors outline-none resize-none ${
                           reviewCommentTouched && (!newComment.trim() || newComment.trim().length < 5)
-                            ? "border-[#c95454] bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-2 focus:ring-[#c95454]/30"
-                            : "border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-slate-800 dark:text-gray-200 focus:border-[#c95454] focus:ring-2 focus:ring-[#c95454]/15"
+                            ? "border-[#d2414c] bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-2 focus:ring-[#d2414c]/30"
+                            : "border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-slate-800 dark:text-gray-200 focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/15"
                         }`}
                       />
                       {reviewCommentTouched && (!newComment.trim() || newComment.trim().length < 5) && (
-                        <p className="flex items-center gap-1 text-[11px] text-[#c95454] mt-1 font-medium">
+                        <p className="flex items-center gap-1 text-[11px] text-[#d2414c] mt-1 font-medium">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>El comentario debe tener al menos 5 caracteres.</span>
                         </p>
@@ -4614,7 +4614,7 @@ export function FastFoodProductModal({
                       <button
                         type="submit"
                         disabled={submittingReview}
-                        className="px-4 py-2 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-4 py-2 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
                       >
                         {submittingReview ? (
                           <span>Guardando...</span>
@@ -4660,13 +4660,13 @@ export function FastFoodProductModal({
                           key={r.id || r.idResena || i}
                           className={`p-3.5 rounded-2xl border space-y-1.5 ${
                             isOwn
-                              ? "bg-red-50/40 dark:bg-red-950/15 border-[#c95454]/30 dark:border-red-900/50"
+                              ? "bg-red-50/40 dark:bg-red-950/15 border-[#d2414c]/30 dark:border-red-900/50"
                               : "bg-slate-50/80 dark:bg-gray-800/70 border-slate-200/80 dark:border-gray-700/80"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
-                              <div className="w-7 h-7 rounded-full bg-slate-900 dark:bg-[#c95454] text-white flex items-center justify-center text-[10px] font-black shrink-0">
+                              <div className="w-7 h-7 rounded-full bg-slate-900 dark:bg-[#d2414c] text-white flex items-center justify-center text-[10px] font-black shrink-0">
                                 {initials}
                               </div>
                               <span className="text-xs font-extrabold text-slate-900 dark:text-gray-100 truncate">
@@ -4720,7 +4720,7 @@ export function FastFoodProductModal({
                         <button
                           type="button"
                           onClick={() => setShowWriteReview(true)}
-                          className="mt-3 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
+                          className="mt-3 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#d2414c] dark:hover:bg-[#bf3742] text-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
                         >
                           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                           <span>Escribir Primera Reseña</span>
@@ -4744,7 +4744,7 @@ export function FastFoodProductModal({
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-extrabold text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
-          <FileText className="w-3.5 h-3.5 text-[#c95454] dark:text-red-400" />
+          <FileText className="w-3.5 h-3.5 text-[#d2414c] dark:text-red-400" />
           <span>Instrucciones o Notas para Cocina</span>
         </span>
         <span className="text-[10.5px] text-slate-400 font-semibold">
@@ -4786,7 +4786,7 @@ export function FastFoodProductModal({
                 ? "border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20 text-slate-900 dark:text-gray-100 focus:border-emerald-600"
                 : customObservation.length > 180
                   ? "border-amber-400 focus:border-amber-500"
-                  : "border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-gray-800/80 text-slate-900 dark:text-gray-100 focus:border-[#c95454] focus:bg-white dark:focus:bg-gray-900"
+                  : "border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-gray-800/80 text-slate-900 dark:text-gray-100 focus:border-[#d2414c] focus:bg-white dark:focus:bg-gray-900"
           }`}
         />
         {!observationValidation.isValid && observationValidation.errorMessage && (
@@ -4975,7 +4975,7 @@ export function FastFoodProductModal({
             <div className="grid grid-cols-3 gap-2">
               <div className="bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-xl p-2.5 shadow-2xs flex flex-col justify-between gap-0.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500 flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-[#c95454] dark:text-red-400 shrink-0" />
+                  <Clock className="w-3 h-3 text-[#d2414c] dark:text-red-400 shrink-0" />
                   <span>Tiempo</span>
                 </span>
                 <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
@@ -5074,10 +5074,10 @@ export function FastFoodProductModal({
                     {eventInfo?.vigencia?.label && (
                       <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                         eventInfo.vigencia.urgente
-                          ? "bg-red-50 dark:bg-red-950/40 text-[#c95454] dark:text-red-300 border-red-200 dark:border-red-900/50"
+                          ? "bg-red-50 dark:bg-red-950/40 text-[#d2414c] dark:text-red-300 border-red-200 dark:border-red-900/50"
                           : "bg-slate-50 dark:bg-gray-800 text-slate-600 dark:text-gray-300 border-slate-200 dark:border-gray-700"
                       }`}>
-                        <Clock className="w-3 h-3 text-[#c95454] dark:text-red-400 shrink-0" />
+                        <Clock className="w-3 h-3 text-[#d2414c] dark:text-red-400 shrink-0" />
                         <span>{eventInfo.vigencia.label}</span>
                       </span>
                     )}
@@ -5097,7 +5097,7 @@ export function FastFoodProductModal({
                         ${originalPrice.toLocaleString("es-CO")}
                       </span>
                     )}
-                    <span className="text-2xl sm:text-[28px] font-black text-[#c95454] dark:text-red-400 tracking-tight tabular-nums leading-none">
+                    <span className="text-2xl sm:text-[28px] font-black text-[#d2414c] dark:text-red-400 tracking-tight tabular-nums leading-none">
                       ${basePrice.toLocaleString("es-CO")}
                     </span>
                   </div>
@@ -5165,7 +5165,7 @@ export function FastFoodProductModal({
                           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
                           <span>Reseñas</span>
                           {effectiveReviewsTotal > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#c95454] text-white text-[10px] font-black leading-none">
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] font-black leading-none">
                               {effectiveReviewsTotal}
                             </span>
                           )}
@@ -5193,7 +5193,7 @@ export function FastFoodProductModal({
                                 : "Receta"}
                           </span>
                           {removedIngredients.length > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#c95454] text-white text-[10px] font-black leading-none">
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] font-black leading-none">
                               -{removedIngredients.length}
                             </span>
                           )}
@@ -5212,7 +5212,7 @@ export function FastFoodProductModal({
                         <Flame className="w-3.5 h-3.5 shrink-0" />
                         <span>Adiciones</span>
                         {totalAdditionsCount > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#c95454] text-white text-[10px] font-black leading-none">
+                          <span className="px-1.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] font-black leading-none">
                             {totalAdditionsCount}
                           </span>
                         )}
@@ -5226,7 +5226,7 @@ export function FastFoodProductModal({
                             activeTab === "bebidas"
                               ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
                               : isComboWithDrinks && !isComboDrinkComplete
-                                ? "text-[#c95454] dark:text-red-400 bg-red-50/80 dark:bg-red-950/40 animate-pulse"
+                                ? "text-[#d2414c] dark:text-red-400 bg-red-50/80 dark:bg-red-950/40 animate-pulse"
                                 : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-200"
                           }`}
                         >
@@ -5234,12 +5234,12 @@ export function FastFoodProductModal({
                           <span>{isComboWithDrinks ? "Bebidas Combo" : "Bebidas"}</span>
                           {isComboWithDrinks ? (
                             <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none ${
-                              isComboDrinkComplete ? "bg-emerald-600 text-white" : "bg-[#c95454] text-white"
+                              isComboDrinkComplete ? "bg-emerald-600 text-white" : "bg-[#d2414c] text-white"
                             }`}>
                               {totalSelectedDrinkQty}/{requiredDrinkCount}
                             </span>
                           ) : totalDrinksCount > 0 ? (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#c95454] text-white text-[10px] font-black leading-none">
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] font-black leading-none">
                               {totalDrinksCount}
                             </span>
                           ) : null}
@@ -5259,7 +5259,7 @@ export function FastFoodProductModal({
                           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
                           <span>Reseñas</span>
                           {effectiveReviewsTotal > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#c95454] text-white text-[10px] font-black leading-none">
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] font-black leading-none">
                               {effectiveReviewsTotal}
                             </span>
                           )}
@@ -5314,7 +5314,7 @@ export function FastFoodProductModal({
                   className={`px-6 py-3.5 rounded-xl text-white font-extrabold text-sm transition-all flex items-center justify-center gap-2 shrink-0 ${
                     isSoldOut
                       ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed opacity-85"
-                      : "bg-[#c95454] hover:bg-[#ad4242] shadow-md shadow-[#c95454]/25 cursor-pointer active:scale-[0.98]"
+                      : "bg-[#d2414c] hover:bg-[#bf3742] shadow-md shadow-[#d2414c]/25 cursor-pointer active:scale-[0.98]"
                   }`}
                 >
                   <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
@@ -5335,7 +5335,7 @@ export function FastFoodProductModal({
             <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-gray-800">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <ShoppingCart className="w-4 h-4 text-[#c95454] dark:text-red-400" />
+                  <ShoppingCart className="w-4 h-4 text-[#d2414c] dark:text-red-400" />
                   <span>Tu Pedido</span>
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-gray-800 text-slate-800 dark:text-gray-200 text-[11px] font-extrabold">
@@ -5364,7 +5364,7 @@ export function FastFoodProductModal({
                 {removedIngredients.map((rem) => (
                   <span
                     key={rem}
-                    className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-[#ad4242] dark:text-red-300 border border-red-200/70 dark:border-red-900/50 text-[10.5px] font-bold"
+                    className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-[#bf3742] dark:text-red-300 border border-red-200/70 dark:border-red-900/50 text-[10.5px] font-bold"
                   >
                     Sin {rem.toLowerCase()}
                   </span>
@@ -5394,7 +5394,7 @@ export function FastFoodProductModal({
               <div className="pt-2.5 border-t border-slate-100 dark:border-gray-800 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-extrabold text-slate-700 dark:text-gray-200 flex items-center gap-1">
-                    <FileText className="w-3 h-3 text-[#c95454] dark:text-red-400" />
+                    <FileText className="w-3 h-3 text-[#d2414c] dark:text-red-400" />
                     <span>Notas de cocina</span>
                   </span>
                   <span className="text-[10px] text-slate-400 font-medium">Opcional</span>
@@ -5431,7 +5431,7 @@ export function FastFoodProductModal({
                       ? "border-red-500 bg-red-50/40 dark:bg-red-950/20 text-slate-900 dark:text-gray-100 focus:border-red-600"
                       : observationValidation.matchedRemovable.length > 0
                         ? "border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20 text-slate-900 dark:text-gray-100 focus:border-emerald-600"
-                        : "border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-gray-800/80 text-slate-900 dark:text-gray-100 focus:border-[#c95454] focus:bg-white dark:focus:bg-gray-900"
+                        : "border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-gray-800/80 text-slate-900 dark:text-gray-100 focus:border-[#d2414c] focus:bg-white dark:focus:bg-gray-900"
                   }`}
                 />
                 {!observationValidation.isValid && observationValidation.errorMessage && (
@@ -5483,7 +5483,7 @@ export function FastFoodProductModal({
                   <span className="font-extrabold text-slate-900 dark:text-white text-xs uppercase tracking-wider">
                     Total a pagar
                   </span>
-                  <span className="text-2xl font-black text-[#c95454] dark:text-red-400 tabular-nums tracking-tight">
+                  <span className="text-2xl font-black text-[#d2414c] dark:text-red-400 tabular-nums tracking-tight">
                     ${grandTotal.toLocaleString("es-CO")}
                   </span>
                 </div>
@@ -5526,7 +5526,7 @@ export function FastFoodProductModal({
                   className={`w-full py-3.5 px-5 rounded-xl text-white font-extrabold text-sm transition-all flex items-center justify-center gap-2 ${
                     isSoldOut
                       ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed opacity-85"
-                      : "bg-[#c95454] hover:bg-[#ad4242] shadow-lg shadow-[#c95454]/25 cursor-pointer active:scale-[0.98]"
+                      : "bg-[#d2414c] hover:bg-[#bf3742] shadow-lg shadow-[#d2414c]/25 cursor-pointer active:scale-[0.98]"
                   }`}
                 >
                   <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />
@@ -5572,7 +5572,7 @@ export function FastFoodProductModal({
               className={`flex-1 py-3.5 px-4 rounded-xl text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] ${
                 isSoldOut
                   ? "bg-slate-400 dark:bg-gray-700"
-                  : "bg-[#c95454] hover:bg-[#ad4242] shadow-md shadow-[#c95454]/25"
+                  : "bg-[#d2414c] hover:bg-[#bf3742] shadow-md shadow-[#d2414c]/25"
               }`}
             >
               <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />
@@ -5631,7 +5631,7 @@ export function FastFoodProductModal({
               <span className="text-[10px] text-gray-400 uppercase font-black tracking-wider block">
                 Total a pagar
               </span>
-              <span className="text-lg font-black text-[#c95454] dark:text-red-400">
+              <span className="text-lg font-black text-[#d2414c] dark:text-red-400">
                 ${grandTotal.toLocaleString("es-CO")}
               </span>
             </div>
@@ -5640,13 +5640,13 @@ export function FastFoodProductModal({
           <div className="hidden sm:flex flex-col text-right">
             {drinkHasSizes ? (
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 dark:text-gray-400 justify-end">
-                <span className="text-[#c95454] dark:text-red-400 font-black">
+                <span className="text-[#d2414c] dark:text-red-400 font-black">
                   {isDrink ? displayDrinkTitle : `${producto.nombre.replace(/\s*400\s*ml/gi, "").trim()} • ${selectedSizeObj.label}`}
                 </span>
               </div>
             ) : isDrink ? (
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 dark:text-gray-400 justify-end">
-                <span className="text-[#c95454] dark:text-red-400 font-black">
+                <span className="text-[#d2414c] dark:text-red-400 font-black">
                   {displayDrinkTitle}
                 </span>
               </div>
@@ -5659,7 +5659,7 @@ export function FastFoodProductModal({
             )}
             <div className="flex items-baseline gap-1 justify-end">
               <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total:</span>
-              <span className="text-xl font-black text-[#c95454] dark:text-red-400 leading-none">
+              <span className="text-xl font-black text-[#d2414c] dark:text-red-400 leading-none">
                 ${grandTotal.toLocaleString("es-CO")}
               </span>
             </div>
@@ -5672,7 +5672,7 @@ export function FastFoodProductModal({
             className={`w-full sm:w-auto px-6 py-3.5 rounded-2xl text-white font-bold text-sm transition-all flex items-center justify-center gap-2 shrink-0 ${
               isModalSoldOut
                 ? "bg-gray-500 dark:bg-gray-700 cursor-not-allowed opacity-85"
-                : "bg-[#c95454] hover:bg-[#ad4242] shadow-md shadow-[#c95454]/20 cursor-pointer active:scale-[0.98]"
+                : "bg-[#d2414c] hover:bg-[#bf3742] shadow-md shadow-[#d2414c]/20 cursor-pointer active:scale-[0.98]"
             }`}
           >
             <ShoppingCart className="w-4 h-4 stroke-[2.5]" />

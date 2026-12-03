@@ -4,7 +4,7 @@ import { uploadImageToCloudinary } from "@/shared/servicios/cloudinaryService";
 import { FoodIcon } from "@/shared/components/ui/FoodIcon";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 
-const inputCls = "w-full px-3.5 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors text-sm outline-none";
+const inputCls = "w-full px-3.5 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors text-sm outline-none";
 const labelCls = "block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5";
 
 // Opciones de íconos gastronómicos curadas y enfocadas al restaurante (12 categorías = 3 filas de 4 columnas)
@@ -253,7 +253,7 @@ export function CategoriaProductoModal({ isOpen, onClose, onSave, categoria = nu
         {/* Header Modal */}
         <div className="flex items-center justify-between px-4 sm:px-7 py-3.5 sm:py-4 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gray-50/50 dark:bg-gray-850/50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/60 text-[#c95454] flex items-center justify-center border border-red-100 dark:border-red-900/40 shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/60 text-[#d2414c] flex items-center justify-center border border-red-100 dark:border-red-900/40 shadow-xs">
               <UtensilsCrossed className="w-5 h-5" />
             </div>
             <div>
@@ -287,7 +287,7 @@ export function CategoriaProductoModal({ isOpen, onClose, onSave, categoria = nu
                   {isCustomImage ? (
                     <img src={previewIcon} alt="Preview" className="w-full h-full object-cover" />
                   ) : (
-                    <FoodIcon name={previewIcon || icon || "burger"} size={28} className="text-[#c95454]" />
+                    <FoodIcon name={previewIcon || icon || "burger"} size={28} className="text-[#d2414c]" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -430,7 +430,7 @@ export function CategoriaProductoModal({ isOpen, onClose, onSave, categoria = nu
                   }}
                   className={`flex-1 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
                     activeTab === "icons"
-                      ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs"
+                      ? "bg-white dark:bg-gray-700 text-[#d2414c] shadow-xs"
                       : "text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
                   }`}
                 >
@@ -442,7 +442,7 @@ export function CategoriaProductoModal({ isOpen, onClose, onSave, categoria = nu
                   onClick={() => setActiveTab("image")}
                   className={`flex-1 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
                     activeTab === "image"
-                      ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs"
+                      ? "bg-white dark:bg-gray-700 text-[#d2414c] shadow-xs"
                       : "text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
                   }`}
                 >
@@ -468,7 +468,7 @@ export function CategoriaProductoModal({ isOpen, onClose, onSave, categoria = nu
                         }}
                         className={`p-2.5 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center cursor-pointer ${
                           isSelected
-                            ? "border-[#c95454] bg-red-50/90 dark:bg-red-950/50 text-[#c95454] shadow-xs ring-2 ring-red-400/30"
+                            ? "border-[#d2414c] bg-red-50/90 dark:bg-red-950/50 text-[#d2414c] shadow-xs ring-2 ring-red-400/30"
                             : "border-gray-200/90 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50/80"
                         }`}
                       >
@@ -476,7 +476,7 @@ export function CategoriaProductoModal({ isOpen, onClose, onSave, categoria = nu
                           <FoodIcon
                             name={opt.slug}
                             size={22}
-                            className={isSelected ? "text-[#c95454]" : "text-gray-600 dark:text-gray-300"}
+                            className={isSelected ? "text-[#d2414c]" : "text-gray-600 dark:text-gray-300"}
                           />
                         </div>
                         <span className="text-[11px] font-bold leading-tight truncate w-full text-center">
@@ -533,7 +533,7 @@ export function CategoriaProductoModal({ isOpen, onClose, onSave, categoria = nu
                       onClick={() => fileInputRef.current?.click()}
                       className="border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-red-400 dark:hover:border-red-500 rounded-2xl p-8 text-center cursor-pointer transition-all bg-gray-50/50 dark:bg-gray-800/40 hover:bg-red-50/20 group"
                     >
-                      <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/60 text-[#c95454] flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition-transform shadow-xs">
+                      <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/60 text-[#d2414c] flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition-transform shadow-xs">
                         {uploading ? <Loader2 className="w-6 h-6 animate-spin" /> : <UploadCloud className="w-6 h-6" />}
                       </div>
                       <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
@@ -562,7 +562,7 @@ export function CategoriaProductoModal({ isOpen, onClose, onSave, categoria = nu
             <button
               type="submit"
               disabled={uploading}
-              className="px-6 py-2.5 text-xs font-bold text-white bg-[#c95454] hover:bg-[#ad4242] rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer flex items-center gap-2"
+              className="px-6 py-2.5 text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer flex items-center gap-2"
             >
               {uploading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{isEditing ? "Guardar Cambios" : "Crear Categoría"}</span>

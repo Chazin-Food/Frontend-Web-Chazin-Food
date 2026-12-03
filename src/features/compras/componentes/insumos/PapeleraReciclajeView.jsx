@@ -85,7 +85,7 @@ export function PapeleraReciclajeView({
               value={searchTrash}
               onChange={(e) => setSearchTrash(e.target.value)}
               placeholder="Buscar en papelera..."
-              className="w-full pl-10 pr-9 py-2 bg-gray-50/50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-[#c95454] focus:border-transparent outline-none"
+              className="w-full pl-10 pr-9 py-2 bg-gray-50/50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-[#d2414c] focus:border-transparent outline-none"
             />
             {searchTrash && (
               <button

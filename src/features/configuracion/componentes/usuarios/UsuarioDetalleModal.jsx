@@ -97,7 +97,7 @@ export function UsuarioDetalleModal({ isOpen, onClose, usuario, asPageView = fal
         {/* Header con Perfil */}
         <div className="p-6 border-b border-gray-100 dark:border-gray-800 bg-gradient-to-r from-gray-50/80 via-white to-gray-50/50 dark:from-gray-800/40 dark:via-gray-900 dark:to-gray-800/30 flex items-start justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#d96666] to-[#c95454] text-white font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#e5636b] to-[#d2414c] text-white font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
               {iniciales}
             </div>
             <div className="min-w-0">
@@ -159,19 +159,19 @@ export function UsuarioDetalleModal({ isOpen, onClose, usuario, asPageView = fal
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
           <div className="flex items-center justify-between pb-1 border-b border-gray-100 dark:border-gray-800">
             <div className="flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#c95454]" />
+              <MessageSquare className="w-4 h-4 text-[#d2414c]" />
               <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
                 Reseñas y Opiniones del Usuario
               </h3>
             </div>
-            <span className="text-xs font-semibold px-2.5 py-0.5 bg-rose-50 dark:bg-rose-950/40 text-[#c95454] rounded-full">
+            <span className="text-xs font-semibold px-2.5 py-0.5 bg-rose-50 dark:bg-rose-950/40 text-[#d2414c] rounded-full">
               {resenas.length} {resenas.length === 1 ? "reseña" : "reseñas"}
             </span>
           </div>
 
           {loadingResenas ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-400">
-              <div className="w-7 h-7 border-2 border-[#c95454] border-t-transparent rounded-full animate-spin" />
+              <div className="w-7 h-7 border-2 border-[#d2414c] border-t-transparent rounded-full animate-spin" />
               <p className="text-xs font-medium animate-pulse">Cargando reseñas del usuario...</p>
             </div>
           ) : errorResenas ? (

@@ -356,7 +356,7 @@ export function Productos() {
           <div className="min-w-0">
             <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Con Evento</p>
             <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">{stats.eventosActivos}</p>
-            <p className="text-[11px] sm:text-xs text-[#ad4242] dark:text-rose-300 font-semibold truncate">promociones</p>
+            <p className="text-[11px] sm:text-xs text-[#bf3742] dark:text-rose-300 font-semibold truncate">promociones</p>
           </div>
         </div>
       </div>
@@ -426,7 +426,7 @@ export function Productos() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscar producto..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors"
+                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors"
                 />
               </div>
 
@@ -434,7 +434,7 @@ export function Productos() {
               <select
                 value={filterCategoria}
                 onChange={(e) => setFilterCategoria(e.target.value)}
-                className="px-3.5 sm:px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors shrink-0 cursor-pointer"
+                className="px-3.5 sm:px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors shrink-0 cursor-pointer"
               >
                 <option value="Todas">Todas las categorías</option>
                 {categorias.map((c) => (
@@ -459,7 +459,7 @@ export function Productos() {
                 {/* Eventos Button */}
                 <button
                   onClick={() => setEventosModalOpen(true)}
-                  className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 bg-gradient-to-r from-[#ad4242] via-[#c95454] to-[#c95454] hover:from-[#70102D] hover:to-[#ad4242] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-[#ad4242]/25 ring-2 ring-[#c95454]/30 transition-all active:scale-95 cursor-pointer shrink-0"
+                  className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 bg-gradient-to-r from-[#bf3742] via-[#d2414c] to-[#d2414c] hover:from-[#70102D] hover:to-[#bf3742] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-[#bf3742]/25 ring-2 ring-[#d2414c]/30 transition-all active:scale-95 cursor-pointer shrink-0"
                 >
                   <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-rose-100 shrink-0" />
                   <span>Eventos</span>
@@ -469,7 +469,7 @@ export function Productos() {
                 {canCreate && (
                   <button
                     onClick={handleOpenCreate}
-                    className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-5 py-2.5 bg-[#c95454] hover:bg-[#ad4242] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-colors shrink-0 cursor-pointer"
+                    className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-5 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-colors shrink-0 cursor-pointer"
                   >
                     <Plus className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                     <span>Nuevo Producto</span>

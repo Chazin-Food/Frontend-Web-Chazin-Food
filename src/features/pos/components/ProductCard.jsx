@@ -165,7 +165,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
         {/* Hover quick pill */}
         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
           <span className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-md text-gray-900 dark:text-gray-100 text-[11px] font-black px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 transform translate-y-2 group-hover:translate-y-0 transition-transform">
-            <Sliders className="w-3.5 h-3.5 text-[#c95454]" />
+            <Sliders className="w-3.5 h-3.5 text-[#d2414c]" />
             <span>Personalizar</span>
           </span>
         </div>
@@ -198,7 +198,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
           {/* Title (clickable to customize) */}
           <div
             onClick={handleOpenCustomize}
-            className="min-h-[38px] flex items-center justify-center text-center w-full px-1 cursor-pointer hover:text-[#c95454] transition-colors"
+            className="min-h-[38px] flex items-center justify-center text-center w-full px-1 cursor-pointer hover:text-[#d2414c] transition-colors"
             title="Clic para personalizar y ver ficha técnica"
           >
             <h3 className="text-xs sm:text-sm font-black text-[#1f2d3d] dark:text-gray-100 leading-snug line-clamp-2">
@@ -252,7 +252,7 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
 
               {/* Main Effective Price */}
               <div className="mt-1 flex items-baseline">
-                <span className="text-base sm:text-[17px] font-black tracking-tight leading-none text-[#c95454] dark:text-red-400">
+                <span className="text-base sm:text-[17px] font-black tracking-tight leading-none text-[#d2414c] dark:text-red-400">
                   ${Number(effectiveBasePrice).toLocaleString("es-CO")}
                 </span>
               </div>
@@ -275,14 +275,14 @@ export function ProductCard({ producto, onAdd, onCustomize }) {
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 py-2.5 px-2 text-[11px] font-black text-gray-700 dark:text-gray-200 shadow-2xs transition-all cursor-pointer active:scale-95 border border-gray-200/70 dark:border-gray-700"
               title="Personalizar ingredientes, adiciones y ficha técnica"
             >
-              <Sliders className="h-3.5 w-3.5 text-[#c95454]" />
+              <Sliders className="h-3.5 w-3.5 text-[#d2414c]" />
               <span>Personalizar</span>
             </button>
 
             <button
               type="button"
               onClick={handleAdd}
-              className="inline-flex items-center justify-center gap-1 rounded-xl py-2.5 px-2 text-[11px] font-black text-white shadow-xs transition-all cursor-pointer active:scale-95 bg-[#c95454] hover:bg-[#ad4242]"
+              className="inline-flex items-center justify-center gap-1 rounded-xl py-2.5 px-2 text-[11px] font-black text-white shadow-xs transition-all cursor-pointer active:scale-95 bg-[#d2414c] hover:bg-[#bf3742]"
               title={activeEvent ? `Agregar con precio de ${activeEvent.nombre}` : "Agregar al carrito"}
             >
               <Plus className="h-3.5 w-3.5 stroke-[3]" />

@@ -209,7 +209,7 @@ export function ProduccionTable({
                         type="button"
                         onClick={() => onDelete && onDelete(o.id)}
                         title="Eliminar orden"
-                        className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#ad4242] dark:hover:text-red-400 transition-colors cursor-pointer"
+                        className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#bf3742] dark:hover:text-red-400 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -316,7 +316,7 @@ export function ProduccionTable({
                             type="button"
                             onClick={() => onDelete && onDelete(o.id)}
                             title="Eliminar orden"
-                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#ad4242] dark:hover:text-red-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#bf3742] dark:hover:text-red-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -338,7 +338,7 @@ export function ProduccionTable({
           <select
             value={pageSize}
             onChange={(e) => handlePageSizeChange(Number(e.target.value))}
-            className="px-2 py-1 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer text-xs"
+            className="px-2 py-1 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#d2414c]/40 cursor-pointer text-xs"
           >
             <option value={5}>5</option>
             <option value={10}>10</option>
@@ -398,7 +398,7 @@ export function ProduccionTable({
                   onClick={() => setCurrentPage(page)}
                   className={`w-6 h-6 rounded-md font-bold text-xs flex items-center justify-center transition cursor-pointer ${
                     validCurrentPage === page
-                      ? "bg-[#c95454] text-white shadow-2xs"
+                      ? "bg-[#d2414c] text-white shadow-2xs"
                       : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
                   }`}
                 >

@@ -138,7 +138,7 @@ export function RolFormView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-[#c95454] dark:hover:text-red-300 transition-colors cursor-pointer self-start"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-[#d2414c] dark:hover:text-red-300 transition-colors cursor-pointer self-start"
         >
           <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
           <span>Volver a Gestión de Roles</span>
@@ -158,8 +158,8 @@ export function RolFormView({
             disabled={isSubmitDisabled}
             className={`px-5 py-2 rounded-2xl text-white text-xs sm:text-sm font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer ${
               isSubmitDisabled
-                ? "bg-[#c95454]/55 cursor-not-allowed shadow-none"
-                : "bg-[#c95454] hover:bg-[#ad4242]"
+                ? "bg-[#d2414c]/55 cursor-not-allowed shadow-none"
+                : "bg-[#d2414c] hover:bg-[#bf3742]"
             }`}
           >
             {isSubmitting ? (
@@ -181,7 +181,7 @@ export function RolFormView({
       <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-gray-100 dark:border-gray-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center border shrink-0 bg-[#fff5f5] dark:bg-rose-950/35 text-[#c95454] dark:text-rose-300 border-[#f6d6d7] dark:border-rose-900/40"
+            className="w-12 h-12 rounded-2xl flex items-center justify-center border shrink-0 bg-[#fff5f5] dark:bg-rose-950/35 text-[#d2414c] dark:text-rose-300 border-[#f6d6d7] dark:border-rose-900/40"
           >
             {isPermisosOnly ? (
               <Key className="w-6 h-6 stroke-[2.2]" />
@@ -244,7 +244,7 @@ export function RolFormView({
                   className={`w-full px-4 py-2.5 rounded-2xl text-sm transition-all duration-150 font-medium outline-none ${
                     touched.nombre && errors.nombre
                       ? "border border-red-500 bg-red-50/30 text-red-900 dark:bg-red-950/20 dark:text-red-300 focus:ring-2 focus:ring-red-400 focus:border-red-500"
-                      : "border border-gray-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 focus:border-transparent"
+                      : "border border-gray-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 focus:border-transparent"
                   }`}
                   placeholder="Ej. Cajero Principal"
                 />
@@ -264,7 +264,7 @@ export function RolFormView({
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 focus:border-transparent transition-colors font-medium outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 focus:border-transparent transition-colors font-medium outline-none"
                   placeholder="Ej. Control de caja y cobros del punto de venta"
                 />
               </div>
@@ -314,8 +314,8 @@ export function RolFormView({
             disabled={isSubmitDisabled}
             className={`px-6 py-2.5 rounded-2xl text-white text-xs sm:text-sm font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer ${
               isSubmitDisabled
-                ? "bg-[#c95454]/55 cursor-not-allowed shadow-none"
-                : "bg-[#c95454] hover:bg-[#ad4242]"
+                ? "bg-[#d2414c]/55 cursor-not-allowed shadow-none"
+                : "bg-[#d2414c] hover:bg-[#bf3742]"
             }`}
           >
             {isSubmitting ? (

@@ -799,9 +799,9 @@ export const getFoodColorTheme = (nameOrCategory = "") => {
 
   return {
     bg: "bg-[#fff5f5] dark:bg-red-950/35",
-    text: "text-[#c95454] dark:text-red-300",
+    text: "text-[#d2414c] dark:text-red-300",
     border: "border-[#f6d6d7] dark:border-red-900/45",
-    pill: "bg-[#c95454] text-white"
+    pill: "bg-[#d2414c] text-white"
   };
 };
 
@@ -1224,7 +1224,7 @@ export function FoodIconBadge({
   if (isSelected) {
     return (
       <div
-        className={`flex items-center justify-center shrink-0 bg-white dark:bg-gray-900 text-[#c95454] dark:text-red-300 shadow-sm transition-all ${sizeClasses} ${className}`}
+        className={`flex items-center justify-center shrink-0 bg-white dark:bg-gray-900 text-[#d2414c] dark:text-red-300 shadow-sm transition-all ${sizeClasses} ${className}`}
         {...props}
       >
         <FoodIcon name={name} category={category} size={actualIconSize} stroke={2} />
@@ -1277,14 +1277,14 @@ export function getEventBadgeConfig(event, product = null) {
   const combined = `${rawIcon} ${rawType} ${rawName}`;
   const cleanName = stripEmojis(event.nombreEvento || event.nombre || "");
 
-  // Paleta pastel unificada de Eventos Chazin Food: Rojo Pastel / Coral Suave (#CC5C60 / #D96F73)
+  // Paleta pastel unificada de Eventos Chazin Food: Rojo Pastel / Coral Suave (#CC5C60 / #e5636b)
   const eventBrandStyle = {
-    gradient: "from-[#d96666] to-[#c95454]",
+    gradient: "from-[#e5636b] to-[#d2414c]",
     border: "border-rose-200/45",
-    glow: "shadow-sm shadow-[#c95454]/20",
+    glow: "shadow-sm shadow-[#d2414c]/20",
     textColor: "text-white",
     pillBg: EVENT_UI_THEME.pillSoft + " font-extrabold",
-    accentColor: "#c95454"
+    accentColor: "#d2414c"
   };
 
   // 1. PROMOCIÓN 2X1 (Evento 1: Jueves 2x1)
@@ -1477,7 +1477,7 @@ export function EventBadge({
 
 /**
  * Etiqueta unificada para distinguir productos de Evento del catálogo regular
- * manteniendo el mismo color institucional de eventos (#ad4242 / #c95454) en todo el sistema.
+ * manteniendo el mismo color institucional de eventos (#bf3742 / #d2414c) en todo el sistema.
  */
 export function EventoTag({
   label = "Evento",

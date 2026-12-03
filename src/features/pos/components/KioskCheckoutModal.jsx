@@ -89,7 +89,7 @@ export default function KioskCheckoutModal({
           {/* Form Content */}
           <form onSubmit={handleSubmit} className="my-4 flex-1 overflow-y-auto pr-1 no-scrollbar space-y-5">
             {/* Total Highlight Card */}
-            <div className="bg-linear-to-r from-red-600 to-[#ad4242] text-white p-4 sm:p-5 rounded-2xl shadow-lg flex items-center justify-between">
+            <div className="bg-linear-to-r from-red-600 to-[#bf3742] text-white p-4 sm:p-5 rounded-2xl shadow-lg flex items-center justify-between">
               <div>
                 <p className="text-xs font-black uppercase tracking-wider text-red-200">
                   Total a pagar ({orderMode})
@@ -184,7 +184,7 @@ export default function KioskCheckoutModal({
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 min-h-[64px] bg-[#ad4242] hover:bg-[#8F1626] text-white text-xl sm:text-2xl font-black rounded-2xl shadow-xl shadow-red-700/25 flex items-center justify-center gap-3 transition-all active:scale-98 cursor-pointer disabled:opacity-50"
+              className="flex-1 min-h-[64px] bg-[#bf3742] hover:bg-[#8F1626] text-white text-xl sm:text-2xl font-black rounded-2xl shadow-xl shadow-red-700/25 flex items-center justify-center gap-3 transition-all active:scale-98 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <>

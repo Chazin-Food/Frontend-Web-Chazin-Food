@@ -21,7 +21,7 @@ export default function KioskCategoryRail({
         aria-pressed={categoriaActiva === null}
         className={`shrink-0 md:w-full min-h-[42px] md:min-h-[54px] px-3 py-2 rounded-xl flex flex-row items-center gap-2 text-left transition-all cursor-pointer border active:scale-[0.98] ${
           categoriaActiva === null
-            ? "bg-[#c95454] text-white border-[#c95454] shadow-sm"
+            ? "bg-[#d2414c] text-white border-[#d2414c] shadow-sm"
             : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-slate-200/85 dark:border-gray-800 hover:border-[#f5d5d5] dark:hover:border-gray-700 hover:bg-[#fff5f5]/60 dark:hover:bg-gray-800/80"
         }`}
       >
@@ -29,7 +29,7 @@ export default function KioskCategoryRail({
           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
             categoriaActiva === null
               ? "bg-white/15 text-white"
-              : "bg-slate-100 dark:bg-gray-800 text-[#c95454] dark:text-red-400"
+              : "bg-slate-100 dark:bg-gray-800 text-[#d2414c] dark:text-red-400"
           }`}
         >
           <Utensils className="w-4 h-4" />
@@ -47,7 +47,7 @@ export default function KioskCategoryRail({
           aria-pressed={categoriaActiva === "eventos"}
           className={`shrink-0 md:w-full min-h-[42px] md:min-h-[54px] px-3 py-2 rounded-xl flex flex-row items-center justify-between gap-2 text-left transition-all cursor-pointer border active:scale-[0.98] ${
             categoriaActiva === "eventos"
-              ? "bg-[#c95454] text-white border-[#ad4242] shadow-sm"
+              ? "bg-[#d2414c] text-white border-[#bf3742] shadow-sm"
               : "bg-rose-50/70 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200 border-rose-200/80 dark:border-rose-900/50 hover:bg-rose-50 dark:hover:bg-rose-950/50"
           }`}
         >
@@ -56,7 +56,7 @@ export default function KioskCategoryRail({
               className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                 categoriaActiva === "eventos"
                   ? "bg-white/20 text-white"
-                  : "bg-white dark:bg-rose-900/50 text-[#c95454] dark:text-rose-300"
+                  : "bg-white dark:bg-rose-900/50 text-[#d2414c] dark:text-rose-300"
               }`}
             >
               <Tag className="w-3.5 h-3.5 stroke-[2.25]" />
@@ -68,8 +68,8 @@ export default function KioskCategoryRail({
           <span
             className={`text-[10px] font-black px-1.5 py-0.5 rounded-full shrink-0 tabular-nums ${
               categoriaActiva === "eventos"
-                ? "bg-white text-[#ad4242]"
-                : "bg-[#c95454] text-white"
+                ? "bg-white text-[#bf3742]"
+                : "bg-[#d2414c] text-white"
             }`}
           >
             {eventCount}
@@ -89,22 +89,22 @@ export default function KioskCategoryRail({
             type="button"
             onClick={() => onSelectCategoria(catId)}
             aria-pressed={isActive}
-            className={`shrink-0 md:w-full min-h-[42px] md:min-h-[54px] px-3 py-2 rounded-xl flex flex-row items-center gap-2 text-left transition-all cursor-pointer border active:scale-[0.98] ${
+            className={`shrink-0 md:w-full min-h-[42px] md:min-h-[52px] px-3 py-2 rounded-xl flex flex-row items-center gap-2 text-left transition-all cursor-pointer border active:scale-[0.98] ${
               isActive
-                ? "bg-slate-900 dark:bg-[#c95454] text-white border-slate-900 dark:border-[#c95454] shadow-sm"
-                : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-slate-200/85 dark:border-gray-800 hover:border-slate-300 dark:hover:border-gray-700 hover:bg-slate-50 dark:hover:bg-gray-800/80"
+                ? "bg-[#d2414c] text-white border-[#d2414c] shadow-sm"
+                : "bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 border-gray-200/80 dark:border-gray-800 hover:border-[#fbdce0] dark:hover:border-gray-700 hover:bg-[#fff7f7] dark:hover:bg-gray-800/80"
             }`}
           >
             <div
               className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                 isActive
                   ? "bg-white/15 text-white"
-                  : "bg-slate-100 dark:bg-gray-800 text-[#c95454] dark:text-red-400"
+                  : "bg-[#faf8f8] dark:bg-gray-800 text-[#d2414c] dark:text-rose-300"
               }`}
             >
               <FoodIcon name={catName} size={16} />
             </div>
-            <span className="text-xs font-extrabold leading-tight whitespace-nowrap md:whitespace-normal md:break-words">
+            <span className="text-xs font-bold leading-tight whitespace-nowrap md:whitespace-normal md:break-words">
               {catName}
             </span>
           </button>

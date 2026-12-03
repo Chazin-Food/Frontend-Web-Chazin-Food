@@ -179,7 +179,7 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
             placeholder="Buscar módulo o permiso..."
-            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#c95454]/35"
+            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#d2414c]/35"
           />
         </div>
 
@@ -212,7 +212,7 @@ export function PermisosSelector({ value = [], onChange, scrollable = false }) {
               onClick={() => aplicarPlantilla(tpl.key)}
               className={`px-3 py-1 text-xs font-medium rounded-lg border transition-all shrink-0 whitespace-nowrap cursor-pointer ${
                 isTplActive
-                  ? "bg-[#fff5f5] dark:bg-rose-950/35 text-[#ad4242] dark:text-rose-200 border-[#f3c8c8] dark:border-rose-800/60 font-semibold shadow-2xs"
+                  ? "bg-[#fff5f5] dark:bg-rose-950/35 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60 font-semibold shadow-2xs"
                   : "bg-slate-50 dark:bg-gray-800/80 text-slate-600 dark:text-slate-300 border-slate-200/90 dark:border-gray-700 hover:bg-slate-100/90 dark:hover:bg-gray-700/80 hover:text-slate-800 dark:hover:text-white"
               }`}
             >

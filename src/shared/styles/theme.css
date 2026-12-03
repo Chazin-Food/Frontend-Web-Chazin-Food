@@ -2,33 +2,43 @@
 
 /* ============================================================
    Chazin Food – Sistema de Diseño Editorial Pastel (UI/UX + ISO 25010 + WCAG AA)
-   Base cromática derivada del logo oficial (#E00000 / #B00000 + #FFFFFF, H = 0.0°)
+   Base cromática derivada del logo oficial (#E00000 / #B00000 + #FFFFFF)
    Regla 90/8/2: Lienzo porcelana cálido (#FAF8F8 / #FFFFFF) · Tinta carbón (#1C191A)
-   · Rojo pastel de marca (#C95454 / #AD4242) · Semánticos desaturados
+   · Cereza pastel fresca de marca (#D2414C / #E5636B / #BF3742) · Semánticos calmos
    ============================================================ */
 
-/* ── Dark mode: Superficies carbón neutro cálido (armónico con logo rojo H=0°) ─ */
-.dark .bg-white        { background-color: #191c21 !important; }
-.dark .bg-gray-50      { background-color: #121417 !important; }
-.dark .bg-gray-100     { background-color: #21252c !important; }
-.dark .bg-gray-200     { background-color: #2a2f38 !important; }
-.dark .bg-gray-900     { background-color: #191c21 !important; }
-.dark .bg-gray-950     { background-color: #121417 !important; }
+/* ── Dark mode: Superficies carbón neutro cálido (respeta dark:bg-* explícitos) ─ */
+.dark .bg-white:not([class*="dark:bg-"])        { background-color: #191c21 !important; }
+.dark .bg-gray-50:not([class*="dark:bg-"])      { background-color: #121417 !important; }
+.dark .bg-gray-100:not([class*="dark:bg-"])     { background-color: #21252c !important; }
+.dark .bg-gray-200:not([class*="dark:bg-"])     { background-color: #2a2f38 !important; }
+.dark .bg-gray-900:not([class*="dark:bg-"])     { background-color: #191c21 !important; }
+.dark .bg-gray-950:not([class*="dark:bg-"])     { background-color: #121417 !important; }
+.dark .bg-slate-50:not([class*="dark:bg-"])     { background-color: #16191e !important; }
+.dark .bg-slate-100:not([class*="dark:bg-"])    { background-color: #21252c !important; }
 
-/* ── Dark mode: Tipografía (contraste WCAG AA+) ──────────── */
-.dark .text-gray-800   { color: #f4f4f5 !important; }
-.dark .text-gray-700   { color: #e4e4e7 !important; }
-.dark .text-gray-600   { color: #b4b4bd !important; }
-.dark .text-gray-500   { color: #91929e !important; }
-.dark .text-gray-400   { color: #a8aab6 !important; }
-.dark .text-gray-300   { color: #d4d4dc !important; }
-.dark .text-gray-100   { color: #f4f4f5 !important; }
+/* ── Dark mode: Tipografía (contraste WCAG AA+, respeta dark:text-* explícitos) ── */
+.dark .text-gray-900:not([class*="dark:text-"])   { color: #f4f4f5 !important; }
+.dark .text-gray-800:not([class*="dark:text-"])   { color: #f4f4f5 !important; }
+.dark .text-gray-700:not([class*="dark:text-"])   { color: #e4e4e7 !important; }
+.dark .text-gray-600:not([class*="dark:text-"])   { color: #b4b4bd !important; }
+.dark .text-gray-500:not([class*="dark:text-"])   { color: #9698a5 !important; }
+.dark .text-gray-400:not([class*="dark:text-"])   { color: #a8aab6 !important; }
+.dark .text-gray-300:not([class*="dark:text-"])   { color: #d4d4dc !important; }
+.dark .text-gray-100:not([class*="dark:text-"])   { color: #f4f4f5 !important; }
+.dark .text-slate-900:not([class*="dark:text-"])  { color: #f4f4f5 !important; }
+.dark .text-slate-800:not([class*="dark:text-"])  { color: #f4f4f5 !important; }
+.dark .text-slate-700:not([class*="dark:text-"])  { color: #e4e4e7 !important; }
+.dark .text-slate-600:not([class*="dark:text-"])  { color: #b4b4bd !important; }
+.dark .text-slate-500:not([class*="dark:text-"])  { color: #9698a5 !important; }
 
-/* ── Dark mode: Bordes sutiles ───────────────────────────── */
-.dark .border-gray-200 { border-color: #2c313b !important; }
-.dark .border-gray-300 { border-color: #363c48 !important; }
-.dark .border-gray-700 { border-color: #2c313b !important; }
-.dark .border-gray-800 { border-color: #232730 !important; }
+/* ── Dark mode: Bordes sutiles (respeta dark:border-* explícitos) ─── */
+.dark .border-gray-100:not([class*="dark:border-"])  { border-color: #232730 !important; }
+.dark .border-gray-200:not([class*="dark:border-"])  { border-color: #2c313b !important; }
+.dark .border-gray-300:not([class*="dark:border-"])  { border-color: #363c48 !important; }
+.dark .border-slate-200:not([class*="dark:border-"]) { border-color: #2c313b !important; }
+.dark .border-gray-700:not([class*="dark:border-"])  { border-color: #2c313b !important; }
+.dark .border-gray-800:not([class*="dark:border-"])  { border-color: #232730 !important; }
 .dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
   border-color: #2c313b !important;
 }
@@ -53,39 +63,39 @@
 .dark .hover\:bg-gray-800:hover { background-color: #242932 !important; }
 
 /* ── Dark mode: Fondos semánticos pastel suaves ──────────── */
-.dark .bg-red-50        { background-color: rgba(217, 102, 102, 0.14) !important; }
-.dark .bg-red-100       { background-color: rgba(217, 102, 102, 0.22) !important; }
-.dark .bg-orange-50     { background-color: rgba(214, 159, 78, 0.14) !important; }
-.dark .bg-orange-100    { background-color: rgba(214, 159, 78, 0.22) !important; }
-.dark .bg-amber-50      { background-color: rgba(214, 159, 78, 0.14) !important; }
-.dark .bg-amber-100     { background-color: rgba(214, 159, 78, 0.22) !important; }
-.dark .bg-yellow-50     { background-color: rgba(214, 159, 78, 0.14) !important; }
-.dark .bg-yellow-100    { background-color: rgba(214, 159, 78, 0.20) !important; }
-.dark .bg-blue-50       { background-color: rgba(125, 160, 194, 0.14) !important; }
-.dark .bg-blue-100      { background-color: rgba(125, 160, 194, 0.22) !important; }
+.dark .bg-red-50        { background-color: rgba(229, 99, 107, 0.14) !important; }
+.dark .bg-red-100       { background-color: rgba(229, 99, 107, 0.22) !important; }
+.dark .bg-orange-50     { background-color: rgba(204, 169, 110, 0.12) !important; }
+.dark .bg-orange-100    { background-color: rgba(204, 169, 110, 0.20) !important; }
+.dark .bg-amber-50      { background-color: rgba(204, 169, 110, 0.12) !important; }
+.dark .bg-amber-100     { background-color: rgba(204, 169, 110, 0.20) !important; }
+.dark .bg-yellow-50     { background-color: rgba(204, 169, 110, 0.12) !important; }
+.dark .bg-yellow-100    { background-color: rgba(204, 169, 110, 0.18) !important; }
+.dark .bg-blue-50       { background-color: rgba(148, 163, 184, 0.14) !important; }
+.dark .bg-blue-100      { background-color: rgba(148, 163, 184, 0.22) !important; }
 .dark .bg-green-50      { background-color: rgba(95, 185, 144, 0.14) !important; }
 .dark .bg-green-100     { background-color: rgba(95, 185, 144, 0.22) !important; }
 .dark .bg-emerald-50    { background-color: rgba(95, 185, 144, 0.14) !important; }
 .dark .bg-emerald-100   { background-color: rgba(95, 185, 144, 0.22) !important; }
-.dark .bg-purple-50     { background-color: rgba(159, 142, 199, 0.14) !important; }
-.dark .bg-purple-100    { background-color: rgba(159, 142, 199, 0.22) !important; }
-.dark .bg-pink-100      { background-color: rgba(220, 126, 140, 0.20) !important; }
+.dark .bg-purple-50     { background-color: rgba(229, 99, 107, 0.10) !important; }
+.dark .bg-purple-100    { background-color: rgba(229, 99, 107, 0.18) !important; }
+.dark .bg-pink-100      { background-color: rgba(229, 99, 107, 0.20) !important; }
 
 /* ── Dark mode: Textos de insignias (AA) ─────────────────── */
-.dark .text-red-600     { color: #eb9494 !important; }
-.dark .text-red-700     { color: #f4b6b6 !important; }
-.dark .text-red-400     { color: #eb9494 !important; }
-.dark .text-blue-600    { color: #9dbbd8 !important; }
-.dark .text-blue-700    { color: #bdd3e8 !important; }
+.dark .text-red-600     { color: #f3959c !important; }
+.dark .text-red-700     { color: #f8b7bc !important; }
+.dark .text-red-400     { color: #f3959c !important; }
+.dark .text-blue-600    { color: #cbd5e1 !important; }
+.dark .text-blue-700    { color: #e2e8f0 !important; }
 .dark .text-green-600   { color: #78caa4 !important; }
 .dark .text-green-700   { color: #a1dfc2 !important; }
 .dark .text-emerald-600 { color: #78caa4 !important; }
 .dark .text-emerald-700 { color: #a1dfc2 !important; }
-.dark .text-yellow-600  { color: #e2bd7c !important; }
-.dark .text-amber-600   { color: #e2bd7c !important; }
-.dark .text-amber-700   { color: #edd09a !important; }
-.dark .text-purple-600  { color: #baaade !important; }
-.dark .text-purple-700  { color: #d3c7ee !important; }
+.dark .text-yellow-600  { color: #dec493 !important; }
+.dark .text-amber-600   { color: #dec493 !important; }
+.dark .text-amber-700   { color: #ebd6ae !important; }
+.dark .text-purple-600  { color: #e2d5d7 !important; }
+.dark .text-purple-700  { color: #f0e6e7 !important; }
 
 /* ── Dark mode: Sombras suaves ───────────────────────────── */
 .dark .shadow-md  { box-shadow: 0 4px 12px -2px rgba(0,0,0,.40), 0 2px 4px -2px rgba(0,0,0,.32) !important; }
@@ -93,200 +103,200 @@
 .dark .shadow-2xl { box-shadow: 0 24px 48px -12px rgba(0,0,0,.58) !important; }
 
 /* ── Dark mode: Hover rojo pastel ────────────────────────── */
-.dark .hover\:bg-red-50:hover       { background-color: rgba(217, 102, 102, 0.14) !important; }
-.dark .hover\:bg-red-900\/20:hover  { background-color: rgba(217, 102, 102, 0.12) !important; }
+.dark .hover\:bg-red-50:hover       { background-color: rgba(229, 99, 107, 0.14) !important; }
+.dark .hover\:bg-red-900\/20:hover  { background-color: rgba(229, 99, 107, 0.12) !important; }
 
 /* ============================================================
    ESCALAS CROMÁTICAS GLOBALES (Tailwind v4 @theme)
-   Todas las escalas calibradas en saturación editorial pastel
-   para eliminar colores chillones y armonizar con el logo H=0°
+   Paleta cohesiva cereza pastel alineada al logo + neutros cálidos.
+   Elimina morados, azules chillones y amarillos saturados.
    ============================================================ */
 @theme {
-  /* 1. Rojo Pastel Oficial de Marca (H = 0.0°, derivado exacto del logo) */
-  --color-red-50:  #fff6f6;
-  --color-red-100: #fdeaea;
-  --color-red-200: #f7d4d4;
-  --color-red-300: #efb0b0;
-  --color-red-400: #e38484;
-  --color-red-500: #d96666;
-  --color-red-600: #c95454;
-  --color-red-700: #ad4242;
-  --color-red-800: #8f3434;
-  --color-red-900: #6e2828;
-  --color-red-950: #401515;
+  /* 1. Cereza Pastel Fresca Oficial de Marca (alineada al logo sin tono ladrillo) */
+  --color-red-50:  #fff7f7;
+  --color-red-100: #feeff0;
+  --color-red-200: #fbdce0;
+  --color-red-300: #f6b9c0;
+  --color-red-400: #ee8a94;
+  --color-red-500: #e5636b;
+  --color-red-600: #d2414c;
+  --color-red-700: #bf3742;
+  --color-red-800: #9e2b35;
+  --color-red-900: #7a2129;
+  --color-red-950: #4a1217;
 
-  /* 2. Rosa Editorial Suave (armonizado hacia rojo cálido de marca) */
-  --color-rose-50:  #fff6f6;
-  --color-rose-100: #fdeaeb;
-  --color-rose-200: #f7d4d6;
-  --color-rose-300: #eeb1b5;
-  --color-rose-400: #e28990;
-  --color-rose-500: #d46a72;
-  --color-rose-600: #c4565e;
-  --color-rose-700: #a8444c;
-  --color-rose-800: #89363d;
-  --color-rose-900: #6a2a30;
-  --color-rose-950: #3d1519;
+  /* 2. Rosa Editorial Suave (armonizado hacia cereza pastel de marca) */
+  --color-rose-50:  #fff7f7;
+  --color-rose-100: #feeff0;
+  --color-rose-200: #fbdce0;
+  --color-rose-300: #f6b9c0;
+  --color-rose-400: #ee8a94;
+  --color-rose-500: #e5636b;
+  --color-rose-600: #d2414c;
+  --color-rose-700: #bf3742;
+  --color-rose-800: #9e2b35;
+  --color-rose-900: #7a2129;
+  --color-rose-950: #4a1217;
 
-  /* 3. Verde Salvia Botánico (activo, listo, éxito — sin verde neón) */
-  --color-emerald-50:  #f2faf6;
-  --color-emerald-100: #dff3e8;
-  --color-emerald-200: #bde5d1;
-  --color-emerald-300: #8fd2b2;
-  --color-emerald-400: #5fb990;
-  --color-emerald-500: #3d9a72;
-  --color-emerald-600: #2f7f5d;
-  --color-emerald-700: #25664a;
-  --color-emerald-800: #1e523c;
-  --color-emerald-900: #173f2e;
-  --color-emerald-950: #0d261b;
+  /* 3. Verde Salvia Botánico (solo badges de estado: Activo, Completado, Ahorras) */
+  --color-emerald-50:  #f3f9f6;
+  --color-emerald-100: #e2f2ea;
+  --color-emerald-200: #c4e4d4;
+  --color-emerald-300: #95d0b4;
+  --color-emerald-400: #63b790;
+  --color-emerald-500: #3f9872;
+  --color-emerald-600: #317c5c;
+  --color-emerald-700: #266349;
+  --color-emerald-800: #1f503b;
+  --color-emerald-900: #183e2e;
+  --color-emerald-950: #0d251b;
 
-  --color-green-50:  #f2faf6;
-  --color-green-100: #dff3e8;
-  --color-green-200: #bde5d1;
-  --color-green-300: #8fd2b2;
-  --color-green-400: #5fb990;
-  --color-green-500: #3d9a72;
-  --color-green-600: #2f7f5d;
-  --color-green-700: #25664a;
-  --color-green-800: #1e523c;
-  --color-green-900: #173f2e;
-  --color-green-950: #0d261b;
+  --color-green-50:  #f3f9f6;
+  --color-green-100: #e2f2ea;
+  --color-green-200: #c4e4d4;
+  --color-green-300: #95d0b4;
+  --color-green-400: #63b790;
+  --color-green-500: #3f9872;
+  --color-green-600: #317c5c;
+  --color-green-700: #266349;
+  --color-green-800: #1f503b;
+  --color-green-900: #183e2e;
+  --color-green-950: #0d251b;
 
-  --color-teal-50:  #f2f9f8;
-  --color-teal-100: #dfefec;
-  --color-teal-200: #c0dfd9;
-  --color-teal-300: #93c6bc;
-  --color-teal-400: #66ab9e;
-  --color-teal-500: #488f82;
-  --color-teal-600: #37756a;
-  --color-teal-700: #2c5e56;
-  --color-teal-800: #244c46;
-  --color-teal-900: #1d3d38;
-  --color-teal-950: #102522;
+  --color-teal-50:  #f4f8f7;
+  --color-teal-100: #e4efed;
+  --color-teal-200: #c9dfdb;
+  --color-teal-300: #9ec5be;
+  --color-teal-400: #73aaa0;
+  --color-teal-500: #518c81;
+  --color-teal-600: #3e7268;
+  --color-teal-700: #325c54;
+  --color-teal-800: #284943;
+  --color-teal-900: #1f3934;
+  --color-teal-950: #11221f;
 
-  /* 4. Arena / Brioche Tostado (pendiente, alerta suave, estrellas — sin amarillo chillón) */
-  --color-amber-50:  #fdf9f1;
-  --color-amber-100: #f9efd9;
-  --color-amber-200: #f1dbb1;
-  --color-amber-300: #e5be7b;
-  --color-amber-400: #d69f4e;
-  --color-amber-500: #be8636;
-  --color-amber-600: #9f6d26;
-  --color-amber-700: #80561e;
-  --color-amber-800: #664419;
-  --color-amber-900: #513616;
-  --color-amber-950: #301f0b;
+  /* 4. Champán / Arena Suave (solo badges mínimos Pendiente / Stock bajo y estrellas) */
+  --color-amber-50:  #fcfaf6;
+  --color-amber-100: #f7f1e5;
+  --color-amber-200: #ebe0ca;
+  --color-amber-300: #dcc59e;
+  --color-amber-400: #caa76d;
+  --color-amber-500: #b28a48;
+  --color-amber-600: #946f32;
+  --color-amber-700: #775725;
+  --color-amber-800: #5f451e;
+  --color-amber-900: #4c3718;
+  --color-amber-950: #2c1f0d;
 
-  --color-yellow-50:  #fdfaf2;
-  --color-yellow-100: #f9f1dc;
-  --color-yellow-200: #f1dfb5;
-  --color-yellow-300: #e5c682;
-  --color-yellow-400: #d5ab56;
-  --color-yellow-500: #bd9038;
-  --color-yellow-600: #9c7428;
-  --color-yellow-700: #7d5b1f;
-  --color-yellow-800: #644819;
-  --color-yellow-900: #503a16;
-  --color-yellow-950: #2f210b;
+  --color-yellow-50:  #fcfaf6;
+  --color-yellow-100: #f7f2e6;
+  --color-yellow-200: #ece1cb;
+  --color-yellow-300: #ddc89f;
+  --color-yellow-400: #cca96b;
+  --color-yellow-500: #b48c46;
+  --color-yellow-600: #957031;
+  --color-yellow-700: #775824;
+  --color-yellow-800: #60461d;
+  --color-yellow-900: #4c3818;
+  --color-yellow-950: #2c200d;
 
-  --color-orange-50:  #fdf6f1;
-  --color-orange-100: #fae9dc;
-  --color-orange-200: #f3d1b8;
-  --color-orange-300: #e7b08a;
-  --color-orange-400: #d88d5d;
-  --color-orange-500: #c47240;
-  --color-orange-600: #a85c30;
-  --color-orange-700: #894926;
-  --color-orange-800: #6e3b20;
-  --color-orange-900: #57301b;
-  --color-orange-950: #331a0d;
+  --color-orange-50:  #fcf7f4;
+  --color-orange-100: #f7ebe4;
+  --color-orange-200: #eed5c8;
+  --color-orange-300: #e0b6a0;
+  --color-orange-400: #cf9274;
+  --color-orange-500: #bc7554;
+  --color-orange-600: #9f5d3f;
+  --color-orange-700: #824a31;
+  --color-orange-800: #683b27;
+  --color-orange-900: #522f20;
+  --color-orange-950: #301a11;
 
-  /* 5. Azul Mineral Desaturado (informativo / neutral — sin azul eléctrico) */
-  --color-blue-50:  #f4f7fa;
-  --color-blue-100: #e6eef5;
-  --color-blue-200: #cddcea;
-  --color-blue-300: #a5c0d9;
-  --color-blue-400: #7da0c2;
-  --color-blue-500: #5d82a8;
-  --color-blue-600: #496b8f;
-  --color-blue-700: #3b5775;
-  --color-blue-800: #30475f;
-  --color-blue-900: #26384b;
-  --color-blue-950: #172330;
+  /* 5. Neutro Grafito-Niebla (armoniza referencias informativas sin azul chillón) */
+  --color-blue-50:  #f7f7f8;
+  --color-blue-100: #efeff1;
+  --color-blue-200: #dfdfe4;
+  --color-blue-300: #c5c6cf;
+  --color-blue-400: #9a9ca8;
+  --color-blue-500: #747785;
+  --color-blue-600: #595c69;
+  --color-blue-700: #464954;
+  --color-blue-800: #373942;
+  --color-blue-900: #2b2d34;
+  --color-blue-950: #18191e;
 
-  --color-sky-50:  #f4f8fa;
-  --color-sky-100: #e6f0f5;
-  --color-sky-200: #cde0ea;
-  --color-sky-300: #a4c5d8;
-  --color-sky-400: #7aa7c2;
-  --color-sky-500: #588ba8;
-  --color-sky-600: #45728d;
-  --color-sky-700: #385c73;
-  --color-sky-800: #2e4b5e;
-  --color-sky-900: #253c4b;
-  --color-sky-950: #16252f;
+  --color-sky-50:  #f7f8f9;
+  --color-sky-100: #eff1f3;
+  --color-sky-200: #dfe3e7;
+  --color-sky-300: #c5ccd3;
+  --color-sky-400: #98a3ad;
+  --color-sky-500: #727f8b;
+  --color-sky-600: #57636e;
+  --color-sky-700: #454f59;
+  --color-sky-800: #363e46;
+  --color-sky-900: #2b3138;
+  --color-sky-950: #181c20;
 
-  --color-cyan-50:  #f3f9fa;
-  --color-cyan-100: #e2f1f3;
-  --color-cyan-200: #c6e2e6;
-  --color-cyan-300: #9bc9d0;
-  --color-cyan-400: #70adb7;
-  --color-cyan-500: #51909b;
-  --color-cyan-600: #3f7680;
-  --color-cyan-700: #336068;
-  --color-cyan-800: #2a4e55;
-  --color-cyan-900: #223f45;
-  --color-cyan-950: #13272b;
+  --color-cyan-50:  #f6f8f8;
+  --color-cyan-100: #edf1f1;
+  --color-cyan-200: #dce3e3;
+  --color-cyan-300: #c1cccc;
+  --color-cyan-400: #94a3a4;
+  --color-cyan-500: #6f8082;
+  --color-cyan-600: #556567;
+  --color-cyan-700: #435052;
+  --color-cyan-800: #353f41;
+  --color-cyan-900: #2a3234;
+  --color-cyan-950: #171c1d;
 
-  /* 6. Lavanda Piedra Desaturada (etiquetas secundarias — sin morado chillón) */
-  --color-indigo-50:  #f5f6fa;
-  --color-indigo-100: #e9ecf5;
-  --color-indigo-200: #d3d8ea;
-  --color-indigo-300: #b2bbd9;
-  --color-indigo-400: #8e9bc4;
-  --color-indigo-500: #6f7eab;
-  --color-indigo-600: #596792;
-  --color-indigo-700: #485478;
-  --color-indigo-800: #3b4462;
-  --color-indigo-900: #303750;
-  --color-indigo-950: #1d2233;
+  /* 6. Piedra Rosada Neutra (neutraliza totalmente morados/índigos hacia la paleta de marca) */
+  --color-indigo-50:  #faf7f7;
+  --color-indigo-100: #f3ecec;
+  --color-indigo-200: #e5dadb;
+  --color-indigo-300: #d0bfc1;
+  --color-indigo-400: #ae989b;
+  --color-indigo-500: #877174;
+  --color-indigo-600: #695558;
+  --color-indigo-700: #524245;
+  --color-indigo-800: #403335;
+  --color-indigo-900: #312729;
+  --color-indigo-950: #1c1617;
 
-  --color-purple-50:  #f7f5fa;
-  --color-purple-100: #ede9f5;
-  --color-purple-200: #dad2ea;
-  --color-purple-300: #beb1db;
-  --color-purple-400: #9f8ec7;
-  --color-purple-500: #826fb0;
-  --color-purple-600: #6b5996;
-  --color-purple-700: #57487c;
-  --color-purple-800: #473b66;
-  --color-purple-900: #382f52;
-  --color-purple-950: #221c33;
+  --color-purple-50:  #fff7f7;
+  --color-purple-100: #fceeed;
+  --color-purple-200: #f6dadb;
+  --color-purple-300: #e8b8bc;
+  --color-purple-400: #d68d94;
+  --color-purple-500: #bf666f;
+  --color-purple-600: #a84852;
+  --color-purple-700: #8c3740;
+  --color-purple-800: #702c33;
+  --color-purple-900: #572228;
+  --color-purple-950: #361317;
 
-  --color-violet-50:  #f7f5fa;
-  --color-violet-100: #ede9f5;
-  --color-violet-200: #dad2ea;
-  --color-violet-300: #beb1db;
-  --color-violet-400: #9f8ec7;
-  --color-violet-500: #826fb0;
-  --color-violet-600: #6b5996;
-  --color-violet-700: #57487c;
-  --color-violet-800: #473b66;
-  --color-violet-900: #382f52;
-  --color-violet-950: #221c33;
+  --color-violet-50:  #fff7f7;
+  --color-violet-100: #fceeed;
+  --color-violet-200: #f6dadb;
+  --color-violet-300: #e8b8bc;
+  --color-violet-400: #d68d94;
+  --color-violet-500: #bf666f;
+  --color-violet-600: #a84852;
+  --color-violet-700: #8c3740;
+  --color-violet-800: #702c33;
+  --color-violet-900: #572228;
+  --color-violet-950: #361317;
 
-  --color-pink-50:  #fdf5f6;
-  --color-pink-100: #fae6e9;
-  --color-pink-200: #f4ccd2;
-  --color-pink-300: #e9a6b0;
-  --color-pink-400: #dc7e8c;
-  --color-pink-500: #c95d6d;
-  --color-pink-600: #b24a59;
-  --color-pink-700: #943b49;
-  --color-pink-800: #78303b;
-  --color-pink-900: #5e262f;
-  --color-pink-950: #3a151b;
+  --color-pink-50:  #fff7f7;
+  --color-pink-100: #feeff0;
+  --color-pink-200: #fbdce0;
+  --color-pink-300: #f6b9c0;
+  --color-pink-400: #ee8a94;
+  --color-pink-500: #e5636b;
+  --color-pink-600: #d2414c;
+  --color-pink-700: #bf3742;
+  --color-pink-800: #9e2b35;
+  --color-pink-900: #7a2129;
+  --color-pink-950: #4a1217;
 
   /* 7. Neutros Porcelana Cálida (armonizan con comida artesanal y rojo de marca) */
   --color-gray-50:  #faf8f8;
@@ -311,15 +321,15 @@
   --card-foreground: #1c191a;
   --popover: #ffffff;
   --popover-foreground: #1c191a;
-  --primary: #c95454;
+  --primary: #d2414c;
   --primary-foreground: #ffffff;
   --secondary: #f4f1f1;
   --secondary-foreground: #3b3536;
   --muted: #f4f1f1;
   --muted-foreground: #706869;
-  --accent: #fff5f5;
-  --accent-foreground: #ad4242;
-  --destructive: #c45454;
+  --accent: #fff7f7;
+  --accent-foreground: #bf3742;
+  --destructive: #d2414c;
   --destructive-foreground: #ffffff;
   --border: rgba(28, 25, 26, 0.08);
   --input: transparent;
@@ -327,27 +337,27 @@
   --switch-background: #d5cece;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #d96666;
-  --chart-1: #c95454;
-  --chart-2: #5d82a8;
-  --chart-3: #3d9a72;
-  --chart-4: #be8636;
-  --chart-5: #826fb0;
+  --ring: #e5636b;
+  --chart-1: #d2414c;
+  --chart-2: #747785;
+  --chart-3: #3f9872;
+  --chart-4: #b28a48;
+  --chart-5: #e5636b;
   --radius: 0.875rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #1c191a;
-  --sidebar-primary: #c95454;
+  --sidebar-primary: #d2414c;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fff5f5;
-  --sidebar-accent-foreground: #ad4242;
+  --sidebar-accent: #fff7f7;
+  --sidebar-accent-foreground: #bf3742;
   --sidebar-border: rgba(28, 25, 26, 0.08);
-  --sidebar-ring: #d96666;
-  --brand-pastel-50: #fff6f6;
-  --brand-pastel-100: #fdeaea;
-  --brand-pastel-200: #f7d4d4;
-  --brand-pastel-500: #d96666;
-  --brand-pastel-600: #c95454;
-  --brand-pastel-700: #ad4242;
+  --sidebar-ring: #e5636b;
+  --brand-pastel-50: #fff7f7;
+  --brand-pastel-100: #feeff0;
+  --brand-pastel-200: #fbdce0;
+  --brand-pastel-500: #e5636b;
+  --brand-pastel-600: #d2414c;
+  --brand-pastel-700: #bf3742;
 }
 
 .dark {
@@ -357,7 +367,7 @@
   --card-foreground: #f4f4f5;
   --popover: #191c21;
   --popover-foreground: #f4f4f5;
-  --primary: #e07b7b;
+  --primary: #ee8a94;
   --primary-foreground: #ffffff;
   --secondary: #22262d;
   --secondary-foreground: #f4f4f5;
@@ -365,26 +375,26 @@
   --muted-foreground: #9b9da9;
   --accent: #22262d;
   --accent-foreground: #f4f4f5;
-  --destructive: #e07b7b;
+  --destructive: #ee8a94;
   --destructive-foreground: #ffffff;
   --border: #2c313b;
   --input: #2c313b;
-  --ring: #e07b7b;
+  --ring: #ee8a94;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: #e07b7b;
-  --chart-2: #7da0c2;
-  --chart-3: #5fb990;
-  --chart-4: #d69f4e;
-  --chart-5: #9f8ec7;
+  --chart-1: #ee8a94;
+  --chart-2: #9a9ca8;
+  --chart-3: #63b790;
+  --chart-4: #caa76d;
+  --chart-5: #e5636b;
   --sidebar: #191c21;
   --sidebar-foreground: #f4f4f5;
-  --sidebar-primary: #d96666;
+  --sidebar-primary: #e5636b;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(217, 102, 102, 0.15);
-  --sidebar-accent-foreground: #eb9494;
+  --sidebar-accent: rgba(229, 99, 107, 0.15);
+  --sidebar-accent-foreground: #f3959c;
   --sidebar-border: #2c313b;
-  --sidebar-ring: #e07b7b;
+  --sidebar-ring: #ee8a94;
 
   --color-gray-700: #2c313b;
   --color-gray-800: #363c48;
@@ -481,13 +491,13 @@
   }
 
   label {
-    font-size: var(--text-base);
+    font-size: inherit;
     font-weight: var(--font-weight-medium);
     line-height: 1.5;
   }
 
   button {
-    font-size: var(--text-base);
+    font-size: inherit;
     font-weight: var(--font-weight-medium);
     line-height: 1.5;
   }

@@ -1,17 +1,17 @@
 /**
  * Helpers puros y tokens de diseño unificados para eventos en Chazin Food.
- * Paleta pastel oficial de Eventos: Rojo Pastel / Coral Suave (#CC5C60 / #D96F73 / #FFF5F5).
+ * Paleta pastel oficial de Eventos: Rojo Pastel / Coral Suave (#CC5C60 / #e5636b / #FFF5F5).
  */
 export const EVENT_UI_THEME = {
-  solidBg: "bg-[#c95454] hover:bg-[#ad4242] text-white",
-  gradient: "bg-gradient-to-r from-[#d96666] via-[#c95454] to-[#bd4d4d] text-white",
-  pillSolid: "bg-[#c95454] text-white border border-rose-200/45 shadow-xs",
-  pillSoft: "bg-[#fff5f5] dark:bg-rose-950/45 text-[#a94247] dark:text-rose-200 border border-[#f3c8c8] dark:border-rose-800/55",
-  cardFrame: "border-[#f3c8c8] ring-1 ring-[#f7d4d4]/50 dark:border-rose-500/40 hover:border-[#e38484] dark:hover:border-rose-400",
-  topAccentStripe: "bg-gradient-to-r from-[#f7d4d4] via-[#d96666] to-[#f7d4d4]",
-  iconBox: "bg-gradient-to-br from-[#d96666] to-[#c95454] text-white",
-  panelBox: "bg-[#fff6f6] dark:bg-rose-950/30 border-[#f7d4d4] dark:border-rose-800/45",
-  accentText: "text-[#ad4242] dark:text-rose-300"
+  solidBg: "bg-[#d2414c] hover:bg-[#bf3742] text-white",
+  gradient: "bg-gradient-to-r from-[#e5636b] via-[#d2414c] to-[#bf3742] text-white",
+  pillSolid: "bg-[#d2414c] text-white border border-rose-200/45 shadow-xs",
+  pillSoft: "bg-[#fff7f7] dark:bg-rose-950/45 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/55",
+  cardFrame: "border-[#fbdce0] ring-1 ring-[#feeff0] dark:border-rose-500/40 hover:border-[#ee8a94] dark:hover:border-rose-400",
+  topAccentStripe: "bg-gradient-to-r from-[#fbdce0] via-[#e5636b] to-[#fbdce0]",
+  iconBox: "bg-gradient-to-br from-[#e5636b] to-[#d2414c] text-white",
+  panelBox: "bg-[#fff7f7] dark:bg-rose-950/30 border-[#fbdce0] dark:border-rose-800/45",
+  accentText: "text-[#bf3742] dark:text-rose-300"
 };
 
 export const formatTipoEvento = (tipo) => {

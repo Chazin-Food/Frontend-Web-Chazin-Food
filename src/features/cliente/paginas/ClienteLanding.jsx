@@ -1951,7 +1951,7 @@ export function ClienteLanding() {
     <div className="min-h-[100dvh] bg-white dark:bg-gray-950 text-slate-900 dark:text-gray-100 transition-colors">
       {/* Header — Navbar luminoso blanco con acentos rojo pastel coral */}
       <header className="bg-white/92 dark:bg-gray-900/92 backdrop-blur-xl border-b border-[#f5e3e3] dark:border-gray-800 sticky top-0 z-40 transition-colors">
-        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-3 py-3 sm:py-3.5">
             <div
               className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 cursor-pointer select-none group"
@@ -1965,7 +1965,7 @@ export function ClienteLanding() {
               }}
               title="Ir al menú - Chazin Food"
             >
-              <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-white shadow-2xs ring-1 ring-[#f3d6d6] dark:ring-gray-700 group-hover:scale-105 group-hover:ring-[#c95454]/50 transition-all duration-200">
+              <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-white shadow-2xs ring-1 ring-[#f3d6d6] dark:ring-gray-700 group-hover:scale-105 group-hover:ring-[#d2414c]/50 transition-all duration-200">
                 <img
                   src={logoImg}
                   alt="Chazin Food"
@@ -1979,8 +1979,8 @@ export function ClienteLanding() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-base sm:text-xl font-extrabold text-slate-800 dark:text-white group-hover:text-[#c95454] dark:group-hover:text-rose-300 transition-colors truncate tracking-tight">
-                    Chazin <span className="text-[#c95454] dark:text-rose-300">Food</span>
+                  <h1 className="text-base sm:text-xl font-extrabold text-slate-800 dark:text-white group-hover:text-[#d2414c] dark:group-hover:text-rose-300 transition-colors truncate tracking-tight">
+                    Chazin <span className="text-[#d2414c] dark:text-rose-300">Food</span>
                   </h1>
                   {isAuthenticated && hasClienteBenefits && (
                     <div className="hidden xs:inline-flex sm:inline-flex">
@@ -2012,7 +2012,7 @@ export function ClienteLanding() {
                 }}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   selectedCategoria !== "eventos"
-                    ? "bg-[#c95454] text-white shadow-2xs"
+                    ? "bg-[#d2414c] text-white shadow-2xs"
                     : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
@@ -2028,11 +2028,11 @@ export function ClienteLanding() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     selectedCategoria === "eventos"
-                      ? "bg-[#ad4242] text-white shadow-2xs"
-                      : "text-[#ad4242] dark:text-rose-300 hover:bg-[#fff0f0] dark:hover:bg-rose-950/40"
+                      ? "bg-[#bf3742] text-white shadow-2xs"
+                      : "text-[#bf3742] dark:text-rose-300 hover:bg-[#fff0f0] dark:hover:bg-rose-950/40"
                   }`}
                 >
-                  <Sparkles className={`w-3.5 h-3.5 ${selectedCategoria === "eventos" ? "text-rose-100" : "text-[#c95454] dark:text-rose-300"}`} />
+                  <Sparkles className={`w-3.5 h-3.5 ${selectedCategoria === "eventos" ? "text-rose-100" : "text-[#d2414c] dark:text-rose-300"}`} />
                   <span>Eventos</span>
                 </button>
               )}
@@ -2065,7 +2065,7 @@ export function ClienteLanding() {
                   className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 text-slate-700 dark:text-gray-200 bg-[#fdf6f6] dark:bg-gray-800 hover:bg-[#faeaea] dark:hover:bg-gray-700 border border-[#f5e0e0] dark:border-gray-700 rounded-xl transition-colors text-xs sm:text-sm font-semibold cursor-pointer"
                   title="Volver al Panel"
                 >
-                  <Store className="w-4 h-4 text-[#c95454]" />
+                  <Store className="w-4 h-4 text-[#d2414c]" />
                   <span className="hidden sm:inline">Panel</span>
                 </button>
               )}
@@ -2077,7 +2077,7 @@ export function ClienteLanding() {
                   className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 text-slate-700 dark:text-gray-300 hover:bg-[#fdf5f5] dark:hover:bg-gray-800 rounded-xl transition-colors text-xs sm:text-sm font-semibold cursor-pointer relative"
                   title={!isStaffUser && isGoogleUser && googlePendingFields.length > 0 ? "Datos pendientes en tu perfil" : "Mi Perfil"}
                 >
-                  <User className="w-4 h-4 sm:w-5 sm:h-5 text-[#c95454]" />
+                  <User className="w-4 h-4 sm:w-5 sm:h-5 text-[#d2414c]" />
                   <span className="hidden sm:inline">Mi Perfil</span>
                   {!isStaffUser && isGoogleUser && googlePendingFields.length > 0 && (
                     <>
@@ -2094,7 +2094,7 @@ export function ClienteLanding() {
                   aria-label="Iniciar sesión"
                   className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 bg-[#fdf6f6] dark:bg-gray-800 text-slate-700 dark:text-gray-200 hover:bg-[#faeaea] dark:hover:bg-gray-700 border border-[#f5e0e0] dark:border-gray-700 rounded-xl transition-colors font-semibold text-xs sm:text-sm cursor-pointer whitespace-nowrap"
                 >
-                  <LogIn className="w-4 h-4 shrink-0 text-[#c95454]" />
+                  <LogIn className="w-4 h-4 shrink-0 text-[#d2414c]" />
                   <span className="sm:hidden">Ingresar</span>
                   <span className="hidden sm:inline">Iniciar Sesión</span>
                 </button>
@@ -2103,12 +2103,12 @@ export function ClienteLanding() {
               <button
                 onClick={() => setShowCart(true)}
                 aria-label="Abrir carrito de compras"
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-[#c95454] hover:bg-[#ad4242] text-white rounded-xl transition-all shadow-xs shadow-[#c95454]/20 font-bold text-xs sm:text-sm cursor-pointer active:scale-95"
+                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-[#d2414c] hover:bg-[#bf3742] text-white rounded-xl transition-all shadow-xs shadow-[#d2414c]/20 font-bold text-xs sm:text-sm cursor-pointer active:scale-95"
               >
                 <ShoppingCart className="w-4 h-4" />
                 <span className="hidden sm:inline">Carrito</span>
                 {getTotalItems() > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-white text-[#ad4242] font-black text-[10.5px] leading-none min-w-[18px] text-center">
+                  <span className="px-1.5 py-0.5 rounded-full bg-white text-[#bf3742] font-black text-[10.5px] leading-none min-w-[18px] text-center">
                     {getTotalItems()}
                   </span>
                 )}
@@ -2118,7 +2118,7 @@ export function ClienteLanding() {
                 <button
                   onClick={handleLogout}
                   aria-label="Cerrar sesión"
-                  className="p-2 sm:p-2.5 text-slate-500 dark:text-gray-400 hover:bg-[#fff5f5] hover:text-[#c95454] dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 sm:p-2.5 text-slate-500 dark:text-gray-400 hover:bg-[#fff5f5] hover:text-[#d2414c] dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
                   title="Cerrar Sesión"
                 >
                   <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -2132,15 +2132,15 @@ export function ClienteLanding() {
       {/* Banner de aviso amigable para completar datos de Google Auth (Sin toasts) */}
       {isAuthenticated && !isStaffUser && isGoogleUser && googlePendingFields.length > 0 && !dismissedGoogleBanner && (
         <div className="bg-[#fff5f5] dark:bg-gray-900 text-slate-800 dark:text-slate-100 border-b border-[#f5d6d6] dark:border-gray-800 relative z-30 transition-all">
-          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs sm:text-sm">
+          <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs sm:text-sm">
             <div className="flex items-center gap-2.5 text-center sm:text-left">
               <span className="p-1.5 rounded-lg bg-white dark:bg-gray-800 border border-[#f5d6d6] dark:border-gray-700 shrink-0">
-                <Globe className="w-4 h-4 text-[#c95454]" />
+                <Globe className="w-4 h-4 text-[#d2414c]" />
               </span>
               <p className="font-medium leading-tight text-slate-700 dark:text-slate-200">
                 <span className="font-bold text-slate-900 dark:text-white">¡Bienvenido con Google, {user?.nombre}!</span>
                 {" "}Para habilitar tus pedidos y entregas, completa tu{" "}
-                <span className="underline font-bold bg-white/80 dark:bg-gray-800 px-1.5 py-0.5 rounded text-[#ad4242] dark:text-rose-300">
+                <span className="underline font-bold bg-white/80 dark:bg-gray-800 px-1.5 py-0.5 rounded text-[#bf3742] dark:text-rose-300">
                   {googlePendingFields.join(", ")}
                 </span>
                 {" "}en tu perfil.
@@ -2149,7 +2149,7 @@ export function ClienteLanding() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => navigate("/perfil?tab=editar")}
-                className="px-3.5 py-1.5 bg-[#c95454] hover:bg-[#ad4242] text-white font-bold rounded-xl text-xs transition shadow-2xs cursor-pointer flex items-center gap-1.5 active:scale-95"
+                className="px-3.5 py-1.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold rounded-xl text-xs transition shadow-2xs cursor-pointer flex items-center gap-1.5 active:scale-95"
               >
                 <span>Completar datos</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -2195,11 +2195,11 @@ export function ClienteLanding() {
 
       {/* Banda 2: Descanso Visual en Blanco Puro — Búsqueda y Fidelidad */}
       <section className="w-full bg-white dark:bg-gray-950 py-5 sm:py-6 transition-colors">
-        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xs p-3.5 sm:p-4 border border-[#f2e1e1] dark:border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
             {hasActiveEvents && (
               <div className="flex items-center gap-2.5 shrink-0">
-                <span className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#c95454] dark:text-rose-300 border border-[#f8d8da] dark:border-rose-900/50 flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#d2414c] dark:text-rose-300 border border-[#f8d8da] dark:border-rose-900/50 flex items-center justify-center shrink-0">
                   <ChefHat className="w-4 h-4" />
                 </span>
                 <div>
@@ -2221,7 +2221,7 @@ export function ClienteLanding() {
                 placeholder="Buscar hamburguesa, perro, salchipapa o bebida..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-11 pr-4 py-2.5 sm:py-3 border border-slate-200/85 dark:border-gray-700 bg-[#fafafa] dark:bg-gray-800 text-slate-900 dark:text-gray-100 placeholder:text-slate-400 rounded-xl focus:ring-2 focus:ring-[#c95454]/20 focus:border-[#c95454] focus:bg-white dark:focus:bg-gray-800 transition-all text-sm outline-none"
+                className="w-full pl-11 pr-4 py-2.5 sm:py-3 border border-slate-200/85 dark:border-gray-700 bg-[#fafafa] dark:bg-gray-800 text-slate-900 dark:text-gray-100 placeholder:text-slate-400 rounded-xl focus:ring-2 focus:ring-[#d2414c]/20 focus:border-[#d2414c] focus:bg-white dark:focus:bg-gray-800 transition-all text-sm outline-none"
               />
             </div>
           </div>
@@ -2256,14 +2256,14 @@ export function ClienteLanding() {
                     )}
                   </div>
                   <p className="text-xs font-semibold text-slate-600 dark:text-gray-300 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                    <Flame className="w-3.5 h-3.5 text-[#c95454]" />
+                    <Flame className="w-3.5 h-3.5 text-[#d2414c]" />
                     <span>
                       Racha: <strong className="text-slate-900 dark:text-white">{comprasCiclo} de 3</strong>
                     </span>
                     <span className="text-slate-300 dark:text-gray-600">•</span>
-                    <span className="text-[#ad4242] dark:text-rose-300 font-bold flex items-center gap-1">
+                    <span className="text-[#bf3742] dark:text-rose-300 font-bold flex items-center gap-1">
                       {comprasFaltantes === 0 
-                        ? <><span>¡Meta alcanzada!</span> <Sparkles className="w-3.5 h-3.5 text-[#c95454] inline" /></> 
+                        ? <><span>¡Meta alcanzada!</span> <Sparkles className="w-3.5 h-3.5 text-[#d2414c] inline" /></> 
                         : tipoFidelidad === "VIP"
                           ? `${comprasFaltantes === 1 ? 'Falta 1 compra' : `Faltan ${comprasFaltantes} compras`} para renovar`
                           : `${comprasFaltantes === 1 ? 'Falta 1 compra' : `Faltan ${comprasFaltantes} compras`} para subir a ${siguienteNivel}`}
@@ -2272,7 +2272,7 @@ export function ClienteLanding() {
                       <>
                         <span className="text-slate-300 dark:text-gray-600">•</span>
                         <span className="text-slate-600 dark:text-gray-300 flex items-center gap-1 font-mono font-bold bg-white dark:bg-gray-800/70 px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-gray-700">
-                          <Clock className="w-3 h-3 text-[#c95454]" />
+                          <Clock className="w-3 h-3 text-[#d2414c]" />
                           <span>Vigencia: {heroLiveStatus.countdownStr}</span>
                         </span>
                       </>
@@ -2284,7 +2284,7 @@ export function ClienteLanding() {
               <button
                 type="button"
                 onClick={() => navigate("/perfil")}
-                className="w-full sm:w-auto px-4 py-2.5 bg-[#c95454] hover:bg-[#ad4242] text-white rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                className="w-full sm:w-auto px-4 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Sparkles className="w-3.5 h-3.5 text-rose-100" />
                 <span>Ver Beneficios y Racha</span>
@@ -2299,10 +2299,10 @@ export function ClienteLanding() {
         id="menu-categorias"
         className="w-full bg-gradient-to-b from-[#fff7f7] via-[#fff2f2] to-[#fff8f8] dark:from-gray-900/50 dark:via-gray-900/35 dark:to-gray-950 border-y border-[#f8e0e0]/85 dark:border-gray-800/80 py-7 sm:py-8 transition-colors"
       >
-        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-3.5 sm:mb-4 flex items-end justify-between gap-3">
             <div>
-              <span className="inline-block text-[10px] font-bold uppercase tracking-[0.16em] text-[#ad4242] dark:text-rose-300 mb-1">
+              <span className="inline-block text-[10px] font-bold uppercase tracking-[0.16em] text-[#bf3742] dark:text-rose-300 mb-1">
                 Explora por antojo
               </span>
               <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">Categorías</h3>
@@ -2317,7 +2317,7 @@ export function ClienteLanding() {
                 type="button"
                 onClick={() => scrollCategories("left")}
                 aria-label="Anterior categoría"
-                className="hidden sm:flex shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/95 dark:bg-gray-900 border border-[#f3d6d6] dark:border-gray-800 text-[#ad4242] dark:text-gray-200 hover:bg-[#fff5f5] dark:hover:bg-gray-800 shadow-xs hover:shadow-sm transition-all active:scale-95 items-center justify-center cursor-pointer z-10"
+                className="hidden sm:flex shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/95 dark:bg-gray-900 border border-[#f3d6d6] dark:border-gray-800 text-[#bf3742] dark:text-gray-200 hover:bg-[#fff5f5] dark:hover:bg-gray-800 shadow-xs hover:shadow-sm transition-all active:scale-95 items-center justify-center cursor-pointer z-10"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -2341,7 +2341,7 @@ export function ClienteLanding() {
                 style={{ scrollSnapAlign: "start" }}
                 className={`shrink-0 w-28 sm:w-32 p-3.5 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 cursor-pointer border ${
                   selectedCategoria === null
-                    ? "bg-[#c95454] text-white border-[#c95454] shadow-md shadow-[#c95454]/20 scale-[1.02] font-bold"
+                    ? "bg-[#d2414c] text-white border-[#d2414c] shadow-md shadow-[#d2414c]/20 scale-[1.02] font-bold"
                     : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-[#f4e1e1] dark:border-gray-800 hover:border-[#ebb2b2] hover:-translate-y-0.5 dark:hover:border-gray-700 shadow-2xs"
                 }`}
               >
@@ -2363,25 +2363,25 @@ export function ClienteLanding() {
                   style={{ scrollSnapAlign: "start" }}
                   className={`shrink-0 w-32 sm:w-36 p-3.5 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 cursor-pointer relative overflow-hidden border ${
                     selectedCategoria === "eventos"
-                      ? "bg-[#ad4242] text-white border-[#ad4242] shadow-md shadow-[#ad4242]/20 scale-[1.02] font-bold"
+                      ? "bg-[#bf3742] text-white border-[#bf3742] shadow-md shadow-[#bf3742]/20 scale-[1.02] font-bold"
                       : "bg-white dark:bg-gray-900 dark:text-gray-200 border-[#ebb2b2] dark:border-rose-500/40 hover:bg-[#fff5f5] hover:-translate-y-0.5 dark:hover:bg-rose-950/25 shadow-2xs"
                   }`}
                 >
                   <div aria-hidden="true" className={`absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-tighter ${
                     selectedCategoria === "eventos"
                       ? "bg-white/20 text-white"
-                      : "bg-[#fde8e8] text-[#ad4242] border border-[#f5c6c6]"
+                      : "bg-[#fde8e8] text-[#bf3742] border border-[#f5c6c6]"
                   }`}>
                     {eventProductsCount} EVENTOS
                   </div>
                   <div className={`flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-2xl transition-all ${
                     selectedCategoria === "eventos"
                       ? "bg-white/15 text-white"
-                      : "bg-[#fff5f5] dark:bg-rose-950/55 text-[#c95454] dark:text-rose-200 border border-[#f7d4d4] dark:border-rose-800/50"
+                      : "bg-[#fff5f5] dark:bg-rose-950/55 text-[#d2414c] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/50"
                   }`}>
                     <Flame size={24} strokeWidth={1.9} />
                   </div>
-                  <p className={`text-xs font-bold truncate w-full ${selectedCategoria === "eventos" ? "text-white" : "text-[#ad4242] dark:text-rose-200"}`}>
+                  <p className={`text-xs font-bold truncate w-full ${selectedCategoria === "eventos" ? "text-white" : "text-[#bf3742] dark:text-rose-200"}`}>
                     Eventos
                   </p>
                 </button>
@@ -2398,7 +2398,7 @@ export function ClienteLanding() {
                     style={{ scrollSnapAlign: "start" }}
                     className={`shrink-0 min-w-[116px] sm:min-w-[138px] px-2.5 sm:px-3 py-3 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 cursor-pointer border ${
                       isSelected
-                        ? "bg-[#c95454] text-white border-[#c95454] shadow-md shadow-[#c95454]/20 scale-[1.02] font-bold"
+                        ? "bg-[#d2414c] text-white border-[#d2414c] shadow-md shadow-[#d2414c]/20 scale-[1.02] font-bold"
                         : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-[#f4e1e1] dark:border-gray-800 hover:border-[#ebb2b2] hover:-translate-y-0.5 dark:hover:border-gray-700 shadow-2xs"
                     }`}
                   >
@@ -2437,7 +2437,7 @@ export function ClienteLanding() {
                 type="button"
                 onClick={() => scrollCategories("right")}
                 aria-label="Siguiente categoría"
-                className="hidden sm:flex shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/95 dark:bg-gray-900 border border-[#f3d6d6] dark:border-gray-800 text-[#ad4242] dark:text-gray-200 hover:bg-[#fff5f5] dark:hover:bg-gray-800 shadow-xs hover:shadow-sm transition-all active:scale-95 items-center justify-center cursor-pointer z-10"
+                className="hidden sm:flex shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/95 dark:bg-gray-900 border border-[#f3d6d6] dark:border-gray-800 text-[#bf3742] dark:text-gray-200 hover:bg-[#fff5f5] dark:hover:bg-gray-800 shadow-xs hover:shadow-sm transition-all active:scale-95 items-center justify-center cursor-pointer z-10"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -2448,20 +2448,20 @@ export function ClienteLanding() {
 
       {/* Banda 4: Descanso Visual en Blanco Puro — Catálogo Principal de Productos */}
       <section className="w-full bg-white dark:bg-gray-950 py-10 sm:py-12 transition-colors">
-        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-7">
             <div>
-              <span className="inline-block text-[10px] font-bold uppercase tracking-[0.16em] text-[#ad4242] dark:text-rose-300 mb-1">
+              <span className="inline-block text-[10px] font-bold uppercase tracking-[0.16em] text-[#bf3742] dark:text-rose-300 mb-1">
                 Preparación al instante
               </span>
               <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2 flex-wrap">
                 {selectedCategoria === "eventos" ? (
                   <>
                     <span className="flex items-center gap-1.5">
-                      <Flame className="w-5 h-5 text-[#c95454] inline shrink-0" />
+                      <Flame className="w-5 h-5 text-[#d2414c] inline shrink-0" />
                       Edición Especial & Eventos Gastronómicos
                     </span>
-                    <span className="text-xs font-bold bg-[#fff5f5] dark:bg-rose-950/60 text-[#ad4242] dark:text-rose-300 px-2.5 py-1 rounded-full uppercase tracking-wider border border-[#f5cfcf] dark:border-rose-900/50">
+                    <span className="text-xs font-bold bg-[#fff5f5] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-300 px-2.5 py-1 rounded-full uppercase tracking-wider border border-[#f5cfcf] dark:border-rose-900/50">
                       Tiempo Limitado
                     </span>
                   </>
@@ -2479,9 +2479,10 @@ export function ClienteLanding() {
             </div>
           </div>
 
-          <div id="catalogo-menu" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 scroll-mt-24">
+          <div id="catalogo-menu" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5 scroll-mt-24">
             {productosFiltrados.slice(0, maxVisibleProducts).map((producto, cardIdx) => {
               const hasRealImage = producto.imagen && (producto.imagen.includes('/') || producto.imagen.includes('.'));
+              const isDrink = isDrinkProduct(producto);
               const activeEvent = getActiveEvent(producto);
               const hasEvent = Boolean(activeEvent);
               const prodStock = Number(producto.stock !== undefined ? producto.stock : 0);
@@ -2505,47 +2506,60 @@ export function ClienteLanding() {
               const isCartExhausted = !isStoreAgotado && liveRemainingStock <= 0 && !hasAvailableVariant;
               const isAgotado = isStoreAgotado || isCartExhausted;
 
+              const baseCardPrice = Number(producto.precio || 0);
+              let finalCardPrice = baseCardPrice;
+              if (activeEvent) {
+                if (activeEvent.nuevoPrecio && Number(activeEvent.nuevoPrecio) > 0) {
+                  finalCardPrice = Number(activeEvent.nuevoPrecio);
+                } else if (activeEvent.descuento && Number(activeEvent.descuento) > 0) {
+                  finalCardPrice = Math.round(baseCardPrice * (1 - Number(activeEvent.descuento) / 100));
+                }
+              }
+              const hasRealDiscount = baseCardPrice > finalCardPrice;
+              const cardDiscountPct = hasRealDiscount
+                ? Math.round(((baseCardPrice - finalCardPrice) / baseCardPrice) * 100)
+                : 0;
+
               return (
                 <motion.div
                   key={producto.id || producto.idProducto}
                   initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.08 }}
-                  transition={{ duration: 0.34, delay: Math.min(cardIdx % 4, 3) * 0.045, ease: "easeOut" }}
+                  transition={{ duration: 0.32, delay: Math.min(cardIdx % 5, 4) * 0.04, ease: "easeOut" }}
                   onClick={() => {
                     setModalInitialTab("personalizar");
                     handleProductClick(producto, "personalizar");
                   }}
-                  className={`bg-white dark:bg-gray-900 cv-auto rounded-3xl shadow-[0_4px_20px_-8px_rgba(15,23,42,0.08)] hover:shadow-[0_18px_36px_-14px_rgba(179,72,77,0.18)] transition-all overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-1 duration-300 relative border ${
+                  className={`bg-white dark:bg-[#191c21] cv-auto rounded-2xl shadow-[0_2px_10px_-4px_rgba(28,25,26,0.06)] hover:shadow-[0_14px_30px_-14px_rgba(210,65,76,0.18)] transition-all overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5 duration-300 relative border ${
                     isAgotado
-                      ? "border-slate-200 dark:border-gray-700 opacity-85"
-                      : hasEvent
-                        ? EVENT_UI_THEME.cardFrame
-                        : "border-slate-200/75 dark:border-gray-800 hover:border-[#ebb2b2] dark:hover:border-gray-700"
+                      ? "border-gray-200 dark:border-gray-800 opacity-85"
+                      : "border-gray-200/80 dark:border-gray-800 hover:border-[#f6b9c0] dark:hover:border-rose-800/60"
                   }`}
                 >
-                  {/* Franja pastel superior para diferenciar productos en Evento */}
-                  {hasEvent && !isAgotado && (
-                    <div className={`h-1 w-full shrink-0 ${EVENT_UI_THEME.topAccentStripe}`} />
-                  )}
-                  {/* Escenario luminoso marfil-rosa suave (reemplaza fondo negro pesado) */}
-                  <div className="relative h-48 sm:h-52 w-full bg-gradient-to-b from-[#fdf8f8] via-[#faf2f2] to-[#f6ebeb] dark:from-slate-900 dark:to-slate-950 flex items-center justify-center overflow-hidden border-b border-[#f5e6e6] dark:border-gray-800/80">
-                    {hasEvent && (
-                      <EventoTag size="xs" className="absolute top-2.5 left-2.5 z-20" />
+                  {/* Fotografía edge-to-edge full-bleed (comidas) / centrada limpia (bebidas) */}
+                  <div
+                    className={`relative aspect-[16/10] w-full flex items-center justify-center overflow-hidden border-b border-gray-100 dark:border-gray-800 ${
+                      isDrink
+                        ? "bg-gradient-to-b from-[#faf8f8] to-white dark:from-[#21252c] dark:to-[#191c21]"
+                        : "bg-[#faf8f8] dark:bg-gray-900"
+                    }`}
+                  >
+                    {hasEvent && !isAgotado && (
+                      <span className="absolute top-3 left-3 z-20 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/90 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 text-[10.5px] font-bold tracking-wide shadow-xs backdrop-blur-xs">
+                        {cardDiscountPct > 0 ? `-${cardDiscountPct}% OFF` : "Evento"}
+                      </span>
                     )}
-                    {/* Halo suave blanco central */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute w-40 h-40 rounded-full bg-white/75 dark:bg-rose-400/10 blur-2xl"
-                    />
+
                     {hasRealImage ? (
                       <img
-                        src={getOptimizedImageUrl(producto.imagen, 500)}
+                        src={getOptimizedImageUrl(producto.imagen, 560)}
                         alt={producto.nombre}
                         width="384"
-                        height="208"
-                        style={{ aspectRatio: "384 / 208" }}
-                        className="relative z-10 w-full h-full max-h-[88%] max-w-[88%] object-contain drop-shadow-[0_12px_18px_rgba(120,62,66,0.18)] dark:drop-shadow-[0_12px_18px_rgba(0,0,0,0.45)] group-hover:scale-105 group-hover:-rotate-1 transition-all duration-300 ease-out"
+                        height="240"
+                        className={`relative z-10 w-full h-full transition-transform duration-500 ease-out group-hover:scale-105 ${
+                          isDrink ? "object-contain p-4" : "object-cover"
+                        }`}
                         loading="lazy"
                         onError={(e) => {
                           e.target.onerror = null;
@@ -2553,92 +2567,49 @@ export function ClienteLanding() {
                         }}
                       />
                     ) : (
-                      <div className="relative z-10 flex items-center justify-center w-24 h-24 rounded-3xl bg-white/90 dark:bg-gray-800/80 border border-[#f5dbdb] dark:border-gray-700 group-hover:scale-105 transition-all duration-300 shadow-xs">
+                      <div className="relative z-10 flex items-center justify-center w-20 h-20 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 group-hover:scale-105 transition-all duration-300">
                         <FoodIcon
                           name={producto.nombre}
                           category={producto.categoria?.nombre || producto.categoria}
-                          size={48}
+                          size={40}
                           stroke={1.7}
-                          className="text-[#c95454] dark:text-rose-300"
+                          className="text-[#d2414c] dark:text-rose-300"
                         />
                       </div>
                     )}
 
                     {/* Badge de Producto Agotado o Últimas Unidades */}
                     {isAgotado ? (
-                      <div className="absolute inset-0 z-20 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-3">
-                        <span className={`px-4 py-2 rounded-2xl text-white font-bold text-xs uppercase tracking-wider shadow-md border border-white/25 flex items-center gap-1.5 text-center ${
-                          isCartExhausted ? "bg-amber-600/95" : "bg-[#ad4242]/95"
-                        }`}>
-                          <Ban className="w-4 h-4 stroke-[2.2] shrink-0" />
+                      <div className="absolute inset-0 z-20 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-3">
+                        <span className="px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-gray-900/95 text-[#bf3742] dark:text-rose-300 font-bold text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5 text-center">
+                          <Ban className="w-3.5 h-3.5 stroke-[2.2] shrink-0" />
                           <span>
                             {isCartExhausted
                               ? (liveCardMrp.limitingInsumo?.nombre
                                   ? "Insumo en tu carrito"
                                   : "Stock en tu carrito")
-                              : "Agotado por el momento"}
+                              : "Agotado"}
                           </span>
                         </span>
                       </div>
                     ) : liveRemainingStock > 0 && liveRemainingStock <= 5 ? (
-                      <span className="absolute bottom-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-[#fef3c7]/95 text-[#92400e] font-bold text-[10px] shadow-xs border border-[#fde68a]">
-                        ¡Solo quedan {liveRemainingStock}!
+                      <span className="absolute bottom-2.5 right-2.5 z-20 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/90 text-amber-700 dark:text-amber-300 font-semibold text-[10.5px] shadow-xs border border-amber-200 dark:border-amber-800/60">
+                        Solo quedan {liveRemainingStock}
                       </span>
                     ) : null}
                   </div>
 
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                    <div>
-                      <h4 className="font-extrabold text-lg text-slate-900 dark:text-gray-100 group-hover:text-[#ad4242] dark:group-hover:text-rose-300 transition-colors line-clamp-1">
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3.5">
+                    <div className="space-y-1.5">
+                      <h4 className="font-bold text-[15px] text-gray-900 dark:text-gray-100 group-hover:text-[#bf3742] dark:group-hover:text-rose-300 transition-colors line-clamp-1">
                         {producto.nombre}
                       </h4>
-                      <p className="text-xs text-slate-500 dark:text-gray-400 mt-1 line-clamp-2 leading-relaxed">
-                        {producto.descripcion || "Platillo gourmet preparado con ingredientes frescos de primera calidad."}
+                      <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed min-h-[2.25rem]">
+                        {producto.descripcion || "Platillo artesanal preparado con ingredientes frescos de primera calidad."}
                       </p>
 
-                      {(() => {
-                        const variantSummary = getProductVariantSummary(producto);
-                        if (!variantSummary.hasVariants) return null;
-                        const basePrice = Number(producto.precio || 0);
-                        return (
-                          <div
-                            className="mt-2.5 flex items-center flex-wrap gap-1"
-                            title={`Variantes disponibles: ${variantSummary.names.join(", ")}`}
-                          >
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#fdf6f6] dark:bg-gray-800 text-[#8b4b4e] dark:text-gray-300 border border-[#f5e0e0] dark:border-gray-700">
-                              <Layers className="w-2.5 h-2.5 text-[#c95454] shrink-0" />
-                              <span>
-                                {variantSummary.count} {variantSummary.count === 1 ? "variante" : "variantes"}:
-                              </span>
-                            </span>
-                            {variantSummary.variants.slice(0, 2).map((v, vIdx) => {
-                              const vp = Number(v.precio || 0);
-                              const customPrice = vp > 0 && vp !== basePrice;
-                              return (
-                                <span
-                                  key={v.idVariante || v.id || `${v.nombre}-${vIdx}`}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-50 dark:bg-gray-800/80 text-slate-700 dark:text-gray-200 border border-slate-200/70 dark:border-gray-700 max-w-[135px] truncate"
-                                >
-                                  <span className="truncate">{v.nombre}</span>
-                                  {customPrice && (
-                                    <span className="text-[9.5px] font-bold text-slate-500 dark:text-gray-400 shrink-0 tabular-nums">
-                                      ${vp.toLocaleString("es-CO")}
-                                    </span>
-                                  )}
-                                </span>
-                              );
-                            })}
-                            {variantSummary.count > 2 && (
-                              <span className="text-[10px] font-bold text-slate-500 dark:text-gray-400">
-                                +{variantSummary.count - 2}
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })()}
-
-                      {/* Rating Stars Summary */}
-                      <div className="mt-2.5 flex items-center justify-between">
+                      {/* Variantes y Calificación en fila limpia sin exceso de cápsulas */}
+                      <div className="pt-1 flex items-center justify-between gap-2 text-[11px]">
                         {(() => {
                           const pId = producto.id || producto.idProducto;
                           const rInfo = ratingsMap[pId];
@@ -2650,15 +2621,12 @@ export function ClienteLanding() {
                                   setModalInitialTab("resenas");
                                   handleProductClick(producto, "resenas");
                                 }}
-                                className="flex items-center gap-1.5 hover:opacity-80 transition cursor-pointer group/rate"
+                                className="flex items-center gap-1 hover:opacity-80 transition cursor-pointer"
                                 title="Ver opiniones y calificaciones de comensales"
                               >
                                 <StarRating value={rInfo.promedio} readonly size="xs" />
-                                <span className="text-xs font-bold text-slate-800 dark:text-amber-300">{rInfo.promedio.toFixed(1)}</span>
-                                <span className="text-[10.5px] text-slate-500 dark:text-gray-400">({rInfo.total})</span>
-                                <span className="text-[10px] text-[#c95454] dark:text-rose-300 font-bold opacity-0 group-hover/rate:opacity-100 transition-opacity">
-                                  • Calificar
-                                </span>
+                                <span className="font-semibold text-gray-800 dark:text-gray-200">{rInfo.promedio.toFixed(1)}</span>
+                                <span className="text-gray-400 dark:text-gray-500">({rInfo.total})</span>
                               </div>
                             );
                           }
@@ -2671,48 +2639,48 @@ export function ClienteLanding() {
                                 handleProductClick(producto, "resenas");
                               }}
                               aria-label={`Sin reseñas • Calificar ${producto.nombre}`}
-                              className="text-[11px] text-slate-500 dark:text-gray-400 hover:text-[#c95454] dark:hover:text-rose-300 flex items-center gap-1 transition cursor-pointer font-medium"
+                              className="text-[11px] text-gray-400 dark:text-gray-500 hover:text-[#bf3742] dark:hover:text-rose-300 flex items-center gap-1 transition cursor-pointer font-medium"
                             >
-                              <Star className="w-3.5 h-3.5 text-amber-400" />
-                              <span>Sin reseñas • Calificar</span>
+                              <Star className="w-3 h-3 text-amber-400" />
+                              <span>Calificar</span>
                             </button>
+                          );
+                        })()}
+
+                        {(() => {
+                          const variantSummary = getProductVariantSummary(producto);
+                          if (!variantSummary.hasVariants) return null;
+                          return (
+                            <span
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-500 dark:text-gray-400 shrink-0"
+                              title={`Variantes disponibles: ${variantSummary.names.join(", ")}`}
+                            >
+                              <Layers className="w-3 h-3 text-[#d2414c] dark:text-rose-300 shrink-0" />
+                              <span>
+                                {variantSummary.count} {variantSummary.count === 1 ? "variante" : "variantes"}
+                              </span>
+                            </span>
                           );
                         })()}
                       </div>
                     </div>
 
-                    <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-gray-800/80">
-                      <div className="flex flex-col">
-                        {activeEvent ? (
-                          <>
-                            <div className="mb-1.5 flex items-center gap-1.5">
-                              <EventoTag variant="soft" size="xs" />
-                            </div>
-                            {(activeEvent.tipoEvento === "Promoción Precio" || activeEvent.tipoEvento === "Descuento" || activeEvent.nuevoPrecio || activeEvent.descuento) ? (
-                              <div className="flex items-baseline gap-2 flex-wrap">
-                                <span className="text-2xl font-black text-[#ad4242] dark:text-rose-300 tabular-nums tracking-tight">
-                                  ${(() => {
-                                    if (activeEvent.nuevoPrecio) return Number(activeEvent.nuevoPrecio).toLocaleString("es-CO", { maximumFractionDigits: 0 });
-                                    if (activeEvent.descuento) return Math.round(Number(producto.precio || 0) * (1 - Number(activeEvent.descuento)/100)).toLocaleString("es-CO", { maximumFractionDigits: 0 });
-                                    return Number(producto.precio || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 });
-                                  })()}
-                                </span>
-                                <span className="text-xs font-semibold text-slate-400 dark:text-gray-500 line-through tabular-nums">
-                                  ${Number(producto.precio || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })}
-                                </span>
-                              </div>
-                            ) : (
-                              <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">
-                                ${Number(producto.precio || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })}
-                              </p>
-                            )}
-                          </>
-                        ) : (
-                          <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">
-                            ${Number(producto.precio || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })}
-                          </p>
+                    <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2.5">
+                      <div className="flex flex-col min-w-0">
+                        {hasRealDiscount && (
+                          <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 line-through tabular-nums leading-none mb-0.5">
+                            ${baseCardPrice.toLocaleString("es-CO", { maximumFractionDigits: 0 })}
+                          </span>
                         )}
+                        <span className={`text-lg font-extrabold tabular-nums tracking-tight leading-none ${
+                          hasRealDiscount
+                            ? "text-[#bf3742] dark:text-rose-300"
+                            : "text-gray-900 dark:text-white"
+                        }`}>
+                          ${finalCardPrice.toLocaleString("es-CO", { maximumFractionDigits: 0 })}
+                        </span>
                       </div>
+
                       <button
                         type="button"
                         onClick={(e) => {
@@ -2720,20 +2688,20 @@ export function ClienteLanding() {
                           handleProductClick(producto, "personalizar");
                         }}
                         aria-label={isAgotado ? `${producto.nombre} agotado por el momento` : `Agregar ${producto.nombre} al pedido`}
-                        className={`w-full py-2.5 text-white rounded-2xl transition-all font-bold text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
+                        className={`shrink-0 px-3.5 py-2 text-white rounded-xl transition-all font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
                           isAgotado
-                            ? "bg-slate-400 hover:bg-slate-500 dark:bg-gray-700 dark:hover:bg-gray-600 shadow-none"
-                            : "bg-[#c95454] hover:bg-[#ad4242] shadow-xs shadow-[#c95454]/20"
+                            ? "bg-gray-300 text-gray-500 dark:bg-gray-800 dark:text-gray-400 shadow-none"
+                            : "bg-[#d2414c] hover:bg-[#bf3742] shadow-2xs"
                         }`}
                       >
                         {isAgotado ? (
                           <>
-                            <Ban className="w-4 h-4" />
-                            <span>{isCartExhausted ? "Stock reservado en carrito" : "Agotado por el momento"}</span>
+                            <Ban className="w-3.5 h-3.5" />
+                            <span>Agotado</span>
                           </>
                         ) : (
                           <>
-                            <Plus className="w-4 h-4 stroke-[2.5]" />
+                            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                             <span>Agregar</span>
                           </>
                         )}
@@ -2750,7 +2718,7 @@ export function ClienteLanding() {
               <button
                 type="button"
                 onClick={() => setMaxVisibleProducts(productosFiltrados.length)}
-                className="px-6 py-3 rounded-2xl bg-[#fff7f7] hover:bg-[#fdecec] dark:bg-gray-900 dark:hover:bg-gray-800 border border-[#f3d4d4] dark:border-gray-800 text-[#ad4242] dark:text-rose-300 font-bold text-sm transition shadow-2xs cursor-pointer"
+                className="px-6 py-3 rounded-2xl bg-[#fff7f7] hover:bg-[#fdecec] dark:bg-gray-900 dark:hover:bg-gray-800 border border-[#f3d4d4] dark:border-gray-800 text-[#bf3742] dark:text-rose-300 font-bold text-sm transition shadow-2xs cursor-pointer"
               >
                 Ver más productos ({productosFiltrados.length - maxVisibleProducts} restantes)
               </button>
@@ -2934,9 +2902,9 @@ export function ClienteLanding() {
               onClick={() => setShowCart(true)}
               title="Abrir detalle del carrito"
             >
-              <div className="relative w-10 h-10 rounded-xl bg-[#c95454] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+              <div className="relative w-10 h-10 rounded-xl bg-[#d2414c] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                 <ShoppingCart className="w-5 h-5 text-white" />
-                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#fff5f5] text-[#ad4242] border border-[#f2cfcf] text-[11px] font-black flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#fff5f5] text-[#bf3742] border border-[#f2cfcf] text-[11px] font-black flex items-center justify-center shadow-xs">
                   {getTotalItems()}
                 </span>
               </div>
@@ -2962,7 +2930,7 @@ export function ClienteLanding() {
                         {it.imagen ? (
                           <img src={it.imagen} alt={it.nombre} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[8px] font-bold text-[#ad4242] bg-[#fff5f5]">
+                          <div className="w-full h-full flex items-center justify-center text-[8px] font-bold text-[#bf3742] bg-[#fff5f5]">
                             {it.nombre?.[0] || 'P'}
                           </div>
                         )}
@@ -2987,7 +2955,7 @@ export function ClienteLanding() {
               <button
                 type="button"
                 onClick={handleAbrirCheckout}
-                className="px-4 py-2.5 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5"
               >
                 <span>Pagar</span>
                 <ArrowRight className="w-4 h-4" />

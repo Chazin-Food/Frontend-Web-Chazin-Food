@@ -34,7 +34,7 @@ export function InsumosStatsCards({ insumos = [] }) {
       title: "Stock Bajo / Agotado",
       value: stockBajo,
       subtext: "requiere compra",
-      subtextColor: "text-[#ad4242] dark:text-rose-300",
+      subtextColor: "text-[#bf3742] dark:text-rose-300",
       icon: TrendingDown,
       bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
       iconColor: "text-slate-600 dark:text-slate-300"

@@ -163,7 +163,7 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
             onClick={() => setActiveTab("general")}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "general"
-                ? "border-[#c95454] text-[#c95454]"
+                ? "border-[#d2414c] text-[#d2414c]"
                 : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
             }`}
           >
@@ -175,7 +175,7 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
             onClick={() => setActiveTab("compras")}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "compras"
-                ? "border-[#c95454] text-[#c95454]"
+                ? "border-[#d2414c] text-[#d2414c]"
                 : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
             }`}
           >
@@ -345,14 +345,14 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
               {/* Lista Detallada con Vista Rápida de Compras e Insumos */}
               {loadingCompras ? (
                 <div className="py-8 text-center text-gray-400 text-xs flex items-center justify-center gap-2">
-                  <Clock className="w-4 h-4 animate-spin text-[#c95454]" />
+                  <Clock className="w-4 h-4 animate-spin text-[#d2414c]" />
                   <span>Cargando historial de compras del proveedor...</span>
                 </div>
               ) : comprasProveedor.length > 0 ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
-                      <Receipt className="w-4 h-4 text-[#c95454]" />
+                      <Receipt className="w-4 h-4 text-[#d2414c]" />
                       Historial de Compras & Vista Rápida de Insumos ({comprasProveedor.length})
                     </h3>
                   </div>
@@ -419,7 +419,7 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
                               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wide block">
                                 Total Compra
                               </span>
-                              <span className="text-sm font-black text-[#c95454]">
+                              <span className="text-sm font-black text-[#d2414c]">
                                 ${Number(c.total || 0).toLocaleString("es-CO", { minimumFractionDigits: 0 })}
                               </span>
                             </div>
@@ -516,7 +516,7 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
                             </div>
                             <div className="text-right">
                               <span className="text-xs font-bold text-gray-700 dark:text-gray-200">
-                                Total: <strong className="text-[#c95454]">${Number(c.total || 0).toLocaleString("es-CO")}</strong>
+                                Total: <strong className="text-[#d2414c]">${Number(c.total || 0).toLocaleString("es-CO")}</strong>
                               </span>
                             </div>
                           </div>

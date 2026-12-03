@@ -55,7 +55,7 @@ const QUICK_ADICION_ICONS = [
 ];
 
 const inputCls =
-  "w-full px-3.5 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors text-base";
+  "w-full px-3.5 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors text-base";
 const labelCls =
   "block text-sm font-semibold text-gray-600 dark:text-gray-400 mb-1";
 
@@ -908,7 +908,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gradient-to-r from-white to-gray-50/80 dark:from-gray-900 dark:to-gray-900">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shadow-2xs">
-              <ShoppingCart className="w-5 h-5 text-[#c95454]" />
+              <ShoppingCart className="w-5 h-5 text-[#d2414c]" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
@@ -939,7 +939,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                 <button
                   type="button"
                   onClick={() => setModalProveedorOpen(true)}
-                  className="text-xs font-bold text-[#c95454] hover:text-[#ad4242] flex items-center gap-1 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#d2414c] hover:text-[#bf3742] flex items-center gap-1 hover:underline cursor-pointer"
                   title="Crear un nuevo proveedor con el formulario completo del módulo"
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -1055,7 +1055,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                 type="button"
                 onClick={() => setMobileTab("catalogo")}
                 className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${mobileTab === "catalogo"
-                  ? "bg-white dark:bg-gray-800 text-[#c95454] shadow-xs border border-gray-200/60 dark:border-gray-700/60"
+                  ? "bg-white dark:bg-gray-800 text-[#d2414c] shadow-xs border border-gray-200/60 dark:border-gray-700/60"
                   : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
                   }`}
               >
@@ -1066,14 +1066,14 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                 type="button"
                 onClick={() => setMobileTab("orden")}
                 className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${mobileTab === "orden"
-                  ? "bg-white dark:bg-gray-800 text-[#c95454] shadow-xs border border-gray-200/60 dark:border-gray-700/60"
+                  ? "bg-white dark:bg-gray-800 text-[#d2414c] shadow-xs border border-gray-200/60 dark:border-gray-700/60"
                   : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
                   }`}
               >
                 <ShoppingCart className="w-3.5 h-3.5" />
                 <span>2. Orden ({ordenItems.length})</span>
                 {totalGeneral > 0 && (
-                  <span className="text-[10px] font-extrabold text-[#c95454] ml-1">
+                  <span className="text-[10px] font-extrabold text-[#d2414c] ml-1">
                     ${totalGeneral.toLocaleString("es-CO")}
                   </span>
                 )}
@@ -1091,7 +1091,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                 <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                      <Package className="w-4 h-4 text-[#c95454]" />
+                      <Package className="w-4 h-4 text-[#d2414c]" />
                       Catálogo de Insumos
                     </p>
                     <button
@@ -1111,7 +1111,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Buscar por nombre..."
-                      className="w-full pl-9 pr-3 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl text-sm focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors"
+                      className="w-full pl-9 pr-3 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl text-sm focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors"
                     />
                   </div>
                 </div>
@@ -1154,7 +1154,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                           type="button"
                           onClick={() => handleSelectInsumo(ins)}
                           className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 group cursor-pointer ${esConfigurando
-                            ? "bg-[#c95454]/10 border-[#c95454] shadow-xs"
+                            ? "bg-[#d2414c]/10 border-[#d2414c] shadow-xs"
                             : enOrden
                               ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800"
                               : ins._highlight
@@ -1224,8 +1224,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                   const stockProyectado = Number((stockInfo.stockActual + cantCfg).toFixed(2));
 
                   return (
-                    <div className="border-t border-[#c95454]/30 bg-[#c95454]/5 dark:bg-[#c95454]/10 p-4 shrink-0 max-h-[55dvh] overflow-y-auto">
-                      <p className="text-xs font-bold text-[#c95454] mb-2 flex items-center gap-1.5">
+                    <div className="border-t border-[#d2414c]/30 bg-[#d2414c]/5 dark:bg-[#d2414c]/10 p-4 shrink-0 max-h-[55dvh] overflow-y-auto">
+                      <p className="text-xs font-bold text-[#d2414c] mb-2 flex items-center gap-1.5">
                         <Pencil className="w-3.5 h-3.5" />
                         Configurando:{" "}
                         <span className="text-gray-900 dark:text-gray-100">
@@ -1358,7 +1358,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                               Exento de IVA
                             </span>
                           )}
-                          <span className="font-bold text-[#c95454]">
+                          <span className="font-bold text-[#d2414c]">
                             Total ítem: ${Math.round(configurandoSubtotal * (1 + (configurando.insumo?.incluyeIva ? ((Number(configurando.insumo?.porcentajeIva) || 0) / 100) : 0))).toLocaleString("es-CO")}
                           </span>
                         </div>
@@ -1388,7 +1388,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                             parseFloat(configurando.cantidad) <= 0 ||
                             parseFloat(configurando.precioUnitario) <= 0
                           }
-                          className="flex-1 py-2 rounded-xl bg-[#c95454] hover:bg-[#ad4242] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                          className="flex-1 py-2 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer"
                         >
                           <CheckCircle2 className="w-4 h-4" />
                           {idsEnOrden.has(configurandoId || "")
@@ -1411,10 +1411,10 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                 <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                      <ShoppingCart className="w-4 h-4 text-[#c95454]" />
+                      <ShoppingCart className="w-4 h-4 text-[#d2414c]" />
                       Detalle de Compra
                     </p>
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#c95454]/10 text-[#c95454] font-bold">
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#d2414c]/10 text-[#d2414c] font-bold">
                       {ordenItems.length} insumo{ordenItems.length !== 1 ? "s" : ""}
                     </span>
                   </div>
@@ -1545,7 +1545,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                               <span className="text-gray-800 dark:text-gray-200">
                                 Total Insumo:
                               </span>
-                              <span className="text-sm font-black text-[#c95454]">
+                              <span className="text-sm font-black text-[#d2414c]">
                                 ${totalNum.toLocaleString("es-CO")}
                               </span>
                             </div>
@@ -1605,7 +1605,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                         Subtotal base + sumatoria de IVA individual
                       </span>
                     </div>
-                    <span className="text-2xl font-black text-[#c95454]">
+                    <span className="text-2xl font-black text-[#d2414c]">
                       ${totalGeneral.toLocaleString("es-CO")}
                     </span>
                   </div>
@@ -1623,7 +1623,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                   <button
                     type="submit"
                     disabled={saving || ordenItems.length === 0}
-                    className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[#c95454] hover:bg-[#ad4242] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                    className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     {saving ? "Confirmando compra..." : "Confirmar Compra y Reabastecer"}

@@ -158,7 +158,7 @@ export function TrazabilidadModal({
         {/* Header */}
         <div className="px-4 py-3 sm:p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#fff5f5] dark:bg-rose-950/40 text-[#c95454] border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#fff5f5] dark:bg-rose-950/40 text-[#d2414c] border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shrink-0">
               <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
@@ -220,7 +220,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Todos")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Todos"
-                  ? "bg-[#c95454] text-white"
+                  ? "bg-[#d2414c] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >
@@ -258,7 +258,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Creados")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Creados"
-                  ? "bg-[#c95454] text-white"
+                  ? "bg-[#d2414c] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >
@@ -270,7 +270,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Editados")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Editados"
-                  ? "bg-[#c95454] text-white"
+                  ? "bg-[#d2414c] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >
@@ -282,7 +282,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Eliminados")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Eliminados"
-                  ? "bg-[#c95454] text-white"
+                  ? "bg-[#d2414c] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >
@@ -294,7 +294,7 @@ export function TrazabilidadModal({
               onClick={() => handleSelectFilter("Restaurados")}
               className={`px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 filterType === "Restaurados"
-                  ? "bg-[#c95454] text-white"
+                  ? "bg-[#d2414c] text-white"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
               }`}
             >

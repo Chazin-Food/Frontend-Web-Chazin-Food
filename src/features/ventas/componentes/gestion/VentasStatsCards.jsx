@@ -114,7 +114,7 @@ export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null,
         </div>
         <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between gap-1 text-xs">
           {totalReembolsos > 0 ? (
-            <span className="text-[#ad4242] dark:text-red-400 font-semibold text-[10px] sm:text-[11px] truncate" title={`Ventas brutas: $${totalVentasBrutas.toLocaleString("es-CO")} · Reembolsos: -$${totalReembolsos.toLocaleString("es-CO")}`}>
+            <span className="text-[#bf3742] dark:text-red-400 font-semibold text-[10px] sm:text-[11px] truncate" title={`Ventas brutas: $${totalVentasBrutas.toLocaleString("es-CO")} · Reembolsos: -$${totalReembolsos.toLocaleString("es-CO")}`}>
               Reemb: -${totalReembolsos.toLocaleString("es-CO")}
             </span>
           ) : (
@@ -192,7 +192,7 @@ export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null,
         </div>
         <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-2.5 border-t border-gray-50 dark:border-gray-800/60 flex items-center justify-between gap-1 text-xs">
           <span className="text-gray-500 dark:text-gray-400 font-medium text-[10px] sm:text-[11px] truncate">{descOtorgadosStr}</span>
-          <span className="text-[#ad4242] dark:text-red-300 font-semibold bg-[#fff5f5] dark:bg-red-950/40 px-1.5 sm:px-2 py-0.5 rounded-md text-[9.5px] sm:text-[10px] shrink-0">
+          <span className="text-[#bf3742] dark:text-red-300 font-semibold bg-[#fff5f5] dark:bg-red-950/40 px-1.5 sm:px-2 py-0.5 rounded-md text-[9.5px] sm:text-[10px] shrink-0">
             Promos
           </span>
         </div>

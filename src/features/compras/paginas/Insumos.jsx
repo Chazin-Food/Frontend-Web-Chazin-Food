@@ -455,58 +455,62 @@ export function Insumos() {
 
       {/* Alerta de Lotes Vencidos / Insumos Inactivados (#5) */}
       {insumosVencidos && insumosVencidos.length > 0 && (
-        <div className="bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-700/60 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm animate-in fade-in duration-300">
-          <div className="flex items-start sm:items-center gap-3.5 sm:flex-1">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-6 h-6 stroke-[2.3]" />
+        <div className="bg-white dark:bg-gray-900 border border-gray-200/85 dark:border-gray-800 border-l-4 border-l-[#e5636b] rounded-2xl px-4 py-3.5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3.5 shadow-[0_1px_2px_rgba(28,25,26,0.03)] animate-in fade-in duration-300">
+          <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#fff7f7] dark:bg-rose-950/40 border border-[#fbdce0] dark:border-rose-900/50 text-[#d2414c] dark:text-rose-300 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
-                <span>¡Alerta de Vencimiento de Lote!</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 uppercase tracking-wider">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
+                  Vencimiento de lote detectado
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/50">
                   {insumosVencidos.length} {insumosVencidos.length === 1 ? "insumo inactivado" : "insumos inactivados"}
                 </span>
-              </h3>
-              <p className="text-xs text-amber-700 dark:text-amber-300/90 mt-0.5 leading-relaxed">
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
                 {insumosVencidos.length === 1 ? (
                   <>
-                    El insumo <strong className="font-bold underline">{insumosVencidos[0].nombre}</strong> ha cumplido la fecha de vencimiento de su lote y fue inactivado automáticamente. Debe registrarse una compra en el módulo de compras.
+                    El insumo <strong className="font-semibold text-gray-800 dark:text-gray-200">{insumosVencidos[0].nombre}</strong> cumplió la fecha de vencimiento de su lote y fue inactivado automáticamente. Registra una nueva compra para reabastecerlo.
                   </>
                 ) : (
                   <>
-                    Los insumos <strong className="font-bold">{insumosVencidos.map((i) => i.nombre).slice(0, 3).join(", ")}{insumosVencidos.length > 3 ? ` y ${insumosVencidos.length - 3} más` : ""}</strong> han cumplido la fecha de vencimiento de su lote y fueron inactivados automáticamente. Debe registrarse una compra en el módulo de compras.
+                    Los insumos <strong className="font-semibold text-gray-800 dark:text-gray-200">{insumosVencidos.map((i) => i.nombre).slice(0, 3).join(", ")}{insumosVencidos.length > 3 ? ` y ${insumosVencidos.length - 3} más` : ""}</strong> cumplieron la fecha de vencimiento de su lote y fueron inactivados automáticamente. Registra una compra para reabastecerlos.
                   </>
                 )}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/compras/gestion", {
-                state: {
-                  openNuevaCompra: true,
-                  initialInsumo: insumosVencidos[0]
-                }
-              });
-            }}
-            className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-[#c95454] hover:from-red-600 hover:to-[#ad4242] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-md shadow-red-500/20 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer w-full sm:w-auto"
-          >
-            <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
-            <span>Registrar compra</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setViewingInsumoInitialTab("lotes");
-              setViewingInsumo(insumosVencidos[0]);
-            }}
-            className="px-4 py-2.5 bg-white dark:bg-gray-900 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 font-bold text-xs sm:text-sm rounded-2xl transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer w-full sm:w-auto"
-          >
-            <Layers className="w-4 h-4 stroke-[2.3]" />
-            <span>Ver / Retirar vencidos</span>
-          </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                navigate("/compras/gestion", {
+                  state: {
+                    openNuevaCompra: true,
+                    initialInsumo: insumosVencidos[0]
+                  }
+                });
+              }}
+              className="px-4 py-2 bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold text-xs rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <ShoppingCart className="w-3.5 h-3.5 stroke-[2.2]" />
+              <span>Registrar compra</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewingInsumoInitialTab("lotes");
+                setViewingInsumo(insumosVencidos[0]);
+              }}
+              className="px-3.5 py-2 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <Layers className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
+              <span>Ver / Retirar vencidos</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -642,7 +646,7 @@ export function Insumos() {
                     <span>Trazabilidad</span>
                   </button>
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-[#c95454] text-white font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
+                    <span className="absolute -top-1.5 -right-1.5 bg-[#d2414c] text-white font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
                       {unreadCount}
                     </span>
                   )}
@@ -652,10 +656,10 @@ export function Insumos() {
                   <button
                     type="button"
                     onClick={() => setAdicionesModalOpen(true)}
-                    className="w-full sm:w-auto px-3.5 sm:px-4 py-2.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 border border-purple-200 dark:border-purple-800 rounded-2xl text-purple-700 dark:text-purple-300 font-bold text-xs sm:text-sm shadow-2xs flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shrink-0"
+                    className="w-full sm:w-auto px-3.5 sm:px-4 py-2.5 bg-white hover:bg-[#fff7f7] dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 hover:border-[#fbdce0] dark:border-gray-700 rounded-2xl text-gray-700 hover:text-[#bf3742] dark:text-gray-200 font-semibold text-xs sm:text-sm shadow-2xs flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shrink-0"
                     title="Crear y editar toppings / adiciones disponibles para los productos"
                   >
-                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <Sparkles className="w-4 h-4 text-[#e5636b] shrink-0" />
                     <span>Toppings</span>
                   </button>
                 )}
@@ -663,9 +667,9 @@ export function Insumos() {
                 {canCreate && (
                   <button
                     onClick={handleOpenCreate}
-                    className="w-full sm:w-auto px-3.5 sm:px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer"
+                    className="w-full sm:w-auto px-3.5 sm:px-5 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer"
                   >
-                    <Plus className="w-4 h-4 stroke-[3] shrink-0" />
+                    <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
                     <span>Nuevo Insumo</span>
                   </button>
                 )}
@@ -694,7 +698,7 @@ export function Insumos() {
                 </span>
               )}
               {filterTipo !== "Todos los tipos" && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#c95454] border border-red-200 dark:border-red-900/60 font-medium">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#d2414c] border border-red-200 dark:border-red-900/60 font-medium">
                   <span>Tipo: {filterTipo}</span>
                   <button
                     type="button"

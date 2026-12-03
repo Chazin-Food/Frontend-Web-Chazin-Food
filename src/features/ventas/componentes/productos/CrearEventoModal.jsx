@@ -38,17 +38,17 @@ import {
 import { useNotifications } from "@/shared/hooks/useNotifications";
 
 const TIPO_EVENTO_OPTIONS = [
-  { value: "2x1 / Combo Especial", icon: StreamlineDoubleBurger, defaultIcon: "2x1", label: "Promoción 2x1", badge: "2X1", desc: "Lleva 2 unidades al precio de 1", color: "from-[#d96666] to-[#c95454]" },
+  { value: "2x1 / Combo Especial", icon: StreamlineDoubleBurger, defaultIcon: "2x1", label: "Promoción 2x1", badge: "2X1", desc: "Lleva 2 unidades al precio de 1", color: "from-[#e5636b] to-[#d2414c]" },
   { value: "Descuento", icon: StreamlineDiscountTicket, defaultIcon: "discount", label: "Descuento %", badge: "% OFF", desc: "Rebaja porcentual sobre el precio de carta", color: "from-[#3d9a72] to-[#2f7f5d]" },
-  { value: "Promoción Precio", icon: StreamlineTag, defaultIcon: "tag", label: "Precio Especial", badge: "OFERTA", desc: "Precio promocional fijo y rebajado", color: "from-[#d96666] to-[#c95454]" },
-  { value: "Añadir Insumos", icon: IconBaconStrip, defaultIcon: "bacon", label: "Topping Extra", badge: "GRATIS", desc: "Topping o ingrediente de cortesía sin costo", color: "from-[#c95454] to-[#ad4242]" },
-  { value: "Edición Especial", icon: StreamlineCrown, defaultIcon: "crown", label: "Edición Especial", badge: "FESTIVAL", desc: "Campaña gastronómica o temporada exclusiva", color: "from-[#272a30] to-[#ad4242]" },
-  { value: "Hora Feliz / Oferta Relámpago", icon: IconLightningBolt, defaultIcon: "flash", label: "Oferta Relámpago", badge: "FLASH", desc: "Promoción express por tiempo limitado", color: "from-[#d96666] to-[#ad4242]" }
+  { value: "Promoción Precio", icon: StreamlineTag, defaultIcon: "tag", label: "Precio Especial", badge: "OFERTA", desc: "Precio promocional fijo y rebajado", color: "from-[#e5636b] to-[#d2414c]" },
+  { value: "Añadir Insumos", icon: IconBaconStrip, defaultIcon: "bacon", label: "Topping Extra", badge: "GRATIS", desc: "Topping o ingrediente de cortesía sin costo", color: "from-[#d2414c] to-[#bf3742]" },
+  { value: "Edición Especial", icon: StreamlineCrown, defaultIcon: "crown", label: "Edición Especial", badge: "FESTIVAL", desc: "Campaña gastronómica o temporada exclusiva", color: "from-[#272a30] to-[#bf3742]" },
+  { value: "Hora Feliz / Oferta Relámpago", icon: IconLightningBolt, defaultIcon: "flash", label: "Oferta Relámpago", badge: "FLASH", desc: "Promoción express por tiempo limitado", color: "from-[#e5636b] to-[#bf3742]" }
 ];
 
 const PROD_EVENT_TYPES = [
-  { value: "EDICION_LIMITADA", label: "Edición Limitada", icon: StreamlineFlame, defaultIcon: "fire", desc: "Platillo festivalero exclusivo y conmemorativo", activeCls: "border-[#c95454] bg-rose-50 dark:bg-rose-950/45 text-[#ad4242] dark:text-rose-200 ring-2 ring-[#c95454]/35" },
-  { value: "COMBO_ESPECIAL", label: "Combo Festivo", icon: StreamlineGiftBox, defaultIcon: "gift", desc: "Platillo principal + acompañamiento + bebida", activeCls: "border-[#ad4242] bg-rose-50 dark:bg-rose-950/45 text-[#ad4242] dark:text-rose-200 ring-2 ring-[#ad4242]/35" },
+  { value: "EDICION_LIMITADA", label: "Edición Limitada", icon: StreamlineFlame, defaultIcon: "fire", desc: "Platillo festivalero exclusivo y conmemorativo", activeCls: "border-[#d2414c] bg-rose-50 dark:bg-rose-950/45 text-[#bf3742] dark:text-rose-200 ring-2 ring-[#d2414c]/35" },
+  { value: "COMBO_ESPECIAL", label: "Combo Festivo", icon: StreamlineGiftBox, defaultIcon: "gift", desc: "Platillo principal + acompañamiento + bebida", activeCls: "border-[#bf3742] bg-rose-50 dark:bg-rose-950/45 text-[#bf3742] dark:text-rose-200 ring-2 ring-[#bf3742]/35" },
   { value: "PROMOCION_2X1", label: "Promoción 2x1", icon: StreamlineDoubleBurger, defaultIcon: "2x1", desc: "Lleva 2 unidades pagando el precio de 1", activeCls: "border-rose-600 bg-rose-50 dark:bg-rose-950/45 text-rose-900 dark:text-rose-200 ring-2 ring-rose-500/35" },
   { value: "DESCUENTO", label: "Precio Rebajado", icon: StreamlineDiscountTicket, defaultIcon: "discount", desc: "Descuento directo sobre su precio de carta", activeCls: "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-400/40" }
 ];
@@ -1173,7 +1173,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
         <div className="bg-linear-to-r from-[#fff5f5] via-[#fdecec] to-[#fae0e0] dark:from-[#261a22] dark:via-[#2c1c26] dark:to-[#1e1820] border-b border-[#f5d4d4] dark:border-rose-900/40 p-4 sm:p-5 text-slate-900 dark:text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white dark:bg-gray-900/70 flex items-center justify-center border border-[#f5cfcf] dark:border-rose-900/50 shadow-2xs">
-              <Sparkles className="w-6 h-6 text-[#c95454] dark:text-rose-300" />
+              <Sparkles className="w-6 h-6 text-[#d2414c] dark:text-rose-300" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -1186,7 +1186,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                     ? `Crear Campaña para ${currentProducto.nombre}`
                     : "Crear Campaña o Promoción"}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/90 dark:bg-rose-950/50 text-[#ad4242] dark:text-rose-300 border border-[#f2c8c8] dark:border-rose-800/60">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/90 dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-300 border border-[#f2c8c8] dark:border-rose-800/60">
                   {modoCrearProducto ? "Producto Nuevo" : "Productos Existentes"}
                 </span>
               </div>
@@ -2073,7 +2073,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
                               disabled={uploadingImage}
-                              className="px-4 py-2 bg-linear-to-r from-[#ad4242] to-[#c95454] hover:from-[#70102D] hover:to-[#ad4242] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                              className="px-4 py-2 bg-linear-to-r from-[#bf3742] to-[#d2414c] hover:from-[#70102D] hover:to-[#bf3742] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
                             >
                               {uploadingImage ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
                               <span>{uploadingImage ? "Subiendo a Cloudinary..." : imagePreviewUrl || eventoImagen ? "Cambiar Imagen desde PC" : "Subir Banner desde PC"}</span>
@@ -2668,7 +2668,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           disabled={uploadingImage}
-                          className="flex-1 py-2.5 bg-linear-to-r from-[#ad4242] to-[#c95454] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                          className="flex-1 py-2.5 bg-linear-to-r from-[#bf3742] to-[#d2414c] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
                         >
                           <UploadCloud className="w-4 h-4" />
                           <span>{imagePreviewUrl || prodImagen ? "Cambiar Foto desde PC" : "Subir Foto desde PC"}</span>
@@ -3264,7 +3264,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="px-5 py-2.5 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-[#ad4242]/20 active:scale-98"
+                className="px-5 py-2.5 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-[#bf3742]/20 active:scale-98"
               >
                 <span>Siguiente Paso</span>
                 <ChevronRight className="w-4 h-4" />
@@ -3276,7 +3276,7 @@ export function CrearEventoModal({ isOpen, onClose, producto, onCreated, eventoT
                 type="button"
                 onClick={handleSubmit}
                 disabled={saving || uploadingImage}
-                className="px-6 py-2.5 rounded-xl text-xs font-black bg-linear-to-r from-[#ad4242] via-[#c95454] to-[#c95454] hover:from-[#70102D] hover:to-[#ad4242] text-white flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-[#ad4242]/25 disabled:opacity-50 active:scale-98"
+                className="px-6 py-2.5 rounded-xl text-xs font-black bg-linear-to-r from-[#bf3742] via-[#d2414c] to-[#d2414c] hover:from-[#70102D] hover:to-[#bf3742] text-white flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-[#bf3742]/25 disabled:opacity-50 active:scale-98"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 <span>

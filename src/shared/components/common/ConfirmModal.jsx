@@ -27,23 +27,23 @@ export function ConfirmModal({
   const config = {
     danger: {
       icon: Trash2,
-      iconBg: "bg-[#fff5f5] dark:bg-red-950/40 border border-[#f7d4d4] dark:border-red-900/50",
-      iconColor: "text-[#c95454] dark:text-red-300",
-      confirmBg: "bg-[#c95454] hover:bg-[#ad4242]",
+      iconBg: "bg-[#fff5f5] dark:bg-red-950/40 border border-[#fbdce0] dark:border-red-900/50",
+      iconColor: "text-[#d2414c] dark:text-red-300",
+      confirmBg: "bg-[#d2414c] hover:bg-[#bf3742]",
       confirmText: "text-white"
     },
     warning: {
       icon: AlertTriangle,
       iconBg: "bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50",
       iconColor: "text-amber-600 dark:text-amber-300",
-      confirmBg: "bg-[#c95454] hover:bg-[#ad4242]",
+      confirmBg: "bg-[#d2414c] hover:bg-[#bf3742]",
       confirmText: "text-white"
     },
     info: {
       icon: Info,
       iconBg: "bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700",
       iconColor: "text-gray-600 dark:text-gray-300",
-      confirmBg: "bg-[#c95454] hover:bg-[#ad4242]",
+      confirmBg: "bg-[#d2414c] hover:bg-[#bf3742]",
       confirmText: "text-white"
     },
     success: {

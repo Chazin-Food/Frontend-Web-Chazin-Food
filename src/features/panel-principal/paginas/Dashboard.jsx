@@ -192,9 +192,9 @@ export function Dashboard() {
   const pendingDevoluciones = Array.isArray(devolucionesPendientes) ? devolucionesPendientes : [];
 
   const axisColor = isDark ? "#e0ecf8" : "#374151";
-  const axisColorMuted = isDark ? "#b8cde0" : "#6b7280";
-  const comprasColor = isDark ? "#818cf8" : "#5d82a8";
-  const ventasColor = isDark ? "#4ade80" : "#2f7f5d";
+  const axisColorMuted = isDark ? "#b8cde0" : "#706869";
+  const comprasColor = isDark ? "#9a9ca8" : "#7f7678";
+  const ventasColor = isDark ? "#ee8a94" : "#d2414c";
   const tooltipStyle = {
     borderRadius: "12px",
     border: "none",
@@ -369,63 +369,61 @@ export function Dashboard() {
           </p>
         </div>
 
-        {/* Global Filter Bar */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2 w-full md:w-auto max-w-full">
-          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 bg-white dark:bg-gray-900 p-1.5 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-2xs">
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar touch-scroll-x">
-              {periods.map((p) => {
-                const isSelected = periodo === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    id={`filter-periodo-${p.id}`}
-                    type="button"
-                    onClick={() => setPeriodo(p.id)}
-                    aria-pressed={isSelected}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                      isSelected
-                        ? "bg-red-500 text-white shadow-xs"
-                        : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="h-4 w-px bg-gray-200 dark:bg-gray-700 hidden sm:block" />
-
-            {/* Selector de Año */}
-            <div className="flex items-center gap-1 pl-1">
-              <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-              <select
-                id="select-filter-year"
-                value={year}
-                onChange={(e) => {
-                  const selectedYear = Number(e.target.value);
-                  setYear(selectedYear);
-                  setPeriodo("este_ano");
-                }}
-                aria-label="Filtrar por año"
-                className="bg-transparent text-xs font-bold text-gray-700 dark:text-gray-300 py-1 px-1 rounded-lg border-0 outline-none cursor-pointer focus:ring-1 focus:ring-red-500/50"
-              >
-                {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2, new Date().getFullYear() - 3].map((y) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-            </div>
+        {/* Global Filter Bar — unificada en una sola barra ordenada */}
+        <div className="bg-white dark:bg-gray-900 p-1.5 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-[0_1px_2px_rgba(28,25,26,0.03)] flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
+          <div className="flex items-center gap-0.5 overflow-x-auto no-scrollbar touch-scroll-x">
+            {periods.map((p) => {
+              const isSelected = periodo === p.id;
+              return (
+                <button
+                  key={p.id}
+                  id={`filter-periodo-${p.id}`}
+                  type="button"
+                  onClick={() => setPeriodo(p.id)}
+                  aria-pressed={isSelected}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    isSelected
+                      ? "bg-[#d2414c] text-white shadow-2xs"
+                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
           </div>
+
+          <div className="h-5 w-px bg-gray-200 dark:bg-gray-700 hidden sm:block mx-0.5" />
+
+          {/* Selector de Año */}
+          <div className="flex items-center gap-1 px-1.5">
+            <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+            <select
+              id="select-filter-year"
+              value={year}
+              onChange={(e) => {
+                const selectedYear = Number(e.target.value);
+                setYear(selectedYear);
+                setPeriodo("este_ano");
+              }}
+              aria-label="Filtrar por año"
+              className="bg-transparent text-xs font-semibold text-gray-700 dark:text-gray-300 py-1 px-1 rounded-lg border-0 outline-none cursor-pointer focus:ring-1 focus:ring-[#e5636b]/50"
+            >
+              {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2, new Date().getFullYear() - 3].map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="h-5 w-px bg-gray-200 dark:bg-gray-700 hidden sm:block mx-0.5" />
 
           {/* Selector de Rango de Fechas Exactas (Desde / Hasta) */}
           <div
-            className={`flex items-center gap-1.5 bg-white dark:bg-gray-900 px-2.5 py-1.5 rounded-2xl border shadow-2xs transition-colors ${
-              isCustomRangeActive
-                ? "border-red-300 dark:border-red-800/80 ring-1 ring-red-500/20"
-                : "border-gray-200/80 dark:border-gray-800"
+            className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-xl transition-colors ${
+              isCustomRangeActive ? "bg-[#fff7f7] dark:bg-rose-950/30" : ""
             }`}
           >
-            <label htmlFor="dashboard-date-start" className="text-[11px] font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap">
+            <label htmlFor="dashboard-date-start" className="text-[11px] font-medium text-gray-400 dark:text-gray-500 whitespace-nowrap">
               Desde
             </label>
             <input
@@ -434,9 +432,9 @@ export function Dashboard() {
               value={startDate}
               max={endDate || todayISO}
               onChange={(e) => applyCustomDateRange(e.target.value, endDate)}
-              className="bg-transparent text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 outline-none focus:ring-1 focus:ring-red-500/50"
+              className="bg-[#faf8f8] dark:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-gray-700 rounded-lg px-2 py-1 outline-none focus:border-[#d2414c]"
             />
-            <label htmlFor="dashboard-date-end" className="text-[11px] font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap">
+            <label htmlFor="dashboard-date-end" className="text-[11px] font-medium text-gray-400 dark:text-gray-500 whitespace-nowrap">
               Hasta
             </label>
             <input
@@ -446,7 +444,7 @@ export function Dashboard() {
               min={startDate || undefined}
               max={todayISO}
               onChange={(e) => applyCustomDateRange(startDate, e.target.value)}
-              className="bg-transparent text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 outline-none focus:ring-1 focus:ring-red-500/50"
+              className="bg-[#faf8f8] dark:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-gray-700 rounded-lg px-2 py-1 outline-none focus:border-[#d2414c]"
             />
             {isCustomRangeActive && (
               <button
@@ -454,7 +452,7 @@ export function Dashboard() {
                 onClick={() => setPeriodo("este_mes")}
                 title="Limpiar rango personalizado"
                 aria-label="Limpiar rango personalizado"
-                className="p-1 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-gray-400 hover:text-[#bf3742] hover:bg-[#feeff0] dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -638,12 +636,12 @@ export function Dashboard() {
                 <StatVariation value={ticketVar} label={stats.labelVariacion || "vs período ant."} />
                 <span
                   title="Margen bruto operativo estimado (Ventas menos Compras de insumos)"
-                  className={`font-bold px-2 py-0.5 rounded-md text-[11px] whitespace-nowrap tabular-nums ${
+                  className={`font-semibold px-2 py-0.5 rounded-md text-[11px] whitespace-nowrap tabular-nums ${
                     margenPct >= 25
                       ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40"
                       : margenPct >= 0
-                        ? "text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40"
-                        : "text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40"
+                        ? "text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800"
+                        : "text-[#bf3742] dark:text-rose-300 bg-[#fff7f7] dark:bg-rose-950/40"
                   }`}
                 >
                   Margen {margenPct >= 0 ? `${margenPct}%` : `${margenPct}%`}
@@ -673,8 +671,8 @@ export function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-full border border-amber-200/80 dark:border-amber-800/60 whitespace-nowrap">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#bf3742] dark:text-rose-200 bg-[#fff7f7] dark:bg-rose-950/50 px-2.5 py-1 rounded-full border border-[#fbdce0] dark:border-rose-800/60 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#e5636b]" />
                 <span>
                   {pendingDevoluciones.length}{" "}
                   {pendingDevoluciones.length === 1 ? "pendiente por revisar" : "pendientes por revisar"}
@@ -683,7 +681,7 @@ export function Dashboard() {
               {canViewDevoluciones && (
                 <Link
                   to="/ventas/devoluciones?estado=PENDIENTE"
-                  className="text-xs text-[#ad4242] dark:text-red-400 inline-flex items-center gap-0.5 hover:underline font-bold whitespace-nowrap"
+                  className="text-xs text-[#bf3742] dark:text-rose-300 inline-flex items-center gap-0.5 hover:underline font-semibold whitespace-nowrap"
                 >
                   <span>Ver todas</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -768,13 +766,13 @@ export function Dashboard() {
                             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">COP</p>
                           </>
                         ) : (
-                          <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 px-2 py-0.5 rounded-md border border-sky-200/80 dark:border-sky-800/60 whitespace-nowrap">
+                          <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 px-2.5 py-0.5 rounded-md border border-gray-200 dark:border-gray-700 whitespace-nowrap">
                             Reposición
                           </span>
                         )}
                       </div>
                       {canViewDevoluciones && (
-                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1c191a] group-hover:bg-[#c95454] dark:bg-gray-800 dark:group-hover:bg-[#c95454] text-white text-xs font-bold shadow-2xs transition-colors whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#d2414c] group-hover:bg-[#bf3742] text-white text-xs font-semibold shadow-2xs transition-colors whitespace-nowrap">
                           <span>Revisar</span>
                           <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                         </span>
@@ -789,7 +787,7 @@ export function Dashboard() {
                   <Link
                     key={idDev || idx}
                     to={`/ventas/devoluciones?ver=${idDev}`}
-                    className="group p-3.5 bg-[#faf8f8] dark:bg-gray-800/50 hover:bg-gray-100/80 dark:hover:bg-gray-800 rounded-xl border border-gray-200/80 dark:border-gray-700/80 hover:border-gray-300 dark:hover:border-gray-600 transition-all space-y-2 min-w-0 block focus:outline-none focus:ring-2 focus:ring-[#c95454]/40"
+                    className="group p-3.5 bg-[#faf8f8] dark:bg-gray-800/50 hover:bg-gray-100/80 dark:hover:bg-gray-800 rounded-xl border border-gray-200/80 dark:border-gray-700/80 hover:border-gray-300 dark:hover:border-gray-600 transition-all space-y-2 min-w-0 block focus:outline-none focus:ring-2 focus:ring-[#d2414c]/40"
                   >
                     {cardInner}
                   </Link>
@@ -1003,7 +1001,7 @@ export function Dashboard() {
                   {balanceOperativoData.map((entry, idx) => (
                     <Cell
                       key={`balance-cell-${idx}`}
-                      fill={entry.balance >= 0 ? "#3d9a72" : "#c95454"}
+                      fill={entry.balance >= 0 ? "#3d9a72" : "#d2414c"}
                     />
                   ))}
                 </Bar>
@@ -1409,8 +1407,8 @@ export function Dashboard() {
                 </p>
               </div>
               {totalResenas > 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 px-3 py-1 rounded-full whitespace-nowrap">
-                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 px-3 py-1 rounded-full whitespace-nowrap shadow-2xs">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                   <span>Promedio {promedioGlobal.toFixed(1)} / 5.0</span>
                 </span>
               ) : (
@@ -1423,14 +1421,14 @@ export function Dashboard() {
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6 items-stretch">
               {/* Izquierda: Comentarios y Calificaciones de Clientes */}
-              <div className="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-800 min-w-0 flex flex-col gap-4">
+              <div className="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-200/75 dark:border-gray-800 min-w-0 flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 text-[#d2414c] dark:text-rose-300 flex items-center justify-center shrink-0">
                       <Heart className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-bold text-gray-800 dark:text-gray-100 text-sm sm:text-base leading-tight truncate">
+                      <h3 className="font-bold text-gray-900 dark:text-gray-100 text-sm sm:text-base leading-tight truncate">
                         Comentarios y Calificaciones de Clientes
                       </h3>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -1440,7 +1438,7 @@ export function Dashboard() {
                       </p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded-md border border-amber-200/80 dark:border-amber-800/60 shrink-0 whitespace-nowrap">
+                  <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2.5 py-0.5 rounded-full border border-gray-200/70 dark:border-gray-700 shrink-0 whitespace-nowrap">
                     {totalResenas} {totalResenas === 1 ? "reseña" : "reseñas"}
                   </span>
                 </div>
@@ -1456,7 +1454,7 @@ export function Dashboard() {
                       return (
                         <div
                           key={rev.id || rev.idResena || idx}
-                          className="p-3 bg-amber-50/40 dark:bg-gray-800/60 rounded-xl border border-amber-100/80 dark:border-gray-800 space-y-1.5 min-w-0"
+                          className="p-3.5 bg-[#faf8f8] dark:bg-gray-800/50 rounded-xl border border-gray-200/70 dark:border-gray-800 space-y-1.5 min-w-0"
                         >
                           <div className="flex items-center justify-between gap-2 min-w-0">
                             <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
@@ -1468,7 +1466,7 @@ export function Dashboard() {
                               </span>
                               {rev.productoNombre && (
                                 <span
-                                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-900/50 truncate max-w-[45%] sm:max-w-[200px] min-w-0 shrink"
+                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 text-[#bf3742] dark:text-rose-300 border border-[#fbdce0] dark:border-rose-900/50 truncate max-w-[45%] sm:max-w-[200px] min-w-0 shrink"
                                   title={rev.productoNombre}
                                 >
                                   {rev.productoNombre}
@@ -1476,11 +1474,11 @@ export function Dashboard() {
                               )}
                             </div>
                             <span
-                              className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-black shrink-0 whitespace-nowrap"
+                              className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700 text-[11px] shrink-0 whitespace-nowrap"
                               aria-label={`${score} de 5 estrellas`}
                             >
                               {Array.from({ length: score }).map((_, sIdx) => (
-                                <Star key={sIdx} className="w-3 h-3 fill-amber-500 text-amber-500" />
+                                <Star key={sIdx} className="w-3 h-3 fill-amber-400 text-amber-400" />
                               ))}
                             </span>
                           </div>
@@ -1510,9 +1508,9 @@ export function Dashboard() {
                     })}
                   </div>
                 ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center py-8 text-center bg-gray-50/50 dark:bg-gray-800/20 rounded-xl border border-dashed border-gray-200 dark:border-gray-800">
-                    <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center mb-2">
-                      <Star className="w-5 h-5 text-amber-500" />
+                  <div className="flex-1 flex flex-col items-center justify-center py-8 text-center bg-[#faf8f8] dark:bg-gray-800/20 rounded-xl border border-dashed border-gray-200 dark:border-gray-800">
+                    <div className="w-10 h-10 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center mb-2">
+                      <Star className="w-5 h-5 text-amber-400" />
                     </div>
                     <p className="text-sm font-bold text-gray-700 dark:text-gray-200">Sin reseñas registradas aún</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 max-w-xs">
@@ -1523,14 +1521,14 @@ export function Dashboard() {
               </div>
 
               {/* Derecha: Observaciones Recibidas en Ventas */}
-              <div className="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-800 min-w-0 flex flex-col gap-4">
+              <div className="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-200/75 dark:border-gray-800 min-w-0 flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
-                      <MessageSquare className="w-4 h-4 stroke-[2.1]" />
+                    <div className="w-9 h-9 rounded-xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 text-gray-600 dark:text-gray-300 flex items-center justify-center shrink-0">
+                      <MessageSquare className="w-4 h-4 stroke-[2]" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-bold text-gray-800 dark:text-gray-100 text-sm sm:text-base leading-tight truncate">
+                      <h3 className="font-bold text-gray-900 dark:text-gray-100 text-sm sm:text-base leading-tight truncate">
                         Observaciones Recibidas en Ventas
                       </h3>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -1539,12 +1537,12 @@ export function Dashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 rounded-md border border-blue-200/80 dark:border-blue-800/60 whitespace-nowrap">
+                    <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2.5 py-0.5 rounded-full border border-gray-200/70 dark:border-gray-700 whitespace-nowrap">
                       {orderObservations.length} {orderObservations.length === 1 ? "nota" : "notas"}
                     </span>
                     <Link
                       to="/ventas/gestion-ventas"
-                      className="text-xs text-red-600 dark:text-red-400 inline-flex items-center gap-0.5 hover:underline font-bold whitespace-nowrap"
+                      className="text-xs text-[#bf3742] dark:text-rose-300 inline-flex items-center gap-0.5 hover:underline font-semibold whitespace-nowrap"
                     >
                       <span>Ver ventas</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -1557,21 +1555,21 @@ export function Dashboard() {
                     {orderObservations.map((obs, idx) => (
                       <div
                         key={obs.id || idx}
-                        className="p-3 bg-gray-50/80 dark:bg-gray-800/60 rounded-xl border border-gray-100 dark:border-gray-800 space-y-1.5 min-w-0"
+                        className="p-3.5 bg-[#faf8f8] dark:bg-gray-800/50 rounded-xl border border-gray-200/70 dark:border-gray-800 space-y-1.5 min-w-0"
                       >
                         <div className="flex items-center justify-between gap-2 min-w-0">
                           <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-                            <span className="font-extrabold text-xs text-gray-900 dark:text-gray-100 whitespace-nowrap shrink-0">
+                            <span className="font-bold text-xs text-gray-900 dark:text-gray-100 whitespace-nowrap shrink-0">
                               {obs.codigo}
                             </span>
                             <span
-                              className="text-xs font-semibold text-gray-600 dark:text-gray-300 truncate min-w-0 flex-1"
+                              className="text-xs font-medium text-gray-600 dark:text-gray-300 truncate min-w-0 flex-1"
                               title={obs.cliente}
                             >
                               {obs.cliente}
                             </span>
                           </div>
-                          <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60 shrink-0 whitespace-nowrap">
+                          <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border border-gray-200/80 dark:border-gray-700 shrink-0 whitespace-nowrap">
                             {obs.origen}{obs.fecha ? ` · ${obs.fecha}` : ""}
                           </span>
                         </div>
@@ -1585,9 +1583,9 @@ export function Dashboard() {
                     ))}
                   </div>
                 ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center py-8 text-center bg-gray-50/50 dark:bg-gray-800/20 rounded-xl border border-dashed border-gray-200 dark:border-gray-800">
-                    <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2">
-                      <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <div className="flex-1 flex flex-col items-center justify-center py-8 text-center bg-[#faf8f8] dark:bg-gray-800/20 rounded-xl border border-dashed border-gray-200 dark:border-gray-800">
+                    <div className="w-10 h-10 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center mb-2">
+                      <MessageSquare className="w-5 h-5 text-gray-400" />
                     </div>
                     <p className="text-sm font-bold text-gray-700 dark:text-gray-200">Sin observaciones en este período</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 max-w-xs">

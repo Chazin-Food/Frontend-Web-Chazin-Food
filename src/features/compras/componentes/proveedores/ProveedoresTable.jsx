@@ -317,7 +317,7 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="w-8 h-8 rounded-full bg-[#c95454] text-white flex items-center justify-center font-bold text-xs mx-1">
+          <span className="w-8 h-8 rounded-full bg-[#d2414c] text-white flex items-center justify-center font-bold text-xs mx-1">
             {currentPage}
           </span>
           <button

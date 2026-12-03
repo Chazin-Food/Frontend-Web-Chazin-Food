@@ -88,12 +88,11 @@ export function InsumosTable({
 
     return (
       <div
-        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border shadow-2xs ${isPreparado
-            ? "bg-purple-100 dark:bg-purple-900/30 border-purple-200/60 dark:border-purple-800/60 text-purple-600 dark:text-purple-400"
-            : esAdicion
-              ? "bg-purple-50 dark:bg-purple-950/40 border-purple-200/50 dark:border-purple-800/50 text-purple-600 dark:text-purple-400"
-              : "bg-gray-100 dark:bg-gray-800 border-gray-200/60 dark:border-gray-700/60 text-gray-600 dark:text-gray-300"
-          }`}
+        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border shadow-2xs ${
+          isPreparado || esAdicion
+            ? "bg-[#fff7f7] dark:bg-rose-950/35 border-[#fbdce0] dark:border-rose-900/50 text-[#bf3742] dark:text-rose-300"
+            : "bg-[#faf8f8] dark:bg-gray-800 border-gray-200/70 dark:border-gray-700/60 text-gray-600 dark:text-gray-300"
+        }`}
       >
         {isUrl ? (
           <img
@@ -113,7 +112,7 @@ export function InsumosTable({
           style={{ display: isUrl ? "none" : "flex" }}
         >
           {isPreparado ? (
-            <ChefHat className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+            <ChefHat className="w-4 h-4 text-[#d2414c] dark:text-rose-300" />
           ) : (
             <FoodIcon
               name={rawImg || i.nombre}
@@ -122,8 +121,8 @@ export function InsumosTable({
               stroke={1.75}
               className={
                 esAdicion
-                  ? "text-purple-600 dark:text-purple-400"
-                  : "text-gray-700 dark:text-gray-300"
+                  ? "text-[#d2414c] dark:text-rose-300"
+                  : "text-gray-600 dark:text-gray-300"
               }
             />
           )}
@@ -157,7 +156,7 @@ export function InsumosTable({
               : isAgotado ? "Agotado" : isBajo ? "Bajo" : "Normal";
             const stockBadgeClass = !controlarStock
               ? (isActivo
-                  ? "bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300"
+                  ? "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
                   : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300")
               : isAgotado
               ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300"
@@ -189,12 +188,12 @@ export function InsumosTable({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="font-bold text-sm text-[#1e293b] dark:text-gray-100 truncate">{i.nombre}</p>
                         {isPreparado && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
                             <ChefHat className="w-2.5 h-2.5" /> Prep
                           </span>
                         )}
                         {estaVencido && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800">
                             <AlertTriangle className="w-2.5 h-2.5" /> Vencido
                           </span>
                         )}
@@ -203,7 +202,7 @@ export function InsumosTable({
                         #{i.id || i.idInsumo || startIndex + index + 1} · {catNombre}
                       </p>
                       {esAdicion && (
-                        <span className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                        <span className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60">
                           <Sparkles className="w-2.5 h-2.5" /> Adición (+${Number(i.precioAdicion || 0).toLocaleString("es-CO")})
                         </span>
                       )}
@@ -239,7 +238,7 @@ export function InsumosTable({
                         )}
                       </span>
                     ) : (
-                      <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Sin control</span>
+                      <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">Sin control</span>
                     )}
                   </div>
                   <div className="border-x border-gray-200/70 dark:border-gray-700/70">
@@ -301,7 +300,7 @@ export function InsumosTable({
                     <button
                       onClick={() => onEdit(i)}
                       title="Editar insumo"
-                      className="p-2 rounded-xl bg-red-50 dark:bg-red-950/30 text-[#c95454] cursor-pointer"
+                      className="p-2 rounded-xl bg-red-50 dark:bg-red-950/30 text-[#d2414c] cursor-pointer"
                     >
                       <Edit className="w-4 h-4" />
                     </button>
@@ -334,17 +333,17 @@ export function InsumosTable({
       <div className="hidden lg:block w-full overflow-hidden focus:outline-none">
         <table className="w-full table-fixed text-left border-collapse">
           <thead>
-            <tr className="bg-[#f8fafc] dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-800 text-[10px] sm:text-[11px] font-bold text-[#1e293b] dark:text-gray-200 tracking-wider uppercase">
-              <th className="px-2 py-2.5 w-[5%] text-center">ID</th>
-              <th className="px-2.5 py-2.5 w-[22%]">NOMBRE</th>
-              <th className="px-2 py-2.5 w-[13%]">CATEGORÍA</th>
-              <th className="px-2 py-2.5 w-[10%]">STOCK</th>
-              <th className="px-1.5 py-2.5 text-center w-[6%]" title="Cantidad Mínima de Alerta">MÍN.</th>
-              <th className="px-1.5 py-2.5 text-center w-[6%]" title="Cantidad Máxima de Capacidad">MÁX.</th>
-              <th className="px-2 py-2.5 w-[10%]" title="Precio de Compra o Costo Unitario">PRECIO</th>
-              <th className="px-1.5 py-2.5 text-center w-[9%]" title="Estado del Nivel de Stock">NIVEL</th>
-              <th className="px-1.5 py-2.5 text-center w-[8%]">ESTADO</th>
-              <th className="px-2 py-2.5 text-center w-[11%]">ACCIONES</th>
+            <tr className="bg-[#faf8f8] dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-800 text-[10px] sm:text-[11px] font-bold text-gray-600 dark:text-gray-300 tracking-wider uppercase">
+              <th className="px-2 py-3 w-[6%] text-center">ID</th>
+              <th className="px-2.5 py-3 w-[20%]">NOMBRE</th>
+              <th className="px-2 py-3 w-[13%]">CATEGORÍA</th>
+              <th className="px-2 py-3 w-[10%]">STOCK</th>
+              <th className="px-1.5 py-3 text-center w-[5%]" title="Cantidad Mínima de Alerta">MÍN.</th>
+              <th className="px-1.5 py-3 text-center w-[6%]" title="Cantidad Máxima de Capacidad">MÁX.</th>
+              <th className="px-2 py-3 w-[9%]" title="Precio de Compra o Costo Unitario">PRECIO</th>
+              <th className="px-1.5 py-3 text-center w-[8%]" title="Estado del Nivel de Stock">NIVEL</th>
+              <th className="px-1.5 py-3 text-center w-[8%]">ESTADO</th>
+              <th className="px-2 py-3 text-center w-[15%]">ACCIONES</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs">
@@ -382,7 +381,7 @@ export function InsumosTable({
                     : "Normal";
                 const stockBadgeClass = !controlarStock
                   ? (isActivo
-                      ? "bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300"
+                      ? "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
                       : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300")
                   : isAgotado
                   ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300"
@@ -432,29 +431,29 @@ export function InsumosTable({
                               {i.nombre}
                             </span>
                             {isPreparado && (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shrink-0">
-                                <ChefHat className="w-2.5 h-2.5 text-purple-500" />
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 shrink-0">
+                                <ChefHat className="w-2.5 h-2.5 text-gray-500" />
                                 <span>Prep</span>
                               </span>
                             )}
                             {estaVencido && (
-                              <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shrink-0">
-                                <AlertTriangle className="w-2.5 h-2.5 text-amber-600" />
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800 shrink-0">
+                                <AlertTriangle className="w-2.5 h-2.5 text-[#d2414c]" />
                                 <span>Vencido</span>
                               </span>
                             )}
                             {(i.estado === "Inactivo" ||
                               i.estado === 0 ||
                               i.estado === "0") && (
-                                <span className="px-1 py-0.2 rounded-full text-[9px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 shrink-0">
+                                <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 shrink-0">
                                   Inactivo
                                 </span>
                               )}
                           </div>
                           {esAdicion && (
                             <div className="flex items-center gap-1">
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shrink-0">
-                                <Sparkles className="w-2.5 h-2.5 text-purple-500" />
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 shrink-0">
+                                <Sparkles className="w-2.5 h-2.5 text-[#e5636b]" />
                                 <span>
                                   Adición (+${Number(i.precioAdicion || 0).toLocaleString("es-CO")})
                                 </span>
@@ -490,7 +489,7 @@ export function InsumosTable({
                         )}
                         </>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
                           Sin control
                         </span>
                       )}
@@ -525,17 +524,22 @@ export function InsumosTable({
                         {i.estado || "Activo"}
                       </span>
                     </td>
-                    <td className="px-2 py-2 text-center whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-1">
-                        {isActivo && !isPreparado && (onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) && (
-                          <button
-                            onClick={() => (onRegistrarCompra || onReabastecer)(i)}
-                            title="Registrar compra del insumo"
-                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-                          >
-                            <ShoppingCart className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+                    <td className="px-2 py-2.5 text-center whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-0.5">
+                        {/* Slot 1: Registrar compra (ancho fijo para alinear columnas verticalmente) */}
+                        <span className="w-7 h-7 inline-flex items-center justify-center">
+                          {isActivo && !isPreparado && (onRegistrarCompra || onReabastecer) && (estaVencido || isAgotado || isBajo) ? (
+                            <button
+                              onClick={() => (onRegistrarCompra || onReabastecer)(i)}
+                              title="Registrar compra del insumo"
+                              className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#bf3742] dark:hover:text-rose-300 hover:bg-[#fff7f7] dark:hover:bg-rose-950/30 flex items-center justify-center transition-colors cursor-pointer"
+                            >
+                              <ShoppingCart className="w-3.5 h-3.5" />
+                            </button>
+                          ) : null}
+                        </span>
+
+                        {/* Slot 2: Activar / Inactivar */}
                         {onToggleEstado && canEdit && (() => {
                           const bloquearInactivarPorStock = !isPreparado && isActivo && tieneStockActivo;
                           return (
@@ -548,36 +552,42 @@ export function InsumosTable({
                                     ? "Inactivar insumo"
                                     : "Activar insumo"
                               }
-                              className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                                 bloquearInactivarPorStock
-                                  ? "text-emerald-500/60 dark:text-emerald-400/50 hover:bg-amber-50 dark:hover:bg-amber-950/20"
+                                  ? "text-gray-300 dark:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
                                   : isActivo
-                                    ? "text-emerald-600 dark:text-emerald-400 hover:text-amber-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                                    ? "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
                                     : "text-gray-400 hover:text-emerald-600 hover:bg-gray-100 dark:hover:bg-gray-800"
                               }`}
                             >
-                              <Power className="w-3.5 h-3.5 stroke-[2.2]" />
+                              <Power className="w-3.5 h-3.5 stroke-[2.1]" />
                             </button>
                           );
                         })()}
+
+                        {/* Slot 3: Ver detalle */}
                         {onView && (
                           <button
                             onClick={() => onView(i)}
                             title="Ver detalles del insumo"
-                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                            className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5 stroke-[2]" />
                           </button>
                         )}
+
+                        {/* Slot 4: Editar */}
                         {canEdit && (
                           <button
                             onClick={() => onEdit(i)}
                             title="Editar insumo"
-                            className="text-[#c95454] dark:text-[#c95454] hover:text-[#ad4242] transition-colors p-1 cursor-pointer"
+                            className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#bf3742] dark:hover:text-rose-300 hover:bg-[#fff7f7] dark:hover:bg-rose-950/30 flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Edit className="w-3.5 h-3.5 stroke-[2]" />
                           </button>
                         )}
+
+                        {/* Slot 5: Eliminar */}
                         {canDelete && (
                           noSePuedeEliminar ? (
                             <button
@@ -585,9 +595,9 @@ export function InsumosTable({
                                 onDelete(i.id || i.idInsumo, i.nombre, i.tipo, { noSePuedeEliminar, motivoBloqueoEliminacion })
                               }
                               title={motivoBloqueoEliminacion}
-                              className="text-gray-300 dark:text-gray-600 hover:text-amber-500 dark:hover:text-amber-400 transition-colors p-1 cursor-not-allowed"
+                              className="w-7 h-7 rounded-lg text-gray-300 dark:text-gray-600 flex items-center justify-center transition-colors cursor-not-allowed"
                             >
-                              <Trash2 className="w-3.5 h-3.5 stroke-[1.8] opacity-50" />
+                              <Trash2 className="w-3.5 h-3.5 stroke-[1.8] opacity-55" />
                             </button>
                           ) : (
                             <button
@@ -595,7 +605,7 @@ export function InsumosTable({
                                 onDelete(i.id || i.idInsumo, i.nombre, i.tipo)
                               }
                               title="Eliminar insumo"
-                              className="text-red-500 dark:text-red-400 hover:text-red-600 transition-colors p-1 cursor-pointer"
+                              className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#bf3742] hover:bg-[#fff7f7] dark:hover:bg-rose-950/30 flex items-center justify-center transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5 stroke-[2]" />
                             </button>
@@ -649,7 +659,7 @@ export function InsumosTable({
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="w-7 h-7 rounded-full bg-[#c95454] text-white flex items-center justify-center font-bold text-xs mx-1">
+          <span className="w-7 h-7 rounded-full bg-[#d2414c] text-white flex items-center justify-center font-bold text-xs mx-1">
             {safePage}
           </span>
           <button

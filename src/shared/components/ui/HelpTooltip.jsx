@@ -68,7 +68,7 @@ export function HelpTooltip({
         >
           {title && (
             <p className="font-bold text-white text-xs mb-1 flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-[#e38484] shrink-0" />
+              <HelpCircle className="w-3.5 h-3.5 text-[#ee8a94] shrink-0" />
               <span>{title}</span>
             </p>
           )}

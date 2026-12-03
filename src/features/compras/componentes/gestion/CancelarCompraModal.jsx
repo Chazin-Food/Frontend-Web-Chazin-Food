@@ -383,7 +383,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
         {/* ── HEADER ── */}
         <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0 bg-gradient-to-r from-red-50/80 via-white to-orange-50/60 dark:from-gray-900 dark:via-gray-900 dark:to-gray-850">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#c95454] to-red-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-red-500/20">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#d2414c] to-red-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-red-500/20">
               <RotateCcw className="w-6 h-6 stroke-[2.3]" />
             </div>
             <div>
@@ -464,7 +464,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       isSelected ? "bg-white dark:bg-gray-800 shadow-xs" : "bg-gray-100 dark:bg-gray-800 text-gray-500"
                     }`}>
-                      <IconOp className={`w-4 h-4 ${isSelected ? "text-[#c95454]" : "text-gray-500"}`} />
+                      <IconOp className={`w-4 h-4 ${isSelected ? "text-[#d2414c]" : "text-gray-500"}`} />
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-bold leading-tight">{op.label}</div>
@@ -501,7 +501,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                   type="date"
                   value={fechaDevolucion}
                   onChange={(e) => setFechaDevolucion(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454] focus:border-transparent font-medium"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent font-medium"
                 />
               </div>
 
@@ -515,7 +515,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                   type="time"
                   value={horaDevolucion}
                   onChange={(e) => setHoraDevolucion(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454] focus:border-transparent font-medium"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent font-medium"
                 />
               </div>
 
@@ -528,7 +528,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                 <select
                   value={estadoMercancia}
                   onChange={(e) => setEstadoMercancia(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454] focus:border-transparent font-medium cursor-pointer"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent font-medium cursor-pointer"
                 >
                   <option value="RECIBIDO">✅ Ya se recibieron / Entregados</option>
                   <option value="EN_PROCESO">⏳ En proceso de recibirlos</option>
@@ -545,7 +545,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                 <select
                   value={estadoDinero}
                   onChange={(e) => setEstadoDinero(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454] focus:border-transparent font-medium cursor-pointer"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent font-medium cursor-pointer"
                 >
                   <option value="REEMBOLSADO">💵 Dinero ya reembolsado</option>
                   <option value="ENTREGA_INMEDIATA">⚡ Reembolso inmediato acordado</option>
@@ -591,7 +591,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                   <select
                     value={metodoReembolso}
                     onChange={(e) => setMetodoReembolso(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454] font-medium cursor-pointer"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c] font-medium cursor-pointer"
                   >
                     <option value="Efectivo">Efectivo en caja</option>
                     <option value="Transferencia Bancaria">Transferencia Bancaria</option>
@@ -611,7 +611,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-                <Package className="w-4 h-4 text-[#c95454]" />
+                <Package className="w-4 h-4 text-[#d2414c]" />
                 3. Especificaciones y Acciones Individuales por Insumo ({detalles.length})
               </label>
               <div className="text-xs text-gray-500">
@@ -739,7 +739,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                               <select
                                 value={cfg.motivo || MOTIVOS_INSUMO_OPCIONES[0]}
                                 onChange={(e) => handleUpdateItem(idx, "motivo", e.target.value)}
-                                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
+                                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]"
                               >
                                 {MOTIVOS_INSUMO_OPCIONES.map((m, mIdx) => (
                                   <option key={mIdx} value={m}>{m}</option>
@@ -755,7 +755,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                               <select
                                 value={cfg.accion || "REEMBOLSO"}
                                 onChange={(e) => handleUpdateItem(idx, "accion", e.target.value)}
-                                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
+                                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]"
                               >
                                 {ACCIONES_INSUMO.map(ac => (
                                   <option key={ac.id} value={ac.id}>{ac.label}</option>
@@ -871,7 +871,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                     }}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
                       motivoGeneral === chip
-                        ? "bg-[#c95454] text-white shadow-xs"
+                        ? "bg-[#d2414c] text-white shadow-xs"
                         : "bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
                     }`}
                   >
@@ -892,7 +892,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                 className={`w-full px-3.5 py-2.5 text-xs rounded-xl border transition-all duration-150 placeholder:text-gray-400 resize-none font-medium outline-none ${
                   !motivoGeneral.trim() && errorMsg
                     ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
-                    : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]"
+                    : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]"
                 }`}
               />
               {!motivoGeneral.trim() && (
@@ -910,7 +910,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                 value={observaciones}
                 onChange={(e) => setObservaciones(e.target.value)}
                 placeholder="Indica condiciones pactadas con el proveedor, persona que recibió o entregó, número de guía o soporte..."
-                className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454] focus:border-transparent transition-colors placeholder:text-gray-400 resize-none"
+                className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors placeholder:text-gray-400 resize-none"
               />
             </div>
           </div>
@@ -963,7 +963,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
               type="button"
               onClick={handleConfirm}
               disabled={loading}
-              className="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#c95454] to-red-600 hover:from-[#ad4242] hover:to-red-700 shadow-md hover:shadow-lg disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer"
+              className="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#d2414c] to-red-600 hover:from-[#bf3742] hover:to-red-700 shadow-md hover:shadow-lg disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               {loading

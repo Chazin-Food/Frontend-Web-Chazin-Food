@@ -93,8 +93,8 @@ export function BrandHeroBanner({
             className="lg:col-span-7 space-y-4 sm:space-y-5 text-center lg:text-left"
           >
             {/* Pill de Autenticidad */}
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-white/10 border border-[#f5d4d4] dark:border-white/15 text-[#ad4242] dark:text-rose-200 text-[11px] sm:text-xs font-semibold tracking-wide shadow-2xs">
-              <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#c95454] dark:text-rose-300 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-white/10 border border-[#f5d4d4] dark:border-white/15 text-[#bf3742] dark:text-rose-200 text-[11px] sm:text-xs font-semibold tracking-wide shadow-2xs">
+              <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#d2414c] dark:text-rose-300 shrink-0" />
               <span>Sabor Urbano 100% Artesanal</span>
               <span className="text-[#efb1b3] hidden sm:inline">•</span>
               <span className="text-slate-700 dark:text-slate-200 font-bold hidden sm:inline">Chazin Food</span>
@@ -104,7 +104,7 @@ export function BrandHeroBanner({
             <div className="space-y-2.5">
               <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.13] text-slate-900 dark:text-white">
                 El auténtico placer de la comida rápida,{" "}
-                <span className="text-[#c95454] dark:text-[#eb9496]">
+                <span className="text-[#d2414c] dark:text-[#eb9496]">
                   hecha con pasión artesanal.
                 </span>
               </h1>
@@ -130,7 +130,7 @@ export function BrandHeroBanner({
                   className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/90 dark:bg-white/[0.06] border border-[#f5d4d4]/70 dark:border-white/10 text-left shadow-2xs transition-shadow hover:shadow-sm"
                 >
                   <div className="w-8 h-8 rounded-xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d4d4]/80 dark:border-rose-800/40 flex items-center justify-center shrink-0">
-                    <stat.Icon className="w-4 h-4 text-[#c95454] dark:text-rose-300" />
+                    <stat.Icon className="w-4 h-4 text-[#d2414c] dark:text-rose-300" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[12px] font-bold leading-tight text-slate-800 dark:text-white">{stat.title}</p>
@@ -147,7 +147,7 @@ export function BrandHeroBanner({
                 whileHover={{ y: -1, scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={scrollToMenu}
-                className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-[#c95454] hover:bg-[#ad4242] text-white font-bold text-sm tracking-wide transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer group"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold text-sm tracking-wide transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer group"
               >
                 <span>Explorar Menú Completo</span>
                 <ArrowDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" />
@@ -160,7 +160,7 @@ export function BrandHeroBanner({
                 onClick={() => handleSelectCategoryByKeyword("combo")}
                 className="w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-white/90 hover:bg-white dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-slate-700 dark:text-slate-200 font-semibold text-sm tracking-wide transition-colors border border-[#f5d4d4] dark:border-white/15 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
               >
-                <Sparkles className="w-4 h-4 text-[#c95454] dark:text-rose-300" />
+                <Sparkles className="w-4 h-4 text-[#d2414c] dark:text-rose-300" />
                 <span>Ver Combos Especiales</span>
               </motion.button>
             </div>
@@ -176,22 +176,22 @@ export function BrandHeroBanner({
                 transition={{ duration: 0.5, delay: 0.14 + i * 0.08, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ y: -2, x: 2 }}
                 onClick={() => handleSelectCategoryByKeyword(card.keyword)}
-                className={`${i === 2 ? "md:col-span-2 lg:col-span-1" : ""} p-3.5 rounded-2xl bg-white/95 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.1] border border-[#f5d4d4]/80 dark:border-white/10 hover:border-[#e38484] transition-all cursor-pointer group flex items-center gap-3.5 overflow-hidden shadow-2xs hover:shadow-md`}
+                className={`${i === 2 ? "md:col-span-2 lg:col-span-1" : ""} p-3.5 rounded-2xl bg-white/95 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.1] border border-[#f5d4d4]/80 dark:border-white/10 hover:border-[#ee8a94] transition-all cursor-pointer group flex items-center gap-3.5 overflow-hidden shadow-2xs hover:shadow-md`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d4d4]/80 dark:border-rose-800/40 flex items-center justify-center text-[#c95454] dark:text-rose-300 shrink-0 group-hover:scale-105 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d4d4]/80 dark:border-rose-800/40 flex items-center justify-center text-[#d2414c] dark:text-rose-300 shrink-0 group-hover:scale-105 transition-transform">
                   <FoodIcon name={card.icon} size={26} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center flex-wrap gap-1.5 min-w-0">
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white group-hover:text-[#ad4242] dark:group-hover:text-rose-300 transition-colors leading-tight">
+                      <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white group-hover:text-[#bf3742] dark:group-hover:text-rose-300 transition-colors leading-tight">
                         {card.title}
                       </h4>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#fff5f5] dark:bg-rose-950/50 text-[#ad4242] dark:text-rose-200 border border-[#f5d4d4] dark:border-rose-800/40 shrink-0">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#fff5f5] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#f5d4d4] dark:border-rose-800/40 shrink-0">
                         {card.badge}
                       </span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#c95454] group-hover:translate-x-0.5 transition-all shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#d2414c] group-hover:translate-x-0.5 transition-all shrink-0" />
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                     {card.desc}

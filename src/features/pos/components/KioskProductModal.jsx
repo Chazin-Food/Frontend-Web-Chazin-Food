@@ -101,7 +101,7 @@ export default function KioskProductModal({
                 {producto.nombre}
               </Dialog.Title>
               {is2x1Promo && (
-                <span className="mt-1 inline-flex items-center gap-1.5 bg-[#ad4242] text-white font-black text-xs px-3 py-1 rounded-full uppercase border border-rose-300/35">
+                <span className="mt-1 inline-flex items-center gap-1.5 bg-[#bf3742] text-white font-black text-xs px-3 py-1 rounded-full uppercase border border-rose-300/35">
                   <Flame className="w-3.5 h-3.5 text-rose-200" />
                   Evento · ¡Promoción 2x1 en Cocina!
                 </span>
@@ -121,7 +121,7 @@ export default function KioskProductModal({
           {/* Body: Scrollable area */}
           <div className="my-4 flex-1 overflow-y-auto overflow-x-hidden pr-1 no-scrollbar space-y-6">
             {/* Image + short description */}
-            <div className="flex flex-col sm:flex-row items-center gap-4 bg-rose-50/50 p-4 rounded-2xl border border-[#c95454]/25">
+            <div className="flex flex-col sm:flex-row items-center gap-4 bg-rose-50/50 p-4 rounded-2xl border border-[#d2414c]/25">
               <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white overflow-hidden shrink-0 shadow-md border border-gray-200 flex items-center justify-center">
                 {producto.imagen ? (
                   <img
@@ -130,14 +130,14 @@ export default function KioskProductModal({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <Sparkles className="w-10 h-10 text-[#ad4242]" />
+                  <Sparkles className="w-10 h-10 text-[#bf3742]" />
                 )}
               </div>
               <div className="flex-1 text-center sm:text-left">
                 <p className="text-sm sm:text-base font-semibold text-gray-700">
                   {producto.descripcion || "Receta tradicional de la casa con ingredientes frescos y el toque único de Chazin Food."}
                 </p>
-                <div className="mt-2 text-2xl font-black text-[#ad4242]">
+                <div className="mt-2 text-2xl font-black text-[#bf3742]">
                   {formatPrice(basePrice)} c/u
                 </div>
               </div>
@@ -167,7 +167,7 @@ export default function KioskProductModal({
                         aria-pressed={isSelected}
                         className={`min-h-[64px] p-3 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-97 ${
                           isSelected
-                            ? "bg-red-50 border-[#ad4242] shadow-sm ring-2 ring-red-400/40"
+                            ? "bg-red-50 border-[#bf3742] shadow-sm ring-2 ring-red-400/40"
                             : "bg-white border-gray-200 hover:border-gray-300"
                         }`}
                       >
@@ -175,7 +175,7 @@ export default function KioskProductModal({
                           <div
                             className={`w-7 h-7 rounded-xl border-2 flex items-center justify-center transition-colors ${
                               isSelected
-                                ? "bg-[#ad4242] border-[#ad4242] text-white"
+                                ? "bg-[#bf3742] border-[#bf3742] text-white"
                                 : "border-gray-300 bg-white"
                             }`}
                           >
@@ -185,7 +185,7 @@ export default function KioskProductModal({
                             {adicion.nombre}
                           </span>
                         </div>
-                        <span className="text-sm font-extrabold text-[#ad4242] shrink-0">
+                        <span className="text-sm font-extrabold text-[#bf3742] shrink-0">
                           +{formatPrice(adPrice)}
                         </span>
                       </button>
@@ -231,7 +231,7 @@ export default function KioskProductModal({
                 type="button"
                 onClick={() => setCantidad((q) => q + 1)}
                 aria-label="Aumentar cantidad"
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#ad4242] text-white flex items-center justify-center shadow-md text-2xl font-black active:scale-95 cursor-pointer"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#bf3742] text-white flex items-center justify-center shadow-md text-2xl font-black active:scale-95 cursor-pointer"
               >
                 <Plus className="w-6 h-6 stroke-[3]" />
               </button>
@@ -241,7 +241,7 @@ export default function KioskProductModal({
             <button
               type="button"
               onClick={handleAdd}
-              className="flex-1 w-full min-h-[64px] sm:min-h-[72px] bg-linear-to-r from-[#ad4242] to-red-600 hover:from-[#8F1626] hover:to-red-700 text-white text-xl sm:text-2xl font-black rounded-2xl shadow-xl shadow-red-700/25 flex items-center justify-center gap-3 transition-all active:scale-98 cursor-pointer"
+              className="flex-1 w-full min-h-[64px] sm:min-h-[72px] bg-linear-to-r from-[#bf3742] to-red-600 hover:from-[#8F1626] hover:to-red-700 text-white text-xl sm:text-2xl font-black rounded-2xl shadow-xl shadow-red-700/25 flex items-center justify-center gap-3 transition-all active:scale-98 cursor-pointer"
             >
               <PlusCircle className="w-7 h-7" />
               <span>Agregar al pedido • {formatPrice(grandTotal)}</span>

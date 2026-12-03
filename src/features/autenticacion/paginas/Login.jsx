@@ -149,13 +149,9 @@ export function Login() {
   }, [tab, touched.regContraseña]);
 
   useEffect(() => {
-    const wasDark = document.documentElement.classList.contains("dark");
-    if (wasDark) document.documentElement.classList.remove("dark");
-    return () => {
-      if (loadPrefs().darkMode) {
-        document.documentElement.classList.add("dark");
-      }
-    };
+    const isDarkPref =
+      loadPrefs().darkMode || localStorage.getItem("chazin-dark") === "true";
+    document.documentElement.classList.toggle("dark", Boolean(isDarkPref));
   }, []);
 
   const markTouched = (field) => {
@@ -345,77 +341,77 @@ export function Login() {
   };
 
   const getInputClass = (hasError, isOk) =>
-    `relative w-full pl-11 pr-4 py-2.5 border rounded-xl transition-all outline-none text-sm ${
+    `relative w-full pl-11 pr-4 py-3 border rounded-xl transition-all outline-none text-[15px] dark:text-gray-100 ${
       hasError
-        ? "border-red-400 bg-red-50/40 text-red-900 focus:ring-2 focus:ring-red-300/60 focus:border-red-400"
+        ? "border-red-400 bg-red-50/40 dark:bg-red-950/20 text-red-900 dark:text-red-200 focus:ring-2 focus:ring-red-300/60 focus:border-red-400"
         : isOk
-        ? "border-emerald-400/80 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-400/20"
-        : "border-slate-200 bg-slate-50/60 focus:bg-white focus:border-[#c95454] focus:ring-2 focus:ring-[#c95454]/15"
+        ? "border-emerald-400/80 bg-white dark:bg-gray-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-400/20"
+        : "border-gray-200 dark:border-gray-700 bg-[#faf8f8] dark:bg-gray-800/80 focus:bg-white dark:focus:bg-gray-800 focus:border-[#d2414c] focus:ring-2 focus:ring-[#e5636b]/20"
     }`;
 
   const getInputWithRightClass = (hasError, isOk) =>
-    `relative w-full pl-11 pr-11 py-2.5 border rounded-xl transition-all outline-none text-sm ${
+    `relative w-full pl-11 pr-11 py-3 border rounded-xl transition-all outline-none text-[15px] dark:text-gray-100 ${
       hasError
-        ? "border-red-400 bg-red-50/40 text-red-900 focus:ring-2 focus:ring-red-300/60 focus:border-red-400"
+        ? "border-red-400 bg-red-50/40 dark:bg-red-950/20 text-red-900 dark:text-red-200 focus:ring-2 focus:ring-red-300/60 focus:border-red-400"
         : isOk
-        ? "border-emerald-400/80 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-400/20"
-        : "border-slate-200 bg-slate-50/60 focus:bg-white focus:border-[#c95454] focus:ring-2 focus:ring-[#c95454]/15"
+        ? "border-emerald-400/80 bg-white dark:bg-gray-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-400/20"
+        : "border-gray-200 dark:border-gray-700 bg-[#faf8f8] dark:bg-gray-800/80 focus:bg-white dark:focus:bg-gray-800 focus:border-[#d2414c] focus:ring-2 focus:ring-[#e5636b]/20"
     }`;
 
   const getRegInputClass = (hasError, isOk) =>
-    `relative w-full pl-9 pr-3 py-2 border rounded-xl transition-all outline-none text-xs sm:text-[13px] ${
+    `relative w-full pl-10 pr-3.5 py-2.5 border rounded-xl transition-all outline-none text-sm dark:text-gray-100 ${
       hasError
-        ? "border-red-400 bg-red-50/40 text-red-900 focus:ring-2 focus:ring-red-300/60 focus:border-red-400"
+        ? "border-red-400 bg-red-50/40 dark:bg-red-950/20 text-red-900 dark:text-red-200 focus:ring-2 focus:ring-red-300/60 focus:border-red-400"
         : isOk
-        ? "border-emerald-400/80 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-400/20"
-        : "border-slate-200 bg-slate-50/60 focus:bg-white focus:border-[#c95454] focus:ring-2 focus:ring-[#c95454]/15"
+        ? "border-emerald-400/80 bg-white dark:bg-gray-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-400/20"
+        : "border-gray-200 dark:border-gray-700 bg-[#faf8f8] dark:bg-gray-800/80 focus:bg-white dark:focus:bg-gray-800 focus:border-[#d2414c] focus:ring-2 focus:ring-[#e5636b]/20"
     }`;
 
   return (
-    <div className="min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden bg-white flex flex-col lg:flex-row">
-      {/* ═══ PANEL IZQUIERDO EDITORIAL (SOLO DESKTOP lg+) — ROJO PASTEL SUAVE ═══ */}
-      <aside className="hidden lg:flex lg:w-[42%] xl:w-[44%] relative overflow-hidden bg-gradient-to-br from-[#fff5f5] via-[#fdecec] to-[#fae0e1] border-r border-[#f5d4d4]/80 flex-col justify-between p-10 xl:p-12 select-none">
+    <div className="min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden bg-white dark:bg-[#121417] flex flex-col lg:flex-row transition-colors">
+      {/* ═══ PANEL IZQUIERDO EDITORIAL (SOLO DESKTOP lg+) — CEREZA PASTEL SUAVE / MODO OSCURO ═══ */}
+      <aside className="hidden lg:flex lg:w-[42%] xl:w-[44%] relative overflow-hidden bg-gradient-to-br from-[#fff7f7] via-[#feeff0] to-[#fce4e6] dark:from-[#191c21] dark:via-[#21191b] dark:to-[#17191f] border-r border-[#fbdce0]/80 dark:border-gray-800 flex-col justify-between p-10 xl:p-12 select-none">
         {/* Esferas pastel suaves */}
-        <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#efb1b3]/30 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-28 -right-20 w-80 h-80 rounded-full bg-[#e38484]/25 blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#f6b9c0]/30 dark:bg-[#e5636b]/10 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-28 -right-20 w-80 h-80 rounded-full bg-[#ee8a94]/25 dark:bg-[#d2414c]/10 blur-3xl pointer-events-none" />
 
         {/* Logo y regreso al menú */}
         <div className="relative z-10 flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-3 group" title="Volver al inicio">
-            <div className="w-11 h-11 rounded-2xl bg-white p-1.5 shadow-sm border border-[#f5d4d4] group-hover:scale-105 transition-transform">
+            <div className="w-11 h-11 rounded-2xl bg-white dark:bg-gray-900 p-1.5 shadow-sm border border-[#fbdce0] dark:border-gray-700 group-hover:scale-105 transition-transform">
               <img src={logoImg} alt="Chazin Food" width="44" height="44" loading="eager" decoding="async" className="w-full h-full object-contain" />
             </div>
             <div>
-              <span className="text-lg font-extrabold tracking-tight text-slate-800 block leading-tight">
-                Chazin <span className="text-[#c95454]">Food</span>
+              <span className="text-lg font-extrabold tracking-tight text-gray-900 dark:text-white block leading-tight">
+                Chazin <span className="text-[#d2414c] dark:text-rose-300">Food</span>
               </span>
-              <span className="text-[11px] font-medium text-slate-500">Cocina Urbana Artesanal</span>
+              <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">Cocina Urbana Artesanal</span>
             </div>
           </Link>
         </div>
 
         {/* Contenido editorial central */}
         <div className="relative z-10 space-y-6 my-auto py-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/85 border border-[#f5d4d4] text-[#ad4242] text-xs font-semibold shadow-2xs">
-            <ChefHat className="w-3.5 h-3.5 text-[#c95454]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 dark:bg-gray-900/80 border border-[#fbdce0] dark:border-rose-900/50 text-[#bf3742] dark:text-rose-200 text-xs font-semibold shadow-2xs">
+            <ChefHat className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300" />
             <span>Experiencia gastronómica y gestión integral</span>
           </div>
 
           <div className="space-y-3">
-            <h1 className="text-3xl xl:text-4xl font-black tracking-tight text-slate-800 leading-[1.15]">
+            <h1 className="text-3xl xl:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white leading-[1.15]">
               {tab === "login" ? (
                 <>
                   Bienvenido de vuelta a{" "}
-                  <span className="text-[#c95454]">Chazin Food</span>
+                  <span className="text-[#d2414c] dark:text-rose-300">Chazin Food</span>
                 </>
               ) : (
                 <>
                   Únete a la familia{" "}
-                  <span className="text-[#c95454]">Chazin Food</span>
+                  <span className="text-[#d2414c] dark:text-rose-300">Chazin Food</span>
                 </>
               )}
             </h1>
-            <p className="text-sm text-slate-600 leading-relaxed max-w-md">
+            <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed max-w-md">
               {tab === "login"
                 ? "Accede a tu cuenta para gestionar pedidos, explorar nuestras recetas artesanales y disfrutar beneficios exclusivos."
                 : "Crea tu cuenta en segundos para personalizar tus platos, acumular beneficios de fidelidad y seguir tus pedidos en vivo."}
@@ -428,13 +424,13 @@ export function Login() {
               { title: "Programa de Fidelidad", desc: "Descuentos automáticos del 5%, 10% y 15% según tu racha" },
               { title: "Acceso Seguro", desc: "Protección de datos Ley 1581 e inicio rápido con Google" }
             ].map((item) => (
-              <div key={item.title} className="flex items-start gap-3 p-3 rounded-2xl bg-white/75 border border-[#f5d4d4]/70 backdrop-blur-xs">
-                <span className="w-6 h-6 rounded-lg bg-[#fdeaea] text-[#c95454] flex items-center justify-center shrink-0 mt-0.5">
+              <div key={item.title} className="flex items-start gap-3 p-3 rounded-2xl bg-white/80 dark:bg-gray-900/70 border border-[#fbdce0]/70 dark:border-gray-800 backdrop-blur-xs">
+                <span className="w-6 h-6 rounded-lg bg-[#feeff0] dark:bg-rose-950/60 text-[#d2414c] dark:text-rose-300 flex items-center justify-center shrink-0 mt-0.5">
                   <Check className="w-3.5 h-3.5 stroke-[2.8]" />
                 </span>
                 <div>
-                  <p className="text-xs font-bold text-slate-800">{item.title}</p>
-                  <p className="text-[11px] text-slate-500 leading-snug">{item.desc}</p>
+                  <p className="text-xs font-bold text-gray-900 dark:text-white">{item.title}</p>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-snug">{item.desc}</p>
                 </div>
               </div>
             ))}
@@ -442,42 +438,42 @@ export function Login() {
         </div>
 
         {/* Footer del panel izquierdo */}
-        <div className="relative z-10 flex items-center justify-between text-xs text-slate-500">
+        <div className="relative z-10 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
           <span>Medellín, Colombia</span>
-          <Link to="/" className="font-semibold text-[#ad4242] hover:underline">
+          <Link to="/" className="font-semibold text-[#bf3742] dark:text-rose-300 hover:underline">
             Explorar menú sin cuenta →
           </Link>
         </div>
       </aside>
 
-      {/* ═══ PANEL DERECHO: FORMULARIO COMPACTO SIN SCROLL EN DESKTOP ═══ */}
-      <main className="flex-1 bg-white flex flex-col items-center justify-center p-4 sm:p-6 lg:px-10 lg:py-4 lg:overflow-hidden">
-        <div className={`w-full ${tab === "register" ? "max-w-[540px]" : "max-w-[420px]"} transition-all duration-300`}>
+      {/* ═══ PANEL DERECHO: FORMULARIO AMPLIO Y LEGIBLE ═══ */}
+      <main className="flex-1 bg-white dark:bg-[#121417] flex flex-col items-center justify-center p-5 sm:p-8 lg:px-12 lg:py-6 lg:overflow-y-auto">
+        <div className={`w-full ${tab === "register" ? "max-w-[620px]" : "max-w-[500px]"} transition-all duration-300`}>
           {/* Header compacto solo en móvil/tablet (< lg) */}
-          <div className="lg:hidden flex items-center justify-center gap-3 mb-4">
-            <Link to="/" className="w-11 h-11 rounded-2xl bg-[#fff5f5] p-1.5 border border-[#f5d4d4] shadow-2xs shrink-0">
+          <div className="lg:hidden flex items-center justify-center gap-3 mb-5">
+            <Link to="/" className="w-11 h-11 rounded-2xl bg-[#fff7f7] dark:bg-gray-900 p-1.5 border border-[#fbdce0] dark:border-gray-800 shadow-2xs shrink-0">
               <img src={logoImg} alt="Chazin Food" width="44" height="44" loading="eager" decoding="async" className="w-full h-full object-contain" />
             </Link>
             <div className="text-left">
-              <h1 className="text-xl font-black text-slate-800 leading-tight">
-                Chazin <span className="text-[#c95454]">Food</span>
+              <h1 className="text-xl font-extrabold text-gray-900 dark:text-white leading-tight">
+                Chazin <span className="text-[#d2414c] dark:text-rose-300">Food</span>
               </h1>
-              <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-[#c95454]" />
+              <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-[#d2414c] dark:text-rose-300" />
                 Sistema de Gestión
               </p>
             </div>
           </div>
 
-          {/* Segmented Tab Switcher limpio */}
-          <div className="p-1 bg-slate-100/90 rounded-2xl grid grid-cols-2 gap-1 mb-4 border border-slate-200/70">
+          {/* Segmented Tab Switcher con mejor presencia */}
+          <div className="p-1.5 bg-[#faf8f8] dark:bg-gray-900 rounded-2xl grid grid-cols-2 gap-1.5 mb-5 border border-gray-200/80 dark:border-gray-800">
             <button
               type="button"
               onClick={() => setTab("login")}
-              className={`flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm sm:text-[15px] transition-all cursor-pointer ${
                 tab === "login"
-                  ? "bg-white text-[#ad4242] shadow-xs border border-[#f5d4d4]/80"
-                  : "text-slate-500 hover:text-slate-700"
+                  ? "bg-white dark:bg-gray-800 text-[#bf3742] dark:text-rose-200 shadow-xs border border-[#fbdce0]/90 dark:border-gray-700"
+                  : "text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
               }`}
             >
               <LogIn className="w-4 h-4" />
@@ -486,10 +482,10 @@ export function Login() {
             <button
               type="button"
               onClick={() => setTab("register")}
-              className={`flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm sm:text-[15px] transition-all cursor-pointer ${
                 tab === "register"
-                  ? "bg-white text-[#ad4242] shadow-xs border border-[#f5d4d4]/80"
-                  : "text-slate-500 hover:text-slate-700"
+                  ? "bg-white dark:bg-gray-800 text-[#bf3742] dark:text-rose-200 shadow-xs border border-[#fbdce0]/90 dark:border-gray-700"
+                  : "text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
               }`}
             >
               <UserPlus className="w-4 h-4" />
@@ -497,8 +493,8 @@ export function Login() {
             </button>
           </div>
 
-          {/* Contenedor del formulario limpio en blanco */}
-          <div className={`bg-white rounded-2xl border border-slate-200/80 shadow-xs ${tab === "register" ? "p-4 sm:p-5" : "p-5 sm:p-6"}`}>
+          {/* Contenedor del formulario proporcionado */}
+          <div className={`bg-white dark:bg-[#191c21] rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-xs ${tab === "register" ? "p-6 sm:p-7" : "p-7 sm:p-8"}`}>
             {isSwitchAccountPrompt && (
               <div className="mb-3 p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs leading-snug">
                 <p className="font-semibold mb-0.5">Cambio de cuenta requerido</p>
@@ -518,18 +514,18 @@ export function Login() {
 
             {/* LOGIN */}
             {tab === "login" && (
-              <form onSubmit={handleLogin} className="space-y-3.5">
-                <div className="mb-1">
-                  <h2 className="text-lg font-bold text-slate-800">Iniciar Sesión</h2>
-                  <p className="text-xs text-slate-500">Ingresa tus credenciales para continuar</p>
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="mb-2">
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">Iniciar Sesión</h2>
+                  <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">Ingresa tus credenciales para continuar</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Correo Electrónico <span className="text-[#c95454]">*</span>
+                  <label className="block text-[13px] font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+                    Correo Electrónico <span className="text-[#d2414c]">*</span>
                   </label>
                   <div className="relative group">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-4 h-4 transition-colors z-10" />
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                     <input
                       type="email"
                       value={loginCorreo}
@@ -543,13 +539,13 @@ export function Login() {
                     />
                   </div>
                   {getLoginCorreoError() && (
-                    <p className="mt-1 text-[11px] font-medium text-red-600 flex items-center gap-1">
+                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{getLoginCorreoError()}</span>
                     </p>
                   )}
                   {touched.loginCorreo && !getLoginCorreoError() && loginCorreo && (
-                    <p className="mt-1 text-[11px] font-medium text-emerald-600 flex items-center gap-1">
+                    <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                       <span>Correo válido</span>
                     </p>
@@ -558,15 +554,15 @@ export function Login() {
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Contraseña <span className="text-[#c95454]">*</span>
+                    <label className="block text-[13px] font-semibold text-gray-700 dark:text-gray-200">
+                      Contraseña <span className="text-[#d2414c]">*</span>
                     </label>
-                    <Link to="/forgot-password" className="text-xs text-[#ad4242] hover:text-[#91383d] font-semibold hover:underline transition-colors">
+                    <Link to="/forgot-password" className="text-xs text-[#bf3742] dark:text-rose-300 hover:text-[#9e2b35] font-semibold hover:underline transition-colors">
                       ¿Olvidaste tu contraseña?
                     </Link>
                   </div>
                   <div className="relative group">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-4 h-4 transition-colors z-10" />
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                     <input
                       type={showLoginPassword ? "text" : "password"}
                       value={loginContraseña}
@@ -582,13 +578,13 @@ export function Login() {
                     <button
                       type="button"
                       onClick={() => setShowLoginPassword(!showLoginPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#c95454] transition-colors z-10 cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] transition-colors z-10 cursor-pointer"
                     >
                       {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                   {getLoginContraseñaError() && (
-                    <p className="mt-1 text-[11px] font-medium text-red-600 flex items-center gap-1">
+                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{getLoginContraseñaError()}</span>
                     </p>
@@ -598,7 +594,7 @@ export function Login() {
                 <button
                   type="submit"
                   disabled={isLoginLoading || !loginCorreo.includes("@")}
-                  className="relative w-full bg-[#c95454] hover:bg-[#ad4242] text-white font-bold py-3 px-4 rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden group text-sm cursor-pointer"
+                  className="relative w-full bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold py-3.5 px-4 rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden group text-[15px] cursor-pointer"
                 >
                   <span className="relative z-10 flex items-center justify-center gap-2">
                     {isLoginLoading ? (
@@ -615,55 +611,55 @@ export function Login() {
                   </span>
                 </button>
 
-                <div className="relative my-3">
+                <div className="relative my-4">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-slate-200"></div>
+                    <div className="w-full border-t border-gray-200 dark:border-gray-800"></div>
                   </div>
-                  <div className="relative flex justify-center text-[11px] uppercase">
-                    <span className="bg-white px-2.5 text-slate-400 font-medium">O continúa con</span>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white dark:bg-[#191c21] px-3 text-gray-400 dark:text-gray-500 font-medium">O continúa con</span>
                   </div>
                 </div>
 
-                <Suspense fallback={<div className="w-full h-[40px] rounded-xl bg-slate-100 animate-pulse" />}>
+                <Suspense fallback={<div className="w-full h-[44px] rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
                   <GoogleAuthButton onSuccess={handleGoogleSuccess} />
                 </Suspense>
               </form>
             )}
 
-            {/* REGISTRO — Grid compacto 2 columnas diseñado para caber 100% sin scroll */}
+            {/* REGISTRO — Grid equilibrado 2 columnas, amplio y claro */}
             {tab === "register" && (
-              <form onSubmit={handleRegister} className="space-y-2.5" noValidate autoComplete="off">
+              <form onSubmit={handleRegister} className="space-y-3.5" noValidate autoComplete="off">
                 <div className="flex items-center justify-between gap-2 pb-1">
-                  <h2 className="text-base font-bold text-slate-800">Crear cuenta</h2>
-                  <p className="text-[11px] text-slate-400">
-                    Campos con <span className="text-[#c95454] font-bold">*</span> obligatorios
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Crear cuenta</h2>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">
+                    Campos con <span className="text-[#d2414c] font-semibold">*</span> obligatorios
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                   {/* Tipo de Documento */}
                   <div className="relative" ref={tipoDocRef}>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
-                      Tipo de Documento <span className="text-[#c95454]">*</span>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Tipo de Documento <span className="text-[#d2414c]">*</span>
                     </label>
                     <button
                       type="button"
                       onClick={() => setIsTipoDocOpen(!isTipoDocOpen)}
-                      className="relative w-full pl-9 pr-8 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#c95454]/15 focus:border-[#c95454] hover:border-slate-300 transition-all bg-slate-50/60 outline-none text-xs sm:text-[13px] text-slate-800 text-left flex items-center justify-between cursor-pointer"
+                      className="relative w-full pl-10 pr-8 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#e5636b]/20 focus:border-[#d2414c] hover:border-gray-300 dark:hover:border-gray-600 transition-all bg-[#faf8f8] dark:bg-gray-800/80 outline-none text-sm text-gray-900 dark:text-gray-100 text-left flex items-center justify-between cursor-pointer"
                     >
-                      <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5" />
+                      <CreditCard className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
                       <span className="truncate">
                         {TIPOS_DOC_OPTIONS.find((opt) => opt.value === regTipoDocumento)?.label || regTipoDocumento}
                       </span>
                       <ChevronDown
-                        className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                          isTipoDocOpen ? "rotate-180 text-[#c95454]" : ""
+                        className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
+                          isTipoDocOpen ? "rotate-180 text-[#d2414c]" : ""
                         }`}
                       />
                     </button>
 
                     {isTipoDocOpen && (
-                      <div className="absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-slate-200 p-1 z-50 animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-1 z-50 animate-in fade-in zoom-in-95 duration-150">
                         <div className="space-y-0.5">
                           {TIPOS_DOC_OPTIONS.map((opt) => {
                             const isSelected = regTipoDocumento === opt.value;
@@ -677,14 +673,14 @@ export function Login() {
                                   setIsTipoDocOpen(false);
                                   markTouched("regDocumento");
                                 }}
-                                className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${
+                                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${
                                   isSelected
-                                    ? "bg-[#fff5f5] text-[#ad4242] font-semibold"
-                                    : "text-slate-700 hover:bg-slate-100"
+                                    ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 font-semibold"
+                                    : "text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
                                 }`}
                               >
                                 <span>{opt.label}</span>
-                                {isSelected && <Check className="w-3.5 h-3.5 text-[#c95454] shrink-0" />}
+                                {isSelected && <Check className="w-3.5 h-3.5 text-[#d2414c] shrink-0" />}
                               </button>
                             );
                           })}
@@ -695,14 +691,14 @@ export function Login() {
 
                   {/* Número de Documento */}
                   <div>
-                    <div className="flex items-center justify-between mb-0.5">
-                      <label className="block text-[11px] font-semibold text-slate-700">
-                        N° Documento <span className="text-[#c95454]">*</span>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200">
+                        N° Documento <span className="text-[#d2414c]">*</span>
                       </label>
-                      <span className="text-[10px] text-slate-400">{getDocConfig(regTipoDocumento).helper}</span>
+                      <span className="text-[11px] text-gray-400">{getDocConfig(regTipoDocumento).helper}</span>
                     </div>
                     <div className="relative group">
-                      <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-3.5 h-3.5 transition-colors z-10" />
+                      <CreditCard className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                       <input
                         type="text"
                         value={regDocumento}
@@ -717,7 +713,7 @@ export function Login() {
                       />
                     </div>
                     {getRegDocumentoError() && (
-                      <p className="mt-0.5 text-[10px] font-medium text-red-600 flex items-center gap-1">
+                      <p className="mt-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{getRegDocumentoError()}</span>
                       </p>
@@ -726,11 +722,11 @@ export function Login() {
 
                   {/* Nombres */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
-                      Nombres <span className="text-[#c95454]">*</span>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Nombres <span className="text-[#d2414c]">*</span>
                     </label>
                     <div className="relative group">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-3.5 h-3.5 transition-colors z-10" />
+                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                       <input
                         type="text"
                         name="reg_first_name"
@@ -747,7 +743,7 @@ export function Login() {
                       />
                     </div>
                     {getRegNombreError() && (
-                      <p className="mt-0.5 text-[10px] font-medium text-red-600 flex items-center gap-1">
+                      <p className="mt-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{getRegNombreError()}</span>
                       </p>
@@ -756,11 +752,11 @@ export function Login() {
 
                   {/* Apellidos */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
-                      Apellidos <span className="text-[#c95454]">*</span>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Apellidos <span className="text-[#d2414c]">*</span>
                     </label>
                     <div className="relative group">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-3.5 h-3.5 transition-colors z-10" />
+                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                       <input
                         type="text"
                         name="reg_last_name"
@@ -777,7 +773,7 @@ export function Login() {
                       />
                     </div>
                     {getRegApellidosError() && (
-                      <p className="mt-0.5 text-[10px] font-medium text-red-600 flex items-center gap-1">
+                      <p className="mt-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{getRegApellidosError()}</span>
                       </p>
@@ -786,14 +782,14 @@ export function Login() {
 
                   {/* Teléfono */}
                   <div>
-                    <div className="flex items-center justify-between mb-0.5">
-                      <label className="block text-[11px] font-semibold text-slate-700">
-                        Teléfono <span className="text-[#c95454]">*</span>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200">
+                        Teléfono <span className="text-[#d2414c]">*</span>
                       </label>
-                      <span className="text-[10px] text-slate-400">{regTelefono.length}/10</span>
+                      <span className="text-[11px] text-gray-400">{regTelefono.length}/10</span>
                     </div>
                     <div className="relative group">
-                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-3.5 h-3.5 transition-colors z-10" />
+                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                       <input
                         type="tel"
                         value={regTelefono}
@@ -812,7 +808,7 @@ export function Login() {
                       />
                     </div>
                     {getRegTelefonoError() && (
-                      <p className="mt-0.5 text-[10px] font-medium text-red-600 flex items-center gap-1">
+                      <p className="mt-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{getRegTelefonoError()}</span>
                       </p>
@@ -821,11 +817,11 @@ export function Login() {
 
                   {/* Correo */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
-                      Correo Electrónico <span className="text-[#c95454]">*</span>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Correo Electrónico <span className="text-[#d2414c]">*</span>
                     </label>
                     <div className="relative group">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-3.5 h-3.5 transition-colors z-10" />
+                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                       <input
                         type="email"
                         name="reg_user_email"
@@ -841,7 +837,7 @@ export function Login() {
                       />
                     </div>
                     {getRegCorreoError() && (
-                      <p className="mt-0.5 text-[10px] font-medium text-red-600 flex items-center gap-1">
+                      <p className="mt-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{getRegCorreoError()}</span>
                       </p>
@@ -850,11 +846,11 @@ export function Login() {
 
                   {/* Dirección */}
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
-                      Dirección de Entrega <span className="text-[#c95454]">*</span>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Dirección de Entrega <span className="text-[#d2414c]">*</span>
                     </label>
                     <div className="relative group">
-                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-3.5 h-3.5 transition-colors z-10" />
+                      <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                       <input
                         type="text"
                         name="delivery_address_reg"
@@ -870,20 +866,20 @@ export function Login() {
                       />
                     </div>
                     {getRegDireccionError() && (
-                      <p className="mt-0.5 text-[10px] font-medium text-red-600 flex items-center gap-1">
+                      <p className="mt-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{getRegDireccionError()}</span>
                       </p>
                     )}
                   </div>
 
-                  {/* Contraseña con toggle integrado (ahorra fila vertical!) */}
+                  {/* Contraseña con toggle integrado */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
-                      Contraseña <span className="text-[#c95454]">*</span>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Contraseña <span className="text-[#d2414c]">*</span>
                     </label>
                     <div className="relative group">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-3.5 h-3.5 transition-colors z-10" />
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                       <input
                         type={showRegPassword ? "text" : "password"}
                         name="new_user_reg_password"
@@ -894,20 +890,20 @@ export function Login() {
                           markTouched("regContraseña");
                         }}
                         onBlur={() => markTouched("regContraseña")}
-                        className={`${getRegInputClass(!!getRegContraseñaError(), touched.regContraseña && !getRegContraseñaError())} pr-9`}
+                        className={`${getRegInputClass(!!getRegContraseñaError(), touched.regContraseña && !getRegContraseñaError())} pr-10`}
                         placeholder="Mín. 6 caracteres"
                       />
                       <button
                         type="button"
                         onClick={() => setShowRegPassword(!showRegPassword)}
                         aria-label={showRegPassword ? "Ocultar contraseñas" : "Mostrar contraseñas"}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#c95454] transition-colors cursor-pointer z-10"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] transition-colors cursor-pointer z-10"
                       >
-                        {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                     {getRegContraseñaError() && (
-                      <p className="mt-0.5 text-[10px] font-medium text-red-600 flex items-center gap-1">
+                      <p className="mt-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{getRegContraseñaError()}</span>
                       </p>
@@ -916,11 +912,11 @@ export function Login() {
 
                   {/* Confirmar Contraseña */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
-                      Confirmar Contraseña <span className="text-[#c95454]">*</span>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Confirmar Contraseña <span className="text-[#d2414c]">*</span>
                     </label>
                     <div className="relative group">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#c95454] w-3.5 h-3.5 transition-colors z-10" />
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#d2414c] w-4 h-4 transition-colors z-10" />
                       <input
                         type={showRegPassword ? "text" : "password"}
                         name="new_user_reg_confirm_password"
@@ -936,7 +932,7 @@ export function Login() {
                       />
                     </div>
                     {getRegConfirmarError() && (
-                      <p className="mt-0.5 text-[10px] font-medium text-red-600 flex items-center gap-1">
+                      <p className="mt-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{getRegConfirmarError()}</span>
                       </p>
@@ -957,12 +953,12 @@ export function Login() {
                   </div>
                 </div>
 
-                {/* Acciones en fila compacta en desktop para evitar overflow vertical */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 items-center">
+                {/* Acciones en fila limpia */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 items-center">
                   <button
                     type="submit"
                     disabled={isRegLoading || !regCorreo.includes("@") || regTelefono.length !== 10}
-                    className="w-full bg-[#c95454] hover:bg-[#ad4242] text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold py-3 px-4 rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-sm cursor-pointer flex items-center justify-center gap-2"
                   >
                     {isRegLoading ? (
                       <>
@@ -977,7 +973,7 @@ export function Login() {
                     )}
                   </button>
 
-                  <Suspense fallback={<div className="w-full h-[40px] rounded-xl bg-slate-100 animate-pulse" />}>
+                  <Suspense fallback={<div className="w-full h-[44px] rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
                     <GoogleAuthButton onSuccess={handleGoogleSuccess} text="signup_with" />
                   </Suspense>
                 </div>

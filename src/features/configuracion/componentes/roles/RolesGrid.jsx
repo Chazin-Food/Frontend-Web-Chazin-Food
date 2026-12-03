@@ -31,7 +31,7 @@ export function RolesGrid({ roles = [], onView, onEdit, onToggleEstado, onDelete
               {/* Header de la tarjeta: Limpio, luminoso y con los colores oficiales del proyecto */}
               <div className="flex items-start justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-800">
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-[#c95454] border border-rose-100/80 dark:border-rose-900/40 flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-[#d2414c] border border-rose-100/80 dark:border-rose-900/40 flex items-center justify-center shrink-0">
                     <Shield className="w-6 h-6 stroke-[2]" />
                   </div>
                   <div className="min-w-0">
@@ -142,7 +142,7 @@ export function RolesGrid({ roles = [], onView, onEdit, onToggleEstado, onDelete
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition-colors font-bold text-xs cursor-pointer"
                     title="Editar Rol, Permisos y Privilegios"
                   >
-                    <Edit className="w-3.5 h-3.5 text-[#c95454] stroke-[2.2]" />
+                    <Edit className="w-3.5 h-3.5 text-[#d2414c] stroke-[2.2]" />
                     <span>Editar</span>
                   </button>
                 )}

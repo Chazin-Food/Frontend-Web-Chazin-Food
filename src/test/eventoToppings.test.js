@@ -62,8 +62,8 @@ test('formatEventoToppingsText and isToppingEvento format and detect courtesy to
 
 test('EVENT_UI_THEME keeps unified brand pastel red tokens with no orange/amber classes', () => {
   const allTokens = Object.values(EVENT_UI_THEME).join(' ');
-  assert.match(allTokens, /#c95454/);
-  assert.match(allTokens, /#ad4242/);
+  assert.match(allTokens, /#d2414c/);
+  assert.match(allTokens, /#bf3742/);
   assert.doesNotMatch(allTokens, /\b(orange|amber|yellow)-/);
 });
 

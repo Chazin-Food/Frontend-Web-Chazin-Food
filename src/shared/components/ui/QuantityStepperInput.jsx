@@ -31,7 +31,7 @@ export function AdicionAvatar({ adicion, size = "md" }) {
       /\b(salsa|mostaza|mayonesa|suero|guacamole|tartara|tártara|bbq|heinz|rosada|aderezo)\b/.test(raw);
     const tone = isSauce
       ? "bg-amber-50 dark:bg-amber-950/45 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60"
-      : "bg-red-50/80 dark:bg-red-950/40 text-[#c95454] dark:text-red-300 border-red-200/75 dark:border-red-900/50";
+      : "bg-red-50/80 dark:bg-red-950/40 text-[#d2414c] dark:text-red-300 border-red-200/75 dark:border-red-900/50";
 
     return (
       <div className={`${dims} shrink-0 border flex items-center justify-center ${tone}`}>
@@ -232,7 +232,7 @@ export function QuantityStepperInput({
         onClick={handleDecrement}
         disabled={minusDisabled}
         aria-label={`Disminuir ${ariaLabel}`}
-        className={`${btnCls} bg-white dark:bg-gray-700 text-slate-800 dark:text-gray-100 hover:bg-red-50 hover:text-[#c95454] dark:hover:bg-gray-600 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition cursor-pointer active:scale-95 shadow-2xs`}
+        className={`${btnCls} bg-white dark:bg-gray-700 text-slate-800 dark:text-gray-100 hover:bg-red-50 hover:text-[#d2414c] dark:hover:bg-gray-600 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition cursor-pointer active:scale-95 shadow-2xs`}
       >
         <Minus className={iconCls} />
       </button>
@@ -255,7 +255,7 @@ export function QuantityStepperInput({
         onChange={handleInputChange}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        className={`${inputCls} rounded-md bg-white/80 dark:bg-gray-900/70 focus:bg-white dark:focus:bg-gray-900 border border-transparent focus:border-[#c95454] text-center font-black text-slate-900 dark:text-white tabular-nums outline-none transition`}
+        className={`${inputCls} rounded-md bg-white/80 dark:bg-gray-900/70 focus:bg-white dark:focus:bg-gray-900 border border-transparent focus:border-[#d2414c] text-center font-black text-slate-900 dark:text-white tabular-nums outline-none transition`}
       />
 
       <button
@@ -267,7 +267,7 @@ export function QuantityStepperInput({
         className={`${btnCls} flex items-center justify-center transition shadow-2xs ${
           plusDisabled
             ? "bg-white/70 dark:bg-gray-700/60 text-slate-400 dark:text-gray-400 opacity-55 hover:bg-amber-50 hover:text-amber-700 dark:hover:bg-amber-950/50 dark:hover:text-amber-300 cursor-not-allowed"
-            : "bg-white dark:bg-gray-700 text-slate-800 dark:text-gray-100 hover:bg-red-50 hover:text-[#c95454] dark:hover:bg-gray-600 cursor-pointer active:scale-95"
+            : "bg-white dark:bg-gray-700 text-slate-800 dark:text-gray-100 hover:bg-red-50 hover:text-[#d2414c] dark:hover:bg-gray-600 cursor-pointer active:scale-95"
         }`}
       >
         <Plus className={iconCls} />

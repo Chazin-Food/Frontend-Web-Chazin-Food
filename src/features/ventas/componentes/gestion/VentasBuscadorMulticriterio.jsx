@@ -167,7 +167,7 @@ export function VentasBuscadorMulticriterio({
         {/* Input Inteligente */}
         <div className="relative flex-1 group">
           <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none flex items-center gap-2">
-            <Search className="w-4 h-4 text-gray-400 group-focus-within:text-[#c95454] transition-colors" />
+            <Search className="w-4 h-4 text-gray-400 group-focus-within:text-[#d2414c] transition-colors" />
           </div>
 
           <input
@@ -175,7 +175,7 @@ export function VentasBuscadorMulticriterio({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar por cliente, cédula, teléfono, producto, adición, mesa, total, hora..."
-            className="w-full pl-11 pr-10 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm focus:ring-2 focus:ring-[#c95454]/40 focus:border-[#c95454] transition-all placeholder:text-gray-400 text-gray-900 dark:text-gray-100 shadow-2xs"
+            className="w-full pl-11 pr-10 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm focus:ring-2 focus:ring-[#d2414c]/40 focus:border-[#d2414c] transition-all placeholder:text-gray-400 text-gray-900 dark:text-gray-100 shadow-2xs"
           />
 
           {searchTerm && (
@@ -196,20 +196,20 @@ export function VentasBuscadorMulticriterio({
           onClick={() => setPanelOpen(!panelOpen)}
           className={`px-4 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2.5 transition-all shadow-2xs cursor-pointer border shrink-0 ${
             panelOpen || activeFiltersCount > 0
-              ? "bg-[#c95454]/10 dark:bg-[#c95454]/20 border-[#c95454]/40 text-[#c95454]"
+              ? "bg-[#d2414c]/10 dark:bg-[#d2414c]/20 border-[#d2414c]/40 text-[#d2414c]"
               : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-750"
           }`}
         >
-          <Filter className={`w-4 h-4 ${activeFiltersCount > 0 ? "text-[#c95454]" : "text-gray-500"}`} />
+          <Filter className={`w-4 h-4 ${activeFiltersCount > 0 ? "text-[#d2414c]" : "text-gray-500"}`} />
           <span>Filtros Multicriterio</span>
           {activeFiltersCount > 0 && (
-            <span className="w-5 h-5 rounded-full bg-[#c95454] text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
+            <span className="w-5 h-5 rounded-full bg-[#d2414c] text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
               {activeFiltersCount}
             </span>
           )}
           <ChevronDown
             className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
-              panelOpen ? "rotate-180 text-[#c95454]" : ""
+              panelOpen ? "rotate-180 text-[#d2414c]" : ""
             }`}
           />
         </button>
@@ -219,7 +219,7 @@ export function VentasBuscadorMulticriterio({
           <button
             type="button"
             onClick={clearAllFilters}
-            className="px-3.5 py-2.5 rounded-2xl text-xs font-bold text-gray-600 dark:text-gray-300 hover:text-[#c95454] hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-gray-200 dark:border-gray-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            className="px-3.5 py-2.5 rounded-2xl text-xs font-bold text-gray-600 dark:text-gray-300 hover:text-[#d2414c] hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-gray-200 dark:border-gray-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
             title="Restablecer todos los criterios"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -231,7 +231,7 @@ export function VentasBuscadorMulticriterio({
       {/* Quick Chips Fila */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar text-xs">
         <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 shrink-0 mr-1 flex items-center gap-1">
-          <Sparkles className="w-3 h-3 text-[#c95454]" />
+          <Sparkles className="w-3 h-3 text-[#d2414c]" />
           Acceso Rápido:
         </span>
         {quickFilters.map((q, idx) => (
@@ -255,7 +255,7 @@ export function VentasBuscadorMulticriterio({
         <div className="bg-white dark:bg-gray-850 rounded-3xl p-5 sm:p-6 border border-gray-200/80 dark:border-gray-750 shadow-lg space-y-5 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-750 pb-3">
             <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#c95454]" />
+              <Layers className="w-4 h-4 text-[#d2414c]" />
               <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
                 Filtros Multicriterio Específicos
               </h3>
@@ -264,7 +264,7 @@ export function VentasBuscadorMulticriterio({
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="text-xs font-bold text-[#c95454] hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-[#d2414c] hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Restablecer todo</span>
@@ -283,7 +283,7 @@ export function VentasBuscadorMulticriterio({
               <select
                 value={selectedPeriod}
                 onChange={(e) => setSelectedPeriod(e.target.value)}
-                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer"
+                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 cursor-pointer"
               >
                 {periodOptions.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -304,14 +304,14 @@ export function VentasBuscadorMulticriterio({
                   type="date"
                   value={filterFechaInicio}
                   onChange={(e) => setFilterFechaInicio(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40"
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40"
                   title="Fecha inicio"
                 />
                 <input
                   type="date"
                   value={filterFechaFin}
                   onChange={(e) => setFilterFechaFin(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40"
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40"
                   title="Fecha fin"
                 />
               </div>
@@ -327,7 +327,7 @@ export function VentasBuscadorMulticriterio({
                 <select
                   value={filterEstado}
                   onChange={(e) => setFilterEstado(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer"
+                  className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 cursor-pointer"
                 >
                   {estados.map((est) => (
                     <option key={est.id} value={est.id}>
@@ -347,7 +347,7 @@ export function VentasBuscadorMulticriterio({
               <select
                 value={filterMetodoPago}
                 onChange={(e) => setFilterMetodoPago(e.target.value)}
-                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer"
+                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 cursor-pointer"
               >
                 <option value="Todos">Todos los métodos</option>
                 <option value="Wompi">Wompi (Venta Online)</option>
@@ -364,7 +364,7 @@ export function VentasBuscadorMulticriterio({
               <select
                 value={filterOrigen}
                 onChange={(e) => setFilterOrigen(e.target.value)}
-                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer"
+                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 cursor-pointer"
               >
                 <option value="Todos">Todos los canales</option>
                 <option value="ONLINE">Venta Online (Web / App)</option>
@@ -381,7 +381,7 @@ export function VentasBuscadorMulticriterio({
               <select
                 value={filterTipoEntrega}
                 onChange={(e) => setFilterTipoEntrega(e.target.value)}
-                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer"
+                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 cursor-pointer"
               >
                 <option value="Todos">Todos los tipos</option>
                 <option value="En Mesa">En Mesa</option>
@@ -398,7 +398,7 @@ export function VentasBuscadorMulticriterio({
               <select
                 value={filterFidelidad}
                 onChange={(e) => setFilterFidelidad(e.target.value)}
-                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40 cursor-pointer"
+                className="w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40 cursor-pointer"
               >
                 <option value="Todos">Todas las categorías</option>
                 <option value="VIP">Cliente VIP (15% desc.)</option>
@@ -420,14 +420,14 @@ export function VentasBuscadorMulticriterio({
                   placeholder="Min COP ej: 20000"
                   value={montoMin}
                   onChange={(e) => setMontoMin(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40"
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40"
                 />
                 <input
                   type="number"
                   placeholder="Max COP ej: 100000"
                   value={montoMax}
                   onChange={(e) => setMontoMax(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#c95454]/40"
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]/40"
                 />
               </div>
             </div>
@@ -457,7 +457,7 @@ export function VentasBuscadorMulticriterio({
           </span>
 
           {searchTerm && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-[#c95454] border border-rose-200 dark:border-rose-900/60 shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-[#d2414c] border border-rose-200 dark:border-rose-900/60 shadow-2xs">
               <span>Búsqueda: &ldquo;{searchTerm}&rdquo;</span>
               <button
                 type="button"
@@ -595,7 +595,7 @@ export function VentasBuscadorMulticriterio({
           <button
             type="button"
             onClick={clearAllFilters}
-            className="text-xs font-bold text-[#c95454] hover:underline cursor-pointer ml-1"
+            className="text-xs font-bold text-[#d2414c] hover:underline cursor-pointer ml-1"
           >
             Limpiar todo
           </button>

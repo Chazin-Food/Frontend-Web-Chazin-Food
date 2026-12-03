@@ -100,7 +100,7 @@ export function RecetaSlideOver({
         {/* Header del Drawer */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 dark:border-gray-800 bg-slate-50/90 dark:bg-gray-800/60 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#c95454] dark:text-red-400 border border-red-200/70 dark:border-red-900/50 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#d2414c] dark:text-red-400 border border-red-200/70 dark:border-red-900/50 flex items-center justify-center shrink-0">
               <BookOpen className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -115,7 +115,7 @@ export function RecetaSlideOver({
                 ) : (
                   <>
                     <span className="text-[11px] font-bold text-slate-500 dark:text-gray-400 inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-[#c95454]" />
+                      <Clock className="w-3 h-3 text-[#d2414c]" />
                       {recetaData?.tiempoPreparacion || "12 min"} · {recetaData?.rendimiento || "1 porción"}
                     </span>
                     {parsedTitle.variantLabel && (
@@ -155,7 +155,7 @@ export function RecetaSlideOver({
                   value={catalogSearch}
                   onChange={(e) => setCatalogSearch(e.target.value)}
                   placeholder="Buscar platillo o receta..."
-                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-gray-800 border border-transparent focus:border-[#c95454] focus:bg-white dark:focus:bg-gray-900 text-xs font-semibold text-slate-900 dark:text-white outline-hidden transition"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-gray-800 border border-transparent focus:border-[#d2414c] focus:bg-white dark:focus:bg-gray-900 text-xs font-semibold text-slate-900 dark:text-white outline-hidden transition"
                 />
                 {catalogSearch && (
                   <button
@@ -174,14 +174,14 @@ export function RecetaSlideOver({
                     type="checkbox"
                     checked={includeDrinks}
                     onChange={(e) => setIncludeDrinks(e.target.checked)}
-                    className="rounded accent-[#c95454]"
+                    className="rounded accent-[#d2414c]"
                   />
                   <span>Incluir bebidas</span>
                 </label>
 
                 <Link
                   to="/fichas-tecnicas"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#c95454] hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#d2414c] hover:underline"
                 >
                   <span>Abrir catálogo completo</span>
                   <ExternalLink className="w-3 h-3" />
@@ -192,7 +192,7 @@ export function RecetaSlideOver({
             <div className="flex-1 overflow-y-auto p-3.5 space-y-1.5 custom-modal-scrollbar">
               {loadingCatalog ? (
                 <div className="py-12 text-center">
-                  <RefreshCw className="w-6 h-6 text-[#c95454] animate-spin mx-auto mb-2" />
+                  <RefreshCw className="w-6 h-6 text-[#d2414c] animate-spin mx-auto mb-2" />
                   <p className="text-xs font-bold text-slate-500">Cargando recetario...</p>
                 </div>
               ) : filteredCatalog.length === 0 ? (
@@ -203,7 +203,7 @@ export function RecetaSlideOver({
                     key={prod.id || prod.idProducto}
                     type="button"
                     onClick={() => onSelectCatalogProduct?.(prod)}
-                    className="w-full text-left p-3 rounded-xl bg-slate-50/80 dark:bg-gray-800/70 hover:bg-red-50/60 dark:hover:bg-gray-800 border border-slate-200/80 dark:border-gray-700/80 hover:border-[#c95454]/50 transition flex items-center justify-between gap-3 cursor-pointer"
+                    className="w-full text-left p-3 rounded-xl bg-slate-50/80 dark:bg-gray-800/70 hover:bg-red-50/60 dark:hover:bg-gray-800 border border-slate-200/80 dark:border-gray-700/80 hover:border-[#d2414c]/50 transition flex items-center justify-between gap-3 cursor-pointer"
                   >
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
@@ -213,7 +213,7 @@ export function RecetaSlideOver({
                         {prod.categoria || prod.categoriaNombre || "Menú Chazin"}
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-[11px] font-black text-[#c95454] shrink-0">
+                    <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-[11px] font-black text-[#d2414c] shrink-0">
                       Ver receta
                     </span>
                   </button>
@@ -225,7 +225,7 @@ export function RecetaSlideOver({
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 custom-modal-scrollbar">
             {loadingReceta ? (
               <div className="py-12 text-center">
-                <RefreshCw className="w-6 h-6 text-[#c95454] animate-spin mx-auto mb-2" />
+                <RefreshCw className="w-6 h-6 text-[#d2414c] animate-spin mx-auto mb-2" />
                 <p className="text-xs text-slate-500 font-bold">Cargando ficha técnica...</p>
               </div>
             ) : (
@@ -294,7 +294,7 @@ export function RecetaSlideOver({
                                 </span>
                               )}
                             </div>
-                            <span className="font-mono font-black text-[#c95454] dark:text-red-300 bg-white dark:bg-gray-900 px-2.5 py-1 rounded-lg text-xs border border-slate-200 dark:border-gray-700 shrink-0 tabular-nums">
+                            <span className="font-mono font-black text-[#d2414c] dark:text-red-300 bg-white dark:bg-gray-900 px-2.5 py-1 rounded-lg text-xs border border-slate-200 dark:border-gray-700 shrink-0 tabular-nums">
                               {qtyInfo.display || ing.cantidad}
                             </span>
                           </div>
@@ -321,7 +321,7 @@ export function RecetaSlideOver({
                             key={i}
                             className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50/80 dark:bg-gray-800/60 border border-slate-200/70 dark:border-gray-700/60 text-sm text-slate-800 dark:text-gray-200"
                           >
-                            <span className="w-6 h-6 rounded-lg bg-[#c95454] text-white text-xs font-black flex items-center justify-center shrink-0">
+                            <span className="w-6 h-6 rounded-lg bg-[#d2414c] text-white text-xs font-black flex items-center justify-center shrink-0">
                               {i + 1}
                             </span>
                             <span className="font-medium leading-relaxed">{pasoLimpio}</span>

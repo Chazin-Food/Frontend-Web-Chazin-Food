@@ -98,7 +98,7 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
   };
 
   return (
-    <div className="w-full mb-3.5 select-none">
+    <div className="w-full mb-4 select-none">
       <div
         onClick={handleSelectBanner}
         role="button"
@@ -110,140 +110,105 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
           }
         }}
         aria-label={`${eventTitle}: ${cleanProdName}. Pedir por ${formatPrice(promoPrice)} COP`}
-        className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-r from-[#fff5f5] via-[#fdecec] to-[#fae2e2] dark:from-[#191d24] dark:via-[#221b20] dark:to-[#191c22] shadow-xs text-gray-900 dark:text-white cursor-pointer border border-[#f5d4d4] dark:border-red-900/40 group active:scale-[0.995] transition-all hover:shadow-md px-4 sm:px-5 py-3.5 sm:py-4"
+        className="relative w-full rounded-2xl overflow-hidden bg-white dark:bg-gray-900 border border-[#fbdce0] dark:border-rose-900/40 border-l-4 border-l-[#e5636b] shadow-[0_1px_3px_rgba(28,25,26,0.04)] hover:shadow-md hover:border-[#f6b9c0] dark:hover:border-rose-800/60 cursor-pointer group transition-all px-3.5 sm:px-4 py-3"
       >
-        {/* Brillo ambiental pastel sutil */}
-        <div className="absolute top-0 right-1/4 w-48 h-48 bg-white/60 dark:bg-red-500/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-40 h-40 bg-[#efb1b3]/25 dark:bg-[#c95454]/10 rounded-full blur-xl pointer-events-none" />
-
-        {/* Fila principal: contenido izquierdo flexible + imagen derecha (sin altura fija que corte texto) */}
-        <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Izquierda: miniatura + texto compacto */}
           <AnimatePresence mode="wait">
             <motion.div
               key={currentItem?.id || currentItem?.idProducto || safeIdx}
-              initial={{ opacity: 0, x: 14 }}
+              initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -14 }}
-              transition={{ duration: 0.25 }}
-              className="flex-1 min-w-0 flex flex-col gap-2"
+              exit={{ opacity: 0, x: -10 }}
+              transition={{ duration: 0.22 }}
+              className="flex items-center gap-3.5 min-w-0 flex-1"
             >
-              {/* Etiqueta de evento (una sola fila limpia) */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 bg-white/95 dark:bg-red-950/60 text-[#ad4242] dark:text-red-200 border border-[#f5d4d4] dark:border-red-800/50 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-2xs max-w-full">
-                  <Tag className="w-3 h-3 text-[#c95454] stroke-[2.25] shrink-0" />
-                  <span className="truncate">Evento · {eventTitle}</span>
-                </span>
-                {showSeparateDiscountPill && (
-                  <span className="inline-flex items-center gap-1 bg-[#c95454] text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 shadow-2xs">
-                    -{discountPercent}% OFF
-                  </span>
+              <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-100 dark:border-gray-700 overflow-hidden flex items-center justify-center">
+                {itemImage ? (
+                  <img
+                    src={itemImage}
+                    alt={cleanProdName}
+                    width="64"
+                    height="64"
+                    loading="lazy"
+                    decoding="async"
+                    className={`w-full h-full ${isDrink ? "object-contain p-1.5" : "object-cover"}`}
+                  />
+                ) : (
+                  <Sparkles className="w-6 h-6 text-[#e5636b]" />
                 )}
               </div>
 
-              {/* Título y descripción */}
-              <div className="min-w-0">
-                <h2 className="text-base sm:text-xl font-extrabold text-gray-900 dark:text-white leading-snug line-clamp-1">
-                  {cleanProdName}
-                </h2>
-                <p className="text-xs text-gray-600 dark:text-gray-300 font-normal line-clamp-1 mt-0.5">
-                  {stripEmojis(currentItem?.descripcion) ||
-                    "Delicioso sabor recién preparado a la orden."}
-                </p>
-              </div>
-
-              {/* Precio y CTA bien visibles sin recortes */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-lg sm:text-2xl font-black text-[#ad4242] dark:text-red-300 tabular-nums leading-none">
-                    ${formatPrice(promoPrice)}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                  <span className="inline-flex items-center gap-1 bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/50 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tracking-wide max-w-full">
+                    <Tag className="w-3 h-3 text-[#d2414c] shrink-0" />
+                    <span className="truncate">{eventTitle}</span>
                   </span>
-                  {discountPercent > 0 && (
-                    <span className="text-xs sm:text-sm font-semibold text-gray-400 dark:text-gray-500 line-through tabular-nums">
-                      ${formatPrice(originalPrice)}
+                  {showSeparateDiscountPill && (
+                    <span className="inline-flex items-center bg-[#feeff0] dark:bg-rose-900/50 text-[#bf3742] dark:text-rose-200 px-2 py-0.5 rounded-full text-[10.5px] font-bold shrink-0">
+                      -{discountPercent}%
                     </span>
                   )}
                 </div>
-                <span className="inline-flex items-center gap-1 bg-[#c95454] hover:bg-[#ad4242] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition-all group-hover:scale-[1.02]">
-                  <span>Agregar promo</span>
-                  <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                </span>
+
+                <h2 className="text-sm sm:text-[15px] font-bold text-gray-900 dark:text-white leading-snug truncate">
+                  {cleanProdName}
+                </h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                  {stripEmojis(currentItem?.descripcion) ||
+                    "Preparado al momento con ingredientes frescos."}
+                </p>
               </div>
             </motion.div>
           </AnimatePresence>
 
-          {/* Imagen a la derecha en marco blanco limpio */}
-          <div className="relative z-10 w-20 h-20 sm:w-28 sm:h-28 shrink-0 rounded-2xl bg-white dark:bg-gray-900 p-1.5 border border-white dark:border-gray-700 shadow-md overflow-hidden flex items-center justify-center">
-            {itemImage ? (
-              <motion.img
-                key={`img-${currentItem?.id || safeIdx}`}
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.3 }}
-                src={itemImage}
-                alt={cleanProdName}
-                width="112"
-                height="112"
-                loading="lazy"
-                decoding="async"
-                className={`w-full h-full rounded-xl ${isDrink ? "object-contain p-1" : "object-cover"}`}
-              />
-            ) : (
-              <Sparkles className="w-9 h-9 text-[#c95454]" />
+          {/* Derecha: precio + CTA + controles discretos */}
+          <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 dark:border-gray-800">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-base sm:text-lg font-extrabold text-[#bf3742] dark:text-rose-300 tabular-nums leading-none">
+                ${formatPrice(promoPrice)}
+              </span>
+              {discountPercent > 0 && originalPrice > promoPrice && (
+                <span className="text-xs font-medium text-gray-400 dark:text-gray-500 line-through tabular-nums">
+                  ${formatPrice(originalPrice)}
+                </span>
+              )}
+            </div>
+
+            <span className="inline-flex items-center gap-1 bg-[#d2414c] hover:bg-[#bf3742] text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors">
+              <span>Agregar</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </span>
+
+            {promoItems.length > 1 && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-1 pl-2 border-l border-gray-200/80 dark:border-gray-700"
+              >
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Promoción anterior"
+                  className="w-7 h-7 rounded-lg bg-gray-100 hover:bg-[#feeff0] text-gray-600 hover:text-[#bf3742] dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-rose-950/60 flex items-center justify-center transition cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 tabular-nums px-1">
+                  {safeIdx + 1}/{promoItems.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Siguiente promoción"
+                  className="w-7 h-7 rounded-lg bg-gray-100 hover:bg-[#feeff0] text-gray-600 hover:text-[#bf3742] dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-rose-950/60 flex items-center justify-center transition cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             )}
           </div>
         </div>
-
-        {/* Barra inferior dedicada para controles e indicadores del carrusel */}
-        {promoItems.length > 1 && (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative z-20 mt-3 pt-2 border-t border-[#f5d4d4]/70 dark:border-white/10 flex items-center justify-between gap-2"
-          >
-            <span className="text-[10.5px] font-bold text-gray-500 dark:text-gray-400 tabular-nums">
-              Promo {safeIdx + 1} de {promoItems.length}
-            </span>
-
-            <div className="flex items-center gap-1">
-              {promoItems.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setCurrentIndex(i);
-                  }}
-                  aria-label={`Ver promoción ${i + 1} de ${promoItems.length}`}
-                  className="p-1 flex items-center justify-center cursor-pointer"
-                >
-                  <span
-                    className={`h-1.5 rounded-full transition-all block ${
-                      i === safeIdx ? "w-6 bg-white" : "w-1.5 bg-white/40 hover:bg-white/75"
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={goPrev}
-                aria-label="Promoción anterior"
-                className="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Siguiente promoción"
-                className="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

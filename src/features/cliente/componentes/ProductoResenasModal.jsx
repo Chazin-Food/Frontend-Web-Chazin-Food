@@ -26,7 +26,7 @@ function Iniciales({ nombre }) {
     ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
     : parts[0].slice(0, 2).toUpperCase();
   return (
-    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#c95454] to-[#c43d3d] text-white flex items-center justify-center text-xs font-black shrink-0 shadow-sm">
+    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#d2414c] to-[#c43d3d] text-white flex items-center justify-center text-xs font-black shrink-0 shadow-sm">
       {initials}
     </div>
   );
@@ -219,7 +219,7 @@ export function ProductoResenasModal({ isOpen, onClose, producto, onReviewChange
             )}
           </div>
           <div className="min-w-0 pr-10">
-            <p className="text-[11px] font-bold text-[#ad4242] dark:text-red-300 uppercase tracking-wider">Reseñas del producto</p>
+            <p className="text-[11px] font-bold text-[#bf3742] dark:text-red-300 uppercase tracking-wider">Reseñas del producto</p>
             <h2 className="text-lg font-extrabold text-gray-900 dark:text-white truncate">{nombreProducto}</h2>
             {totalResenas > 0 ? (
               <div className="flex items-center gap-1.5 mt-0.5">

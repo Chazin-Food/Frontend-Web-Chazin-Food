@@ -37,7 +37,7 @@ const getAvatarBg = (rol = "") => {
   if (r.includes("admin")) return "bg-[#826fb0]";
   if (r.includes("cocinero") || r.includes("cocina")) return "bg-[#3d9a72]";
   if (r.includes("vendedor") || r.includes("cajero")) return "bg-amber-500";
-  if (r.includes("cliente")) return "bg-[#c95454]";
+  if (r.includes("cliente")) return "bg-[#d2414c]";
   return "bg-blue-500";
 };
 
@@ -87,7 +87,7 @@ function Paginator({ currentPage, totalPages, onPageChange, totalItems, pageSize
   }
 
   const btnBase = "w-8 h-8 flex items-center justify-center rounded-lg text-xs font-semibold transition-all";
-  const btnActive = `${btnBase} bg-[#c95454] text-white shadow-sm`;
+  const btnActive = `${btnBase} bg-[#d2414c] text-white shadow-sm`;
   const btnInactive = `${btnBase} text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800`;
   const btnDisabled = `${btnBase} text-gray-300 dark:text-gray-600 cursor-not-allowed`;
 
@@ -98,7 +98,7 @@ function Paginator({ currentPage, totalPages, onPageChange, totalItems, pageSize
         <select
           value={pageSize}
           onChange={(e) => onPageSizeChange && onPageSizeChange(Number(e.target.value))}
-          className="px-2.5 py-1.5 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#c95454]/40"
+          className="px-2.5 py-1.5 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#d2414c]/40"
         >
           <option value={5}>5</option>
           <option value={10}>10</option>
@@ -274,7 +274,7 @@ export function UsuariosTable({
                     {canDelete && (
                       <button
                         onClick={() => onDelete(usuario.id || usuario.idUsuario, usuario.nombre)}
-                        className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#ad4242] dark:hover:text-red-400 transition-colors cursor-pointer"
+                        className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 hover:text-[#bf3742] dark:hover:text-red-400 transition-colors cursor-pointer"
                         title="Eliminar"
                       >
                         <Trash2 className="w-4 h-4 stroke-[2]" />
@@ -462,7 +462,7 @@ export function UsuariosTable({
                             {canDelete && (
                               <button
                                 onClick={() => onDelete(usuario.id || usuario.idUsuario, usuario.nombre)}
-                                className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#ad4242] dark:hover:text-red-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#bf3742] dark:hover:text-red-400 hover:bg-[#fff5f5] dark:hover:bg-red-950/35 transition-colors cursor-pointer"
                                 title="Eliminar usuario"
                               >
                                 <Trash2 className="w-4 h-4 stroke-[2]" />

@@ -50,14 +50,14 @@ export function getFidelidadConfig(tipo = "Nuevo", descuento = null) {
       desc: 10,
       icon: Award,
       slug: "brand",
-      bgCls: "bg-[#fff5f5] dark:bg-red-950/35 text-[#ad4242] dark:text-red-200 border-[#f7d4d4] dark:border-red-900/50 shadow-2xs",
-      pillCls: "bg-[#c95454] text-white",
+      bgCls: "bg-[#fff5f5] dark:bg-red-950/35 text-[#bf3742] dark:text-red-200 border-[#fbdce0] dark:border-red-900/50 shadow-2xs",
+      pillCls: "bg-[#d2414c] text-white",
       glowCls: "",
-      cardBgCls: "bg-[#fff6f6] dark:bg-red-950/25 border-[#f7d4d4] dark:border-red-900/50",
-      iconTextCls: "text-[#c95454] dark:text-red-300",
-      iconFillCls: "fill-[#f7d4d4] text-[#c95454] dark:fill-red-400 dark:text-red-300",
-      tagCls: "bg-[#fdeaea] text-[#ad4242] dark:bg-red-950/50 dark:text-red-200 border border-[#f7d4d4] dark:border-red-900/50",
-      accentBarCls: "bg-gradient-to-r from-[#f7d4d4] via-[#d96666] to-[#f7d4d4]"
+      cardBgCls: "bg-[#fff7f7] dark:bg-red-950/25 border-[#fbdce0] dark:border-red-900/50",
+      iconTextCls: "text-[#d2414c] dark:text-red-300",
+      iconFillCls: "fill-[#fbdce0] text-[#d2414c] dark:fill-red-400 dark:text-red-300",
+      tagCls: "bg-[#feeff0] text-[#bf3742] dark:bg-red-950/50 dark:text-red-200 border border-[#fbdce0] dark:border-red-900/50",
+      accentBarCls: "bg-gradient-to-r from-[#fbdce0] via-[#e5636b] to-[#fbdce0]"
     };
   } else if (normTipo.includes("regular")) {
     config = {

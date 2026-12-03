@@ -24,7 +24,7 @@ export function PageViewShell({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#ad4242] dark:hover:text-rose-300 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#bf3742] dark:hover:text-rose-300 transition-colors cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
           <span>{backLabel}</span>

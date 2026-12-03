@@ -128,7 +128,7 @@ export function EventosModal({
         {/* Header */}
         <div className={`p-3.5 sm:p-6 pb-3 sm:pb-4 flex items-start justify-between gap-2.5 sm:gap-4 border-b border-gray-100 dark:border-gray-800 shrink-0 ${EVENT_UI_THEME.panelBox}`}>
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 shadow-md shadow-[#ad4242]/20 ${EVENT_UI_THEME.iconBox}`}>
+            <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 shadow-md shadow-[#bf3742]/20 ${EVENT_UI_THEME.iconBox}`}>
               <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-rose-100" />
             </div>
             <div className="min-w-0">
@@ -163,7 +163,7 @@ export function EventosModal({
               onClick={() => setActiveTab("todos")}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === "todos"
-                  ? "bg-[#ad4242] text-white shadow-2xs"
+                  ? "bg-[#bf3742] text-white shadow-2xs"
                   : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
               }`}
             >
@@ -195,7 +195,7 @@ export function EventosModal({
           {onOpenCrearEvento && (
             <button
               onClick={onOpenCrearEvento}
-              className={`flex items-center gap-1.5 px-4 py-2 text-xs font-black rounded-xl shadow-md shadow-[#ad4242]/25 transition-all active:scale-95 cursor-pointer ring-2 ring-[#c95454]/25 ${EVENT_UI_THEME.gradient} hover:from-[#70102D] hover:to-[#ad4242]`}
+              className={`flex items-center gap-1.5 px-4 py-2 text-xs font-black rounded-xl shadow-md shadow-[#bf3742]/25 transition-all active:scale-95 cursor-pointer ring-2 ring-[#d2414c]/25 ${EVENT_UI_THEME.gradient} hover:from-[#70102D] hover:to-[#bf3742]`}
             >
               <Plus className="w-4 h-4" />
               <span>Crear Nuevo Evento</span>
@@ -207,7 +207,7 @@ export function EventosModal({
         <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
           {filteredEventos.length === 0 ? (
             <div className="py-14 text-center space-y-3">
-              <div className="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-[#ad4242] dark:text-rose-300 flex items-center justify-center mx-auto shadow-2xs">
+              <div className="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-300 flex items-center justify-center mx-auto shadow-2xs">
                 <Calendar className="w-8 h-8" />
               </div>
               <h3 className="font-extrabold text-gray-800 dark:text-gray-200 text-base">
@@ -255,7 +255,7 @@ export function EventosModal({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <Sparkles className="w-6 h-6 text-[#ad4242] dark:text-rose-300" />
+                        <Sparkles className="w-6 h-6 text-[#bf3742] dark:text-rose-300" />
                       )}
                       {evt.isActivo && (
                         <span className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-900" />
@@ -282,7 +282,7 @@ export function EventosModal({
                       <div className="flex flex-wrap items-center gap-2.5 text-xs pt-1">
                         {evt.producto && (
                           <span className="font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1 bg-gray-100 dark:bg-gray-700/60 px-2 py-0.5 rounded-md text-[11px]">
-                            <Package className="w-3 h-3 text-[#ad4242] dark:text-rose-300" />
+                            <Package className="w-3 h-3 text-[#bf3742] dark:text-rose-300" />
                             {evt.producto.nombre}
                           </span>
                         )}
@@ -308,7 +308,7 @@ export function EventosModal({
 
                         {Array.isArray(evt.variantesCreadas) && evt.variantesCreadas.length > 0 && (
                           <span className={`font-black text-[11px] px-2.5 py-0.5 rounded-md flex items-center gap-1 ${EVENT_UI_THEME.pillSoft}`}>
-                            <Sparkles className="w-3 h-3 text-[#c95454] dark:text-rose-300 shrink-0" />
+                            <Sparkles className="w-3 h-3 text-[#d2414c] dark:text-rose-300 shrink-0" />
                             {evt.variantesCreadas.length === 1
                               ? `Variante de evento: ${evt.variantesCreadas[0].nombre}`
                               : `${evt.variantesCreadas.length} variantes creadas por evento`}
@@ -323,7 +323,7 @@ export function EventosModal({
                             vig.estadoVigencia === "EXPIRADO"
                               ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50"
                               : vig.urgente
-                              ? "bg-[#ad4242] text-white border border-rose-300/40 animate-pulse"
+                              ? "bg-[#bf3742] text-white border border-rose-300/40 animate-pulse"
                               : `${EVENT_UI_THEME.pillSoft} font-black`
                           }`}
                         >
@@ -346,7 +346,7 @@ export function EventosModal({
                       <button
                         onClick={() => handleToggleEstado(evt)}
                         disabled={togglingId === (evt.id || evt.idEvento)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs bg-rose-50 hover:bg-rose-100 text-[#ad4242] dark:bg-rose-950/45 dark:text-rose-200 border border-[#c95454]/30 dark:border-rose-800"
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs bg-rose-50 hover:bg-rose-100 text-[#bf3742] dark:bg-rose-950/45 dark:text-rose-200 border border-[#d2414c]/30 dark:border-rose-800"
                         title="Pausar evento"
                       >
                         <Power className="w-3.5 h-3.5" />
@@ -376,7 +376,7 @@ export function EventosModal({
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => onEditEvento && onEditEvento(evt)}
-                        className="p-2 text-[#ad4242] dark:text-rose-300 hover:text-[#c95454] hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition cursor-pointer"
+                        className="p-2 text-[#bf3742] dark:text-rose-300 hover:text-[#d2414c] hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition cursor-pointer"
                         title="Editar evento"
                       >
                         <Edit className="w-4 h-4" />
@@ -401,7 +401,7 @@ export function EventosModal({
         {/* Footer */}
         <div className="p-3.5 sm:p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0 border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50">
           <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-[#ad4242] dark:text-rose-300 shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-[#bf3742] dark:text-rose-300 shrink-0" />
             <span>Los días y horas restantes se descuentan en vivo en todo el sistema.</span>
           </div>
           <button

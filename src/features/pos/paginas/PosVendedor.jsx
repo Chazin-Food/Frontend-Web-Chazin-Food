@@ -515,7 +515,7 @@ export default function PosVendedor() {
       <Suspense
         fallback={
           <div className="min-h-full w-full flex items-center justify-center p-8">
-            <div className="w-8 h-8 border-4 border-[#c95454] border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-[#d2414c] border-t-transparent rounded-full animate-spin" />
           </div>
         }
       >
@@ -615,10 +615,10 @@ export default function PosVendedor() {
               onClick={() => handleOpenDrawerAtItem(null, null)}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-800 dark:text-gray-100 text-xs font-bold transition cursor-pointer"
             >
-              <ShoppingCart className="w-3.5 h-3.5 text-[#c95454]" />
+              <ShoppingCart className="w-3.5 h-3.5 text-[#d2414c]" />
               <span>Pedido ({totalCartItems})</span>
               {total > 0 && (
-                <span className="hidden sm:inline font-black tabular-nums text-[#c95454] dark:text-red-400">
+                <span className="hidden sm:inline font-black tabular-nums text-[#d2414c] dark:text-red-400">
                   · {formatCOP(total)}
                 </span>
               )}
@@ -627,7 +627,7 @@ export default function PosVendedor() {
               <button
                 type="button"
                 onClick={() => setKioskStep("checkout")}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#c95454] hover:bg-[#ad4242] text-white text-xs font-extrabold transition cursor-pointer"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white text-xs font-extrabold transition cursor-pointer"
               >
                 <span>Ir a cobrar</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -640,7 +640,7 @@ export default function PosVendedor() {
           <Suspense
             fallback={
               <div className="py-16 flex items-center justify-center">
-                <div className="w-8 h-8 border-4 border-[#c95454] border-t-transparent rounded-full animate-spin" />
+                <div className="w-8 h-8 border-4 border-[#d2414c] border-t-transparent rounded-full animate-spin" />
               </div>
             }
           >
@@ -678,7 +678,7 @@ export default function PosVendedor() {
         <Suspense
           fallback={
             <div className="min-h-full w-full flex items-center justify-center p-10">
-              <div className="w-8 h-8 border-4 border-[#c95454] border-t-transparent rounded-full animate-spin" />
+              <div className="w-8 h-8 border-4 border-[#d2414c] border-t-transparent rounded-full animate-spin" />
             </div>
           }
         >
@@ -778,16 +778,16 @@ export default function PosVendedor() {
 
             {/* Grilla de productos */}
             {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
                 {[...Array(8)].map((_, i) => (
                   <div
                     key={i}
-                    className="rounded-2xl p-3 bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 animate-pulse min-h-[220px] flex flex-col justify-between"
+                    className="rounded-2xl overflow-hidden bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 animate-pulse min-h-[240px] flex flex-col justify-between"
                   >
-                    <div className="w-full h-28 rounded-xl bg-slate-100 dark:bg-gray-800" />
-                    <div className="space-y-2 mt-2.5">
-                      <div className="h-4 bg-slate-100 dark:bg-gray-800 rounded w-3/4" />
-                      <div className="h-6 bg-slate-100 dark:bg-gray-800 rounded w-1/2" />
+                    <div className="w-full aspect-[16/10] bg-gray-100 dark:bg-gray-800" />
+                    <div className="p-3.5 space-y-2.5">
+                      <div className="h-4 bg-gray-100 dark:bg-gray-800 rounded w-3/4" />
+                      <div className="h-6 bg-gray-100 dark:bg-gray-800 rounded w-1/2" />
                     </div>
                   </div>
                 ))}
@@ -804,14 +804,14 @@ export default function PosVendedor() {
                   <button
                     type="button"
                     onClick={() => setSearchTerm("")}
-                    className="mt-2.5 px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                    className="mt-2.5 px-3.5 py-1.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white text-xs font-bold cursor-pointer transition"
                   >
                     Ver todo el menú
                   </button>
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
                 {visibleProducts.map((p) => {
                   const pid = Number(p.id || p.idProducto);
                   return (
@@ -833,12 +833,12 @@ export default function PosVendedor() {
            ═══════════════════════════════════════════════════════════════════ */}
         <aside
           aria-label="Pedido actual en mostrador"
-          className="hidden lg:flex lg:flex-col w-[360px] xl:w-[410px] shrink-0 lg:sticky lg:top-3 lg:h-[calc(100dvh-5.5rem)] bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/90 dark:border-gray-800 shadow-xs overflow-hidden"
+          className="hidden lg:flex lg:flex-col w-[330px] xl:w-[360px] shrink-0 lg:sticky lg:top-3 lg:h-[calc(100dvh-5.5rem)] bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-[0_1px_3px_rgba(28,25,26,0.04)] overflow-hidden"
         >
           {/* Header del pedido */}
           <div className="px-4 py-3 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-[#c95454]/10 dark:bg-red-950/60 text-[#c95454] dark:text-red-400 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[#d2414c]/10 dark:bg-red-950/60 text-[#d2414c] dark:text-red-400 flex items-center justify-center shrink-0">
                 <ShoppingCart className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -847,7 +847,7 @@ export default function PosVendedor() {
                     Pedido actual
                   </h2>
                   {totalCartItems > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-slate-900 dark:bg-[#c95454] text-white text-[10.5px] font-extrabold tabular-nums">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-900 dark:bg-[#d2414c] text-white text-[10.5px] font-extrabold tabular-nums">
                       {totalCartItems}
                     </span>
                   )}
@@ -908,7 +908,7 @@ export default function PosVendedor() {
                             clearCart();
                             setConfirmClearSidebar(false);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#c95454] hover:bg-[#ad4242] text-white text-[11px] font-extrabold cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[#d2414c] hover:bg-[#bf3742] text-white text-[11px] font-extrabold cursor-pointer"
                         >
                           Sí, vaciar
                         </button>
@@ -1071,10 +1071,10 @@ export default function PosVendedor() {
                           <button
                             type="button"
                             onClick={() => handleOpenDrawerAtItem(lineKey, "toppings")}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 hover:border-[#c95454]/60 text-[10.5px] font-bold text-slate-700 dark:text-gray-200 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 hover:border-[#d2414c]/60 text-[10.5px] font-bold text-slate-700 dark:text-gray-200 transition cursor-pointer"
                             title="Personalizar toppings / adiciones"
                           >
-                            <Sliders className="w-2.5 h-2.5 text-[#c95454]" />
+                            <Sliders className="w-2.5 h-2.5 text-[#d2414c]" />
                             <span>Toppings</span>
                           </button>
                         )}
@@ -1093,7 +1093,7 @@ export default function PosVendedor() {
             {cart.length > 0 && complementosOrden.length > 0 && (
               <div className="pt-2 border-t border-slate-200/70 dark:border-gray-800 space-y-1.5">
                 <p className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-gray-400 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-[#c95454]" />
+                  <Sparkles className="w-3 h-3 text-[#d2414c]" />
                   <span>Sugerir acompañamiento</span>
                 </p>
                 <div className="space-y-1.5">
@@ -1106,14 +1106,14 @@ export default function PosVendedor() {
                         <p className="text-[11.5px] font-bold text-slate-800 dark:text-gray-100 truncate">
                           {sanitizeBrandProductName(comp.nombre)}
                         </p>
-                        <p className="text-[10.5px] font-extrabold text-[#c95454] dark:text-red-400 tabular-nums">
+                        <p className="text-[10.5px] font-extrabold text-[#d2414c] dark:text-red-400 tabular-nums">
                           {formatCOP(comp.precio)}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleQuickAddComplemento(comp)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-900 hover:text-white dark:bg-gray-700 dark:hover:bg-[#c95454] text-slate-800 dark:text-gray-100 text-[11px] font-extrabold transition cursor-pointer shrink-0"
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-900 hover:text-white dark:bg-gray-700 dark:hover:bg-[#d2414c] text-slate-800 dark:text-gray-100 text-[11px] font-extrabold transition cursor-pointer shrink-0"
                       >
                         + Agregar
                       </button>
@@ -1139,7 +1139,7 @@ export default function PosVendedor() {
               type="button"
               disabled={cart.length === 0}
               onClick={() => setKioskStep("checkout")}
-              className="w-full py-3.5 px-4 rounded-xl bg-[#c95454] hover:bg-[#ad4242] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-500 text-white font-extrabold text-sm shadow-md shadow-[#c95454]/20 disabled:shadow-none transition flex items-center justify-between gap-2 cursor-pointer disabled:cursor-not-allowed active:scale-[0.99]"
+              className="w-full py-3.5 px-4 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-500 text-white font-extrabold text-sm shadow-md shadow-[#d2414c]/20 disabled:shadow-none transition flex items-center justify-between gap-2 cursor-pointer disabled:cursor-not-allowed active:scale-[0.99]"
             >
               <span>Cobrar / Finalizar Venta</span>
               <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-0.5 rounded-lg text-xs font-black tabular-nums">

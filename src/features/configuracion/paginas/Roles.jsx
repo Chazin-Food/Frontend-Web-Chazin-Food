@@ -132,7 +132,7 @@ export function Roles() {
       title: "Roles Inactivos",
       value: rolesInactivos,
       subtext: "deshabilitados",
-      subtextColor: "text-[#ad4242] dark:text-rose-300",
+      subtextColor: "text-[#bf3742] dark:text-rose-300",
       icon: ShieldAlert,
       bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
       iconColor: "text-slate-600 dark:text-slate-300"
@@ -233,7 +233,7 @@ export function Roles() {
                 onClick={() => setViewMode("table")}
                 title="Vista en tabla"
                 aria-label="Vista en tabla"
-                className={`p-2 rounded-xl transition-all cursor-pointer ${viewMode === "table" ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs" : "text-gray-400 hover:text-gray-600"}`}
+                className={`p-2 rounded-xl transition-all cursor-pointer ${viewMode === "table" ? "bg-white dark:bg-gray-700 text-[#d2414c] shadow-xs" : "text-gray-400 hover:text-gray-600"}`}
               >
                 <List className="w-4 h-4" />
               </button>
@@ -242,7 +242,7 @@ export function Roles() {
                 onClick={() => setViewMode("grid")}
                 title="Vista en tarjetas"
                 aria-label="Vista en tarjetas"
-                className={`p-2 rounded-xl transition-all cursor-pointer ${viewMode === "grid" ? "bg-white dark:bg-gray-700 text-[#c95454] shadow-xs" : "text-gray-400 hover:text-gray-600"}`}
+                className={`p-2 rounded-xl transition-all cursor-pointer ${viewMode === "grid" ? "bg-white dark:bg-gray-700 text-[#d2414c] shadow-xs" : "text-gray-400 hover:text-gray-600"}`}
               >
                 <LayoutGrid className="w-4 h-4" />
               </button>
@@ -253,7 +253,7 @@ export function Roles() {
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="px-5 py-2.5 bg-[#c95454] hover:bg-[#ad4242] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-2 w-full sm:w-auto shrink-0 cursor-pointer"
+              className="px-5 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-2 w-full sm:w-auto shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.6]" />
               <span>Nuevo Rol</span>

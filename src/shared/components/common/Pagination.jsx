@@ -101,7 +101,7 @@ export function Pagination({
                 onClick={() => onPageChange(page)}
                 className={`min-w-[2.25rem] px-3 py-1.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                   currentPage === page
-                    ? "bg-[#c95454] text-white shadow-2xs"
+                    ? "bg-[#d2414c] text-white shadow-2xs"
                     : "hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300"
                 }`}
               >

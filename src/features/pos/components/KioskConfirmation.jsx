@@ -68,12 +68,12 @@ export default function KioskConfirmation({ orderId, orderData, onReset }) {
           <span className="text-[10.5px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-gray-400 block">
             Número de orden
           </span>
-          <div className="text-4xl sm:text-5xl font-black text-[#c95454] dark:text-red-400 tracking-tight font-mono tabular-nums">
+          <div className="text-4xl sm:text-5xl font-black text-[#d2414c] dark:text-red-400 tracking-tight font-mono tabular-nums">
             {formattedNumber}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs font-bold text-slate-600 dark:text-gray-300">
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700">
-              <UtensilsCrossed className="w-3.5 h-3.5 text-[#c95454]" />
+              <UtensilsCrossed className="w-3.5 h-3.5 text-[#d2414c]" />
               <span>Turno #{shortTicketDigits}</span>
             </span>
             {orderData?.clienteNombre && (
@@ -128,7 +128,7 @@ export default function KioskConfirmation({ orderId, orderData, onReset }) {
                 initial={{ width: "100%" }}
                 animate={{ width: "0%" }}
                 transition={{ duration: 12, ease: "linear" }}
-                className="h-full bg-[#c95454]"
+                className="h-full bg-[#d2414c]"
               />
             </div>
           </div>
@@ -136,7 +136,7 @@ export default function KioskConfirmation({ orderId, orderData, onReset }) {
           <button
             type="button"
             onClick={onReset}
-            className="w-full py-3.5 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#c95454] dark:hover:bg-[#ad4242] text-white text-sm font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition"
+            className="w-full py-3.5 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-[#d2414c] dark:hover:bg-[#bf3742] text-white text-sm font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Nueva venta ahora</span>

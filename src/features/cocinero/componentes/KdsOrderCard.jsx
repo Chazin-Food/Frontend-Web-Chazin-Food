@@ -142,7 +142,7 @@ export function KdsOrderCard({
   const topAccentClass = isListo
     ? "bg-emerald-600"
     : isOverdue
-      ? "bg-[#c95454]"
+      ? "bg-[#d2414c]"
       : isPreparando
         ? "bg-[#5d82a8]"
         : isWarningTime
@@ -152,7 +152,7 @@ export function KdsOrderCard({
   const cardBorderClass = isListo
     ? "border-emerald-200/90 dark:border-emerald-800/70"
     : isOverdue
-      ? "border-[#e38484] dark:border-red-700/80 ring-2 ring-[#c95454]/15"
+      ? "border-[#ee8a94] dark:border-red-700/80 ring-2 ring-[#d2414c]/15"
       : isPreparando
         ? "border-gray-200 dark:border-gray-700"
         : "border-gray-200/90 dark:border-gray-800";
@@ -160,13 +160,13 @@ export function KdsOrderCard({
   const timerPillClass = isListo
     ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60"
     : timer.level === "critical"
-      ? "bg-[#c95454] text-white shadow-2xs"
+      ? "bg-[#d2414c] text-white shadow-2xs"
       : timer.level === "warning"
         ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60"
         : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60";
 
   const channelBadgeClass = channel.isDelivery
-    ? "bg-[#fff5f5] dark:bg-red-950/40 text-[#ad4242] dark:text-red-300 border border-[#f5d5d5] dark:border-red-900/50"
+    ? "bg-[#fff5f5] dark:bg-red-950/40 text-[#bf3742] dark:text-red-300 border border-[#f5d5d5] dark:border-red-900/50"
     : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700";
 
   return (
@@ -187,7 +187,7 @@ export function KdsOrderCard({
               <span
                 className={`px-2 py-0.5 rounded-lg text-xs font-black tracking-tight shrink-0 tabular-nums shadow-2xs ${
                   pedido.prioridad === 1
-                    ? "bg-[#c95454] text-white ring-2 ring-red-300 dark:ring-red-900"
+                    ? "bg-[#d2414c] text-white ring-2 ring-red-300 dark:ring-red-900"
                     : "bg-slate-900 dark:bg-slate-700 text-white"
                 }`}
                 title={`Prioridad FIFO: Turno #${pedido.prioridad}`}
@@ -344,7 +344,7 @@ export function KdsOrderCard({
                   isChecked
                     ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/70 opacity-75"
                     : isBatchHighlighted
-                      ? "bg-red-50/90 dark:bg-red-950/35 border-[#c95454] ring-2 ring-red-400/40 shadow-2xs"
+                      ? "bg-red-50/90 dark:bg-red-950/35 border-[#d2414c] ring-2 ring-red-400/40 shadow-2xs"
                       : removedChips.length > 0
                         ? "bg-red-50/40 dark:bg-red-950/20 border-red-300/90 dark:border-red-800/70 hover:border-red-500"
                         : "bg-slate-50/80 dark:bg-gray-800/60 border-slate-200/80 dark:border-gray-700/80 hover:border-emerald-400 dark:hover:border-emerald-600"
@@ -370,7 +370,7 @@ export function KdsOrderCard({
                         ? "bg-emerald-200 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200"
                         : isDrink
                           ? "bg-sky-600 text-white"
-                          : "bg-[#c95454] text-white shadow-2xs"
+                          : "bg-[#d2414c] text-white shadow-2xs"
                     }`}
                   >
                     {qty}×
@@ -398,14 +398,14 @@ export function KdsOrderCard({
                           </span>
                         )}
                         {isPromo2x1 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ad4242] text-white text-[11px] font-black uppercase tracking-tight shadow-2xs">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#bf3742] text-white text-[11px] font-black uppercase tracking-tight shadow-2xs">
                             <Tag className="w-3 h-3 shrink-0" />
                             <span>2×1 · Preparar {qty}</span>
                           </span>
                         )}
                         {prod.esVarianteDeEvento && !isPromo2x1 && <EventoTag size="xs" />}
                         {isBatchHighlighted && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#c95454] text-white text-[10px] font-black uppercase">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#d2414c] text-white text-[10px] font-black uppercase">
                             <Flame className="w-2.5 h-2.5" />
                             <span>En lote</span>
                           </span>
@@ -424,7 +424,7 @@ export function KdsOrderCard({
                       }}
                       title={`Ver receta de ${baseName}`}
                       aria-label={`Ver receta de ${baseName}`}
-                      className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-slate-500 dark:text-gray-300 bg-white/80 dark:bg-gray-900/80 border border-slate-200 dark:border-gray-700 hover:text-[#c95454] hover:border-[#c95454] hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition cursor-pointer shrink-0"
+                      className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-slate-500 dark:text-gray-300 bg-white/80 dark:bg-gray-900/80 border border-slate-200 dark:border-gray-700 hover:text-[#d2414c] hover:border-[#d2414c] hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition cursor-pointer shrink-0"
                     >
                       <BookOpen className="w-4 h-4" />
                     </button>
@@ -570,7 +570,7 @@ export function KdsOrderCard({
             <button
               type="button"
               onClick={() => onCambiarEstado(orderId, "En Preparación", { oneTap: true })}
-              className="flex-1 min-h-[46px] px-4 bg-[#c95454] hover:bg-[#ad4242] active:scale-[0.98] text-white rounded-xl text-sm font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 min-h-[46px] px-4 bg-[#d2414c] hover:bg-[#bf3742] active:scale-[0.98] text-white rounded-xl text-sm font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current shrink-0" />
               <span>Iniciar Preparación</span>
