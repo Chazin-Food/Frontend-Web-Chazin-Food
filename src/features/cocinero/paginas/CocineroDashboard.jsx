@@ -24,14 +24,14 @@ import {
   Minimize2,
   List,
   LayoutGrid,
-  Settings,
   Check,
   PanelRightOpen,
   PanelRightClose,
   WifiOff,
   Undo2,
   HelpCircle,
-  ShoppingBag
+  ShoppingBag,
+  ClipboardList
 } from "lucide-react";
 import { matchesSmartSearch, extractKitchenSearchTokens } from "@/shared/utils/searchUtils";
 import { doesTermMatchInsumo } from "@/shared/utils/observationInsumoUtils";
@@ -283,9 +283,10 @@ export function CocineroDashboard() {
     };
   }, []);
 
-  // ── Slide-Over de Recetas y Modal de Detalle ──
+  // ── Modal Panorámico de Recetas y Gramajes + Modal de Detalle ──
   const [recetaDrawerOpen, setRecetaDrawerOpen] = useState(false);
   const [recetaDrawerMode, setRecetaDrawerMode] = useState("recipe"); // "recipe" | "catalog"
+  const [pedidoReceta, setPedidoReceta] = useState(null);
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
   const [modalRecetaData, setModalRecetaData] = useState(null);
   const [loadingReceta, setLoadingReceta] = useState(false);
@@ -631,10 +632,11 @@ export function CocineroDashboard() {
     }
   }, [nowMs, autoFadeSegundos, pausedOrderIds, fadingOrders, pedidos, despacharOrden]);
 
-  // ── Abrir Slide-Over de Receta / Ficha Técnica en 1 toque ──
-  const verReceta = useCallback(async (_pedido, producto) => {
+  // ── Abrir Modal Panorámico de Receta y Gramajes en 1 toque ──
+  const verReceta = useCallback(async (pedido, producto, options = {}) => {
+    setPedidoReceta(pedido || null);
     setProductoSeleccionado(producto);
-    setRecetaDrawerMode("recipe");
+    setRecetaDrawerMode(options.keepCatalog ? "catalog" : "recipe");
     setRecetaDrawerOpen(true);
     setLoadingReceta(true);
 
@@ -734,6 +736,7 @@ export function CocineroDashboard() {
   }, []);
 
   const handleOpenRecetarioCatalog = () => {
+    setPedidoReceta(null);
     setProductoSeleccionado(null);
     setModalRecetaData(null);
     setRecetaDrawerMode("catalog");
@@ -923,7 +926,7 @@ export function CocineroDashboard() {
     <div className="min-h-[100dvh] overflow-x-clip bg-[#faf8f8] dark:bg-gray-950 text-slate-900 dark:text-gray-100 flex flex-col font-sans transition-colors">
       {/* ── CABECERA KDS COMPACTA (1 SOLA FILA EN TABLET 1024px+ Y ESCRITORIO) ── */}
       <header className="bg-white dark:bg-gray-900 border-b border-slate-200 dark:border-gray-800 px-3 sm:px-5 py-2 sticky top-0 z-30 shadow-2xs">
-        <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between gap-2 sm:gap-3">
+        <div className="w-full max-w-[1920px] mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 sm:gap-3">
           {/* Izquierda: Marca + Reloj en vivo + Indicador de conexión */}
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
             <Link
@@ -1019,10 +1022,10 @@ export function CocineroDashboard() {
             </button>
           </div>
 
-          {/* Derecha: Búsqueda rápida + Recetario Slide-Over + Sonido + Tema + Ajustes */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Derecha: Búsqueda + Recetas + Barra de estación KDS + Cuenta */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {vistaPrincipal === "tablero" && (
-              <div className="relative hidden md:block w-40 lg:w-48 xl:w-56">
+              <div className="relative hidden xl:block w-40 2xl:w-52">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
@@ -1045,203 +1048,220 @@ export function CocineroDashboard() {
               </div>
             )}
 
-            {/* Acceso directo a la tienda si el cocinero también tiene rol Cliente */}
-            {canShopAsCliente && (
-              <Link
-                to="/menu"
-                aria-label="Ir a la tienda para comprar como cliente"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold hover:bg-gray-200/80 dark:hover:bg-gray-700 transition cursor-pointer shrink-0"
-                title="Ir a la Tienda (Comprar como Cliente)"
-              >
-                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden lg:inline">Tienda</span>
-              </Link>
-            )}
-
-            {/* Acceso directo al Recetario Slide-Over sin abandonar el KDS */}
+            {/* Acceso directo al Modal Panorámico de Recetas y Gramajes */}
             <button
               type="button"
               onClick={handleOpenRecetarioCatalog}
-              aria-label="Abrir recetario rápido de cocina"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-[#d2414c] dark:text-red-300 rounded-xl text-xs font-black hover:bg-red-100 dark:hover:bg-red-900/60 transition cursor-pointer shrink-0"
-              title="Consultar fichas técnicas y gramajes sin salir del KDS"
+              aria-label="Abrir recetario y gramajes de cocina"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#fff7f7] dark:bg-red-950/50 border border-[#fbdce0] dark:border-red-900/60 text-[#bf3742] dark:text-red-300 rounded-xl text-xs font-black hover:bg-red-100/80 dark:hover:bg-red-900/60 transition cursor-pointer shrink-0"
+              title="Recetario y gramajes de cocina"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden lg:inline">Recetas</span>
             </button>
 
-            {/* Sonido */}
-            <button
-              type="button"
-              onClick={handleSoundToggle}
-              aria-label={soundEnabled ? "Silenciar sonido de cocina" : "Activar sonido de cocina"}
-              className={`p-2 rounded-xl border transition cursor-pointer shrink-0 ${
-                soundEnabled
-                  ? "bg-red-50 dark:bg-red-950/50 text-[#d2414c] dark:text-red-300 border-red-200 dark:border-red-900/60"
-                  : "bg-slate-50 dark:bg-gray-800 text-slate-400 border-slate-200 dark:border-gray-700 hover:text-slate-700 dark:hover:text-gray-200"
-              }`}
-              title={soundEnabled ? "Timbre activado" : "Timbre silenciado"}
-            >
-              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            </button>
+            {/* Acceso directo a la tienda si el cocinero también tiene rol Cliente */}
+            {canShopAsCliente && (
+              <Link
+                to="/menu"
+                aria-label="Ir a la tienda para comprar como cliente"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-100 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 rounded-xl text-xs font-bold hover:bg-slate-200/80 dark:hover:bg-gray-700 transition cursor-pointer shrink-0"
+                title="Ir a la tienda (Comprar como cliente)"
+              >
+                <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-[#d2414c] dark:text-rose-300" />
+                <span className="hidden 2xl:inline">Tienda</span>
+              </Link>
+            )}
 
-            {/* Modo Oscuro / Claro */}
-            <button
-              type="button"
-              onClick={() => toggleDarkMode()}
-              aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"}
-              className="p-2 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 hover:bg-slate-100 dark:hover:bg-gray-700 text-slate-600 dark:text-gray-300 transition cursor-pointer shrink-0"
-              title={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-            >
-              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            {/* Menú de Ajustes de Estación KDS */}
-            <div className="relative" ref={settingsRef}>
+            {/* Grupo Estación KDS: Sincronizar · Reloj Auto-archivo · Panel All-Day · Pantalla completa · Sonido · Tema · Ayuda */}
+            <div className="flex items-center gap-0.5 bg-slate-100/90 dark:bg-gray-800/85 border border-slate-200/80 dark:border-gray-700/80 p-0.5 rounded-xl shrink-0">
+              {/* Sincronizar comandas ahora */}
               <button
                 type="button"
-                onClick={() => setSettingsOpen((v) => !v)}
-                aria-label="Opciones y configuración de cocina"
-                aria-expanded={settingsOpen}
-                className={`p-2 rounded-xl border transition cursor-pointer shrink-0 ${
-                  settingsOpen
-                    ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white"
-                    : "bg-slate-50 dark:bg-gray-800 text-slate-600 dark:text-gray-300 border-slate-200 dark:border-gray-700 hover:bg-slate-100 dark:hover:bg-gray-700"
-                }`}
-                title="Ajustes KDS, pantalla completa y cuenta"
+                onClick={() => fetchPedidos(false)}
+                aria-label="Sincronizar comandas ahora"
+                className="p-1.5 rounded-lg text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 hover:text-[#bf3742] dark:hover:text-rose-300 transition cursor-pointer"
+                title="Sincronizar comandas ahora"
               >
-                <Settings className="w-4 h-4" />
+                <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin text-[#d2414c]" : ""}`} />
               </button>
 
-              {settingsOpen && (
-                <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-slate-200 dark:border-gray-800 p-2 z-50 text-xs space-y-1 animate-in fade-in zoom-in-95 duration-150">
-                  <p className="font-black text-[10.5px] text-slate-400 px-2.5 pt-1 pb-0.5 uppercase tracking-wider">
-                    Auto-archivo de listas
-                  </p>
-                  {[
-                    { label: "Manual (sin temporizador)", val: 0 },
-                    { label: "30 segundos (rápido)", val: 30 },
-                    { label: "60 segundos (recomendado)", val: 60 },
-                    { label: "3 minutos (holgado)", val: 180 }
-                  ].map((opt) => (
-                    <button
-                      key={opt.val}
-                      type="button"
-                      onClick={() => handleAutoFadeConfigChange(opt.val)}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-xl font-bold transition flex items-center justify-between cursor-pointer ${
-                        autoFadeSegundos === opt.val
-                          ? "bg-red-50 dark:bg-red-950/50 text-[#d2414c] dark:text-red-300"
-                          : "hover:bg-slate-100 dark:hover:bg-gray-800 text-slate-700 dark:text-gray-300"
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      {autoFadeSegundos === opt.val && <Check className="w-3.5 h-3.5" />}
-                    </button>
-                  ))}
+              {/* Temporizador de Auto-archivo de comandas listas (icono Reloj) */}
+              <div className="relative" ref={settingsRef}>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen((v) => !v)}
+                  aria-label="Configurar temporizador de auto-archivo de comandas listas"
+                  aria-expanded={settingsOpen}
+                  className={`inline-flex items-center gap-1 px-1.5 py-1.5 rounded-lg transition cursor-pointer ${
+                    settingsOpen
+                      ? "bg-[#d2414c] text-white shadow-2xs"
+                      : autoFadeSegundos > 0
+                        ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-rose-300 shadow-2xs"
+                        : "text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 hover:text-[#bf3742] dark:hover:text-rose-300"
+                  }`}
+                  title={
+                    autoFadeSegundos > 0
+                      ? `Auto-archivo activo: ${autoFadeSegundos >= 60 ? `${autoFadeSegundos / 60} min` : `${autoFadeSegundos} s`}`
+                      : "Auto-archivo de comandas listas (Manual)"
+                  }
+                >
+                  <Clock className="w-4 h-4 shrink-0" />
+                  {autoFadeSegundos > 0 && (
+                    <span className="text-[10.5px] font-mono font-black tabular-nums leading-none">
+                      {autoFadeSegundos >= 60 ? `${autoFadeSegundos / 60}m` : `${autoFadeSegundos}s`}
+                    </span>
+                  )}
+                </button>
 
-                  <div className="border-t border-slate-100 dark:border-gray-800 my-1.5 pt-1.5 space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        fetchPedidos(false);
-                        setSettingsOpen(false);
-                      }}
-                      className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition flex items-center gap-2 cursor-pointer"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${refreshing ? "animate-spin" : ""}`} />
-                      <span>Sincronizar comandas ahora</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={toggleFullscreen}
-                      className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition hidden sm:flex items-center gap-2 cursor-pointer"
-                    >
-                      {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-                      <span>{isFullscreen ? "Salir de pantalla completa" : "Pantalla completa KDS"}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleToggleRailCollapse();
-                        setSettingsOpen(false);
-                      }}
-                      className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition hidden xl:flex items-center gap-2 cursor-pointer"
-                    >
-                      {railCollapsed ? <PanelRightOpen className="w-3.5 h-3.5" /> : <PanelRightClose className="w-3.5 h-3.5" />}
-                      <span>{railCollapsed ? "Mostrar panel All-Day" : "Ocultar panel All-Day"}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAyudaOpen(true);
-                        setSettingsOpen(false);
-                      }}
-                      className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition flex items-center gap-2 cursor-pointer"
-                    >
-                      <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Ayuda en línea (KDS)</span>
-                    </button>
-
-                    {canShopAsCliente && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettingsOpen(false);
-                            navigate("/menu");
-                          }}
-                          className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition flex items-center gap-2 cursor-pointer"
-                        >
-                          <ShoppingBag className="w-3.5 h-3.5 text-blue-500" />
-                          <span>Ir a la tienda (Comprar)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettingsOpen(false);
-                            navigate("/perfil");
-                          }}
-                          className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition flex items-center gap-2 cursor-pointer"
-                        >
-                          <User className="w-3.5 h-3.5 text-[#d2414c]" />
-                          <span>Mis pedidos y fidelidad</span>
-                        </button>
-                      </>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPerfilOpen(true);
-                        setSettingsOpen(false);
-                      }}
-                      className="w-full text-left px-2.5 py-2 rounded-xl font-bold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition flex items-center gap-2 cursor-pointer"
-                    >
-                      <User className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Mi perfil</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="w-full text-left px-2.5 py-2 rounded-xl font-black text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition flex items-center gap-2 cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>Cerrar sesión</span>
-                    </button>
+                {settingsOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-slate-200 dark:border-gray-800 p-2 z-50 text-xs space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="px-2.5 pt-1 pb-1.5 border-b border-slate-100 dark:border-gray-800 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#d2414c] shrink-0" />
+                      <p className="font-black text-[10.5px] text-slate-600 dark:text-gray-300 uppercase tracking-wider">
+                        Auto-archivo de listas
+                      </p>
+                    </div>
+                    {[
+                      { label: "Manual (sin temporizador)", val: 0 },
+                      { label: "30 segundos (rápido)", val: 30 },
+                      { label: "60 segundos (recomendado)", val: 60 },
+                      { label: "3 minutos (holgado)", val: 180 }
+                    ].map((opt) => (
+                      <button
+                        key={opt.val}
+                        type="button"
+                        onClick={() => {
+                          handleAutoFadeConfigChange(opt.val);
+                          setSettingsOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-2 rounded-xl font-bold transition flex items-center justify-between cursor-pointer ${
+                          autoFadeSegundos === opt.val
+                            ? "bg-[#fff7f7] dark:bg-red-950/50 text-[#bf3742] dark:text-rose-300"
+                            : "hover:bg-slate-100 dark:hover:bg-gray-800 text-slate-700 dark:text-gray-300"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {autoFadeSegundos === opt.val && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    ))}
                   </div>
-                </div>
+                )}
+              </div>
+
+              {/* Panel All-Day (escritorio xl+) */}
+              <button
+                type="button"
+                onClick={handleToggleRailCollapse}
+                aria-label={railCollapsed ? "Mostrar panel All-Day" : "Ocultar panel All-Day"}
+                aria-pressed={!railCollapsed}
+                className={`hidden xl:inline-flex p-1.5 rounded-lg transition cursor-pointer ${
+                  !railCollapsed
+                    ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-rose-300 shadow-2xs"
+                    : "text-slate-500 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-900 hover:text-slate-800 dark:hover:text-gray-200"
+                }`}
+                title={railCollapsed ? "Mostrar panel All-Day" : "Ocultar panel All-Day"}
+              >
+                {railCollapsed ? <PanelRightOpen className="w-4 h-4" /> : <PanelRightClose className="w-4 h-4" />}
+              </button>
+
+              {/* Pantalla completa KDS */}
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa KDS"}
+                aria-pressed={isFullscreen}
+                className={`hidden sm:inline-flex p-1.5 rounded-lg transition cursor-pointer ${
+                  isFullscreen
+                    ? "bg-white dark:bg-gray-900 text-[#bf3742] dark:text-rose-300 shadow-2xs"
+                    : "text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 hover:text-slate-900 dark:hover:text-white"
+                }`}
+                title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa KDS"}
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </button>
+
+              {/* Sonido */}
+              <button
+                type="button"
+                onClick={handleSoundToggle}
+                aria-label={soundEnabled ? "Silenciar sonido de cocina" : "Activar sonido de cocina"}
+                aria-pressed={soundEnabled}
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  soundEnabled
+                    ? "bg-white dark:bg-gray-900 text-[#d2414c] dark:text-rose-300 shadow-2xs"
+                    : "text-slate-400 hover:bg-white dark:hover:bg-gray-900 hover:text-slate-700 dark:hover:text-gray-200"
+                }`}
+                title={soundEnabled ? "Timbre activado" : "Timbre silenciado"}
+              >
+                {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+
+              {/* Modo Oscuro / Claro */}
+              <button
+                type="button"
+                onClick={() => toggleDarkMode()}
+                aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"}
+                className="p-1.5 rounded-lg text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 transition cursor-pointer"
+                title={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+              >
+                {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              </button>
+
+              {/* Ayuda en línea (KDS) */}
+              <button
+                type="button"
+                onClick={() => setAyudaOpen(true)}
+                aria-label="Abrir ayuda en línea KDS"
+                className="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 hover:bg-white dark:hover:bg-gray-900 transition cursor-pointer"
+                title="Ayuda en línea (KDS)"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Separador visual entre estación y cuenta */}
+            <div className="hidden sm:block h-5 w-px bg-slate-200 dark:bg-gray-700/80" />
+
+            {/* Grupo Cuenta: Mis pedidos (si es cliente) · Mi perfil · Cerrar sesión */}
+            <div className="flex items-center gap-1 shrink-0">
+              {canShopAsCliente && (
+                <Link
+                  to="/perfil"
+                  aria-label="Mis pedidos y fidelidad"
+                  className="hidden md:inline-flex p-2 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 text-slate-600 dark:text-gray-300 hover:border-[#fbdce0] hover:text-[#bf3742] dark:hover:text-rose-300 transition cursor-pointer"
+                  title="Mis pedidos y fidelidad"
+                >
+                  <ClipboardList className="w-4 h-4" />
+                </Link>
               )}
+
+              <button
+                type="button"
+                onClick={() => setPerfilOpen(true)}
+                aria-label="Mi perfil"
+                className="p-2 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 text-slate-600 dark:text-gray-300 hover:border-[#fbdce0] hover:text-[#bf3742] hover:bg-[#fff7f7] dark:hover:bg-gray-700 dark:hover:text-rose-300 transition cursor-pointer"
+                title={user?.nombre ? `Mi perfil (${user.nombre})` : "Mi perfil"}
+              >
+                <User className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Cerrar sesión"
+                className="p-2 rounded-xl border border-[#fbdce0] dark:border-rose-900/60 bg-[#fff7f7] dark:bg-rose-950/35 text-[#d2414c] dark:text-rose-300 hover:bg-[#d2414c] hover:text-white hover:border-[#d2414c] transition cursor-pointer"
+                title="Cerrar sesión"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Buscador móvil compactado debajo del header solo en pantallas < md */}
+        {/* Buscador compactado debajo del header en pantallas < xl */}
         {vistaPrincipal === "tablero" && (
-          <div className="mt-2 md:hidden relative">
+          <div className="mt-2 xl:hidden relative">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -1568,16 +1588,17 @@ export function CocineroDashboard() {
         </Suspense>
       )}
 
-      {/* ── DRAWER LATERAL DE RECETAS / FICHAS TÉCNICAS (SIEMPRE POR ENCIMA DEL MODAL DE DETALLE) ── */}
+      {/* ── MODAL PANORÁMICO UNIFICADO DE RECETAS Y GRAMAJES (POR ENCIMA DEL MODAL DE DETALLE) ── */}
       <RecetaSlideOver
         isOpen={recetaDrawerOpen}
         mode={recetaDrawerMode}
+        pedido={pedidoReceta}
         producto={productoSeleccionado}
         recetaData={modalRecetaData}
         loadingReceta={loadingReceta}
-        onSelectCatalogProduct={(prod) => verReceta(null, prod)}
+        onSelectCatalogProduct={(prod, opts) => verReceta(null, prod, opts)}
         onBackToCatalog={() => {
-          setProductoSeleccionado(null);
+          setPedidoReceta(null);
           setRecetaDrawerMode("catalog");
         }}
         onClose={handleCloseRecetaDrawer}

@@ -414,7 +414,7 @@ export function KdsOrderCard({
                     )}
                   </div>
 
-                  {/* Acceso en 1 toque a Ficha Técnica / Receta (solo comida, área táctil amplia) */}
+                  {/* Acceso en 1 toque a Ficha Técnica / Receta y Gramajes (solo comida, área táctil amplia) */}
                   {!isDrink && onVerReceta && (
                     <button
                       type="button"
@@ -422,8 +422,8 @@ export function KdsOrderCard({
                         e.stopPropagation();
                         onVerReceta(pedido, prod);
                       }}
-                      title={`Ver receta de ${baseName}`}
-                      aria-label={`Ver receta de ${baseName}`}
+                      title={`Ver receta y gramajes de ${baseName}`}
+                      aria-label={`Ver receta y gramajes de ${baseName}`}
                       className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-slate-500 dark:text-gray-300 bg-white/80 dark:bg-gray-900/80 border border-slate-200 dark:border-gray-700 hover:text-[#d2414c] hover:border-[#d2414c] hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition cursor-pointer shrink-0"
                     >
                       <BookOpen className="w-4 h-4" />

@@ -282,6 +282,64 @@ export function formatKitchenIngredientQty(rawQty) {
 }
 
 /**
+ * Escala la cantidad de un ingrediente de ficha técnica por el número de porciones de la comanda.
+ * Ej: ("0.18 kg", 3) -> { display: "540 g", isVariantAdjustment: false }
+ * Ej: ("1 und", 2) -> { display: "2 und", isVariantAdjustment: false }
+ */
+export function scaleKitchenIngredientQty(rawQty, multiplier = 1) {
+  const safeMult = Number(multiplier);
+  if (!Number.isFinite(safeMult) || safeMult <= 1) {
+    return formatKitchenIngredientQty(rawQty);
+  }
+
+  const str = String(rawQty ?? "").trim();
+  if (!str) return { display: "", isVariantAdjustment: false };
+
+  const isVariantAdjustment = /\(\s*ajuste\s+variante\s*\)/i.test(str);
+  const cleaned = str.replace(/\s*\(\s*ajuste\s+variante\s*\)\s*/gi, "").trim();
+
+  const match = cleaned.match(/^([+-]?\d+(?:[.,]\d+)?)\s*(kg|kilo|kilos|kilogramo|kilogramos|l|lt|litro|litros|g|gr|gramo|gramos|ml|und|unidad|unidades|u|porci[oó]n|porciones)?\b(.*)$/i);
+  if (!match) {
+    return { display: cleaned, isVariantAdjustment };
+  }
+
+  const baseNum = parseFloat(match[1].replace(",", "."));
+  const rawUnit = (match[2] || "").toLowerCase();
+  const trailing = (match[3] || "").trim();
+
+  if (!Number.isFinite(baseNum)) {
+    return { display: cleaned, isVariantAdjustment };
+  }
+
+  const scaled = baseNum * safeMult;
+  const fmtNum = (val) => {
+    const rounded = Math.round(val * 100) / 100;
+    return String(rounded);
+  };
+
+  if (["g", "gr", "gramo", "gramos"].includes(rawUnit) && Math.abs(scaled) >= 1000) {
+    return {
+      display: `${fmtNum(scaled / 1000)} kg${trailing ? ` ${trailing}` : ""}`,
+      isVariantAdjustment
+    };
+  }
+
+  if (rawUnit === "ml" && Math.abs(scaled) >= 1000) {
+    return {
+      display: `${fmtNum(scaled / 1000)} L${trailing ? ` ${trailing}` : ""}`,
+      isVariantAdjustment
+    };
+  }
+
+  const recomposed = `${scaled}${rawUnit ? ` ${rawUnit}` : ""}${trailing ? ` ${trailing}` : ""}`;
+  const formatted = formatKitchenIngredientQty(recomposed);
+  return {
+    display: formatted.display,
+    isVariantAdjustment: isVariantAdjustment || formatted.isVariantAdjustment
+  };
+}
+
+/**
  * Convierte menciones decimales de kg/L dentro de textos cortos de variante a g/ml.
  * Ej: "▲ Carne de Res Molida 80/20: 0.3 kg" -> "▲ Carne de Res Molida 80/20: 300 g"
  */

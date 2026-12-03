@@ -278,19 +278,21 @@ export function VerOrdenModal({
 
             {/* Controles rápidos de cabecera (limpios, sin bloques negros pesados) */}
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowAllGrams((v) => !v)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 border active:scale-[0.98] ${
-                  showAllGrams
-                    ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60"
-                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] hover:text-[#bf3742]"
-                }`}
-                title="Mostrar u ocultar gramajes e insumos de todos los platillos"
-              >
-                <Scale className="w-3.5 h-3.5 shrink-0" />
-                <span>{showAllGrams ? "Ocultar gramajes" : "Ver gramajes"}</span>
-              </button>
+              {!(kitchenMode && onVerReceta) && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllGrams((v) => !v)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 border active:scale-[0.98] ${
+                    showAllGrams
+                      ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60"
+                      : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] hover:text-[#bf3742]"
+                  }`}
+                  title="Mostrar u ocultar gramajes e insumos de todos los platillos"
+                >
+                  <Scale className="w-3.5 h-3.5 shrink-0" />
+                  <span>{showAllGrams ? "Ocultar gramajes" : "Ver gramajes"}</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -512,34 +514,52 @@ export function VerOrdenModal({
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          {recetaIngredientes.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={(e) => toggleItemGrams(idx, e)}
-                              title={showItemGrams ? "Ocultar gramajes" : "Ver gramajes de este plato"}
-                              aria-label={showItemGrams ? `Ocultar gramajes de ${baseName}` : `Ver gramajes de ${baseName}`}
-                              className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl border transition cursor-pointer ${
-                                showItemGrams
-                                  ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60"
-                                  : "bg-[#faf8f8] dark:bg-gray-800 text-gray-500 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:text-[#bf3742] hover:border-[#fbdce0]"
-                              }`}
-                            >
-                              <Scale className="w-4 h-4" />
-                            </button>
-                          )}
-                          {onVerReceta && (
+                          {kitchenMode && onVerReceta ? (
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onVerReceta(prod);
                               }}
-                              title="Abrir ficha técnica paso a paso"
-                              aria-label={`Abrir ficha técnica de ${baseName}`}
-                              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl border bg-[#faf8f8] dark:bg-gray-800 text-gray-500 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:text-[#bf3742] hover:border-[#fbdce0] transition cursor-pointer"
+                              title={`Ver receta y gramajes de ${baseName}`}
+                              aria-label={`Ver receta y gramajes de ${baseName}`}
+                              className="min-h-[36px] px-2.5 py-1.5 inline-flex items-center gap-1.5 rounded-xl border bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60 hover:bg-[#d2414c] hover:text-white hover:border-[#d2414c] transition cursor-pointer text-xs font-bold shrink-0"
                             >
-                              <BookOpen className="w-4 h-4" />
+                              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                              <span className="hidden sm:inline">Receta y gramajes</span>
                             </button>
+                          ) : (
+                            <>
+                              {recetaIngredientes.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => toggleItemGrams(idx, e)}
+                                  title={showItemGrams ? "Ocultar gramajes" : "Ver gramajes de este plato"}
+                                  aria-label={showItemGrams ? `Ocultar gramajes de ${baseName}` : `Ver gramajes de ${baseName}`}
+                                  className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl border transition cursor-pointer ${
+                                    showItemGrams
+                                      ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60"
+                                      : "bg-[#faf8f8] dark:bg-gray-800 text-gray-500 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:text-[#bf3742] hover:border-[#fbdce0]"
+                                  }`}
+                                >
+                                  <Scale className="w-4 h-4" />
+                                </button>
+                              )}
+                              {onVerReceta && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onVerReceta(prod);
+                                  }}
+                                  title="Abrir ficha técnica y gramajes"
+                                  aria-label={`Abrir ficha técnica de ${baseName}`}
+                                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl border bg-[#faf8f8] dark:bg-gray-800 text-gray-500 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:text-[#bf3742] hover:border-[#fbdce0] transition cursor-pointer"
+                                >
+                                  <BookOpen className="w-4 h-4" />
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>

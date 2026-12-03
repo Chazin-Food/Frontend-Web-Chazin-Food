@@ -3,6 +3,7 @@ import {
   isKitchenDrinkItem,
   parseKdsProductName,
   formatKitchenIngredientQty,
+  scaleKitchenIngredientQty,
   formatInlineKitchenUnits,
   dedupeSpecifications,
   cleanKitchenItemNote,
@@ -279,6 +280,38 @@ test("getLiveKitchenTimer calcula MM:SS y semáforo fresh/warning/critical", () 
   assert.equal(done.timerText, "03:22 PM");
   assert.equal(done.level, "completed");
   assert.equal(done.isCompleted, true);
+});
+
+// 11. Escalado de gramajes por número de porciones en el modal unificado de Receta y Gramajes
+test("scaleKitchenIngredientQty escala gramos, kilogramos, mililitros y unidades correctamente", () => {
+  assert.deepEqual(scaleKitchenIngredientQty("0.18 kg", 1), {
+    display: "180 g",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(scaleKitchenIngredientQty("0.18 kg", 2), {
+    display: "360 g",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(scaleKitchenIngredientQty("0.18 kg", 6), {
+    display: "1.08 kg",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(scaleKitchenIngredientQty("180 g", 6), {
+    display: "1.08 kg",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(scaleKitchenIngredientQty("250 ml", 4), {
+    display: "1 L",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(scaleKitchenIngredientQty("1 und", 3), {
+    display: "3 und",
+    isVariantAdjustment: false
+  });
+  assert.deepEqual(scaleKitchenIngredientQty("0.04 kg (Ajuste Variante)", 2), {
+    display: "80 g",
+    isVariantAdjustment: true
+  });
 });
 
 console.log(`\n✅ Todas las pruebas KDS pasaron (${passed}/${passed}).`);
