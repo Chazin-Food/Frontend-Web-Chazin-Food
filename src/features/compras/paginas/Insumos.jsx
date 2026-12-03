@@ -553,65 +553,31 @@ export function Insumos() {
       ) : (
         /* VIEW MODE: ACTIVOS */
         <div className="space-y-6">
-          {/* Filter and Action Bar Box - En una sola línea */}
-          <div className="bg-white dark:bg-gray-900 rounded-3xl p-4 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-xs flex flex-col lg:flex-row items-center justify-between gap-4">
-            {/* Search Input */}
-            <div className="relative flex-1 w-full">
-              <Search className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar insumo por nombre, categoría, lote, estado, código o precio..."
-                className="w-full pl-11 pr-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-red-500/50 focus:border-transparent transition-colors placeholder:text-gray-400 outline-none"
-              />
-            </div>
-
-            {/* Filter Dropdowns, Trazabilidad & Primary Action Button */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto sm:flex-wrap lg:flex-nowrap">
-              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                <select
-                  value={filterEstado}
-                  onChange={(e) => setFilterEstado(e.target.value)}
-                  className="px-3 sm:px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
-                >
-                  <option value="Todos">Todos los estados</option>
-                  <option value="Activo">Activos</option>
-                  <option value="Inactivo">Inactivos</option>
-                </select>
-
-                <select
-                  value={filterTipo}
-                  onChange={(e) => setFilterTipo(e.target.value)}
-                  className="px-3 sm:px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
-                >
-                  <option value="Todos los tipos">Todos los tipos</option>
-                  <option value="Base">Insumo Base</option>
-                  <option value="Preparado">Insumo Preparado</option>
-                </select>
-
-                <select
-                  value={filterCategoria}
-                  onChange={(e) => setFilterCategoria(e.target.value)}
-                  className="col-span-2 sm:col-span-1 px-3 sm:px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
-                >
-                  <option value="Todas">Todas las categorías</option>
-                  {categorias.map((c) => (
-                    <option key={c.id || c.nombre} value={c.nombre}>
-                      {c.nombre}
-                    </option>
-                  ))}
-                </select>
+          {/* Filter and Action Bar Box — 2 niveles ordenados sin desbordes */}
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-200/80 dark:border-gray-800 shadow-[0_1px_2px_rgba(28,25,26,0.03)] space-y-3">
+            {/* Fila 1: Buscador amplio + Acciones principales contenidas */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              {/* Search Input */}
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Buscar insumo por nombre, categoría, lote, estado, código o precio..."
+                  className="w-full pl-10 pr-4 py-2 bg-[#faf8f8] dark:bg-gray-800/80 border border-gray-200/90 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:bg-white dark:focus:bg-gray-800 focus:ring-2 focus:ring-[#e5636b]/25 focus:border-[#d2414c] transition-colors placeholder:text-gray-400 outline-none"
+                />
               </div>
 
-              <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full sm:w-auto shrink-0">
-                <div className="relative w-full sm:w-auto" ref={exportRef}>
+              {/* Action Buttons */}
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+                <div className="relative" ref={exportRef}>
                   <button
                     type="button"
                     onClick={() => setExportMenuOpen((prev) => !prev)}
-                    className="w-full sm:w-auto px-3.5 sm:px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-slate-700 dark:text-gray-200 font-medium text-xs sm:text-sm shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer shrink-0"
+                    className="w-full sm:w-auto px-3.5 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-700 dark:text-gray-200 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <Download className="w-4 h-4 text-slate-600 dark:text-gray-300 shrink-0" />
+                    <Download className="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
                     <span>Exportar</span>
                   </button>
                   {exportMenuOpen && (
@@ -629,24 +595,24 @@ export function Insumos() {
                         onClick={exportarPDF}
                         className="w-full px-3.5 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2 cursor-pointer"
                       >
-                        <FileText className="w-4 h-4 text-red-500" />
+                        <FileText className="w-4 h-4 text-[#d2414c]" />
                         <span>Imprimir / PDF</span>
                       </button>
                     </div>
                   )}
                 </div>
 
-                <div className="relative w-full sm:w-auto">
+                <div className="relative">
                   <button
                     type="button"
                     onClick={handleOpenTrazabilidad}
-                    className="w-full sm:w-auto px-3.5 sm:px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-slate-700 dark:text-gray-200 font-medium text-xs sm:text-sm shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer shrink-0"
+                    className="w-full sm:w-auto px-3.5 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-700 dark:text-gray-200 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <Bell className="w-4 h-4 text-slate-600 dark:text-gray-300 shrink-0" />
+                    <Bell className="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
                     <span>Trazabilidad</span>
                   </button>
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-[#d2414c] text-white font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
+                    <span className="absolute -top-1.5 -right-1.5 bg-[#d2414c] text-white font-bold text-[10px] w-5 h-5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
                       {unreadCount}
                     </span>
                   )}
@@ -656,7 +622,7 @@ export function Insumos() {
                   <button
                     type="button"
                     onClick={() => setAdicionesModalOpen(true)}
-                    className="w-full sm:w-auto px-3.5 sm:px-4 py-2.5 bg-white hover:bg-[#fff7f7] dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 hover:border-[#fbdce0] dark:border-gray-700 rounded-2xl text-gray-700 hover:text-[#bf3742] dark:text-gray-200 font-semibold text-xs sm:text-sm shadow-2xs flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shrink-0"
+                    className="w-full sm:w-auto px-3.5 py-2 bg-white hover:bg-[#fff7f7] dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 hover:border-[#fbdce0] dark:border-gray-700 rounded-xl text-gray-700 hover:text-[#bf3742] dark:text-gray-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     title="Crear y editar toppings / adiciones disponibles para los productos"
                   >
                     <Sparkles className="w-4 h-4 text-[#e5636b] shrink-0" />
@@ -667,13 +633,54 @@ export function Insumos() {
                 {canCreate && (
                   <button
                     onClick={handleOpenCreate}
-                    className="w-full sm:w-auto px-3.5 sm:px-5 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2 bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold text-xs sm:text-sm rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
                     <span>Nuevo Insumo</span>
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Fila 2: Filtros limpios alineados */}
+            <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center gap-2.5">
+              <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider inline-flex items-center gap-1.5 mr-1">
+                <Filter className="w-3.5 h-3.5" />
+                <span>Filtros</span>
+              </span>
+
+              <select
+                value={filterEstado}
+                onChange={(e) => setFilterEstado(e.target.value)}
+                className="px-3 py-1.5 bg-[#faf8f8] dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#e5636b]/25 focus:border-[#d2414c] cursor-pointer outline-none"
+              >
+                <option value="Todos">Todos los estados</option>
+                <option value="Activo">Activos</option>
+                <option value="Inactivo">Inactivos</option>
+              </select>
+
+              <select
+                value={filterTipo}
+                onChange={(e) => setFilterTipo(e.target.value)}
+                className="px-3 py-1.5 bg-[#faf8f8] dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#e5636b]/25 focus:border-[#d2414c] cursor-pointer outline-none"
+              >
+                <option value="Todos los tipos">Todos los tipos</option>
+                <option value="Base">Insumo Base</option>
+                <option value="Preparado">Insumo Preparado</option>
+              </select>
+
+              <select
+                value={filterCategoria}
+                onChange={(e) => setFilterCategoria(e.target.value)}
+                className="px-3 py-1.5 bg-[#faf8f8] dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#e5636b]/25 focus:border-[#d2414c] cursor-pointer outline-none max-w-full sm:max-w-[240px]"
+              >
+                <option value="Todas">Todas las categorías</option>
+                {categorias.map((c) => (
+                  <option key={c.id || c.nombre} value={c.nombre}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

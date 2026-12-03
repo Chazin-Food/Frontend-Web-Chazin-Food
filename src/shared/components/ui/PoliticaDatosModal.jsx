@@ -312,7 +312,7 @@ export function AceptacionLegalCheckbox({
   return (
     <div className="space-y-1.5">
       <div
-        className={`flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl border transition-colors ${
+        className={`flex items-center justify-center px-3.5 py-3 rounded-xl border transition-colors ${
           error
             ? "bg-[#fff7f7] dark:bg-rose-950/25 border-[#e5636b] dark:border-rose-700"
             : checked
@@ -320,51 +320,55 @@ export function AceptacionLegalCheckbox({
             : "bg-[#faf8f8] dark:bg-gray-800/50 border-gray-200/85 dark:border-gray-700"
         }`}
       >
-        <input
-          id={id}
-          type="checkbox"
-          checked={Boolean(checked)}
-          onChange={(e) => onChange?.(e.target.checked)}
-          className="w-3.5 h-3.5 mt-0.5 rounded text-[#d2414c] focus:ring-[#e5636b] accent-[#d2414c] cursor-pointer shrink-0"
-        />
-        <label
-          htmlFor={id}
-          className="text-[11px] font-normal text-gray-600 dark:text-gray-300 leading-relaxed cursor-pointer select-none"
-        >
-          {context === "register"
-            ? "Declaro haber leído y acepto los "
-            : context === "admin_register"
-            ? "Confirmo que el titular autorizó el tratamiento de sus datos personales conforme a los "
-            : "Confirmo que he leído y acepto los "}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setModalState({ open: true, tab: "terminos" });
-            }}
-            className="inline text-left font-bold text-[11px] leading-relaxed text-[#bf3742] dark:text-rose-300 underline decoration-[#bf3742]/45 underline-offset-2 hover:text-[#9e2b35] hover:decoration-[#9e2b35] dark:hover:text-rose-200 cursor-pointer"
+        <div className="flex items-center justify-center gap-2.5 max-w-full">
+          <input
+            id={id}
+            type="checkbox"
+            checked={Boolean(checked)}
+            onChange={(e) => onChange?.(e.target.checked)}
+            className="w-4 h-4 rounded text-[#d2414c] focus:ring-[#e5636b] accent-[#d2414c] cursor-pointer shrink-0"
+          />
+          <label
+            htmlFor={id}
+            className={`${
+              context === "admin_register" ? "max-w-[430px]" : "max-w-[375px]"
+            } text-[11.5px] font-normal text-gray-600 dark:text-gray-300 leading-relaxed cursor-pointer select-none text-center`}
           >
-            Términos y Condiciones
-          </button>
-          {" y la "}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setModalState({ open: true, tab: "datos" });
-            }}
-            className="inline text-left font-bold text-[11px] leading-relaxed text-[#bf3742] dark:text-rose-300 underline decoration-[#bf3742]/45 underline-offset-2 hover:text-[#9e2b35] hover:decoration-[#9e2b35] dark:hover:text-rose-200 cursor-pointer"
-          >
-            Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
-          </button>
-          <span className="text-[#d2414c] dark:text-rose-400 font-semibold"> *</span>
-        </label>
+            {context === "register"
+              ? "Declaro haber leído y acepto los "
+              : context === "admin_register"
+              ? "Confirmo que el titular autorizó el tratamiento de sus datos personales conforme a los "
+              : "Confirmo que he leído y acepto los "}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setModalState({ open: true, tab: "terminos" });
+              }}
+              className="inline text-left font-bold text-[11.5px] leading-relaxed text-[#bf3742] dark:text-rose-300 underline decoration-[#bf3742]/45 underline-offset-2 hover:text-[#9e2b35] hover:decoration-[#9e2b35] dark:hover:text-rose-200 cursor-pointer"
+            >
+              Términos y Condiciones
+            </button>
+            {" y la "}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setModalState({ open: true, tab: "datos" });
+              }}
+              className="inline text-left font-bold text-[11.5px] leading-relaxed text-[#bf3742] dark:text-rose-300 underline decoration-[#bf3742]/45 underline-offset-2 hover:text-[#9e2b35] hover:decoration-[#9e2b35] dark:hover:text-rose-200 cursor-pointer"
+            >
+              Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
+            </button>
+            <span className="text-[#d2414c] dark:text-rose-400 font-semibold"> *</span>
+          </label>
+        </div>
       </div>
 
       {error && (
-        <p className="text-[11px] text-red-600 dark:text-red-400 font-bold flex items-center gap-1 px-1 animate-in fade-in">
+        <p className="text-[11px] text-red-600 dark:text-red-400 font-bold flex items-center justify-center gap-1 px-1 animate-in fade-in text-center">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           <span>{error}</span>
         </p>
