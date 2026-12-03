@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { LogOut, LogIn, ShoppingCart, User, Search, Package, Clock, X, Plus, Minus, FileText, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, CheckCircle, Check, MapPin, CreditCard, Banknote, Smartphone, Phone, RefreshCw, Sun, Moon, Zap, Truck, Store, Info, Flame, Sparkles, AlertTriangle, ShieldCheck, Loader2, Star, Sliders, Coins, Beaker, Ban, ArrowRight, Globe, AlertCircle, CheckCircle2, Layers, Lock, Trash2, ChefHat } from "lucide-react";
+import { LogOut, LogIn, ShoppingCart, User, Search, Package, Clock, X, Plus, Minus, FileText, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, CheckCircle, Check, MapPin, CreditCard, Banknote, Smartphone, Phone, RefreshCw, Sun, Moon, Zap, Truck, Store, Info, Flame, Sparkles, AlertTriangle, ShieldCheck, Loader2, Star, Sliders, Coins, Beaker, Ban, ArrowRight, Globe, AlertCircle, CheckCircle2, Layers, Lock, Trash2, ChefHat, Leaf, Award, Tag } from "lucide-react";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { useDarkMode } from "@/shared/hooks/useDarkMode";
 import { useNotifications } from "@/shared/hooks/useNotifications";
@@ -88,6 +88,34 @@ const getCategoryMeta = (nombre) => {
   if (key.includes("ensalada")) return { icon: "salad", color: baseTone };
   if (key.includes("entrada") || key.includes("snack") || key.includes("taco")) return { icon: "taco", color: baseTone };
   return defaultCategoryIcons[key] || { icon: "plate", color: baseTone };
+};
+
+const resolveCategoryThumbnail = (cat, productos = []) => {
+  if (!cat) return null;
+  if (cat.icon && (cat.icon.includes("/") || cat.icon.includes("."))) {
+    return getOptimizedImageUrl(cat.icon, 160);
+  }
+  const catId = Number(cat.idCategoriaProducto || cat.id || 0);
+  const catName = String(cat.nombre || "").toLowerCase().trim();
+  if (Array.isArray(productos) && productos.length > 0) {
+    const matchedProd = productos.find((p) => {
+      const hasImg = p?.imagen && (p.imagen.includes("/") || p.imagen.includes("."));
+      if (!hasImg) return false;
+      const pCatId = Number(p.idCategoriaProducto || p.categoriaId || 0);
+      const pCatName = String(p.categoriaNombre || p.categoria || "").toLowerCase().trim();
+      return (catId > 0 && pCatId === catId) || (catName && pCatName && (pCatName === catName || pCatName.includes(catName) || catName.includes(pCatName)));
+    });
+    if (matchedProd?.imagen) {
+      return getOptimizedImageUrl(matchedProd.imagen, 160);
+    }
+  }
+  if (catName.includes("hambur")) return "/hero-burger.webp";
+  if (catName.includes("perro") || catName.includes("hot dog")) return "/images/perro-colombiano-1.webp";
+  if (catName.includes("combo")) return "/images/Fast-food-combo-meal-1.webp";
+  if (catName.includes("bebida") || catName.includes("gaseosa") || catName.includes("refresco")) return "/images/Gaseosas.webp";
+  if (catName.includes("salchipapa")) return "/images/Salchipapa-criolla.webp";
+  if (catName.includes("acompa") || catName.includes("papa") || catName.includes("side")) return "/images/images (salchipapa ).webp";
+  return null;
 };
 
 const categoriasDefault = [
@@ -1948,13 +1976,13 @@ export function ClienteLanding() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-white dark:bg-gray-950 text-slate-900 dark:text-gray-100 transition-colors">
-      {/* Header — Navbar luminoso blanco con acentos rojo pastel coral */}
-      <header className="bg-white/92 dark:bg-gray-900/92 backdrop-blur-xl border-b border-[#f5e3e3] dark:border-gray-800 sticky top-0 z-40 transition-colors">
+    <div className="min-h-[100dvh] bg-white dark:bg-[#0d090a] text-[#1b1f2a] dark:text-gray-100 transition-colors">
+      {/* Header — Navbar editorial (Modo Claro: blanco luminoso · Modo Oscuro: carbón espresso translúcido) */}
+      <header className="bg-white/95 dark:bg-[#130d0e]/92 backdrop-blur-xl border-b border-[#f3e3e3] dark:border-white/[0.08] sticky top-0 z-40 transition-colors">
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-3 py-3 sm:py-3.5">
             <div
-              className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 cursor-pointer select-none group"
+              className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer select-none group"
               onClick={() => {
                 if (isStaffUser) {
                   navigate("/menu");
@@ -1965,7 +1993,7 @@ export function ClienteLanding() {
               }}
               title="Ir al menú - Chazin Food"
             >
-              <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-white shadow-2xs ring-1 ring-[#f3d6d6] dark:ring-gray-700 group-hover:scale-105 group-hover:ring-[#d2414c]/50 transition-all duration-200">
+              <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-white shadow-sm ring-2 ring-[#c81d25]/25 dark:ring-[#e83844]/40 group-hover:scale-105 group-hover:ring-[#c81d25]/60 transition-all duration-200">
                 <img
                   src={logoImg}
                   alt="Chazin Food"
@@ -1977,31 +2005,33 @@ export function ClienteLanding() {
                   style={{ objectPosition: "50% 56%", aspectRatio: "1 / 1" }}
                 />
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-base sm:text-xl font-extrabold text-slate-800 dark:text-white group-hover:text-[#d2414c] dark:group-hover:text-rose-300 transition-colors truncate tracking-tight">
-                    Chazin <span className="text-[#d2414c] dark:text-rose-300">Food</span>
-                  </h1>
-                  {isAuthenticated && hasClienteBenefits && (
-                    <div className="hidden xs:inline-flex sm:inline-flex">
-                      <FidelidadBadge
-                        tipo={tipoFidelidad}
-                        descuento={discountPercent}
-                        enGracia={fidelidadCliente.enGracia}
-                        size="sm"
-                      />
-                    </div>
-                  )}
+              <div className="min-w-0 flex items-center gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-base sm:text-xl font-black text-[#1b1f2a] dark:text-white group-hover:text-[#c81d25] dark:group-hover:text-[#ff767d] transition-colors truncate tracking-tight">
+                      Chazin<span className="text-[#c81d25] dark:text-[#f03e47]">Food</span>
+                    </h1>
+                    {isAuthenticated && hasClienteBenefits && (
+                      <div className="hidden xs:inline-flex sm:inline-flex">
+                        <FidelidadBadge
+                          tipo={tipoFidelidad}
+                          descuento={discountPercent}
+                          enGracia={fidelidadCliente.enGracia}
+                          size="sm"
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-gray-400 truncate flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-[#c81d25] dark:text-[#ff767d] shrink-0" />
+                    <span>{isAuthenticated ? `Hola, ${user?.nombre}` : "Medellín · Pedidos en línea"}</span>
+                  </p>
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-gray-400 truncate flex items-center gap-1.5">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                  <span>{isAuthenticated ? `Hola, ${user?.nombre}` : "Medellín · Pedidos en línea"}</span>
-                </p>
               </div>
             </div>
 
-            {/* Navegación central interactiva en escritorio (estilo segmentado pastel) */}
-            <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-1 bg-[#fdf6f6] dark:bg-gray-800/80 p-1 rounded-2xl border border-[#f5e0e0] dark:border-gray-700/70">
+            {/* Navegación central interactiva en escritorio (estilo cápsula Referencia Imagen 1 & 2) */}
+            <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-1 bg-[#f7f4f4] dark:bg-white/[0.06] p-1 rounded-full border border-gray-200/80 dark:border-white/10">
               <button
                 type="button"
                 onClick={() => {
@@ -2010,10 +2040,10 @@ export function ClienteLanding() {
                   if (menuEl) menuEl.scrollIntoView({ behavior: "smooth" });
                   else window.scrollTo({ top: 380, behavior: "smooth" });
                 }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   selectedCategoria !== "eventos"
-                    ? "bg-[#d2414c] text-white shadow-2xs"
-                    : "text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white"
+                    ? "bg-gradient-to-r from-[#d92330] to-[#b81822] text-white shadow-[0_4px_14px_-4px_rgba(200,29,37,0.6)]"
+                    : "text-slate-600 dark:text-gray-300 hover:text-[#1b1f2a] dark:hover:text-white"
                 }`}
               >
                 Menú
@@ -2026,13 +2056,13 @@ export function ClienteLanding() {
                     const menuEl = document.getElementById("catalogo-menu");
                     if (menuEl) menuEl.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     selectedCategoria === "eventos"
-                      ? "bg-[#bf3742] text-white shadow-2xs"
-                      : "text-[#bf3742] dark:text-rose-300 hover:bg-[#fff0f0] dark:hover:bg-rose-950/40"
+                      ? "bg-gradient-to-r from-[#d92330] to-[#b81822] text-white shadow-[0_4px_14px_-4px_rgba(200,29,37,0.6)]"
+                      : "text-slate-700 dark:text-gray-200 hover:text-[#c81d25] dark:hover:text-[#ff8a92]"
                   }`}
                 >
-                  <Sparkles className={`w-3.5 h-3.5 ${selectedCategoria === "eventos" ? "text-rose-100" : "text-[#d2414c] dark:text-rose-300"}`} />
+                  <Sparkles className={`w-3.5 h-3.5 ${selectedCategoria === "eventos" ? "text-rose-100" : "text-[#c81d25] dark:text-[#ff767d]"}`} />
                   <span>Eventos</span>
                 </button>
               )}
@@ -2042,7 +2072,7 @@ export function ClienteLanding() {
                   const footerEl = document.querySelector("footer");
                   if (footerEl) footerEl.scrollIntoView({ behavior: "smooth" });
                 }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                className="px-4 py-1.5 rounded-full text-xs font-bold text-slate-600 dark:text-gray-300 hover:text-[#1b1f2a] dark:hover:text-white transition-all cursor-pointer"
               >
                 Contacto y Horarios
               </button>
@@ -2052,7 +2082,7 @@ export function ClienteLanding() {
               <button
                 onClick={toggleDarkMode}
                 aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"}
-                className="p-2 sm:p-2.5 text-slate-500 dark:text-gray-300 hover:bg-[#fdf5f5] dark:hover:bg-gray-800 rounded-xl transition-colors cursor-pointer"
+                className="p-2 sm:p-2.5 text-slate-500 dark:text-amber-300/90 hover:bg-[#fdf3f3] dark:hover:bg-white/[0.08] rounded-full transition-colors cursor-pointer"
                 title="Cambiar Modo"
               >
                 {darkMode ? <Sun className="w-4 h-4 sm:w-5 sm:h-5" /> : <Moon className="w-4 h-4 sm:w-5 sm:h-5" />}
@@ -2062,10 +2092,10 @@ export function ClienteLanding() {
                 <button
                   onClick={() => navigate("/")}
                   aria-label="Ir al panel administrativo"
-                  className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 text-slate-700 dark:text-gray-200 bg-[#fdf6f6] dark:bg-gray-800 hover:bg-[#faeaea] dark:hover:bg-gray-700 border border-[#f5e0e0] dark:border-gray-700 rounded-xl transition-colors text-xs sm:text-sm font-semibold cursor-pointer"
+                  className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 text-slate-700 dark:text-gray-200 bg-white dark:bg-white/[0.07] hover:bg-[#fff5f5] dark:hover:bg-white/[0.12] border border-gray-200/90 dark:border-white/12 rounded-full transition-colors text-xs sm:text-sm font-semibold cursor-pointer"
                   title="Volver al Panel"
                 >
-                  <Store className="w-4 h-4 text-[#d2414c]" />
+                  <Store className="w-4 h-4 text-[#c81d25] dark:text-[#ff767d]" />
                   <span className="hidden sm:inline">Panel</span>
                 </button>
               )}
@@ -2074,14 +2104,14 @@ export function ClienteLanding() {
                 <button
                   onClick={() => navigate("/perfil")}
                   aria-label="Ir a mi perfil"
-                  className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 text-slate-700 dark:text-gray-300 hover:bg-[#fdf5f5] dark:hover:bg-gray-800 rounded-xl transition-colors text-xs sm:text-sm font-semibold cursor-pointer relative"
+                  className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 text-slate-700 dark:text-gray-200 bg-white dark:bg-white/[0.07] hover:bg-[#fff5f5] dark:hover:bg-white/[0.12] border border-gray-200/85 dark:border-white/12 rounded-full transition-colors text-xs sm:text-sm font-semibold cursor-pointer relative"
                   title={!isStaffUser && isGoogleUser && googlePendingFields.length > 0 ? "Datos pendientes en tu perfil" : "Mi Perfil"}
                 >
-                  <User className="w-4 h-4 sm:w-5 sm:h-5 text-[#d2414c]" />
+                  <User className="w-4 h-4 text-[#c81d25] dark:text-[#ff767d]" />
                   <span className="hidden sm:inline">Mi Perfil</span>
                   {!isStaffUser && isGoogleUser && googlePendingFields.length > 0 && (
                     <>
-                      <span className="sm:hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-gray-900 animate-pulse" />
+                      <span className="sm:hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-[#130d0e] animate-pulse" />
                       <span className="hidden sm:inline text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                         Datos pendientes
                       </span>
@@ -2092,9 +2122,9 @@ export function ClienteLanding() {
                 <button
                   onClick={() => navigate("/login")}
                   aria-label="Iniciar sesión"
-                  className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 bg-[#fdf6f6] dark:bg-gray-800 text-slate-700 dark:text-gray-200 hover:bg-[#faeaea] dark:hover:bg-gray-700 border border-[#f5e0e0] dark:border-gray-700 rounded-xl transition-colors font-semibold text-xs sm:text-sm cursor-pointer whitespace-nowrap"
+                  className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 bg-white dark:bg-white/[0.07] text-[#1b1f2a] dark:text-white hover:bg-[#fff5f5] dark:hover:bg-white/[0.13] border border-gray-200/90 dark:border-white/15 rounded-full transition-colors font-semibold text-xs sm:text-sm cursor-pointer whitespace-nowrap shadow-2xs"
                 >
-                  <LogIn className="w-4 h-4 shrink-0 text-[#d2414c]" />
+                  <User className="w-4 h-4 shrink-0 text-[#c81d25] dark:text-gray-200" />
                   <span className="sm:hidden">Ingresar</span>
                   <span className="hidden sm:inline">Iniciar Sesión</span>
                 </button>
@@ -2103,22 +2133,20 @@ export function ClienteLanding() {
               <button
                 onClick={() => setShowCart(true)}
                 aria-label="Abrir carrito de compras"
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-[#d2414c] hover:bg-[#bf3742] text-white rounded-xl transition-all shadow-xs shadow-[#d2414c]/20 font-bold text-xs sm:text-sm cursor-pointer active:scale-95"
+                className="relative inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-gradient-to-r from-[#d92330] to-[#b81822] hover:from-[#c41c28] hover:to-[#9e131b] text-white rounded-full transition-all shadow-[0_6px_18px_-4px_rgba(200,29,37,0.55)] font-bold text-xs sm:text-sm cursor-pointer active:scale-95"
               >
                 <ShoppingCart className="w-4 h-4" />
                 <span className="hidden sm:inline">Carrito</span>
-                {getTotalItems() > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-white text-[#bf3742] font-black text-[10.5px] leading-none min-w-[18px] text-center">
-                    {getTotalItems()}
-                  </span>
-                )}
+                <span className="px-1.5 py-0.5 rounded-full bg-white text-[#b81822] font-black text-[10.5px] leading-none min-w-[18px] text-center shadow-2xs">
+                  {getTotalItems()}
+                </span>
               </button>
 
               {isAuthenticated && (
                 <button
                   onClick={handleLogout}
                   aria-label="Cerrar sesión"
-                  className="p-2 sm:p-2.5 text-slate-500 dark:text-gray-400 hover:bg-[#fff5f5] hover:text-[#d2414c] dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 sm:p-2.5 text-slate-500 dark:text-gray-400 hover:bg-[#fff5f5] hover:text-[#c81d25] dark:hover:bg-white/[0.08] dark:hover:text-[#ff767d] rounded-full transition-colors cursor-pointer"
                   title="Cerrar Sesión"
                 >
                   <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -2131,16 +2159,16 @@ export function ClienteLanding() {
 
       {/* Banner de aviso amigable para completar datos de Google Auth (Sin toasts) */}
       {isAuthenticated && !isStaffUser && isGoogleUser && googlePendingFields.length > 0 && !dismissedGoogleBanner && (
-        <div className="bg-[#fff5f5] dark:bg-gray-900 text-slate-800 dark:text-slate-100 border-b border-[#f5d6d6] dark:border-gray-800 relative z-30 transition-all">
+        <div className="bg-[#fff5f5] dark:bg-[#1a1112] text-slate-800 dark:text-slate-100 border-b border-[#f5d6d6] dark:border-white/10 relative z-30 transition-all">
           <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs sm:text-sm">
             <div className="flex items-center gap-2.5 text-center sm:text-left">
-              <span className="p-1.5 rounded-lg bg-white dark:bg-gray-800 border border-[#f5d6d6] dark:border-gray-700 shrink-0">
-                <Globe className="w-4 h-4 text-[#d2414c]" />
+              <span className="p-1.5 rounded-lg bg-white dark:bg-white/[0.07] border border-[#f5d6d6] dark:border-white/10 shrink-0">
+                <Globe className="w-4 h-4 text-[#c81d25] dark:text-[#ff767d]" />
               </span>
               <p className="font-medium leading-tight text-slate-700 dark:text-slate-200">
                 <span className="font-bold text-slate-900 dark:text-white">¡Bienvenido con Google, {user?.nombre}!</span>
                 {" "}Para habilitar tus pedidos y entregas, completa tu{" "}
-                <span className="underline font-bold bg-white/80 dark:bg-gray-800 px-1.5 py-0.5 rounded text-[#bf3742] dark:text-rose-300">
+                <span className="underline font-bold bg-white/80 dark:bg-white/10 px-1.5 py-0.5 rounded text-[#c81d25] dark:text-[#ff8a92]">
                   {googlePendingFields.join(", ")}
                 </span>
                 {" "}en tu perfil.
@@ -2149,7 +2177,7 @@ export function ClienteLanding() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => navigate("/perfil?tab=editar")}
-                className="px-3.5 py-1.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold rounded-xl text-xs transition shadow-2xs cursor-pointer flex items-center gap-1.5 active:scale-95"
+                className="px-3.5 py-1.5 bg-[#c81d25] hover:bg-[#ad161f] text-white font-bold rounded-full text-xs transition shadow-2xs cursor-pointer flex items-center gap-1.5 active:scale-95"
               >
                 <span>Completar datos</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -2159,7 +2187,7 @@ export function ClienteLanding() {
                   setDismissedGoogleBanner(true);
                   sessionStorage.setItem("chazin_google_banner_dismissed", "true");
                 }}
-                className="p-1 text-slate-400 hover:text-slate-700 hover:bg-white/70 rounded-lg transition cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/10 rounded-lg transition cursor-pointer"
                 title="Cerrar aviso"
               >
                 <X className="w-4 h-4" />
@@ -2171,7 +2199,7 @@ export function ClienteLanding() {
 
       {/* Punto de referencia semántico principal para Accesibilidad */}
       <main id="main-content">
-        {/* Banda 1: Hero Pastel Rojo Suave (Promociones o Marca) */}
+        {/* Banda 1: Hero Cinematográfico (Promociones Destacadas o Presentación Marca) */}
         {hasActiveEvents ? (
           <div className="w-full">
             <EventosCarousel
@@ -2180,6 +2208,11 @@ export function ClienteLanding() {
               ratingsMap={ratingsMap}
               onSelectEvento={handleSelectEventoFromCarousel}
               onThemeChange={setCurrentCarouselTheme}
+              onVerTodasPromos={() => {
+                setSelectedCategoria("eventos");
+                const menuEl = document.getElementById("catalogo-menu");
+                if (menuEl) menuEl.scrollIntoView({ behavior: "smooth" });
+              }}
             />
           </div>
         ) : (
@@ -2193,17 +2226,17 @@ export function ClienteLanding() {
           />
         )}
 
-      {/* Banda 2: Descanso Visual en Blanco Puro — Búsqueda y Fidelidad */}
-      <section className="w-full bg-white dark:bg-gray-950 py-5 sm:py-6 transition-colors">
+      {/* Banda 2: Buscador Inteligente y Fidelidad */}
+      <section className="w-full bg-white dark:bg-[#0f0a0b] py-5 sm:py-6 transition-colors">
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xs p-3.5 sm:p-4 border border-[#f2e1e1] dark:border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#191213] rounded-2xl shadow-[0_4px_18px_-8px_rgba(28,20,20,0.08)] dark:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.65)] p-3.5 sm:p-4 border border-[#f2e2e2] dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-3">
             {hasActiveEvents && (
               <div className="flex items-center gap-2.5 shrink-0">
-                <span className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#d2414c] dark:text-rose-300 border border-[#f8d8da] dark:border-rose-900/50 flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-[#fff3f3] dark:bg-[#2a1416] text-[#c81d25] dark:text-[#ff767d] border border-[#f8d4d6] dark:border-[#e53945]/30 flex items-center justify-center shrink-0">
                   <ChefHat className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  <h2 className="text-sm sm:text-base font-black text-[#1b1f2a] dark:text-white tracking-tight leading-tight">
                     ¡El sabor auténtico de Chazin Food!
                   </h2>
                   <p className="text-[11px] sm:text-xs text-slate-500 dark:text-gray-400">
@@ -2213,7 +2246,7 @@ export function ClienteLanding() {
               </div>
             )}
             <div className={`relative ${hasActiveEvents ? "flex-1 md:max-w-xl" : "w-full"}`}>
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" />
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-gray-400 w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" />
               <input
                 id="search-menu-input"
                 type="text"
@@ -2221,21 +2254,21 @@ export function ClienteLanding() {
                 placeholder="Buscar hamburguesa, perro, salchipapa o bebida..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-11 pr-4 py-2.5 sm:py-3 border border-slate-200/85 dark:border-gray-700 bg-[#fafafa] dark:bg-gray-800 text-slate-900 dark:text-gray-100 placeholder:text-slate-400 rounded-xl focus:ring-2 focus:ring-[#d2414c]/20 focus:border-[#d2414c] focus:bg-white dark:focus:bg-gray-800 transition-all text-sm outline-none"
+                className="w-full pl-11 pr-4 py-2.5 sm:py-3 border border-slate-200/85 dark:!border-white/12 bg-[#faf8f8] dark:!bg-[#120c0d] text-[#1b1f2a] dark:text-gray-100 placeholder:text-slate-400 dark:placeholder:text-gray-500 rounded-xl focus:ring-2 focus:ring-[#c81d25]/25 focus:border-[#c81d25] focus:bg-white dark:focus:!bg-[#170f10] transition-all text-sm outline-none"
               />
             </div>
           </div>
 
           {/* Banner de Fidelidad del Cliente */}
           {isAuthenticated && hasClienteBenefits && (
-            <div className="bg-[#fffafa] dark:bg-gray-900 border border-[#f4dfdf] dark:border-gray-800 rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs overflow-hidden">
+            <div className="bg-[#fffafa] dark:bg-[#191213] border border-[#f4dfdf] dark:border-white/10 rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs overflow-hidden">
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-3.5 min-w-0 w-full lg:w-auto">
                 <div className="w-full sm:w-auto sm:shrink-0">
                   <FidelidadBadge tipo={tipoFidelidad} size="lg" />
                 </div>
                 <div className="min-w-0 w-full sm:flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                    <span className="text-xs font-black uppercase tracking-wider text-[#1b1f2a] dark:text-white">
                       Membresía {tipoFidelidad}
                     </span>
                     {discountPercent > 0 && (
@@ -2250,20 +2283,20 @@ export function ClienteLanding() {
                       </span>
                     )}
                     {heroLiveStatus.esNuevo && (
-                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 text-[10px] font-bold rounded-lg">
+                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-gray-300 text-[10px] font-bold rounded-lg">
                         Membresía Permanente
                       </span>
                     )}
                   </div>
                   <p className="text-xs font-semibold text-slate-600 dark:text-gray-300 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                    <Flame className="w-3.5 h-3.5 text-[#d2414c]" />
+                    <Flame className="w-3.5 h-3.5 text-[#c81d25] dark:text-[#ff767d]" />
                     <span>
-                      Racha: <strong className="text-slate-900 dark:text-white">{comprasCiclo} de 3</strong>
+                      Racha: <strong className="text-[#1b1f2a] dark:text-white">{comprasCiclo} de 3</strong>
                     </span>
                     <span className="text-slate-300 dark:text-gray-600">•</span>
-                    <span className="text-[#bf3742] dark:text-rose-300 font-bold flex items-center gap-1">
+                    <span className="text-[#c81d25] dark:text-[#ff8a92] font-bold flex items-center gap-1">
                       {comprasFaltantes === 0 
-                        ? <><span>¡Meta alcanzada!</span> <Sparkles className="w-3.5 h-3.5 text-[#d2414c] inline" /></> 
+                        ? <><span>¡Meta alcanzada!</span> <Sparkles className="w-3.5 h-3.5 text-[#c81d25] dark:text-[#ff767d] inline" /></> 
                         : tipoFidelidad === "VIP"
                           ? `${comprasFaltantes === 1 ? 'Falta 1 compra' : `Faltan ${comprasFaltantes} compras`} para renovar`
                           : `${comprasFaltantes === 1 ? 'Falta 1 compra' : `Faltan ${comprasFaltantes} compras`} para subir a ${siguienteNivel}`}
@@ -2271,8 +2304,8 @@ export function ClienteLanding() {
                     {!heroLiveStatus.esNuevo && heroLiveStatus.countdownStr && !heroLiveStatus.enGracia && (
                       <>
                         <span className="text-slate-300 dark:text-gray-600">•</span>
-                        <span className="text-slate-600 dark:text-gray-300 flex items-center gap-1 font-mono font-bold bg-white dark:bg-gray-800/70 px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-gray-700">
-                          <Clock className="w-3 h-3 text-[#d2414c]" />
+                        <span className="text-slate-600 dark:text-gray-300 flex items-center gap-1 font-mono font-bold bg-white dark:bg-white/[0.06] px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-white/10">
+                          <Clock className="w-3 h-3 text-[#c81d25] dark:text-[#ff767d]" />
                           <span>Vigencia: {heroLiveStatus.countdownStr}</span>
                         </span>
                       </>
@@ -2284,7 +2317,7 @@ export function ClienteLanding() {
               <button
                 type="button"
                 onClick={() => navigate("/perfil")}
-                className="w-full sm:w-auto px-4 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                className="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-[#d92330] to-[#b81822] hover:from-[#c41c28] hover:to-[#9e131b] text-white rounded-full text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Sparkles className="w-3.5 h-3.5 text-rose-100" />
                 <span>Ver Beneficios y Racha</span>
@@ -2294,19 +2327,50 @@ export function ClienteLanding() {
         </div>
       </section>
 
-      {/* Banda 3: Retorno a Rojo Pastel Muy Suave — Categorías */}
+      {/* Banda 3: Categorías (Referencia Imagen 3 Light & Imagen 4 Dark) */}
       <section
         id="menu-categorias"
-        className="w-full bg-gradient-to-b from-[#fff7f7] via-[#fff2f2] to-[#fff8f8] dark:from-gray-900/50 dark:via-gray-900/35 dark:to-gray-950 border-y border-[#f8e0e0]/85 dark:border-gray-800/80 py-7 sm:py-8 transition-colors"
+        className="relative overflow-hidden w-full bg-gradient-to-b from-[#fff7f7] via-[#fff2f2] to-[#fff8f8] dark:from-[#120b0c] dark:via-[#150c0e] dark:to-[#0e090a] border-y border-[#f8e0e0]/85 dark:border-white/[0.07] py-8 sm:py-10 transition-colors"
       >
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-3.5 sm:mb-4 flex items-end justify-between gap-3">
+        {/* Resplandor carmesí cálido ambiental inferior (Solo Modo Oscuro — Referencia Imagen 4) */}
+        <div
+          aria-hidden="true"
+          className="hidden dark:block absolute inset-x-0 bottom-0 h-28 bg-[radial-gradient(ellipse_at_bottom,rgba(200,29,37,0.18),transparent_70%)] pointer-events-none"
+        />
+        {/* Marca de agua vectorial sutil de hamburguesa en la esquina derecha (Referencia Imagen 3 & 4) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="hidden md:block absolute -right-4 -top-4 w-44 h-44 text-[#c81d25]/[0.06] dark:text-[#e83844]/[0.10] rotate-12 pointer-events-none"
+        >
+          <path d="M22 52C22 33 40 24 60 24C80 24 98 33 98 52H22Z" />
+          <path d="M18 64C26 58 34 70 42 64C50 58 58 70 66 64C74 58 82 70 90 64C96 60 100 64 102 64" />
+          <rect x="20" y="72" width="80" height="12" rx="6" />
+          <path d="M24 90H96C96 98 88 102 60 102C32 102 24 98 24 90Z" />
+        </svg>
+
+        <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-5 flex items-end justify-between gap-3">
             <div>
-              <span className="inline-block text-[10px] font-bold uppercase tracking-[0.16em] text-[#bf3742] dark:text-rose-300 mb-1">
-                Explora por antojo
-              </span>
-              <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">Categorías</h3>
-              <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">Explora nuestro menú artesanal</p>
+              <div className="flex items-center gap-2 mb-1">
+                <Tag className="w-3.5 h-3.5 text-[#c81d25] dark:text-[#ff6b72]" />
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-[#c81d25] dark:text-[#ff6b72]">
+                  Explora nuestro sabor
+                </span>
+                <span className="hidden dark:inline-block w-8 h-[2px] bg-[#c81d25] rounded-full ml-1" />
+              </div>
+              <h3 className="text-2xl sm:text-[1.9rem] font-black text-[#1b1f2a] dark:text-white tracking-tight leading-tight">
+                Categorías
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-gray-400 mt-1">
+                Encuentra rápidamente tus favoritos: hamburguesas, perros calientes, combos y más.
+              </p>
+              <div className="dark:hidden w-11 h-[3px] rounded-full bg-[#c81d25] mt-2.5" />
             </div>
           </div>
 
@@ -2317,7 +2381,7 @@ export function ClienteLanding() {
                 type="button"
                 onClick={() => scrollCategories("left")}
                 aria-label="Anterior categoría"
-                className="hidden sm:flex shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/95 dark:bg-gray-900 border border-[#f3d6d6] dark:border-gray-800 text-[#bf3742] dark:text-gray-200 hover:bg-[#fff5f5] dark:hover:bg-gray-800 shadow-xs hover:shadow-sm transition-all active:scale-95 items-center justify-center cursor-pointer z-10"
+                className="hidden sm:flex shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/95 dark:bg-[#1e1416] border border-[#f0d8d8] dark:border-white/15 text-[#c81d25] dark:text-gray-200 hover:bg-[#fff5f5] dark:hover:bg-[#2a171a] shadow-sm transition-all active:scale-95 items-center justify-center cursor-pointer z-10"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -2326,7 +2390,7 @@ export function ClienteLanding() {
             {/* Horizontal Carousel Container */}
             <div
               ref={categoryCarouselRef}
-              className={`flex-1 flex items-stretch gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar touch-scroll-x py-2 px-1 ${
+              className={`flex-1 flex items-stretch gap-3 sm:gap-3.5 overflow-x-auto no-scrollbar touch-scroll-x py-2.5 px-1 ${
                 !categoryScrollState.hasOverflow ? "sm:justify-start" : ""
               }`}
               style={{
@@ -2339,19 +2403,20 @@ export function ClienteLanding() {
                 onClick={() => setSelectedCategoria(null)}
                 aria-label="Todos: mostrar todas las categorías y productos"
                 style={{ scrollSnapAlign: "start" }}
-                className={`shrink-0 w-28 sm:w-32 p-3.5 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 cursor-pointer border ${
+                className={`shrink-0 w-[112px] sm:w-[126px] p-3.5 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer border ${
                   selectedCategoria === null
-                    ? "bg-[#d2414c] text-white border-[#d2414c] shadow-md shadow-[#d2414c]/20 scale-[1.02] font-bold"
-                    : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-[#f4e1e1] dark:border-gray-800 hover:border-[#ebb2b2] hover:-translate-y-0.5 dark:hover:border-gray-700 shadow-2xs"
+                    ? "bg-gradient-to-br from-[#e22633] via-[#c81d25] to-[#a6151e] text-white border-[#ff7c84]/40 shadow-[0_10px_28px_-6px_rgba(200,29,37,0.58)] scale-[1.02] font-bold"
+                    : "bg-white dark:bg-[#1a1213]/92 text-[#1b1f2a] dark:text-gray-200 border-[#f2e2e2] dark:border-white/10 hover:border-[#e6a4a8] dark:hover:border-[#e83844]/60 hover:-translate-y-0.5 shadow-[0_4px_16px_-6px_rgba(28,20,20,0.08)] dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.65)]"
                 }`}
               >
-                <FoodIconBadge
-                  name="todos"
-                  category="todos"
-                  size="lg"
-                  isSelected={selectedCategoria === null}
-                />
-                <p className={`text-xs font-semibold truncate w-full ${selectedCategoria === null ? "text-white font-bold" : "text-slate-700 dark:text-gray-200"}`}>Todos</p>
+                <div className={`flex items-center justify-center h-14 w-14 rounded-2xl transition-all ${
+                  selectedCategoria === null
+                    ? "bg-white/18 dark:bg-white text-white dark:text-[#c81d25] shadow-inner"
+                    : "bg-[#fff4f4] dark:bg-[#241517] text-[#c81d25] dark:text-[#ff767d] border border-[#f6d8da] dark:border-white/10"
+                }`}>
+                  <FoodIcon name="todos" category="todos" size={28} stroke={1.9} />
+                </div>
+                <p className={`text-xs font-bold truncate w-full ${selectedCategoria === null ? "text-white" : "text-[#1b1f2a] dark:text-gray-100"}`}>Todos</p>
               </button>
 
               {/* Quick Filter Pill: Edición Especial / Eventos */}
@@ -2361,27 +2426,27 @@ export function ClienteLanding() {
                   onClick={() => setSelectedCategoria("eventos")}
                   aria-label={`${eventProductsCount} DROP - Edición Evento`}
                   style={{ scrollSnapAlign: "start" }}
-                  className={`shrink-0 w-32 sm:w-36 p-3.5 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 cursor-pointer relative overflow-hidden border ${
+                  className={`shrink-0 w-[124px] sm:w-[136px] p-3.5 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer relative overflow-hidden border ${
                     selectedCategoria === "eventos"
-                      ? "bg-[#bf3742] text-white border-[#bf3742] shadow-md shadow-[#bf3742]/20 scale-[1.02] font-bold"
-                      : "bg-white dark:bg-gray-900 dark:text-gray-200 border-[#ebb2b2] dark:border-rose-500/40 hover:bg-[#fff5f5] hover:-translate-y-0.5 dark:hover:bg-rose-950/25 shadow-2xs"
+                      ? "bg-gradient-to-br from-[#e22633] via-[#c81d25] to-[#a6151e] text-white border-[#ff7c84]/40 shadow-[0_10px_28px_-6px_rgba(200,29,37,0.58)] scale-[1.02] font-bold"
+                      : "bg-white dark:bg-[#1a1213]/92 text-[#1b1f2a] dark:text-gray-200 border-[#f2d6d8] dark:border-white/10 hover:border-[#e6a4a8] dark:hover:border-[#e83844]/60 hover:-translate-y-0.5 shadow-[0_4px_16px_-6px_rgba(28,20,20,0.08)] dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.65)]"
                   }`}
                 >
-                  <div aria-hidden="true" className={`absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-tighter ${
+                  <div aria-hidden="true" className={`absolute top-2 right-2 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-tight ${
                     selectedCategoria === "eventos"
-                      ? "bg-white/20 text-white"
-                      : "bg-[#fde8e8] text-[#bf3742] border border-[#f5c6c6]"
+                      ? "bg-white/25 text-white"
+                      : "bg-[#feecec] dark:bg-[#c81d25] text-[#c81d25] dark:text-white border border-[#f5c6c8] dark:border-transparent"
                   }`}>
                     {eventProductsCount} EVENTOS
                   </div>
-                  <div className={`flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-2xl transition-all ${
+                  <div className={`flex items-center justify-center h-14 w-14 rounded-full transition-all ${
                     selectedCategoria === "eventos"
-                      ? "bg-white/15 text-white"
-                      : "bg-[#fff5f5] dark:bg-rose-950/55 text-[#d2414c] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/50"
+                      ? "bg-white/18 text-white"
+                      : "bg-[#fff3f3] dark:bg-[#261416] text-[#c81d25] dark:text-[#ff767d] border border-[#f6d8da] dark:border-white/10"
                   }`}>
-                    <Flame size={24} strokeWidth={1.9} />
+                    <Flame size={25} strokeWidth={1.9} />
                   </div>
-                  <p className={`text-xs font-bold truncate w-full ${selectedCategoria === "eventos" ? "text-white" : "text-[#bf3742] dark:text-rose-200"}`}>
+                  <p className={`text-xs font-bold truncate w-full ${selectedCategoria === "eventos" ? "text-white" : "text-[#1b1f2a] dark:text-gray-100"}`}>
                     Eventos
                   </p>
                 </button>
@@ -2389,6 +2454,7 @@ export function ClienteLanding() {
 
               {activeCategorias.map((cat) => {
                 const isSelected = selectedCategoria === cat.id || selectedCategoria === cat.idCategoriaProducto;
+                const catPhoto = resolveCategoryThumbnail(cat, activeProductos);
                 return (
                   <button
                     key={cat.id || cat.idCategoriaProducto || cat.nombre}
@@ -2396,24 +2462,32 @@ export function ClienteLanding() {
                     onClick={() => setSelectedCategoria(cat.id || cat.idCategoriaProducto)}
                     aria-label={`Filtrar menú por categoría ${cat.nombre}`}
                     style={{ scrollSnapAlign: "start" }}
-                    className={`shrink-0 min-w-[116px] sm:min-w-[138px] px-2.5 sm:px-3 py-3 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 cursor-pointer border ${
+                    className={`group shrink-0 min-w-[132px] sm:min-w-[146px] px-3 py-3.5 rounded-2xl transition-all duration-200 flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer border ${
                       isSelected
-                        ? "bg-[#d2414c] text-white border-[#d2414c] shadow-md shadow-[#d2414c]/20 scale-[1.02] font-bold"
-                        : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-200 border-[#f4e1e1] dark:border-gray-800 hover:border-[#ebb2b2] hover:-translate-y-0.5 dark:hover:border-gray-700 shadow-2xs"
+                        ? "bg-gradient-to-br from-[#e22633] via-[#c81d25] to-[#a6151e] text-white border-[#ff7c84]/40 shadow-[0_10px_28px_-6px_rgba(200,29,37,0.58)] scale-[1.02] font-bold"
+                        : "bg-white dark:bg-[#1a1213]/92 text-[#1b1f2a] dark:text-gray-200 border-[#f2e2e2] dark:border-white/10 hover:border-[#e6a4a8] dark:hover:border-[#e83844]/60 hover:-translate-y-0.5 shadow-[0_4px_16px_-6px_rgba(28,20,20,0.08)] dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.65)]"
                     }`}
                   >
-                    {cat.icon && (cat.icon.includes("/") || cat.icon.includes(".")) ? (
-                      <div className="flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-2xl overflow-hidden bg-[#fdf8f8] dark:bg-gray-800/60 shadow-2xs border border-[#f4e1e1] dark:border-gray-700">
+                    {catPhoto ? (
+                      <div className={`flex items-center justify-center h-14 w-14 sm:h-[60px] sm:w-[60px] rounded-full overflow-hidden transition-transform duration-300 group-hover:scale-105 ${
+                        isSelected
+                          ? "ring-2 ring-white/85 bg-white/95 shadow-md"
+                          : "bg-[#faf5f5] dark:bg-[#23181a] ring-1 ring-[#f2e2e2] dark:ring-white/12 shadow-xs"
+                      }`}>
                         <img
-                          src={getOptimizedImageUrl(cat.icon, 120)}
+                          src={catPhoto}
                           alt=""
                           aria-hidden="true"
-                          width="56"
-                          height="56"
+                          width="60"
+                          height="60"
                           loading="lazy"
                           decoding="async"
                           style={{ aspectRatio: "1 / 1" }}
                           className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = "/hero-burger.webp";
+                          }}
                         />
                       </div>
                     ) : (
@@ -2424,7 +2498,7 @@ export function ClienteLanding() {
                         isSelected={isSelected}
                       />
                     )}
-                    <p className={`text-[11px] sm:text-xs font-semibold leading-tight line-clamp-2 break-words text-center w-full ${isSelected ? "text-white font-bold" : "text-slate-700 dark:text-gray-200"}`} title={cat.nombre}>
+                    <p className={`text-[11px] sm:text-xs font-bold leading-tight line-clamp-2 text-center w-full ${isSelected ? "text-white" : "text-[#1b1f2a] dark:text-gray-100"}`} title={cat.nombre}>
                       {cat.nombre}
                     </p>
                   </button>
@@ -2437,7 +2511,7 @@ export function ClienteLanding() {
                 type="button"
                 onClick={() => scrollCategories("right")}
                 aria-label="Siguiente categoría"
-                className="hidden sm:flex shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/95 dark:bg-gray-900 border border-[#f3d6d6] dark:border-gray-800 text-[#bf3742] dark:text-gray-200 hover:bg-[#fff5f5] dark:hover:bg-gray-800 shadow-xs hover:shadow-sm transition-all active:scale-95 items-center justify-center cursor-pointer z-10"
+                className="hidden sm:flex shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/95 dark:bg-[#1e1416] border border-[#f0d8d8] dark:border-white/15 text-[#c81d25] dark:text-gray-200 hover:bg-[#fff5f5] dark:hover:bg-[#2a171a] shadow-sm transition-all active:scale-95 items-center justify-center cursor-pointer z-10"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -2446,22 +2520,26 @@ export function ClienteLanding() {
         </div>
       </section>
 
-      {/* Banda 4: Descanso Visual en Blanco Puro — Catálogo Principal de Productos */}
-      <section className="w-full bg-white dark:bg-gray-950 py-10 sm:py-12 transition-colors">
+      {/* Banda 4: Catálogo Principal de Productos (Referencia Imagen 3 Light & Imagen 4 Dark) */}
+      <section className="w-full bg-white dark:bg-[#0d090a] py-10 sm:py-12 transition-colors">
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-7">
+          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 mb-7">
             <div>
-              <span className="inline-block text-[10px] font-bold uppercase tracking-[0.16em] text-[#bf3742] dark:text-rose-300 mb-1">
-                Preparación al instante
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-2 mb-1">
+                <ChefHat className="w-4 h-4 text-[#c81d25] dark:text-[#ff6b72]" />
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-[#c81d25] dark:text-[#ff6b72]">
+                  Preparación al instante
+                </span>
+                <span className="hidden dark:inline-block w-10 h-[2px] bg-[#c81d25] rounded-full ml-1" />
+              </div>
+              <h3 className="text-2xl sm:text-[1.9rem] font-black text-[#1b1f2a] dark:text-white tracking-tight flex items-center gap-2 flex-wrap leading-tight">
                 {selectedCategoria === "eventos" ? (
                   <>
                     <span className="flex items-center gap-1.5">
-                      <Flame className="w-5 h-5 text-[#d2414c] inline shrink-0" />
+                      <Flame className="w-5 h-5 text-[#c81d25] dark:text-[#ff6b72] inline shrink-0" />
                       Edición Especial & Eventos Gastronómicos
                     </span>
-                    <span className="text-xs font-bold bg-[#fff5f5] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-300 px-2.5 py-1 rounded-full uppercase tracking-wider border border-[#f5cfcf] dark:border-rose-900/50">
+                    <span className="text-xs font-bold bg-[#fff3f3] dark:bg-[#2b1315] text-[#c81d25] dark:text-[#ff8a92] px-2.5 py-1 rounded-full uppercase tracking-wider border border-[#f5cfcf] dark:border-[#e53945]/40">
                       Tiempo Limitado
                     </span>
                   </>
@@ -2471,11 +2549,29 @@ export function ClienteLanding() {
                   "Menú Principal"
                 )}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-gray-400 mt-1">
                 {selectedCategoria === "eventos"
                   ? "Platillos conmemorativos de edición limitada, recetas exclusivas y ahorros directos del festival"
-                  : "Preparados al instante con los ingredientes más frescos"}
+                  : "Platos artesanales, ingredientes frescos y el auténtico sabor de Chazin Food."}
               </p>
+            </div>
+
+            {/* Píldora de atributos culinarios (Referencia Imagen 3) */}
+            <div className="hidden lg:inline-flex items-center gap-5 px-5 py-2.5 rounded-2xl bg-[#fff8f8] dark:bg-[#191213] border border-[#f4e0e0] dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-gray-200 shrink-0 shadow-2xs">
+              <span className="inline-flex items-center gap-1.5">
+                <Leaf className="w-3.5 h-3.5 text-[#c81d25] dark:text-[#ff767d]" />
+                <span>Ingredientes frescos</span>
+              </span>
+              <span className="w-px h-3.5 bg-[#ebd5d5] dark:bg-white/15" />
+              <span className="inline-flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-[#c81d25] dark:text-[#ff767d]" />
+                <span>Recetas artesanales</span>
+              </span>
+              <span className="w-px h-3.5 bg-[#ebd5d5] dark:bg-white/15" />
+              <span className="inline-flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-[#c81d25] dark:text-[#ff767d]" />
+                <span>Preparación rápida</span>
+              </span>
             </div>
           </div>
 
@@ -2531,24 +2627,31 @@ export function ClienteLanding() {
                     setModalInitialTab("personalizar");
                     handleProductClick(producto, "personalizar");
                   }}
-                  className={`bg-white dark:bg-[#191c21] cv-auto rounded-2xl shadow-[0_2px_10px_-4px_rgba(28,25,26,0.06)] hover:shadow-[0_14px_30px_-14px_rgba(210,65,76,0.18)] transition-all overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5 duration-300 relative border ${
+                  className={`bg-white dark:bg-gradient-to-b dark:from-[#1b1314] dark:to-[#140e0f] cv-auto rounded-[20px] shadow-[0_6px_22px_-10px_rgba(28,20,20,0.10)] dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.78)] hover:shadow-[0_18px_36px_-14px_rgba(200,29,37,0.22)] dark:hover:shadow-[0_18px_36px_-12px_rgba(200,29,37,0.34)] transition-all overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-1 duration-300 relative border ${
                     isAgotado
-                      ? "border-gray-200 dark:border-gray-800 opacity-85"
-                      : "border-gray-200/80 dark:border-gray-800 hover:border-[#f6b9c0] dark:hover:border-rose-800/60"
+                      ? "border-gray-200 dark:border-white/10 opacity-85"
+                      : "border-[#f0e3e3] dark:border-white/[0.08] hover:border-[#e6a4a8] dark:hover:border-[#e83844]/55"
                   }`}
                 >
                   {/* Fotografía edge-to-edge full-bleed (comidas) / centrada limpia (bebidas) */}
                   <div
-                    className={`relative aspect-[16/10] w-full flex items-center justify-center overflow-hidden border-b border-gray-100 dark:border-gray-800 ${
+                    className={`relative aspect-[16/11] w-full flex items-center justify-center overflow-hidden border-b border-gray-100/90 dark:border-white/[0.06] ${
                       isDrink
-                        ? "bg-gradient-to-b from-[#faf8f8] to-white dark:from-[#21252c] dark:to-[#191c21]"
-                        : "bg-[#faf8f8] dark:bg-gray-900"
+                        ? "bg-gradient-to-b from-[#faf6f6] to-white dark:from-[#23191b] dark:to-[#181112]"
+                        : "bg-[#faf5f5] dark:bg-[#161011]"
                     }`}
                   >
                     {hasEvent && !isAgotado && (
-                      <span className="absolute top-3 left-3 z-20 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/90 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 text-[10.5px] font-bold tracking-wide shadow-xs backdrop-blur-xs">
-                        {cardDiscountPct > 0 ? `-${cardDiscountPct}% OFF` : "Evento"}
-                      </span>
+                      cardDiscountPct > 0 ? (
+                        <span className="absolute top-3 left-3 z-20 inline-flex items-center px-3 py-1 rounded-full bg-gradient-to-r from-[#d92330] to-[#b81822] text-white text-[11px] font-extrabold tracking-wide shadow-md shadow-[#c81d25]/35">
+                          -{cardDiscountPct}% OFF
+                        </span>
+                      ) : (
+                        <span className="absolute top-3 left-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#1b1f2a] border border-gray-200/80 text-[11px] font-bold tracking-wide shadow-sm">
+                          <Flame className="w-3 h-3 text-[#c81d25]" />
+                          <span>Evento</span>
+                        </span>
+                      )
                     )}
 
                     {hasRealImage ? (
@@ -2556,7 +2659,7 @@ export function ClienteLanding() {
                         src={getOptimizedImageUrl(producto.imagen, 560)}
                         alt={producto.nombre}
                         width="384"
-                        height="240"
+                        height="264"
                         className={`relative z-10 w-full h-full transition-transform duration-500 ease-out group-hover:scale-105 ${
                           isDrink ? "object-contain p-4" : "object-cover"
                         }`}
@@ -2567,21 +2670,26 @@ export function ClienteLanding() {
                         }}
                       />
                     ) : (
-                      <div className="relative z-10 flex items-center justify-center w-20 h-20 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 group-hover:scale-105 transition-all duration-300">
+                      <div className="relative z-10 flex items-center justify-center w-20 h-20 rounded-2xl bg-white dark:bg-[#231718] border border-gray-200/80 dark:border-white/10 group-hover:scale-105 transition-all duration-300">
                         <FoodIcon
                           name={producto.nombre}
                           category={producto.categoria?.nombre || producto.categoria}
                           size={40}
                           stroke={1.7}
-                          className="text-[#d2414c] dark:text-rose-300"
+                          className="text-[#c81d25] dark:text-[#ff767d]"
                         />
                       </div>
                     )}
 
+                    {/* Sutil fusión oscura inferior sobre fotos en Dark Mode (Referencia Imagen 4) */}
+                    {!isDrink && (
+                      <div className="hidden dark:block absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#191213] to-transparent z-10 pointer-events-none" />
+                    )}
+
                     {/* Badge de Producto Agotado o Últimas Unidades */}
                     {isAgotado ? (
-                      <div className="absolute inset-0 z-20 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-3">
-                        <span className="px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-gray-900/95 text-[#bf3742] dark:text-rose-300 font-bold text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5 text-center">
+                      <div className="absolute inset-0 z-20 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-3">
+                        <span className="px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-[#1b1314]/95 text-[#c81d25] dark:text-[#ff8a92] font-bold text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5 text-center">
                           <Ban className="w-3.5 h-3.5 stroke-[2.2] shrink-0" />
                           <span>
                             {isCartExhausted
@@ -2593,7 +2701,7 @@ export function ClienteLanding() {
                         </span>
                       </div>
                     ) : liveRemainingStock > 0 && liveRemainingStock <= 5 ? (
-                      <span className="absolute bottom-2.5 right-2.5 z-20 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-gray-900/90 text-amber-700 dark:text-amber-300 font-semibold text-[10.5px] shadow-xs border border-amber-200 dark:border-amber-800/60">
+                      <span className="absolute bottom-2.5 right-2.5 z-20 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-[#1b1314]/92 text-amber-700 dark:text-amber-300 font-semibold text-[10.5px] shadow-xs border border-amber-200 dark:border-amber-700/50">
                         Solo quedan {liveRemainingStock}
                       </span>
                     ) : null}
@@ -2601,14 +2709,14 @@ export function ClienteLanding() {
 
                   <div className="p-4 flex-1 flex flex-col justify-between gap-3.5">
                     <div className="space-y-1.5">
-                      <h4 className="font-bold text-[15px] text-gray-900 dark:text-gray-100 group-hover:text-[#bf3742] dark:group-hover:text-rose-300 transition-colors line-clamp-1">
+                      <h4 className="font-extrabold text-[15px] text-[#1b1f2a] dark:text-white group-hover:text-[#c81d25] dark:group-hover:text-[#ff767d] transition-colors line-clamp-2 leading-snug">
                         {producto.nombre}
                       </h4>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed min-h-[2.25rem]">
+                      <p className="text-xs text-slate-500 dark:text-gray-400 line-clamp-2 leading-relaxed min-h-[2.25rem]">
                         {producto.descripcion || "Platillo artesanal preparado con ingredientes frescos de primera calidad."}
                       </p>
 
-                      {/* Variantes y Calificación en fila limpia sin exceso de cápsulas */}
+                      {/* Variantes y Calificación en fila limpia (Referencia Imagen 3 & 4) */}
                       <div className="pt-1 flex items-center justify-between gap-2 text-[11px]">
                         {(() => {
                           const pId = producto.id || producto.idProducto;
@@ -2625,7 +2733,7 @@ export function ClienteLanding() {
                                 title="Ver opiniones y calificaciones de comensales"
                               >
                                 <StarRating value={rInfo.promedio} readonly size="xs" />
-                                <span className="font-semibold text-gray-800 dark:text-gray-200">{rInfo.promedio.toFixed(1)}</span>
+                                <span className="font-bold text-[#1b1f2a] dark:text-gray-100">{rInfo.promedio.toFixed(1)}</span>
                                 <span className="text-gray-400 dark:text-gray-500">({rInfo.total})</span>
                               </div>
                             );
@@ -2639,7 +2747,7 @@ export function ClienteLanding() {
                                 handleProductClick(producto, "resenas");
                               }}
                               aria-label={`Sin reseñas • Calificar ${producto.nombre}`}
-                              className="text-[11px] text-gray-400 dark:text-gray-500 hover:text-[#bf3742] dark:hover:text-rose-300 flex items-center gap-1 transition cursor-pointer font-medium"
+                              className="text-[11px] text-gray-400 dark:text-gray-400 hover:text-[#c81d25] dark:hover:text-[#ff767d] flex items-center gap-1 transition cursor-pointer font-medium"
                             >
                               <Star className="w-3 h-3 text-amber-400" />
                               <span>Calificar</span>
@@ -2652,10 +2760,10 @@ export function ClienteLanding() {
                           if (!variantSummary.hasVariants) return null;
                           return (
                             <span
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-500 dark:text-gray-400 shrink-0"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-gray-400 shrink-0"
                               title={`Variantes disponibles: ${variantSummary.names.join(", ")}`}
                             >
-                              <Layers className="w-3 h-3 text-[#d2414c] dark:text-rose-300 shrink-0" />
+                              <Layers className="w-3 h-3 text-[#c81d25] dark:text-[#ff767d] shrink-0" />
                               <span>
                                 {variantSummary.count} {variantSummary.count === 1 ? "variante" : "variantes"}
                               </span>
@@ -2665,17 +2773,17 @@ export function ClienteLanding() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2.5">
+                    <div className="pt-3 border-t border-gray-100 dark:border-white/[0.07] flex items-center justify-between gap-2.5">
                       <div className="flex flex-col min-w-0">
                         {hasRealDiscount && (
                           <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 line-through tabular-nums leading-none mb-0.5">
                             ${baseCardPrice.toLocaleString("es-CO", { maximumFractionDigits: 0 })}
                           </span>
                         )}
-                        <span className={`text-lg font-extrabold tabular-nums tracking-tight leading-none ${
+                        <span className={`text-[19px] font-black tabular-nums tracking-tight leading-none ${
                           hasRealDiscount
-                            ? "text-[#bf3742] dark:text-rose-300"
-                            : "text-gray-900 dark:text-white"
+                            ? "text-[#c81d25] dark:text-white"
+                            : "text-[#1b1f2a] dark:text-white"
                         }`}>
                           ${finalCardPrice.toLocaleString("es-CO", { maximumFractionDigits: 0 })}
                         </span>
@@ -2688,10 +2796,10 @@ export function ClienteLanding() {
                           handleProductClick(producto, "personalizar");
                         }}
                         aria-label={isAgotado ? `${producto.nombre} agotado por el momento` : `Agregar ${producto.nombre} al pedido`}
-                        className={`shrink-0 px-3.5 py-2 text-white rounded-xl transition-all font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
+                        className={`shrink-0 px-3.5 py-2 text-white rounded-full transition-all font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
                           isAgotado
-                            ? "bg-gray-300 text-gray-500 dark:bg-gray-800 dark:text-gray-400 shadow-none"
-                            : "bg-[#d2414c] hover:bg-[#bf3742] shadow-2xs"
+                            ? "bg-gray-300 text-gray-500 dark:bg-white/10 dark:text-gray-500 shadow-none"
+                            : "bg-gradient-to-r from-[#d92330] to-[#b81822] hover:from-[#c41c28] hover:to-[#9e131b] shadow-[0_6px_16px_-4px_rgba(200,29,37,0.52)]"
                         }`}
                       >
                         {isAgotado ? (
@@ -2701,7 +2809,7 @@ export function ClienteLanding() {
                           </>
                         ) : (
                           <>
-                            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                            <ShoppingCart className="w-3.5 h-3.5 stroke-[2.2]" />
                             <span>Agregar</span>
                           </>
                         )}
@@ -2718,7 +2826,7 @@ export function ClienteLanding() {
               <button
                 type="button"
                 onClick={() => setMaxVisibleProducts(productosFiltrados.length)}
-                className="px-6 py-3 rounded-2xl bg-[#fff7f7] hover:bg-[#fdecec] dark:bg-gray-900 dark:hover:bg-gray-800 border border-[#f3d4d4] dark:border-gray-800 text-[#bf3742] dark:text-rose-300 font-bold text-sm transition shadow-2xs cursor-pointer"
+                className="px-6 py-3 rounded-full bg-[#fff5f5] hover:bg-[#fdeaea] dark:bg-[#1b1314] dark:hover:bg-[#26181a] border border-[#f3d4d4] dark:border-white/12 text-[#c81d25] dark:text-[#ff8a92] font-bold text-sm transition shadow-2xs cursor-pointer"
               >
                 Ver más productos ({productosFiltrados.length - maxVisibleProducts} restantes)
               </button>
@@ -2896,27 +3004,27 @@ export function ClienteLanding() {
           aria-label="Resumen de tu Pedido"
           className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-xl animate-in slide-in-from-bottom-6 duration-300 pointer-events-auto"
         >
-          <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-md text-slate-900 dark:text-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl shadow-xl border border-[#f3d6d6] dark:border-gray-700/80 flex items-center justify-between gap-3">
+          <div className="bg-white/95 dark:bg-[#1a1213]/95 backdrop-blur-md text-[#1b1f2a] dark:text-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl shadow-xl border border-[#f2dcdc] dark:border-white/15 flex items-center justify-between gap-3">
             <div
               className="flex items-center gap-3 cursor-pointer select-none min-w-0 group"
               onClick={() => setShowCart(true)}
               title="Abrir detalle del carrito"
             >
-              <div className="relative w-10 h-10 rounded-xl bg-[#d2414c] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+              <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-[#d92330] to-[#b81822] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                 <ShoppingCart className="w-5 h-5 text-white" />
-                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#fff5f5] text-[#bf3742] border border-[#f2cfcf] text-[11px] font-black flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-white text-[#c81d25] border border-[#f2cfcf] text-[11px] font-black flex items-center justify-center shadow-xs">
                   {getTotalItems()}
                 </span>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-300">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-gray-300">
                     Resumen de tu Pedido
                   </span>
                   <span className="text-[10px] text-slate-400">• {getTotalItems()} {getTotalItems() === 1 ? "ítem" : "ítems"}</span>
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <p className="text-sm font-black text-slate-900 dark:text-white truncate tabular-nums">
+                  <p className="text-sm font-black text-[#1b1f2a] dark:text-white truncate tabular-nums">
                     Total: <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">${clientSubtotal.toLocaleString("es-CO")}</span>
                   </p>
                   {/* Vista previa de miniaturas en barra flotante (Ítem #6) */}
@@ -2924,13 +3032,13 @@ export function ClienteLanding() {
                     {cart.slice(0, 3).map((it, idx) => (
                       <div
                         key={idx}
-                        className="w-5 h-5 rounded-full bg-[#fdf6f6] dark:bg-slate-800 border border-[#f3d6d6] dark:border-slate-700 overflow-hidden shrink-0 shadow-2xs"
+                        className="w-5 h-5 rounded-full bg-[#fdf6f6] dark:bg-[#241618] border border-[#f3d6d6] dark:border-white/15 overflow-hidden shrink-0 shadow-2xs"
                         title={`${it.cantidad}x ${it.nombre}`}
                       >
                         {it.imagen ? (
                           <img src={it.imagen} alt={it.nombre} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[8px] font-bold text-[#bf3742] bg-[#fff5f5]">
+                          <div className="w-full h-full flex items-center justify-center text-[8px] font-bold text-[#c81d25] bg-[#fff5f5]">
                             {it.nombre?.[0] || 'P'}
                           </div>
                         )}
@@ -2948,14 +3056,14 @@ export function ClienteLanding() {
               <button
                 type="button"
                 onClick={() => setShowCart(true)}
-                className="hidden sm:inline-flex px-3 py-2 rounded-xl bg-[#fdf6f6] hover:bg-[#faeaea] dark:bg-white/10 dark:hover:bg-white/20 text-xs font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer"
+                className="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-[#fdf5f5] hover:bg-[#faeaea] dark:bg-white/10 dark:hover:bg-white/20 text-xs font-bold text-slate-700 dark:text-gray-200 transition cursor-pointer"
               >
                 Ver Detalle
               </button>
               <button
                 type="button"
                 onClick={handleAbrirCheckout}
-                className="px-4 py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-gradient-to-r from-[#d92330] to-[#b81822] hover:from-[#c41c28] hover:to-[#9e131b] text-white font-bold text-xs sm:text-sm shadow-sm transition active:scale-95 cursor-pointer flex items-center gap-1.5"
               >
                 <span>Pagar</span>
                 <ArrowRight className="w-4 h-4" />

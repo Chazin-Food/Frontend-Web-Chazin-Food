@@ -4,12 +4,12 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --chazin-red: #e5636b;
+  --chazin-red: #c81d25;
   --slime-duration: 1.3s;
 }
 
 html.dark {
-  --chazin-red: #ee8a94;
+  --chazin-red: #e83844;
 }
 
 /* Físicas elásticas de Slime de Minecraft: Squash & Stretch */

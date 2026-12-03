@@ -10,18 +10,18 @@ export function ClienteFooter() {
   const [ayudaOpen, setAyudaOpen] = useState(false);
 
   return (
-    <footer className="w-full bg-[#faf8f8] dark:bg-[#14171c] text-gray-600 dark:text-gray-300 border-t border-gray-200/80 dark:border-gray-800 mt-12 relative overflow-hidden transition-colors">
+    <footer className="w-full bg-[#faf7f7] dark:bg-[#110b0c] text-gray-600 dark:text-gray-300 border-t border-[#f0e0e0] dark:border-white/[0.08] mt-12 relative overflow-hidden transition-colors">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 mb-10">
           {/* Brand Info */}
           <div className="space-y-4">
             <Link to="/" className="inline-flex items-center gap-3 group">
-              <div className="w-11 h-11 rounded-2xl bg-white dark:bg-gray-900 p-1.5 shadow-2xs border border-gray-200/80 dark:border-gray-800 group-hover:scale-105 transition-transform flex items-center justify-center">
+              <div className="w-11 h-11 rounded-2xl bg-white dark:bg-[#1b1214] p-1.5 shadow-2xs border border-gray-200/80 dark:border-white/10 group-hover:scale-105 transition-transform flex items-center justify-center">
                 <img src={logoImg} alt="Chazin Food" width="44" height="44" loading="lazy" decoding="async" className="w-full h-full object-contain" />
               </div>
               <div>
-                <span className="text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-1">
-                  Chazin <span className="text-[#d2414c] dark:text-rose-300">Food</span>
+                <span className="text-lg font-black text-[#1b1f2a] dark:text-white tracking-tight flex items-center gap-0.5">
+                  Chazin<span className="text-[#c81d25] dark:text-[#f03e47]">Food</span>
                 </span>
                 <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium block">Sabor artesanal auténtico</span>
               </div>
@@ -116,13 +116,13 @@ export function ClienteFooter() {
                 href="https://instagram.com/chazinfood"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 hover:border-[#fbdce0] dark:hover:border-rose-900/60 transition group"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#1a1213] border border-gray-200/80 dark:border-white/10 hover:border-[#e6a4a8] dark:hover:border-[#e83844]/50 transition group"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/40 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-lg bg-[#fff4f4] dark:bg-[#2a1416] text-[#c81d25] dark:text-[#ff8a92] border border-[#f5d0d2] dark:border-[#e53945]/35 flex items-center justify-center font-bold text-xs">
                   CF
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-gray-900 dark:text-white group-hover:text-[#bf3742] dark:group-hover:text-rose-300 transition">Chazin Food</p>
+                  <p className="text-xs font-bold text-[#1b1f2a] dark:text-white group-hover:text-[#c81d25] dark:group-hover:text-[#ff767d] transition">Chazin Food</p>
                   <p className="text-[10.5px] text-gray-400 dark:text-gray-500">@chazinfood en Instagram</p>
                 </div>
               </a>
@@ -131,13 +131,13 @@ export function ClienteFooter() {
                 href="https://instagram.com/saimonbread"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 hover:border-[#fbdce0] dark:hover:border-rose-900/60 transition group"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-[#1a1213] border border-gray-200/80 dark:border-white/10 hover:border-[#e6a4a8] dark:hover:border-[#e83844]/50 transition group"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/40 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-lg bg-[#fff4f4] dark:bg-[#2a1416] text-[#c81d25] dark:text-[#ff8a92] border border-[#f5d0d2] dark:border-[#e53945]/35 flex items-center justify-center font-bold text-xs">
                   SB
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-gray-900 dark:text-white group-hover:text-[#bf3742] dark:group-hover:text-rose-300 transition">Saimon Bread</p>
+                  <p className="text-xs font-bold text-[#1b1f2a] dark:text-white group-hover:text-[#c81d25] dark:group-hover:text-[#ff767d] transition">Saimon Bread</p>
                   <p className="text-[10.5px] text-gray-400 dark:text-gray-500">@saimonbread en Instagram</p>
                 </div>
               </a>

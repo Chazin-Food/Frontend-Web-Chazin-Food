@@ -11,7 +11,12 @@ import {
   Star,
   CheckCircle2,
   Percent,
-  ChefHat
+  ChefHat,
+  ShoppingCart,
+  Truck,
+  Leaf,
+  CreditCard,
+  Calendar
 } from "lucide-react";
 import {
   FoodIcon,
@@ -30,18 +35,53 @@ import { stripEmojis, formatTipoEvento, parseEventoInsumos, formatEventoToppings
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
 import { calculateCountdown, isEventActiveInColombia } from "@/shared/utils/dateUtils";
 
-// Paleta institucional pastel unificada de Eventos Chazin Food: Cereza Pastel Fresca + Porcelana
+// Paleta institucional editorial de Eventos Chazin Food: Carmesí Marca + Restaurante Oscuro Cálido
 const UNIFIED_EVENT_THEME = {
-  bg: "from-white via-white to-[#fff7f7] dark:from-[#191c21] dark:via-[#191c21] dark:to-[#21191b]",
-  glow: "rgba(229, 99, 107, 0.16)",
-  border: "border-[#fbdce0] dark:border-gray-800",
-  badgeBg: "bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/50",
-  accent: "text-[#bf3742] dark:text-rose-300",
-  btnGrad: "from-[#d2414c] to-[#bf3742] hover:from-[#bf3742] hover:to-[#a82f39] text-white shadow-sm",
-  pillBg: "bg-[#faf8f8] dark:bg-gray-800 border-gray-200/80 dark:border-gray-700 text-gray-700 dark:text-gray-200",
-  heroGradient: "from-[#fff7f7] via-white to-[#fff7f7]",
-  heroSubtext: "text-gray-600 dark:text-gray-300"
+  bg: "from-[#fffaf6] via-[#fff5f4] to-[#fdeced] dark:from-[#120b0a] dark:via-[#160d0b] dark:to-[#0f0909]",
+  glow: "rgba(200, 29, 37, 0.22)",
+  border: "border-[#f3d8d9] dark:border-white/10",
+  badgeBg: "bg-white/95 dark:bg-[#2b1113]/85 text-[#c81d25] dark:text-[#ff9aa0] border border-[#c81d25]/35 dark:border-[#e53945]/45",
+  accent: "text-[#c81d25] dark:text-[#f03e47]",
+  btnGrad: "from-[#d92330] to-[#b81822] hover:from-[#c41c28] hover:to-[#9e131b] text-white shadow-md",
+  pillBg: "bg-white/90 dark:bg-white/10 border-gray-200/80 dark:border-white/15 text-gray-700 dark:text-gray-200",
+  heroGradient: "from-[#fffaf6] via-[#fff5f4] to-[#fdeced]",
+  heroSubtext: "text-slate-600 dark:text-gray-200/90"
 };
+
+/**
+ * Resalta visualmente la firma "Chazin" o menciones clave del título sin alterar el texto real
+ */
+function renderEditorialEventTitle(rawTitle) {
+  const clean = stripEmojis(rawTitle || "");
+  if (!clean) return null;
+  const chazinIdx = clean.toLowerCase().indexOf("chazin");
+  if (chazinIdx !== -1) {
+    const before = clean.slice(0, chazinIdx);
+    const match = clean.slice(chazinIdx, chazinIdx + 6);
+    const after = clean.slice(chazinIdx + 6);
+    return (
+      <>
+        {before}
+        <span className="text-[#c81d25] dark:text-[#f03e47] italic">{match}</span>
+        {after}
+      </>
+    );
+  }
+  const promoRegex = /(\b2\s*[x×]\s*1\b|\d+%\s*OFF|\d+%)/i;
+  const matchRes = clean.match(promoRegex);
+  if (matchRes && matchRes.index !== undefined) {
+    const idx = matchRes.index;
+    const token = matchRes[0];
+    return (
+      <>
+        {clean.slice(0, idx)}
+        <span className="text-[#c81d25] dark:text-[#f03e47] italic">{token}</span>
+        {clean.slice(idx + token.length)}
+      </>
+    );
+  }
+  return clean;
+}
 
 export const THEMES = {
   fire: {
@@ -198,7 +238,7 @@ export const getEventThemeAndTag = (event, index) => {
   };
 };
 
-export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {}, onSelectEvento, onThemeChange }) {
+export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {}, onSelectEvento, onThemeChange, onVerTodasPromos }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [currentTick, setCurrentTick] = useState(() => Date.now());
@@ -445,111 +485,127 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
     return null;
   }
 
+  const resolveEventCardImage = (evt, prod) => {
+    const isRealUrl = (url) => typeof url === "string" && (url.startsWith("http") || url.startsWith("/"));
+    return (
+      (isRealUrl(evt?.imagen) ? evt.imagen : null) ||
+      (isRealUrl(prod?.imagen) ? prod.imagen : null) ||
+      (evt.icono === "fries"
+        ? "/images/Salchipapa-criolla.webp"
+        : evt.icono === "hotdog"
+        ? "/images/perro-colombiano-1.webp"
+        : "/hero-burger.webp")
+    );
+  };
+
   return (
     <section
       aria-label="Eventos y Ofertas Exclusivas Chazin Food"
-      className="w-full py-6 sm:py-8 select-none bg-[#faf8f8] dark:bg-[#121417] border-b border-gray-200/70 dark:border-gray-800/80 transition-colors"
+      className="w-full select-none transition-colors"
     >
-      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* HEADER SUPERIOR CON CONTROLES DEDICADOS (SIN FLECHAS FLOTANTES SOBRE EL TEXTO) */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <div className="w-10 h-10 rounded-xl bg-[#feeff0] dark:bg-rose-950/50 text-[#d2414c] dark:text-rose-300 flex items-center justify-center border border-[#fbdce0] dark:border-rose-800/40">
-                <Flame className="w-5 h-5" />
-              </div>
-              <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border-2 border-white dark:border-gray-900"></span>
-              </span>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-                  Eventos & Promociones Especiales
-                </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold tracking-wide uppercase bg-[#fff7f7] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/50">
-                  En Vivo
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                Promociones activas y platos recomendados preparados al instante.
-              </p>
-            </div>
-          </div>
-
-          {totalSlides > 1 && (
-            <div className="flex items-center gap-2 self-end sm:self-auto">
-              <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 tabular-nums mr-1">
-                {currentIndex + 1} / {totalSlides}
-              </span>
-              <button
-                type="button"
-                onClick={prevSlide}
-                aria-label="Slide anterior"
-                className="w-9 h-9 rounded-xl bg-white dark:bg-gray-900 hover:bg-[#fff7f7] dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] text-gray-600 dark:text-gray-200 hover:text-[#bf3742] flex items-center justify-center transition cursor-pointer shadow-2xs"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={nextSlide}
-                aria-label="Siguiente slide"
-                className="w-9 h-9 rounded-xl bg-white dark:bg-gray-900 hover:bg-[#fff7f7] dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] text-gray-600 dark:text-gray-200 hover:text-[#bf3742] flex items-center justify-center transition cursor-pointer shadow-2xs"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* BARRA DE PROGRESO DISCRETA */}
-        <div className="w-full flex items-center gap-1.5 mb-4">
-          {combinedEventos.map((evt, idx) => {
-            const isCurrent = idx === currentIndex;
-            const isPast = idx < currentIndex;
-            return (
-              <button
-                key={evt.idEvento || idx}
-                type="button"
-                onClick={() => goToSlide(idx)}
-                aria-label={`Ver oferta ${idx + 1}`}
-                className="flex-1 h-1.5 rounded-full overflow-hidden bg-gray-200/80 dark:bg-gray-800 transition-all cursor-pointer relative"
-              >
-                <div
-                  className={`h-full transition-all ${
-                    isCurrent
-                      ? "bg-[#d2414c] w-full"
-                      : isPast
-                      ? "bg-[#f6b9c0] dark:bg-rose-900/70 w-full"
-                      : "w-0"
-                  }`}
-                  style={{
-                    transitionDuration: isCurrent ? `${slideDuration}ms` : "200ms",
-                    transitionTimingFunction: "linear"
-                  }}
-                />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* CONTENEDOR PRINCIPAL EDITORIAL LIMPIO */}
+      {/* ═══ HERO CINEMATOGRÁFICO FULL-BLEED (Dark: Restaurante Oscuro Cálido · Light: Editorial Cálido con Ola Carmesí) ═══ */}
+      <div
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative w-full overflow-hidden bg-gradient-to-br from-[#fffaf6] via-[#fff5f4] to-[#fdeced] dark:from-[#120b0a] dark:via-[#160d0b] dark:to-[#0f0909]"
+      >
+        {/* Fondo Fotográfico Atmosférico de Restaurante Artesanal (Solo Modo Oscuro — Referencia Imagen 1) */}
+        <img
+          src="/images/hero-restaurant-dark.webp"
+          alt=""
+          aria-hidden="true"
+          fetchpriority="high"
+          loading="eager"
+          decoding="async"
+          className="hidden dark:block absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none opacity-95"
+        />
         <div
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-          className="relative"
+          aria-hidden="true"
+          className="hidden dark:block absolute inset-0 bg-gradient-to-r from-[#110a09]/88 via-[#160d0b]/58 to-[#120a09]/26 pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="hidden dark:block absolute inset-0 bg-gradient-to-t from-[#0e090a] via-transparent to-[#110a09]/35 pointer-events-none"
+        />
+
+        {/* Fondo Editorial con Ola Orgánica Carmesí y Marca de Agua (Solo Modo Claro — Referencia Imagen 2) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 620"
+          preserveAspectRatio="none"
+          className="dark:hidden absolute inset-0 w-full h-full pointer-events-none select-none"
         >
-          <div className="relative overflow-hidden rounded-3xl border border-gray-200/85 dark:border-gray-800 shadow-[0_6px_24px_-12px_rgba(28,25,26,0.08)] bg-white dark:bg-[#191c21]">
+          <defs>
+            <linearGradient id="chazinLightWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#c81d25" />
+              <stop offset="100%" stopColor="#9f141d" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M 520,620 C 620,470 760,390 930,305 C 1090,225 1210,70 1350,0 L 1440,0 L 1440,620 Z"
+            fill="url(#chazinLightWaveGrad)"
+            opacity="0.96"
+          />
+          <path
+            d="M 480,620 C 600,485 750,410 920,330 C 1095,248 1235,105 1440,25 L 1440,620 Z"
+            fill="#d92330"
+            opacity="0.22"
+          />
+        </svg>
+        {/* Silueta sutil de hamburguesa sobre la ola carmesí en Modo Claro */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="dark:hidden hidden lg:block absolute right-10 top-10 w-36 h-36 text-white/[0.14] pointer-events-none"
+        >
+          <path d="M22 52C22 33 40 24 60 24C80 24 98 33 98 52H22Z" />
+          <path d="M18 64C26 58 34 70 42 64C50 58 58 70 66 64C74 58 82 70 90 64C96 60 100 64 102 64" />
+          <rect x="20" y="72" width="80" height="12" rx="6" />
+          <path d="M24 90H96C96 98 88 102 60 102C32 102 24 98 24 90Z" />
+        </svg>
+        {/* Esfera suave cálida izquierda en Modo Claro */}
+        <div
+          aria-hidden="true"
+          className="dark:hidden absolute -top-20 -left-20 w-80 h-80 rounded-full bg-[#fde5e5]/55 blur-3xl pointer-events-none"
+        />
+
+        {/* Flechas Laterales Circulares de Navegación (Desktop/Tablet) */}
+        {totalSlides > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={prevSlide}
+              aria-label="Slide anterior"
+              className="hidden md:flex absolute left-3 lg:left-6 top-[43%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 dark:bg-black/45 hover:bg-white dark:hover:bg-black/70 backdrop-blur-md border border-gray-200/90 dark:border-white/20 text-gray-700 dark:text-white/90 hover:text-[#c81d25] dark:hover:text-white shadow-md items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={nextSlide}
+              aria-label="Siguiente slide"
+              className="hidden md:flex absolute right-3 lg:right-6 top-[43%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 dark:bg-black/45 hover:bg-white dark:hover:bg-black/70 backdrop-blur-md border border-gray-200/90 dark:border-white/20 text-gray-700 dark:text-white/90 hover:text-[#c81d25] dark:hover:text-white shadow-md items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </>
+        )}
+
+        {/* Slides del Carrusel */}
+        <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-14 lg:px-16 pt-7 sm:pt-10 lg:pt-12 pb-5">
+          <div className="overflow-hidden">
             <div
               className="flex transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
               style={{ transform: `translateX(-${currentIndex * 100}%)` }}
             >
               {combinedEventos.map((evt, idx) => {
-                const theme = THEMES[evt.theme] || THEMES.fire;
                 const prod = productos.find(
                   (p) => String(p.id || p.idProducto) === String(evt.idProducto)
                 );
@@ -557,179 +613,177 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                 const curPrice = evt.nuevoPrecio || (prod ? Number(prod.precio) : 20000);
                 const saveAmount = Math.max(0, origPrice - curPrice);
                 const savePct = origPrice > curPrice ? Math.round((saveAmount / origPrice) * 100) : Number(evt.descuento || 0);
-
-                const isRealUrl = (url) => typeof url === "string" && (url.startsWith("http") || url.startsWith("/"));
-                const cardImage =
-                  (isRealUrl(evt?.imagen) ? evt.imagen : null) ||
-                  (isRealUrl(prod?.imagen) ? prod.imagen : null) ||
-                  (evt.icono === "fries"
-                    ? "https://images.unsplash.com/photo-1576107232684-1279f3908594?w=800&auto=format&fit=crop&q=80"
-                    : evt.icono === "hotdog"
-                    ? "https://res.cloudinary.com/dckwtknmq/image/upload/f_auto,q_auto,w_800,c_limit/v1788993441/c9pne5jrmjv5po93xhhl.jpg"
-                    : "/hero-burger.webp");
+                const cardImage = resolveEventCardImage(evt, prod);
 
                 return (
                   <div
                     key={evt.idEvento || idx}
-                    className={`w-full shrink-0 relative bg-gradient-to-br ${theme.bg} text-gray-900 dark:text-white flex flex-col justify-between overflow-hidden`}
+                    className="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center"
                   >
-                    {/* Grid equilibrado 2 columnas */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                      {/* Columna Izquierda: Contenido limpio con máximo 2 etiquetas */}
-                      <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center gap-4 text-left">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-[#fff7f7] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/50">
-                            {evt.TagIcon && <evt.TagIcon size={13} className="shrink-0" />}
-                            <span>{evt.customTag || formatTipoEvento(evt.tipoEvento) || "Evento Activo"}</span>
-                          </span>
-
-                          {evt.fechaFin ? (() => {
-                            const evtTimeLeft = calculateCountdown(evt.fechaFin, currentTick);
-                            return (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#faf8f8] dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200/80 dark:border-gray-700 tabular-nums">
-                                <Clock className="w-3 h-3 text-[#d2414c] dark:text-rose-300" />
-                                {evtTimeLeft.expirado
-                                  ? "Finalizado"
-                                  : `${String(evtTimeLeft.dias).padStart(2, "0")}d ${String(evtTimeLeft.horas).padStart(2, "0")}h ${String(evtTimeLeft.minutos).padStart(2, "0")}m`}
-                              </span>
-                            );
-                          })() : null}
-
-                          {evt.rating && Number(evt.rating) > 0 && evt.totalResenas > 0 && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#faf8f8] dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-gray-700">
-                              <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                              <span>{Number(evt.rating).toFixed(1)} ({evt.totalResenas})</span>
-                            </span>
+                    {/* Columna Izquierda: Jerarquía Editorial de Oferta */}
+                    <div className="lg:col-span-6 space-y-4 sm:space-y-5 text-left">
+                      {/* Etiquetas superiores (máx. 2-3 limpias) */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-white/95 dark:bg-[#2b1113]/85 text-[#c81d25] dark:text-[#ff9aa0] border border-[#c81d25]/35 dark:border-[#e53945]/45 shadow-2xs backdrop-blur-xs">
+                          {evt.TagIcon ? (
+                            <evt.TagIcon size={13} className="shrink-0" />
+                          ) : (
+                            <Flame className="w-3.5 h-3.5 shrink-0" />
                           )}
-                        </div>
+                          <span>{evt.customTag || formatTipoEvento(evt.tipoEvento) || "Evento Activo"}</span>
+                        </span>
 
-                        <div className="space-y-2">
-                          <h3 className="text-2xl sm:text-3xl lg:text-[2rem] font-extrabold text-gray-900 dark:text-white tracking-tight leading-tight">
-                            {stripEmojis(evt.nombreEvento || evt.nombre)}
-                          </h3>
-                          <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed max-w-xl line-clamp-2 sm:line-clamp-3">
-                            {evt.descripcion && !/^(test|prueba|asdf)$/i.test(evt.descripcion.trim())
-                              ? evt.descripcion
-                              : "Disfruta de este plato seleccionado preparado con los ingredientes más frescos de la casa."}
-                          </p>
-                        </div>
-
-                        {parseEventoInsumos(evt).length > 0 && (
-                          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/50 max-w-full w-fit">
-                            <Gift className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                            <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-200 truncate">
-                              Incluye Topping Extra Gratis: {formatEventoToppingsText(evt)}
+                        {evt.fechaFin ? (() => {
+                          const evtTimeLeft = calculateCountdown(evt.fechaFin, currentTick);
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/85 dark:bg-white/[0.08] text-slate-600 dark:text-gray-200 border border-gray-200/80 dark:border-white/15 backdrop-blur-xs tabular-nums">
+                              <Clock className="w-3 h-3 text-[#c81d25] dark:text-[#ff767d]" />
+                              {evtTimeLeft.expirado
+                                ? "Finalizado"
+                                : `${String(evtTimeLeft.dias).padStart(2, "0")}d ${String(evtTimeLeft.horas).padStart(2, "0")}h ${String(evtTimeLeft.minutos).padStart(2, "0")}m`}
                             </span>
-                          </div>
+                          );
+                        })() : null}
+
+                        {evt.rating && Number(evt.rating) > 0 && evt.totalResenas > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/85 dark:bg-white/[0.08] text-slate-700 dark:text-gray-200 border border-gray-200/80 dark:border-white/15 backdrop-blur-xs">
+                            <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+                            <span>{Number(evt.rating).toFixed(1)} ({evt.totalResenas})</span>
+                          </span>
                         )}
-
-                        {/* Precio y CTA en bloque claro */}
-                        <div className="pt-1 flex flex-wrap items-center gap-4">
-                          <div className="flex items-baseline gap-2.5 flex-wrap">
-                            <div className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white flex items-baseline gap-1 tracking-tight tabular-nums">
-                              <span className="text-[#d2414c] dark:text-rose-300">$</span>
-                              <span>{Number(curPrice).toLocaleString("es-CO")}</span>
-                              <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 ml-0.5">COP</span>
-                            </div>
-                            {origPrice > curPrice && (
-                              <span className="text-sm font-medium text-gray-400 dark:text-gray-500 line-through tabular-nums">
-                                ${Number(origPrice).toLocaleString("es-CO")}
-                              </span>
-                            )}
-                            {saveAmount > 0 && (
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50">
-                                Ahorras ${Number(saveAmount).toLocaleString("es-CO")}
-                              </span>
-                            )}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
-                            className="px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 bg-[#d2414c] hover:bg-[#bf3742] text-white shadow-xs transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
-                          >
-                            <span>{evt.esProductoAleatorio ? "Pedir Ahora" : "Ver y Pedir Oferta"}</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </button>
-                        </div>
                       </div>
 
-                      {/* Columna Derecha: Fotografía protagonista amplia y limpia */}
-                      <div className="lg:col-span-5 p-4 sm:p-6 lg:p-7 bg-[#fff7f7]/70 dark:bg-[#221a1c]/60 border-t lg:border-t-0 lg:border-l border-gray-100 dark:border-gray-800 flex items-center justify-center">
-                        <div
-                          onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              onSelectEvento && onSelectEvento(evt, prod || evt.producto);
-                            }
-                          }}
-                          title={`Abrir ${stripEmojis(evt.nombreEvento || evt.nombre || "promoción")}`}
-                          className="relative w-full max-w-[380px] aspect-[16/11] rounded-2xl overflow-hidden bg-white dark:bg-gray-900 border border-gray-200/70 dark:border-gray-700/70 shadow-md cursor-pointer group"
-                        >
-                          <img
-                            src={getOptimizedImageUrl(cardImage, 640)}
-                            alt={evt.nombreEvento || "Plato Chazin Food"}
-                            width="380"
-                            height="261"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            loading={idx === 0 ? "eager" : "lazy"}
-                            fetchpriority={idx === 0 ? "high" : "low"}
-                            decoding="async"
-                            onError={(e) => {
-                              e.target.onerror = null;
-                              e.target.src = "/hero-burger.webp";
-                            }}
-                          />
+                      {/* Gran Título Editorial */}
+                      <div className="space-y-2.5">
+                        <h2 className="text-3xl sm:text-4xl lg:text-[2.85rem] font-black text-[#1b1f2a] dark:text-white tracking-tight leading-[1.08] drop-shadow-none dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
+                          {renderEditorialEventTitle(evt.nombreEvento || evt.nombre)}
+                        </h2>
+                        <p className="text-sm sm:text-[15px] text-slate-600 dark:text-gray-200/90 leading-relaxed max-w-xl line-clamp-3">
+                          {evt.descripcion && !/^(test|prueba|asdf)$/i.test(evt.descripcion.trim())
+                            ? evt.descripcion
+                            : "Disfruta de este plato seleccionado preparado con los ingredientes más frescos de la casa."}
+                        </p>
+                      </div>
 
-                          {savePct > 0 && (
-                            <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#d2414c] text-white text-xs font-bold shadow-sm">
-                              -{savePct}% OFF
-                            </span>
-                          )}
-
-                          <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-white/92 dark:bg-gray-900/90 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-gray-200/70 dark:border-gray-700/70 flex items-center justify-between text-xs">
-                            <span className="text-[11px] font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
-                              <ChefHat className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300" />
-                              Receta Chazin · {evt.tiempoPrep || "10-15 min"}
-                            </span>
-                            <span className="text-[10.5px] text-gray-500 dark:text-gray-400">{evt.calorias || "~650 kcal"}</span>
-                          </div>
+                      {parseEventoInsumos(evt).length > 0 && (
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-50/95 dark:bg-emerald-950/65 border border-emerald-200/90 dark:border-emerald-500/35 max-w-full w-fit backdrop-blur-xs">
+                          <Gift className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
+                          <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-200 truncate">
+                            Incluye Topping Extra Gratis: {formatEventoToppingsText(evt)}
+                          </span>
                         </div>
+                      )}
+
+                      {/* Fila de Precios + Badge de Ahorro (Referencia Imagen 1 & 2) */}
+                      <div className="flex items-center gap-3 flex-wrap pt-1">
+                        <div className="text-3xl sm:text-[2.25rem] font-black text-[#c81d25] dark:text-white flex items-baseline gap-1 tracking-tight tabular-nums leading-none">
+                          <span>${Number(curPrice).toLocaleString("es-CO")}</span>
+                          <span className="text-xs sm:text-sm font-bold text-[#c81d25]/80 dark:text-gray-300 ml-0.5">COP</span>
+                        </div>
+                        {origPrice > curPrice && (
+                          <span className="text-sm sm:text-base font-medium text-slate-400 dark:text-gray-400 line-through tabular-nums">
+                            ${Number(origPrice).toLocaleString("es-CO")}
+                          </span>
+                        )}
+                        {saveAmount > 0 && (
+                          <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#e3f7eb] dark:bg-emerald-950/75 text-[#147949] dark:text-emerald-300 border border-[#b7e8cc] dark:border-emerald-500/45 shadow-2xs">
+                            Ahorras ${Number(saveAmount).toLocaleString("es-CO")}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Botón CTA Principal Pill Carmesí */}
+                      <div className="pt-1 flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
+                          className="px-6 py-3 rounded-full font-bold text-sm inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#d92330] to-[#b81822] hover:from-[#c41c28] hover:to-[#9e131b] text-white shadow-[0_12px_28px_-6px_rgba(200,29,37,0.55)] transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                        >
+                          <ShoppingCart className="w-4 h-4 shrink-0" />
+                          <span>{evt.esProductoAleatorio ? "Pedir Ahora" : "Ver y Pedir Oferta"}</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </button>
+
+                        {totalSlides > 1 && (
+                          <div className="flex md:hidden items-center gap-1.5 ml-auto">
+                            <button
+                              type="button"
+                              onClick={prevSlide}
+                              aria-label="Slide anterior"
+                              className="w-9 h-9 rounded-full bg-white/90 dark:bg-white/10 border border-gray-200 dark:border-white/15 text-gray-700 dark:text-white flex items-center justify-center cursor-pointer"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={nextSlide}
+                              aria-label="Siguiente slide"
+                              className="w-9 h-9 rounded-full bg-white/90 dark:bg-white/10 border border-gray-200 dark:border-white/15 text-gray-700 dark:text-white flex items-center justify-center cursor-pointer"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    {/* Footer sutil del carrusel */}
-                    <div className="px-6 sm:px-8 lg:px-10 py-3 flex items-center justify-between gap-4 border-t border-gray-100 dark:border-gray-800 bg-[#faf8f8]/70 dark:bg-gray-900/60">
-                      <button
-                        type="button"
-                        onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
-                        className="text-xs font-semibold text-[#bf3742] dark:text-rose-300 hover:underline transition inline-flex items-center gap-1.5 cursor-pointer"
+                    {/* Columna Derecha: Fotografía Protagonista del Plato */}
+                    <div className="lg:col-span-6 flex flex-col items-center justify-center relative">
+                      {/* Trazos decorativos carmesí (Modo Claro — Referencia Imagen 2) */}
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 60 50"
+                        className="dark:hidden hidden sm:block absolute -top-5 left-6 lg:left-4 w-11 h-11 text-[#c81d25] pointer-events-none z-20"
                       >
-                        <span>Personalizar y agregar al carrito</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                        <path d="M12 36 L22 18" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+                        <path d="M27 30 L42 10" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+                        <path d="M38 38 L52 28" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+                      </svg>
 
-                      <div className="flex items-center justify-center gap-1">
-                        {combinedEventos.map((_, dotIdx) => (
-                          <button
-                            key={dotIdx}
-                            type="button"
-                            onClick={() => goToSlide(dotIdx)}
-                            className="p-1.5 flex items-center justify-center cursor-pointer"
-                            aria-label={`Diapositiva ${dotIdx + 1}`}
-                          >
-                            <span
-                              className={`h-1.5 rounded-full transition-all duration-300 block ${
-                                currentIndex === dotIdx
-                                  ? "w-6 bg-[#d2414c]"
-                                  : "w-1.5 bg-gray-300 dark:bg-gray-700 hover:bg-[#e5636b]"
-                              }`}
-                            />
-                          </button>
-                        ))}
+                      <div
+                        onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onSelectEvento && onSelectEvento(evt, prod || evt.producto);
+                          }
+                        }}
+                        title={`Abrir ${stripEmojis(evt.nombreEvento || evt.nombre || "promoción")}`}
+                        className="relative w-full max-w-[490px] aspect-[16/10] rounded-3xl overflow-hidden bg-[#191213] border-2 border-white/90 dark:border-white/15 shadow-[0_24px_54px_-16px_rgba(140,20,30,0.34)] dark:shadow-[0_28px_64px_-14px_rgba(0,0,0,0.88)] cursor-pointer group"
+                      >
+                        <img
+                          src={getOptimizedImageUrl(cardImage, 760)}
+                          alt={evt.nombreEvento || "Plato Chazin Food"}
+                          width="490"
+                          height="306"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading={idx === 0 ? "eager" : "lazy"}
+                          fetchpriority={idx === 0 ? "high" : "low"}
+                          decoding="async"
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = "/hero-burger.webp";
+                          }}
+                        />
+
+                        {/* Sutil viñeta cálida en la base de la foto */}
+                        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none" />
+
+                        {savePct > 0 && (
+                          <span className="absolute top-3.5 right-3.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#d92330] to-[#b81822] text-white text-xs font-extrabold shadow-lg shadow-[#c81d25]/40">
+                            -{savePct}% OFF
+                          </span>
+                        )}
+
+                        <div className="absolute bottom-3 left-3 right-3 bg-white/92 dark:bg-[#1a1213]/88 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/60 dark:border-white/15 flex items-center justify-between text-xs shadow-sm">
+                          <span className="text-[11px] font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
+                            <ChefHat className="w-3.5 h-3.5 text-[#c81d25] dark:text-[#ff767d]" />
+                            Receta Chazin · {evt.tiempoPrep || "10-15 min"}
+                          </span>
+                          <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-300">{evt.calorias || "~650 kcal"}</span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -737,72 +791,183 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
               })}
             </div>
           </div>
+
+          {/* Indicadores de paginación centrados (Referencia Imagen 1 & 2) */}
+          {totalSlides > 1 && (
+            <div className="mt-5 flex items-center justify-center gap-1.5">
+              {combinedEventos.map((_, dotIdx) => (
+                <button
+                  key={dotIdx}
+                  type="button"
+                  onClick={() => goToSlide(dotIdx)}
+                  className="p-1 flex items-center justify-center cursor-pointer"
+                  aria-label={`Diapositiva ${dotIdx + 1}`}
+                >
+                  <span
+                    className={`h-2 rounded-full transition-all duration-300 block ${
+                      currentIndex === dotIdx
+                        ? "w-6 bg-[#c81d25] dark:bg-[#e83844] shadow-[0_0_10px_rgba(232,56,68,0.55)]"
+                        : "w-2 bg-gray-300/90 dark:bg-white/35 hover:bg-[#e5636b]"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* DOCK INFERIOR: SELECTOR DE PÍLDORAS */}
-        {totalSlides > 1 && (
-          <div
-            ref={pillsRef}
-            onMouseDown={handlePillsMouseDown}
-            onMouseMove={handlePillsMouseMove}
-            onMouseUp={handlePillsMouseUp}
-            onMouseLeave={handlePillsMouseLeave}
-            className={`mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar touch-scroll-x py-1 select-none ${
-              isPillsDragging ? "cursor-grabbing" : "cursor-grab"
-            }`}
-            style={{ scrollBehavior: isPillsDragging ? "auto" : "smooth" }}
-          >
-            {combinedEventos.map((evt, idx) => {
-              const isSelected = idx === currentIndex;
-              const badgeConfig = getEventBadgeConfig(evt);
-              const BadgeIcon = badgeConfig?.Icon;
-              const cleanName = badgeConfig?.fullLabel || stripEmojis(evt.nombreEvento || evt.nombre || "");
-
-              return (
-                <button
-                  key={evt.idEvento || idx}
-                  type="button"
-                  onClick={() => {
-                    if (pillsHasDragged.current) return;
-                    if (isSelected) {
-                      const matchedProd = productos.find(
-                        (p) => String(p.id || p.idProducto) === String(evt.idProducto)
-                      );
-                      onSelectEvento?.(evt, matchedProd || evt.producto);
-                    } else {
-                      goToSlide(idx);
-                    }
-                  }}
-                  className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer border ${
-                    isSelected
-                      ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
-                      : "bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200/80 dark:border-gray-800 hover:border-[#fbdce0] hover:bg-[#fff7f7] dark:hover:bg-gray-800"
-                  }`}
-                >
-                  {BadgeIcon ? (
-                    <BadgeIcon size={14} stroke={2} className={isSelected ? "text-rose-100" : "text-[#d2414c] dark:text-rose-300"} />
-                  ) : (
-                    <FoodIcon name={evt.icono || "burger"} size={14} />
-                  )}
-                  <span className="truncate max-w-[160px] sm:max-w-[200px] whitespace-nowrap">{cleanName}</span>
-                  {Number(evt.descuento) > 0 && (
-                    <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
-                        isSelected
-                          ? "bg-white/20 text-white"
-                          : "bg-[#fff7f7] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/50"
-                      }`}
-                    >
-                      -{evt.descuento}%
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-            <div className="w-2 shrink-0 pointer-events-none" />
+        {/* ── Barra de Confianza Flotante / Glassmórfica (4 Pilares — Referencia Imagen 1 & 2) ── */}
+        <div className="relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pb-7 sm:pb-9">
+          <div className="bg-white/95 dark:bg-[#1c1311]/75 backdrop-blur-md border border-[#f2e2e2] dark:border-white/15 rounded-2xl shadow-[0_14px_34px_-14px_rgba(28,20,20,0.14)] dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.65)] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-gray-100 dark:divide-white/10">
+            {[
+              { Icon: Truck, title: "Envío rápido", sub: "En toda Medellín", iconColor: "text-[#c81d25] dark:text-[#ff9aa0]" },
+              { Icon: Leaf, title: "Ingredientes frescos", sub: "Calidad garantizada", iconColor: "text-emerald-600 dark:text-emerald-300" },
+              { Icon: Star, title: "Recetas de la casa", sub: "Sabor único", iconColor: "text-[#c81d25] dark:text-[#ff9aa0]" },
+              { Icon: CreditCard, title: "Pago seguro", sub: "Compra sin preocupaciones", iconColor: "text-[#c81d25] dark:text-[#ff9aa0]" }
+            ].map((item) => (
+              <div key={item.title} className="flex items-center justify-center sm:justify-start lg:justify-center gap-3 px-4 py-3.5 sm:py-4">
+                <div className="w-9 h-9 rounded-xl bg-[#fff5f5] dark:bg-white/[0.07] border border-[#f5d8d9] dark:border-white/10 flex items-center justify-center shrink-0">
+                  <item.Icon className={`w-4 h-4 ${item.iconColor}`} />
+                </div>
+                <div className="min-w-0 text-left">
+                  <p className="text-xs sm:text-[13px] font-bold text-[#1b1f2a] dark:text-white leading-tight truncate">
+                    {item.title}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-gray-300/80 truncate mt-0.5">
+                    {item.sub}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
-        )}
+        </div>
       </div>
+
+      {/* ═══ PROMOCIONES DESTACADAS — TARJETAS VISUALES CON FOTOGRAFÍA (Referencia Imagen 1 & 2) ═══ */}
+      {totalSlides > 1 && (
+        <div className="w-full bg-white dark:bg-[#0f0a0b] border-b border-[#f3e6e6] dark:border-white/[0.07] py-7 sm:py-8 transition-colors">
+          <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+              <div className="flex items-center gap-2.5">
+                {/* 3 destellos rojos editoriales (Referencia Imagen 1 & 2) */}
+                <svg aria-hidden="true" viewBox="0 0 28 28" className="w-6 h-6 text-[#c81d25] dark:text-[#f03e47] shrink-0">
+                  <path d="M10 4 L13 12" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                  <path d="M4 11 L11 16" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                  <path d="M4 21 L12 20" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                </svg>
+                <h3 className="text-xl sm:text-2xl font-black tracking-tight text-[#1b1f2a] dark:text-white">
+                  Promociones <span className="text-[#c81d25] dark:text-[#f03e47]">Destacadas</span>
+                </h3>
+              </div>
+
+              {onVerTodasPromos && (
+                <button
+                  type="button"
+                  onClick={onVerTodasPromos}
+                  className="text-xs sm:text-sm font-bold text-[#c81d25] dark:text-[#ff767d] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>Ver todas las promociones</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div
+              ref={pillsRef}
+              onMouseDown={handlePillsMouseDown}
+              onMouseMove={handlePillsMouseMove}
+              onMouseUp={handlePillsMouseUp}
+              onMouseLeave={handlePillsMouseLeave}
+              className={`flex items-stretch gap-4 overflow-x-auto no-scrollbar touch-scroll-x py-1.5 px-0.5 select-none ${
+                isPillsDragging ? "cursor-grabbing" : "cursor-grab"
+              }`}
+              style={{ scrollBehavior: isPillsDragging ? "auto" : "smooth" }}
+            >
+              {combinedEventos.map((evt, idx) => {
+                const isSelected = idx === currentIndex;
+                const badgeConfig = getEventBadgeConfig(evt);
+                const cleanName = badgeConfig?.fullLabel || stripEmojis(evt.nombreEvento || evt.nombre || "");
+                const matchedProd = productos.find(
+                  (p) => String(p.id || p.idProducto) === String(evt.idProducto)
+                );
+                const thumbImage = resolveEventCardImage(evt, matchedProd);
+                const origP = evt.precioOriginal || (matchedProd ? Number(matchedProd.precio) : 0);
+                const curP = evt.nuevoPrecio || (matchedProd ? Number(matchedProd.precio) : 0);
+                const pctBadge = origP > curP
+                  ? Math.round(((origP - curP) / origP) * 100)
+                  : Number(evt.descuento || 0);
+                const subLabel = stripEmojis(matchedProd?.nombre || formatTipoEvento(evt.tipoEvento) || "Edición Especial");
+
+                return (
+                  <button
+                    key={evt.idEvento || idx}
+                    type="button"
+                    onClick={() => {
+                      if (pillsHasDragged.current) return;
+                      if (isSelected) {
+                        onSelectEvento?.(evt, matchedProd || evt.producto);
+                      } else {
+                        goToSlide(idx);
+                      }
+                    }}
+                    className={`group relative shrink-0 w-[250px] sm:w-[276px] lg:w-[300px] rounded-2xl overflow-hidden text-left transition-all duration-250 cursor-pointer border flex flex-col bg-white dark:bg-[#191213] ${
+                      isSelected
+                        ? "border-[#c81d25] dark:border-[#e83844] ring-2 ring-[#c81d25]/35 dark:ring-[#e83844]/40 shadow-[0_12px_28px_-10px_rgba(200,29,37,0.35)] -translate-y-0.5"
+                        : "border-gray-200/85 dark:border-white/10 hover:border-[#e6a4a8] dark:hover:border-[#e83844]/50 shadow-[0_4px_14px_-6px_rgba(28,20,20,0.08)] dark:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.65)] hover:-translate-y-0.5"
+                    }`}
+                  >
+                    {/* Imagen de la promoción */}
+                    <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-[#1a1314]">
+                      <img
+                        src={getOptimizedImageUrl(thumbImage, 420)}
+                        alt={cleanName}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = "/hero-burger.webp";
+                        }}
+                      />
+                      {/* En Modo Oscuro: overlay cinematográfico integrado (Referencia Imagen 1) */}
+                      <div className="hidden dark:block absolute inset-0 bg-gradient-to-t from-[#140e0f] via-[#140e0f]/35 to-transparent pointer-events-none" />
+                      {pctBadge > 0 && (
+                        <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#d92330] to-[#b81822] text-white text-[11px] font-extrabold shadow-md">
+                          -{pctBadge}%
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Pie informativo de la tarjeta */}
+                    <div className="p-3.5 flex-1 flex flex-col justify-between gap-1 bg-white dark:bg-[#181112]">
+                      <p className="text-sm font-extrabold text-[#1b1f2a] dark:text-white leading-snug line-clamp-1 group-hover:text-[#c81d25] dark:group-hover:text-[#ff767d] transition-colors">
+                        {cleanName}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-gray-300/80 line-clamp-1">
+                        {subLabel}
+                      </p>
+                      <div className="pt-1 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="inline-flex items-center gap-1 text-slate-500 dark:text-gray-400 font-medium truncate">
+                          <Calendar className="w-3 h-3 text-[#c81d25] dark:text-[#ff767d] shrink-0" />
+                          <span className="truncate">
+                            {evt.customTag || "Oferta activa"}
+                          </span>
+                        </span>
+                        {curP > 0 && (
+                          <span className="font-extrabold text-[#c81d25] dark:text-[#ff8a92] tabular-nums shrink-0">
+                            ${Number(curP).toLocaleString("es-CO")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+              <div className="w-2 shrink-0 pointer-events-none" />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

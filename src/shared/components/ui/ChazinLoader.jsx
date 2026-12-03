@@ -130,7 +130,7 @@ export const ChazinLoader = ({
     >
       {/* Contenedor del Slime con Animación Física de Salto */}
       <div className="chazin-slime-actor relative cursor-pointer select-none" title="Chazin Food">
-        <div className={`${sizeConfig.logoSize} filter drop-shadow-[0_12px_22px_rgba(229,99,107,0.26)]`}>
+        <div className={`${sizeConfig.logoSize} filter drop-shadow-[0_12px_24px_rgba(200,29,37,0.30)] dark:drop-shadow-[0_14px_26px_rgba(232,56,68,0.36)]`}>
           {/* SVG Vectorial 100% Transparente */}
           <svg viewBox="0 0 500 500" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -148,7 +148,7 @@ export const ChazinLoader = ({
               height="450"
               rx="92"
               fill="none"
-              stroke="var(--chazin-red, #e5636b)"
+              stroke="var(--chazin-red, #c81d25)"
               strokeWidth="26"
               strokeLinejoin="round"
             />
@@ -158,7 +158,7 @@ export const ChazinLoader = ({
               <text
                 x="0"
                 y="-12"
-                fill="var(--chazin-red, #e5636b)"
+                fill="var(--chazin-red, #c81d25)"
                 fontFamily="'Satisfy', cursive"
                 fontSize="84"
                 fontWeight="bold"
@@ -167,11 +167,11 @@ export const ChazinLoader = ({
               >
                 Chazin
               </text>
-              <path d="M -75 2 C -30 -12, 45 -12, 85 10 C 50 2, -40 2, -75 2 Z" fill="var(--chazin-red, #e5636b)" />
+              <path d="M -75 2 C -30 -12, 45 -12, 85 10 C 50 2, -40 2, -75 2 Z" fill="var(--chazin-red, #c81d25)" />
               <text
                 x="0"
                 y="78"
-                fill="var(--chazin-red, #e5636b)"
+                fill="var(--chazin-red, #c81d25)"
                 fontFamily="'Satisfy', cursive"
                 fontSize="86"
                 fontWeight="bold"
@@ -186,7 +186,7 @@ export const ChazinLoader = ({
             <path
               d="M 85 275 C 35 275, 35 405, 85 405 C 140 405, 185 375, 250 375 C 315 375, 360 405, 415 405 C 465 405, 465 275, 415 275 C 345 275, 315 275, 250 275 C 185 275, 155 275, 85 275 Z"
               fill="none"
-              stroke="var(--chazin-red, #e5636b)"
+              stroke="var(--chazin-red, #c81d25)"
               strokeWidth="24"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -194,14 +194,14 @@ export const ChazinLoader = ({
 
             {/* Elemento Izquierdo: Cuenco + Tapa con corte transparente */}
             <g>
-              <rect x="94" y="302" width="115" height="24" rx="12" fill="var(--chazin-red, #e5636b)" mask={`url(#${maskId})`} />
-              <path d="M 100 338 L 202 338 C 202 390, 100 390, 100 338 Z" fill="var(--chazin-red, #e5636b)" />
+              <rect x="94" y="302" width="115" height="24" rx="12" fill="var(--chazin-red, #c81d25)" mask={`url(#${maskId})`} />
+              <path d="M 100 338 L 202 338 C 202 390, 100 390, 100 338 Z" fill="var(--chazin-red, #c81d25)" />
             </g>
 
             {/* Elemento Derecho: Cuenco + Tapa */}
             <g>
-              <rect x="291" y="302" width="115" height="24" rx="12" fill="var(--chazin-red, #e5636b)" />
-              <path d="M 298 338 L 400 338 C 400 390, 298 390, 298 338 Z" fill="var(--chazin-red, #e5636b)" />
+              <rect x="291" y="302" width="115" height="24" rx="12" fill="var(--chazin-red, #c81d25)" />
+              <path d="M 298 338 L 400 338 C 400 390, 298 390, 298 338 Z" fill="var(--chazin-red, #c81d25)" />
             </g>
           </svg>
         </div>
@@ -223,13 +223,13 @@ export const ChazinLoader = ({
         <div className="flex flex-col items-center gap-1.5 w-full">
           {text && (
             <p
-              className={`${sizeConfig.textClass} font-semibold uppercase text-gray-500 dark:text-[#8a8b94] select-none text-center`}
+              className={`${sizeConfig.textClass} font-semibold uppercase text-gray-500 dark:text-[#a89a9c] select-none text-center`}
             >
               {text}
             </p>
           )}
-          <div className={`relative ${sizeConfig.barWidth} bg-[#feeff0] dark:bg-[#27282d] rounded-full overflow-hidden`}>
-            <div className="chazin-loading-runner absolute top-0 bottom-0 bg-[#e5636b] dark:bg-[#ee8a94] rounded-full shadow-[0_0_8px_rgba(229,99,107,0.55)]" />
+          <div className={`relative ${sizeConfig.barWidth} bg-[#fce9ea] dark:bg-[#2a1c1e] rounded-full overflow-hidden`}>
+            <div className="chazin-loading-runner absolute top-0 bottom-0 bg-[#c81d25] dark:bg-[#e83844] rounded-full shadow-[0_0_10px_rgba(200,29,37,0.6)] dark:shadow-[0_0_10px_rgba(232,56,68,0.7)]" />
           </div>
         </div>
       )}
@@ -240,7 +240,7 @@ export const ChazinLoader = ({
   if (fullScreen) {
     return (
       <div
-        className="fixed inset-0 z-[9999] flex flex-col items-center justify-center select-none bg-white/95 dark:bg-[#0e0e12]/95 backdrop-blur-md transition-colors duration-300 p-4"
+        className="fixed inset-0 z-[9999] flex flex-col items-center justify-center select-none bg-[#fffbfa]/96 dark:bg-[#110b0c]/96 backdrop-blur-md transition-colors duration-300 p-4"
         role="status"
         aria-label={text || "Cargando"}
       >
