@@ -292,6 +292,7 @@ export function CocineroDashboard() {
   const [loadingReceta, setLoadingReceta] = useState(false);
   const [ordenDetalleId, setOrdenDetalleId] = useState(null);
   const [ordenDetalleFallback, setOrdenDetalleFallback] = useState(null);
+  const [ordenDetalleDishIdx, setOrdenDetalleDishIdx] = useState(null);
 
   // Reloj vivo cada segundo (alimenta cronómetros MM:SS y reloj de cabecera)
   useEffect(() => {
@@ -747,10 +748,26 @@ export function CocineroDashboard() {
     setRecetaDrawerOpen(false);
   }, []);
 
-  const handleOpenDetalle = useCallback((pedido) => {
+  const handleOpenDetalle = useCallback((pedido, initialIdx = null) => {
     setOrdenDetalleId(pedido.id || pedido.idVenta);
     setOrdenDetalleFallback(pedido);
+    setOrdenDetalleDishIdx(initialIdx);
   }, []);
+
+  // 1 solo clic desde cualquier comanda (botón ojo o botón receta de un plato):
+  // abre el modal todo-en-uno con comanda + gramajes + receta paso a paso del plato seleccionado.
+  const handleOpenOrderDishRecipe = useCallback(
+    (pedido, producto) => {
+      if (pedido) {
+        const list = Array.isArray(pedido.productos) ? pedido.productos : [];
+        const matchIdx = list.indexOf(producto);
+        handleOpenDetalle(pedido, matchIdx >= 0 ? matchIdx : 0);
+        return;
+      }
+      verReceta(null, producto);
+    },
+    [handleOpenDetalle, verReceta]
+  );
 
   const activeDetalleOrden = useMemo(() => {
     if (!ordenDetalleId) return null;
@@ -1291,7 +1308,7 @@ export function CocineroDashboard() {
           <HistorialComandasLista
             pedidos={pedidosHistorial}
             onReabrir={handleReabrirComanda}
-            onVerReceta={verReceta}
+            onVerReceta={handleOpenOrderDishRecipe}
             onVerDetalle={handleOpenDetalle}
             onVolverAlTablero={() => handleSwitchVista("tablero")}
             isLoading={loading}
@@ -1490,7 +1507,7 @@ export function CocineroDashboard() {
                               onCambiarEstado={cambiarEstado}
                               onDespachar={despacharOrden}
                               onVerDetalle={handleOpenDetalle}
-                              onVerReceta={verReceta}
+                              onVerReceta={handleOpenOrderDishRecipe}
                               filtroProductoBatchKey={filtroProductoBatch?.key || null}
                               hideDrinksInCard={soloCocinaCaliente}
                               isFading={Boolean(fadingOrders[orderId])}
@@ -1561,7 +1578,7 @@ export function CocineroDashboard() {
         </div>
       )}
 
-      {/* ── MODAL PANORÁMICO DE COMANDA PARA COCINA (SIN SCROLL, 1 SOLO VISTAZO) ── */}
+      {/* ── MODAL PANORÁMICO TODO-EN-UNO (COMANDA + GRAMAJES + RECETA PASO A PASO EN 1 CLIC) ── */}
       {activeDetalleOrden && (
         <Suspense fallback={null}>
           <VerOrdenModal
@@ -1569,20 +1586,27 @@ export function CocineroDashboard() {
             onClose={() => {
               setOrdenDetalleId(null);
               setOrdenDetalleFallback(null);
+              setOrdenDetalleDishIdx(null);
             }}
             orden={activeDetalleOrden}
+            initialSelectedIdx={ordenDetalleDishIdx}
+            checkedItemsMap={
+              checkedItemsByOrder[String(activeDetalleOrden.id || activeDetalleOrden.idVenta)] || {}
+            }
+            onToggleItemCheck={handleToggleItemCheck}
             kitchenMode={true}
             disableEscape={recetaDrawerOpen}
-            onVerReceta={(prod) => verReceta(activeDetalleOrden, prod)}
             onCambiarEstado={(id, nuevoEstado) => {
               cambiarEstado(id, nuevoEstado, { oneTap: true });
               setOrdenDetalleId(null);
               setOrdenDetalleFallback(null);
+              setOrdenDetalleDishIdx(null);
             }}
             onDespachar={(id) => {
               despacharOrden(id);
               setOrdenDetalleId(null);
               setOrdenDetalleFallback(null);
+              setOrdenDetalleDishIdx(null);
             }}
           />
         </Suspense>

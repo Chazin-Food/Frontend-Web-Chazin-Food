@@ -614,12 +614,12 @@ export function KdsOrderCard({
             </>
           )}
 
-          {/* Botones rápidos secundarios: Detalle completo & Imprimir en 1 toque (área táctil amplia) */}
+          {/* Botones rápidos secundarios: Detalle completo (comanda + receta + gramajes) & Imprimir en 1 toque */}
           <button
             type="button"
             onClick={() => onVerDetalle(pedido)}
-            title="Ver detalle completo e insumos"
-            aria-label={`Ver detalle completo de ${pedido.codigo || orderId}`}
+            title="Ver comanda, receta y gramajes en 1 clic"
+            aria-label={`Ver comanda, receta y gramajes de ${pedido.codigo || orderId}`}
             className="min-h-[46px] min-w-[46px] bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <Eye className="w-4.5 h-4.5" />
