@@ -23,7 +23,10 @@ import {
   UtensilsCrossed,
   ChefHat,
   RefreshCw,
-  ChevronRight
+  ChevronRight,
+  ChevronLeft,
+  Search,
+  ListChecks
 } from "lucide-react";
 import { parseKitchenOrderNotes } from "@/shared/utils/orderUtils";
 import { EventoTag } from "@/shared/components/ui/FoodIcon";
@@ -40,7 +43,8 @@ import {
   cleanKitchenItemNote,
   extractRemovedIngredients,
   normalizeKitchenAdditions,
-  resolveOrderChannelInfo
+  resolveOrderChannelInfo,
+  buildOrderMiseEnPlaceSummary
 } from "@/features/cocinero/utils/kdsUtils";
 
 function normalizeShortClock(str) {
@@ -90,31 +94,67 @@ export function VerOrdenModal({
     return productos.reduce((sum, p) => sum + (Number(p.cantidad) || 1), 0) || orden?.cantidad || 1;
   }, [productos, orden]);
 
-  // Separar platos de cocina caliente de bebidas para empaque
-  const { hotEntries, drinkEntries, excludedDishesCount } = useMemo(() => {
+  // Precomputar metadatos normalizados de cada línea (evita recálculos y facilita filtros de pedidos masivos)
+  const { hotEntries, drinkEntries, excludedDishesCount, alertDishesCount } = useMemo(() => {
     const hot = [];
     const drinks = [];
     let exclCount = 0;
+    let alertCount = 0;
 
     productos.forEach((prod, idx) => {
       const removed = extractRemovedIngredients(prod);
+      const { baseName, variantLabel } = parseKdsProductName(prod);
+      const itemAdds = normalizeKitchenAdditions(prod.adiciones);
+      const rawObs = prod.observaciones || prod.observacion || prod.especificaciones || prod.nota || "";
+      const itemObs = cleanKitchenItemNote(rawObs, {
+        productName: baseName,
+        removedIngredients: removed
+      });
+      const variantChanges = Array.isArray(prod.varianteCambios) ? prod.varianteCambios : [];
+      const hasAlerts = Boolean(
+        removed.length > 0 || itemAdds.length > 0 || itemObs || variantChanges.length > 0 || variantLabel
+      );
+
       if (removed.length > 0) exclCount += 1;
-      const entry = { prod, idx, removed };
+
+      const entry = {
+        prod,
+        idx,
+        baseName,
+        variantLabel,
+        removed,
+        itemAdds,
+        rawObs,
+        itemObs,
+        variantChanges,
+        hasAlerts
+      };
+
       if (isKitchenDrinkItem(prod)) {
         drinks.push(entry);
       } else {
+        if (hasAlerts) alertCount += 1;
         hot.push(entry);
       }
     });
 
-    return { hotEntries: hot, drinkEntries: drinks, excludedDishesCount: exclCount };
+    return {
+      hotEntries: hot,
+      drinkEntries: drinks,
+      excludedDishesCount: exclCount,
+      alertDishesCount: alertCount
+    };
   }, [productos]);
 
-  // Estado del platillo activo (1 solo clic muestra comanda + gramajes + receta paso a paso)
+  // Estado del workspace unificado (1 solo clic)
+  const [activeTab, setActiveTab] = useState("platos"); // "platos" | "mise"
   const [selectedHotIdx, setSelectedHotIdx] = useState(null);
+  const [railFilter, setRailFilter] = useState("todos"); // "todos" | "pendientes" | "alertas"
+  const [railSearch, setRailSearch] = useState("");
   const [localPreparados, setLocalPreparados] = useState({});
   const [scaleByQty, setScaleByQty] = useState(false);
   const [checkedStepsByDish, setCheckedStepsByDish] = useState({});
+  const [checkedMiseMap, setCheckedMiseMap] = useState({});
   const [hydratedRecetas, setHydratedRecetas] = useState({});
   const [loadingRecetaKey, setLoadingRecetaKey] = useState(null);
   const fetchedKeysRef = useRef(new Set());
@@ -122,25 +162,26 @@ export function VerOrdenModal({
   const orderId = orden?.id || orden?.idVenta;
   const orderIdentity = `${orderId || ""}-${productos.length}`;
 
-  // Sincronizar platillo inicial al abrir o cambiar de comanda
   useEffect(() => {
     if (!isOpen || !orden) return;
     const requestedHot =
       initialSelectedIdx !== null && initialSelectedIdx !== undefined
         ? hotEntries.find((e) => e.idx === initialSelectedIdx)
         : null;
+    setActiveTab("platos");
     setSelectedHotIdx(requestedHot ? requestedHot.idx : (hotEntries[0]?.idx ?? null));
+    setRailFilter("todos");
+    setRailSearch("");
     setLocalPreparados({});
     setScaleByQty(false);
     setCheckedStepsByDish({});
+    setCheckedMiseMap({});
   }, [isOpen, orderIdentity, initialSelectedIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Reset de escala por cantidad al cambiar de platillo dentro de la misma comanda
   useEffect(() => {
     setScaleByQty(false);
   }, [selectedHotIdx]);
 
-  // Cerrar con Escape
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && isOpen && !disableEscape) {
@@ -243,6 +284,43 @@ export function VerOrdenModal({
     };
   }, [isOpen, activeEntry, activeProd, activeKey]);
 
+  const isExternalChecklist = Boolean(checkedItemsMap && onToggleItemCheck);
+  const effectiveCheckedMap = isExternalChecklist ? checkedItemsMap : localPreparados;
+
+  // Filtrado inteligente del carril izquierdo en pedidos grandes
+  const filteredHotEntries = useMemo(() => {
+    const q = railSearch.trim().toLowerCase();
+    return hotEntries.filter((entry) => {
+      if (railFilter === "pendientes" && effectiveCheckedMap[entry.idx]) return false;
+      if (railFilter === "alertas" && !entry.hasAlerts) return false;
+      if (q) {
+        const hay = [
+          entry.baseName,
+          entry.variantLabel,
+          entry.itemObs,
+          ...entry.removed,
+          ...entry.itemAdds.map((a) => a.name),
+          ...entry.variantChanges.map((v) => v.texto || v.insumoNombre || "")
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [hotEntries, railFilter, railSearch, effectiveCheckedMap]);
+
+  // Resumen consolidado de Mise & Place de TODA la comanda (insumos + adiciones + exclusiones + notas + bebidas)
+  const miseSummary = useMemo(() => {
+    return buildOrderMiseEnPlaceSummary(productos, (prod, idx) => {
+      const k = getProductKey(prod, idx);
+      if (Array.isArray(prod.receta?.ingredientes) && prod.receta.ingredientes.length > 0) {
+        return prod.receta;
+      }
+      return hydratedRecetas[k] || prod.receta;
+    });
+  }, [productos, hydratedRecetas]);
+
   if (!isOpen || !orden) return null;
 
   const orderCode = orden.codigo || `OP-${String(orderId || 0).padStart(4, "0")}`;
@@ -251,9 +329,6 @@ export function VerOrdenModal({
   const isPreparando =
     orden.estado === "En Preparación" || orden.estadoEntrega === "PREPARANDO";
   const isListo = orden.estado === "Listo" || orden.estadoEntrega === "LISTO";
-
-  const isExternalChecklist = Boolean(checkedItemsMap && onToggleItemCheck);
-  const effectiveCheckedMap = isExternalChecklist ? checkedItemsMap : localPreparados;
 
   const togglePreparado = (idx, e) => {
     e?.stopPropagation();
@@ -266,6 +341,7 @@ export function VerOrdenModal({
 
   const listosCount = productos.reduce((acc, _, idx) => acc + (effectiveCheckedMap[idx] ? 1 : 0), 0);
   const allMarked = productos.length > 0 && listosCount === productos.length;
+  const pendingHotCount = hotEntries.reduce((acc, e) => acc + (effectiveCheckedMap[e.idx] ? 0 : 1), 0);
 
   const toggleMarkAll = () => {
     if (isExternalChecklist) {
@@ -294,6 +370,8 @@ export function VerOrdenModal({
 
   const isSingleHotDish = hotEntries.length === 1;
   const isMultiHotDish = hotEntries.length > 1;
+  const showOrderTabs = productos.length >= 2 && hotEntries.length >= 1;
+
   const modalMaxWidthClass =
     hotEntries.length === 0
       ? "max-w-3xl w-[94vw]"
@@ -301,25 +379,31 @@ export function VerOrdenModal({
         ? "max-w-[1260px] w-[96vw]"
         : "max-w-[1440px] w-[97vw]";
 
-  // Datos consolidados del platillo actualmente visible (gramajes + pasos + estándar + personalizaciones)
+  const activeHotPosition = activeEntry ? hotEntries.findIndex((e) => e.idx === activeEntry.idx) : -1;
+
+  const goToAdjacentDish = (delta) => {
+    if (hotEntries.length <= 1 || activeHotPosition < 0) return;
+    const nextPos = (activeHotPosition + delta + hotEntries.length) % hotEntries.length;
+    setSelectedHotIdx(hotEntries[nextPos].idx);
+  };
+
+  const jumpToDish = (idx) => {
+    setSelectedHotIdx(idx);
+    setActiveTab("platos");
+  };
+
+  // Renderizado del workspace completo del platillo seleccionado (organizado para casos simples Y extremos)
   const renderActiveDishWorkspace = () => {
     if (!activeEntry || !activeProd) return null;
 
-    const { prod, idx, removed } = activeEntry;
+    const { prod, idx, baseName, variantLabel, removed, itemAdds, rawObs, itemObs, variantChanges } =
+      activeEntry;
     const qty = Math.max(1, Number(prod.cantidad) || 1);
-    const { baseName, variantLabel } = parseKdsProductName(prod);
-    const itemAdds = normalizeKitchenAdditions(prod.adiciones);
-    const rawObs = prod.observaciones || prod.observacion || prod.especificaciones || prod.nota || "";
-    const itemObs = cleanKitchenItemNote(rawObs, {
-      productName: baseName,
-      removedIngredients: removed
-    });
     const isPromo2x1 = Boolean(
       prod.isPromo2x1 ||
         /2\s*[x×]\s*1/i.test(String(prod.nombre || "")) ||
         /2\s*[x×]\s*1/i.test(String(rawObs || ""))
     );
-    const variantChanges = Array.isArray(prod.varianteCambios) ? prod.varianteCambios : [];
     const isDone = Boolean(effectiveCheckedMap[idx]);
 
     const fallbackData = hydratedRecetas[activeKey];
@@ -366,9 +450,14 @@ export function VerOrdenModal({
       setCheckedStepsByDish((prev) => ({ ...prev, [idx]: {} }));
     };
 
-    const hasDishAlerts = Boolean(
-      removed.length > 0 || itemAdds.length > 0 || itemObs || variantChanges.length > 0
+    const hasStructuredCustomizations = Boolean(
+      removed.length > 0 || itemAdds.length > 0 || variantChanges.length > 0 || itemObs
     );
+
+    const activeCustomizationBlocksCount =
+      (removed.length > 0 ? 1 : 0) +
+      (itemAdds.length > 0 ? 1 : 0) +
+      (variantChanges.length > 0 ? 1 : 0);
 
     const useTwoColIngredients = isSingleHotDish
       ? ingredientesList.length >= 7
@@ -377,9 +466,9 @@ export function VerOrdenModal({
 
     return (
       <div className="space-y-3.5 min-w-0">
-        {/* Cabecera compacta del platillo activo + botón directo Marcar armado + alertas críticas */}
+        {/* Cabecera del platillo activo + navegación Anterior/Siguiente + Personalizaciones estructuradas */}
         <div
-          className={`rounded-2xl border p-3.5 sm:px-4 transition-colors shadow-2xs space-y-2.5 ${
+          className={`rounded-2xl border p-3.5 sm:px-4 transition-colors shadow-2xs space-y-3 ${
             isDone
               ? "bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800"
               : removed.length > 0
@@ -461,60 +550,139 @@ export function VerOrdenModal({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={(e) => togglePreparado(idx, e)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
-                isDone
-                  ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700"
-                  : "bg-[#faf8f8] dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
-              }`}
-            >
-              <Check className="w-3.5 h-3.5 stroke-[2.75]" />
-              <span>{isDone ? "Armado" : "Marcar armado"}</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isMultiHotDish && (
+                <div className="inline-flex items-center bg-slate-100 dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 rounded-xl p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => goToAdjacentDish(-1)}
+                    aria-label="Platillo anterior"
+                    title="Platillo anterior"
+                    className="p-1 rounded-lg text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 cursor-pointer transition"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="px-1.5 tabular-nums text-slate-700 dark:text-gray-200">
+                    {activeHotPosition + 1}/{hotEntries.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goToAdjacentDish(1)}
+                    aria-label="Siguiente platillo"
+                    title="Siguiente platillo"
+                    className="p-1 rounded-lg text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 cursor-pointer transition"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={(e) => togglePreparado(idx, e)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
+                  isDone
+                    ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700"
+                    : "bg-[#faf8f8] dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
+                }`}
+              >
+                <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                <span>{isDone ? "Armado" : "Marcar armado"}</span>
+              </button>
+            </div>
           </div>
 
-          {/* Alertas de personalización del platillo (exclusiones SIN, adiciones, variante, nota de cocción) */}
-          {hasDishAlerts && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 dark:border-gray-800">
-              {removed.map((rem, rIdx) => (
-                <span
-                  key={`rem-${rIdx}`}
-                  className="px-2.5 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-black uppercase tracking-tight inline-flex items-center gap-1 shadow-2xs"
+          {/* Personalizaciones organizadas por categoría (Mise & Place · Adiciones · Variante · Observación) */}
+          {hasStructuredCustomizations && (
+            <div className="pt-2.5 border-t border-gray-100 dark:border-gray-800 space-y-2">
+              {activeCustomizationBlocksCount > 0 && (
+                <div
+                  className={`grid gap-2 ${
+                    activeCustomizationBlocksCount >= 3
+                      ? "grid-cols-1 md:grid-cols-3"
+                      : activeCustomizationBlocksCount === 2
+                        ? "grid-cols-1 md:grid-cols-2"
+                        : "grid-cols-1"
+                  }`}
                 >
-                  <Ban className="w-3 h-3 shrink-0 stroke-[2.5]" />
-                  <span>SIN {rem}</span>
-                </span>
-              ))}
+                  {/* Bloque 1: Mise & Place — Exclusiones (SIN ...) */}
+                  {removed.length > 0 && (
+                    <div className="rounded-xl bg-red-50/90 dark:bg-red-950/35 border border-red-200/90 dark:border-red-900/60 p-2.5 space-y-1.5">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-red-700 dark:text-red-300 flex items-center gap-1">
+                        <Ban className="w-3.5 h-3.5 shrink-0" />
+                        <span>Mise &amp; Place · Omitir ({removed.length})</span>
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {removed.map((rem, rIdx) => (
+                          <span
+                            key={`rem-${rIdx}`}
+                            className="px-2 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-black uppercase tracking-tight inline-flex items-center gap-1 shadow-2xs"
+                          >
+                            <span>SIN {rem}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-              {itemAdds.map((ad, aIdx) => (
-                <span
-                  key={`add-${aIdx}`}
-                  className="px-2.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 text-[11px] font-extrabold inline-flex items-center gap-1"
-                >
-                  <Plus className="w-3 h-3 shrink-0 stroke-[3]" />
-                  <span>
-                    {ad.qty > 1 ? `${ad.qty}× ` : ""}
-                    {ad.name}
-                  </span>
-                </span>
-              ))}
+                  {/* Bloque 2: Adiciones Extra */}
+                  {itemAdds.length > 0 && (
+                    <div className="rounded-xl bg-emerald-50/90 dark:bg-emerald-950/30 border border-emerald-200/90 dark:border-emerald-900/60 p-2.5 space-y-1.5">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                        <Plus className="w-3.5 h-3.5 shrink-0 stroke-[2.75]" />
+                        <span>Adiciones Extra ({itemAdds.length})</span>
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {itemAdds.map((ad, aIdx) => (
+                          <span
+                            key={`add-${aIdx}`}
+                            className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-900 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 text-[11px] font-extrabold inline-flex items-center gap-1"
+                          >
+                            <Plus className="w-3 h-3 shrink-0 stroke-[3] text-emerald-600" />
+                            <span>
+                              {ad.qty > 1 ? `${ad.qty}× ` : ""}
+                              {ad.name}
+                              {qty > 1 ? ` (×${qty} = ${ad.qty * qty})` : ""}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-              {variantChanges.map((c, cIdx) => (
-                <span
-                  key={`var-${cIdx}`}
-                  className="px-2.5 py-0.5 rounded-md bg-[#fff7f7] dark:bg-rose-950/40 border border-[#fbdce0] dark:border-rose-800/60 text-[#bf3742] dark:text-rose-200 text-[11px] font-semibold"
-                >
-                  {formatInlineKitchenUnits(c.texto || c.insumoNombre)}
-                </span>
-              ))}
+                  {/* Bloque 3: Ajustes de Variante */}
+                  {variantChanges.length > 0 && (
+                    <div className="rounded-xl bg-[#fff7f7] dark:bg-rose-950/30 border border-[#fbdce0] dark:border-rose-900/60 p-2.5 space-y-1.5">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-[#bf3742] dark:text-rose-300 flex items-center gap-1">
+                        <Layers className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ajustes de Variante ({variantChanges.length})</span>
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {variantChanges.map((c, cIdx) => (
+                          <span
+                            key={`var-${cIdx}`}
+                            className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-900 border border-[#fbdce0] dark:border-rose-800/70 text-[#bf3742] dark:text-rose-200 text-[11px] font-bold"
+                          >
+                            {formatInlineKitchenUnits(c.texto || c.insumoNombre)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
+              {/* Bloque 4: Observación dedicada para cocina (soporta textos largos sin romper diseño) */}
               {itemObs && (
-                <span className="px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100 text-xs font-black inline-flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
-                  <span>{itemObs}</span>
-                </span>
+                <div className="rounded-xl bg-amber-50/95 dark:bg-amber-950/45 border border-amber-300/90 dark:border-amber-800/70 px-3 py-2 text-amber-950 dark:text-amber-100 text-xs flex items-start gap-2 leading-relaxed">
+                  <FileText className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 break-words">
+                    <span className="font-black uppercase text-[10.5px] tracking-wider text-amber-800 dark:text-amber-300 mr-1.5">
+                      Observación:
+                    </span>
+                    <span className="font-bold">{itemObs}</span>
+                  </div>
+                </div>
               )}
             </div>
           )}
@@ -648,7 +816,7 @@ export function VerOrdenModal({
                     <Flame className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                     <span>Estándar de Cocción y Emplatado</span>
                   </h5>
-                  <p className="font-medium">{cleanSpecs}</p>
+                  <p className="font-medium break-words">{cleanSpecs}</p>
                 </section>
               )}
             </div>
@@ -715,7 +883,7 @@ export function VerOrdenModal({
                             {isStepDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : sIdx + 1}
                           </span>
                           <span
-                            className={`text-xs sm:text-[13.5px] font-medium leading-relaxed ${
+                            className={`text-xs sm:text-[13.5px] font-medium leading-relaxed break-words ${
                               isStepDone
                                 ? "line-through text-gray-400 dark:text-gray-500"
                                 : "text-gray-800 dark:text-gray-200"
@@ -740,6 +908,287 @@ export function VerOrdenModal({
     );
   };
 
+  // Renderizado del bloque de bebidas (reutilizable en vista simple, carril y tab Mise & Place)
+  const renderDrinksSection = (compact = false) => {
+    if (drinkEntries.length === 0) return null;
+
+    return (
+      <section
+        className={`rounded-2xl bg-white dark:bg-gray-900 border border-gray-200/85 dark:border-gray-800 shadow-2xs ${
+          compact ? "p-3 space-y-2" : "p-3.5 space-y-2.5"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="text-[11px] font-black uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+            <CupSoda className="w-4 h-4 text-[#d2414c] dark:text-rose-300 shrink-0" />
+            <span>Bebidas para Empaque</span>
+          </h4>
+          <span className="px-2 py-0.5 rounded-full bg-[#fff7f7] dark:bg-rose-950/50 border border-[#fbdce0] dark:border-rose-800/60 text-[#bf3742] dark:text-rose-200 text-[10.5px] font-bold tabular-nums">
+            {drinkTotalUnits} und
+          </span>
+        </div>
+
+        <div className={compact ? "space-y-1.5" : "flex flex-wrap gap-2"}>
+          {drinkEntries.map(({ prod, idx, baseName, variantLabel, rawObs }) => {
+            const qty = Number(prod.cantidad) || 1;
+            const drinkNote = cleanKitchenItemNote(rawObs, { productName: baseName });
+            const isDone = Boolean(effectiveCheckedMap[idx]);
+
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={(e) => togglePreparado(idx, e)}
+                className={`${compact ? "w-full px-2.5 py-2" : "min-h-[42px] px-3.5 py-2"} rounded-xl border text-left transition cursor-pointer active:scale-[0.98] inline-flex items-center gap-2 ${
+                  isDone
+                    ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 opacity-75"
+                    : "bg-[#faf8f8] dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0]"
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
+                    isDone
+                      ? "bg-emerald-600 border-emerald-600 text-white"
+                      : "bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 text-transparent"
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                </span>
+                <span className="px-1.5 py-0.5 rounded-md bg-[#d2414c] text-white text-xs font-bold tabular-nums shrink-0">
+                  {qty}×
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span
+                    className={`text-xs font-bold block leading-tight truncate ${
+                      isDone ? "line-through text-gray-400" : "text-gray-900 dark:text-white"
+                    }`}
+                  >
+                    {baseName}
+                    {variantLabel && (
+                      <span className="ml-1 text-[10.5px] font-semibold text-[#bf3742] dark:text-rose-300">
+                        ({variantLabel})
+                      </span>
+                    )}
+                  </span>
+                  {drinkNote && (
+                    <span className="text-[10.5px] font-medium text-gray-500 dark:text-gray-400 block leading-tight mt-0.5 truncate">
+                      {drinkNote}
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
+  // Renderizado de la pestaña "Mise & Place Total" para órdenes masivas
+  const renderConsolidatedMiseTab = () => {
+    const checkedMiseCount = Object.values(checkedMiseMap).filter(Boolean).length;
+
+    return (
+      <div className="p-3.5 sm:p-4 overflow-y-auto flex-1 custom-modal-scrollbar bg-[#faf8f8] dark:bg-gray-950/60">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Izquierda: Insumos y Gramajes Totales de toda la Comanda */}
+          <section className="lg:col-span-7 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/85 dark:border-gray-800 p-4 shadow-2xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-800">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-gray-200 flex items-center gap-1.5">
+                <Scale className="w-4 h-4 text-[#d2414c]" />
+                <span>Insumos Totales a Alistar (Toda la Comanda)</span>
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 tabular-nums">
+                  {miseSummary.ingredients.length}
+                </span>
+              </h4>
+
+              {checkedMiseCount > 0 ? (
+                <div className="flex items-center gap-2 text-[11px]">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                    {checkedMiseCount}/{miseSummary.ingredients.length} alistados
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCheckedMiseMap({})}
+                    className="text-gray-400 hover:text-[#d2414c] font-bold cursor-pointer"
+                  >
+                    Reiniciar
+                  </button>
+                </div>
+              ) : (
+                <span className="text-[11px] font-medium text-gray-400">
+                  Descuenta automáticamente exclusiones SIN
+                </span>
+              )}
+            </div>
+
+            {miseSummary.ingredients.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {miseSummary.ingredients.map((item, idx) => {
+                  const isPulled = Boolean(checkedMiseMap[item.name]);
+                  return (
+                    <button
+                      key={`${item.name}-${idx}`}
+                      type="button"
+                      onClick={() =>
+                        setCheckedMiseMap((prev) => ({ ...prev, [item.name]: !prev[item.name] }))
+                      }
+                      aria-pressed={isPulled}
+                      className={`px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2.5 transition cursor-pointer ${
+                        isPulled
+                          ? "bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800 opacity-75"
+                          : "bg-[#faf8f8] dark:bg-gray-800/70 border-gray-200/80 dark:border-gray-700 hover:border-[#fbdce0]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span
+                          className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
+                            isPulled
+                              ? "bg-emerald-600 border-emerald-600 text-white"
+                              : "bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 text-transparent"
+                          }`}
+                        >
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <span
+                            className={`text-xs font-bold block leading-snug break-words ${
+                              isPulled
+                                ? "line-through text-gray-400 dark:text-gray-500"
+                                : "text-gray-900 dark:text-gray-100"
+                            }`}
+                          >
+                            {item.name}
+                          </span>
+                          <span className="text-[10.5px] font-medium text-gray-500 dark:text-gray-400">
+                            En {item.totalPortions} porci{item.totalPortions === 1 ? "ón" : "ones"}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="font-mono font-black text-[#bf3742] dark:text-rose-300 bg-white dark:bg-gray-900 px-2.5 py-1 rounded-lg text-xs border border-gray-200 dark:border-gray-700 shrink-0 tabular-nums shadow-2xs">
+                        {item.displayQty}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-gray-400 italic py-4 text-center">
+                No hay gramajes consolidados disponibles para esta comanda.
+              </p>
+            )}
+          </section>
+
+          {/* Derecha: Adiciones Totales · Exclusiones por Plato · Notas · Bebidas */}
+          <div className="lg:col-span-5 flex flex-col gap-3.5 min-w-0">
+            {/* Adiciones Extra Consolidadas */}
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/85 dark:border-gray-800 p-3.5 shadow-2xs space-y-2.5">
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-100 dark:border-gray-800">
+                <h4 className="text-xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                  <Plus className="w-4 h-4 stroke-[2.75]" />
+                  <span>Adiciones Extra Totales</span>
+                </h4>
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 tabular-nums">
+                  {miseSummary.additions.reduce((s, a) => s + a.totalQty, 0)} und
+                </span>
+              </div>
+
+              {miseSummary.additions.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {miseSummary.additions.map((ad, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 text-xs font-extrabold inline-flex items-center gap-1.5"
+                    >
+                      <span className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-black tabular-nums">
+                        {ad.totalQty}×
+                      </span>
+                      <span>{ad.name}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-gray-400 italic">Sin adiciones extra en esta comanda.</p>
+              )}
+            </section>
+
+            {/* Exclusiones SIN ... por plato (clic salta directo al plato) */}
+            {miseSummary.exclusions.length > 0 && (
+              <section className="bg-red-50/75 dark:bg-red-950/25 rounded-2xl border border-red-200 dark:border-red-900/60 p-3.5 shadow-2xs space-y-2">
+                <h4 className="text-xs font-black uppercase tracking-wider text-red-700 dark:text-red-300 flex items-center gap-1.5">
+                  <Ban className="w-4 h-4 shrink-0" />
+                  <span>Exclusiones Mise &amp; Place ({miseSummary.exclusions.length})</span>
+                </h4>
+                <div className="space-y-1.5">
+                  {miseSummary.exclusions.map((ex) => (
+                    <button
+                      key={ex.idx}
+                      type="button"
+                      onClick={() => jumpToDish(ex.idx)}
+                      className="w-full text-left p-2 rounded-xl bg-white dark:bg-gray-900 border border-red-200/80 dark:border-red-900/50 hover:border-red-400 transition cursor-pointer space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-gray-900 dark:text-white truncate">
+                          {ex.qty}× {ex.dishLabel}
+                        </span>
+                        <span className="text-[10.5px] font-bold text-[#d2414c] shrink-0">Ver plato →</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {ex.removed.map((r, rIdx) => (
+                          <span
+                            key={rIdx}
+                            className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black uppercase"
+                          >
+                            SIN {r}
+                          </span>
+                        ))}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Observaciones por plato (clic salta directo al plato) */}
+            {miseSummary.notes.length > 0 && (
+              <section className="bg-amber-50/80 dark:bg-amber-950/25 rounded-2xl border border-amber-200 dark:border-amber-900/60 p-3.5 shadow-2xs space-y-2">
+                <h4 className="text-xs font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <span>Observaciones por Platillo ({miseSummary.notes.length})</span>
+                </h4>
+                <div className="space-y-1.5">
+                  {miseSummary.notes.map((n) => (
+                    <button
+                      key={n.idx}
+                      type="button"
+                      onClick={() => jumpToDish(n.idx)}
+                      className="w-full text-left p-2 rounded-xl bg-white dark:bg-gray-900 border border-amber-200/80 dark:border-amber-900/50 hover:border-amber-400 transition cursor-pointer space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-gray-900 dark:text-white truncate">
+                          {n.qty}× {n.dishLabel}
+                        </span>
+                        <span className="text-[10.5px] font-bold text-amber-700 dark:text-amber-300 shrink-0">
+                          Ver →
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-amber-950 dark:text-amber-100 break-words">
+                        {n.note}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Bebidas para Empaque */}
+            {renderDrinksSection(false)}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div
       onClick={(e) => {
@@ -748,7 +1197,9 @@ export function VerOrdenModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-black/65 backdrop-blur-[2px]"
     >
       <div
-        className={`relative bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl ${modalMaxWidthClass} shadow-2xl overflow-hidden border border-gray-200/80 dark:border-gray-800 flex flex-col max-h-[94dvh] animate-in fade-in zoom-in-95 duration-150`}
+        className={`relative bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl ${modalMaxWidthClass} shadow-2xl overflow-hidden border border-gray-200/80 dark:border-gray-800 flex flex-col ${
+          isMultiHotDish ? "h-[92dvh]" : "max-h-[94dvh]"
+        } animate-in fade-in zoom-in-95 duration-150`}
       >
         {/* ── HEADER EDITORIAL COMPACTO ── */}
         <div className="px-4 sm:px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-gradient-to-r from-[#fff7f7] via-white to-white dark:from-[#22191b] dark:via-gray-900 dark:to-gray-900 shrink-0">
@@ -828,7 +1279,37 @@ export function VerOrdenModal({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              {/* Switcher Preparación por plato / Mise & Place Total (en órdenes de 2+ ítems) */}
+              {showOrderTabs && (
+                <div className="inline-flex items-center bg-slate-100 dark:bg-gray-800 p-0.5 rounded-xl border border-slate-200/80 dark:border-gray-700 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("platos")}
+                    className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 ${
+                      activeTab === "platos"
+                        ? "bg-white dark:bg-gray-900 text-slate-900 dark:text-white shadow-2xs"
+                        : "text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200"
+                    }`}
+                  >
+                    <Flame className="w-3.5 h-3.5 text-[#d2414c]" />
+                    <span>Por plato ({hotEntries.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("mise")}
+                    className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 ${
+                      activeTab === "mise"
+                        ? "bg-white dark:bg-gray-900 text-slate-900 dark:text-white shadow-2xs"
+                        : "text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200"
+                    }`}
+                  >
+                    <ListChecks className="w-3.5 h-3.5 text-[#d2414c]" />
+                    <span>Mise &amp; Place ({miseSummary.ingredients.length})</span>
+                  </button>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => imprimirComanda(orden)}
@@ -851,32 +1332,34 @@ export function VerOrdenModal({
           </div>
         </div>
 
-        {/* ── FRANJA PRIORITARIA DE ALERTAS GLOBALES Y CRONOLOGÍA ADMIN ── */}
+        {/* ── FRANJA PRIORITARIA DE ALERTAS GLOBALES Y CRONOLOGÍA ADMIN (CON TOPE DE ALTURA SEGURO) ── */}
         {(generalNote ||
           excludedDishesCount > 0 ||
           parsedNotes.direccion ||
           (!kitchenMode && Array.isArray(timings?.cronologiaEstados) && timings.cronologiaEstados.length > 0)) && (
-          <div className="px-4 sm:px-5 py-2 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-wrap items-center gap-2 shrink-0">
+          <div className="px-4 sm:px-5 py-2 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-wrap items-center gap-2 shrink-0 max-h-24 overflow-y-auto custom-modal-scrollbar">
             {excludedDishesCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#d2414c] text-white text-xs font-semibold shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#d2414c] text-white text-xs font-semibold shadow-2xs shrink-0">
                 <Ban className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  {excludedDishesCount} platillo{excludedDishesCount === 1 ? "" : "s"} con ingredientes omitidos
+                  {excludedDishesCount} platillo{excludedDishesCount === 1 ? "" : "s"} con exclusiones SIN
                 </span>
               </span>
             )}
 
             {generalNote && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 text-xs font-bold">
-                <FileText className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
+              <div className="inline-flex items-start gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 text-xs font-bold break-words max-w-full">
+                <FileText className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                 <span>{generalNote}</span>
               </div>
             )}
 
             {parsedNotes.direccion && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-xs font-medium">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-xs font-medium max-w-full">
                 <MapPin className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300 shrink-0" />
-                <span className="truncate max-w-[340px]">{parsedNotes.direccion}</span>
+                <span className="truncate max-w-[360px]" title={parsedNotes.direccion}>
+                  {parsedNotes.direccion}
+                </span>
               </div>
             )}
 
@@ -901,15 +1384,16 @@ export function VerOrdenModal({
           </div>
         )}
 
-        {/* ── CUERPO TODO-EN-UNO PANORÁMICO (COMANDA + GRAMAJES + RECETA PASO A PASO EN 1 CLIC) ── */}
-        <div className="p-3.5 sm:p-4 space-y-3.5 overflow-y-auto flex-1 custom-modal-scrollbar bg-[#faf8f8] dark:bg-gray-950/60">
-          {isSingleHotDish && renderActiveDishWorkspace()}
-
-          {isMultiHotDish && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
-              {/* Carril Izquierdo: Todos los platillos de la comanda (1 toque para ver su receta + gramajes) */}
-              <aside className="lg:col-span-4 xl:col-span-3 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/85 dark:border-gray-800 p-3 shadow-2xs space-y-2.5 lg:sticky lg:top-0">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-800">
+        {/* ── CUERPO PRINCIPAL ── */}
+        {activeTab === "mise" && showOrderTabs ? (
+          renderConsolidatedMiseTab()
+        ) : isMultiHotDish ? (
+          /* MODO MULTI-PLATILLO: 2 PANELES INDEPENDIENTES SIN SCROLL ANIDADO (Soporta 20+ platos fluidamente) */
+          <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden bg-[#faf8f8] dark:bg-gray-950/60">
+            {/* Carril Izquierdo con filtros rápidos, búsqueda y bebidas fijadas */}
+            <aside className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-gray-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-col lg:min-h-0 lg:h-full">
+              <div className="p-3 border-b border-gray-100 dark:border-gray-800 space-y-2 shrink-0">
+                <div className="flex items-center justify-between gap-2">
                   <h4 className="text-[11px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-300 flex items-center gap-1.5">
                     <Flame className="w-3.5 h-3.5 text-[#d2414c]" />
                     <span>Platillos ({hotEntries.length})</span>
@@ -919,16 +1403,93 @@ export function VerOrdenModal({
                   </span>
                 </div>
 
-                <div className="space-y-1.5 max-h-[52dvh] overflow-y-auto custom-modal-scrollbar pr-0.5">
-                  {hotEntries.map(({ prod, idx, removed }) => {
+                {/* Filtros rápidos de triage para pedidos grandes */}
+                <div className="flex items-center gap-1 flex-wrap text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setRailFilter("todos")}
+                    className={`px-2 py-1 rounded-lg transition cursor-pointer ${
+                      railFilter === "todos"
+                        ? "bg-[#d2414c] text-white"
+                        : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300 hover:bg-slate-200 dark:hover:bg-gray-700"
+                    }`}
+                  >
+                    Todos ({hotEntries.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRailFilter("pendientes")}
+                    className={`px-2 py-1 rounded-lg transition cursor-pointer ${
+                      railFilter === "pendientes"
+                        ? "bg-[#d2414c] text-white"
+                        : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300 hover:bg-slate-200 dark:hover:bg-gray-700"
+                    }`}
+                  >
+                    Pendientes ({pendingHotCount})
+                  </button>
+                  {alertDishesCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRailFilter("alertas")}
+                      className={`px-2 py-1 rounded-lg transition cursor-pointer ${
+                        railFilter === "alertas"
+                          ? "bg-amber-500 text-white"
+                          : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100"
+                      }`}
+                    >
+                      Con ajustes ({alertDishesCount})
+                    </button>
+                  )}
+                </div>
+
+                {/* Buscador instantáneo dentro de la comanda cuando hay 6+ platillos */}
+                {hotEntries.length >= 6 && (
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={railSearch}
+                      onChange={(e) => setRailSearch(e.target.value)}
+                      placeholder="Filtrar plato, SIN..., adición..."
+                      className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-100 dark:bg-gray-800 border border-transparent focus:border-[#d2414c] focus:bg-white dark:focus:bg-gray-900 text-xs font-semibold text-slate-800 dark:text-gray-100 placeholder-slate-400 outline-hidden transition"
+                    />
+                    {railSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setRailSearch("")}
+                        aria-label="Limpiar filtro"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Lista con scroll propio e independiente */}
+              <div className="p-2.5 space-y-1.5 lg:flex-1 lg:overflow-y-auto custom-modal-scrollbar">
+                {filteredHotEntries.length === 0 ? (
+                  <div className="py-8 text-center space-y-1.5">
+                    <p className="text-xs font-semibold text-gray-400">
+                      Sin platillos que coincidan con el filtro
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRailFilter("todos");
+                        setRailSearch("");
+                      }}
+                      className="text-[11px] font-bold text-[#d2414c] hover:underline cursor-pointer"
+                    >
+                      Ver todos ({hotEntries.length})
+                    </button>
+                  </div>
+                ) : (
+                  filteredHotEntries.map((entry) => {
+                    const { prod, idx, baseName, variantLabel, removed, itemAdds, itemObs, variantChanges } =
+                      entry;
                     const qty = Math.max(1, Number(prod.cantidad) || 1);
-                    const { baseName, variantLabel } = parseKdsProductName(prod);
-                    const itemAdds = normalizeKitchenAdditions(prod.adiciones);
-                    const rawObs = prod.observaciones || prod.observacion || prod.especificaciones || prod.nota || "";
-                    const itemObs = cleanKitchenItemNote(rawObs, {
-                      productName: baseName,
-                      removedIngredients: removed
-                    });
                     const isSelected = activeEntry?.idx === idx;
                     const isDone = Boolean(effectiveCheckedMap[idx]);
 
@@ -979,7 +1540,7 @@ export function VerOrdenModal({
 
                           <div className="min-w-0 flex-1">
                             <p
-                              className={`text-xs font-extrabold leading-snug ${
+                              className={`text-xs font-extrabold leading-snug line-clamp-2 ${
                                 isDone
                                   ? "line-through text-gray-400 dark:text-gray-500"
                                   : isSelected
@@ -1003,156 +1564,153 @@ export function VerOrdenModal({
                           />
                         </div>
 
-                        {(removed.length > 0 || itemAdds.length > 0 || itemObs) && (
+                        {/* Micro-indicadores compactos (1 línea limpia aunque el plato tenga muchas personalizaciones) */}
+                        {(removed.length > 0 || itemAdds.length > 0 || itemObs || variantChanges.length > 0) && (
                           <div className="flex flex-wrap gap-1 pl-8">
-                            {removed.map((r, rIdx) => (
-                              <span
-                                key={`lr-${rIdx}`}
-                                className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black uppercase"
-                              >
-                                SIN {r}
+                            {removed.length === 1 ? (
+                              <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black uppercase">
+                                SIN {removed[0]}
                               </span>
-                            ))}
+                            ) : removed.length > 1 ? (
+                              <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black uppercase">
+                                SIN ({removed.length})
+                              </span>
+                            ) : null}
                             {itemAdds.length > 0 && (
                               <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold">
                                 +{itemAdds.length} adic.
                               </span>
                             )}
+                            {variantChanges.length > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-[#fff7f7] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 text-[10px] font-bold">
+                                Variante
+                              </span>
+                            )}
                             {itemObs && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px] font-bold truncate max-w-[140px]">
-                                {itemObs}
+                              <span
+                                className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px] font-bold truncate max-w-[125px]"
+                                title={itemObs}
+                              >
+                                Nota
                               </span>
                             )}
                           </div>
                         )}
                       </div>
                     );
+                  })
+                )}
+              </div>
+
+              {/* Bebidas siempre visibles al pie del carril izquierdo (sin tener que bajar 20 platos) */}
+              {drinkEntries.length > 0 && (
+                <div className="p-2.5 border-t border-gray-100 dark:border-gray-800 bg-[#faf8f8]/80 dark:bg-gray-950/40 shrink-0 max-h-44 overflow-y-auto custom-modal-scrollbar">
+                  {renderDrinksSection(true)}
+                </div>
+              )}
+            </aside>
+
+            {/* Panel Derecho con scroll propio e independiente */}
+            <div className="lg:col-span-8 xl:col-span-9 p-3.5 sm:p-4 lg:h-full lg:overflow-y-auto custom-modal-scrollbar space-y-3.5 min-w-0">
+              {renderActiveDishWorkspace()}
+
+              {/* Checklist Admin si ya existe */}
+              {Array.isArray(orden.checklistPreparacion) && orden.checklistPreparacion.length > 0 && (
+                <div
+                  className={`rounded-2xl border p-3.5 space-y-2 ${
+                    orden.pedidoCompleto
+                      ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/70"
+                      : "bg-amber-50/80 dark:bg-amber-950/25 border-amber-300 dark:border-amber-800/70"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+                      {orden.pedidoCompleto ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                      )}
+                      <span>Checklist de Verificación del Pedido</span>
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700">
+                      {orden.pedidoCompleto ? "✅ Pedido completo" : "⚠️ Pedido con novedades"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                    {orden.checklistPreparacion.map((chk, cIdx) => {
+                      const isOk =
+                        Boolean(chk.completado) &&
+                        Number(chk.cantidadPreparada ?? chk.cantidad) >= Number(chk.cantidad || 1);
+                      return (
+                        <div
+                          key={cIdx}
+                          className="flex items-center justify-between gap-2 bg-white dark:bg-gray-900/90 px-3 py-2 rounded-xl border border-slate-200 dark:border-gray-700 text-xs"
+                        >
+                          <span className="font-bold text-slate-900 dark:text-gray-100 truncate">
+                            {chk.cantidad}× {chk.nombre}
+                          </span>
+                          <span className="shrink-0 font-bold">
+                            {isOk ? "✅" : `❌ ${chk.motivo || ""}`}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* MODO 1 SOLO PLATILLO O SOLO BEBIDAS (100% ancho limpio y directo) */
+          <div className="p-3.5 sm:p-4 space-y-3.5 overflow-y-auto flex-1 custom-modal-scrollbar bg-[#faf8f8] dark:bg-gray-950/60">
+            {isSingleHotDish && renderActiveDishWorkspace()}
+            {renderDrinksSection(false)}
+
+            {Array.isArray(orden.checklistPreparacion) && orden.checklistPreparacion.length > 0 && (
+              <div
+                className={`rounded-2xl border p-3.5 space-y-2 ${
+                  orden.pedidoCompleto
+                    ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/70"
+                    : "bg-amber-50/80 dark:bg-amber-950/25 border-amber-300 dark:border-amber-800/70"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+                    {orden.pedidoCompleto ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    )}
+                    <span>Checklist de Verificación del Pedido</span>
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700">
+                    {orden.pedidoCompleto ? "✅ Pedido completo" : "⚠️ Pedido con novedades"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                  {orden.checklistPreparacion.map((chk, cIdx) => {
+                    const isOk =
+                      Boolean(chk.completado) &&
+                      Number(chk.cantidadPreparada ?? chk.cantidad) >= Number(chk.cantidad || 1);
+                    return (
+                      <div
+                        key={cIdx}
+                        className="flex items-center justify-between gap-2 bg-white dark:bg-gray-900/90 px-3 py-2 rounded-xl border border-slate-200 dark:border-gray-700 text-xs"
+                      >
+                        <span className="font-bold text-slate-900 dark:text-gray-100 truncate">
+                          {chk.cantidad}× {chk.nombre}
+                        </span>
+                        <span className="shrink-0 font-bold">
+                          {isOk ? "✅" : `❌ ${chk.motivo || ""}`}
+                        </span>
+                      </div>
+                    );
                   })}
                 </div>
-              </aside>
-
-              {/* Panel Derecho: Receta + Gramajes + Paso a Paso del platillo activo */}
-              <div className="lg:col-span-8 xl:col-span-9 min-w-0">
-                {renderActiveDishWorkspace()}
               </div>
-            </div>
-          )}
-
-          {/* ZONA DE BEBIDAS PARA EMPAQUE / SERVICIO */}
-          {drinkEntries.length > 0 && (
-            <section className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200/85 dark:border-gray-800 p-3.5 space-y-2.5 shadow-2xs">
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                  <CupSoda className="w-4 h-4 text-[#d2414c] dark:text-rose-300" />
-                  <span>Bebidas para Empaque / Servicio</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#fff7f7] dark:bg-rose-950/50 border border-[#fbdce0] dark:border-rose-800/60 text-[#bf3742] dark:text-rose-200 text-[10.5px] font-semibold tabular-nums">
-                    {drinkTotalUnits} und
-                  </span>
-                </h4>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {drinkEntries.map(({ prod, idx }) => {
-                  const qty = Number(prod.cantidad) || 1;
-                  const { baseName, variantLabel } = parseKdsProductName(prod);
-                  const rawObs = prod.observaciones || prod.observacion || prod.nota || "";
-                  const drinkNote = cleanKitchenItemNote(rawObs, { productName: baseName });
-                  const isDone = Boolean(effectiveCheckedMap[idx]);
-
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={(e) => togglePreparado(idx, e)}
-                      className={`min-h-[42px] px-3.5 py-2 rounded-xl border text-left transition cursor-pointer active:scale-[0.98] inline-flex items-center gap-2.5 ${
-                        isDone
-                          ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 opacity-75"
-                          : "bg-[#faf8f8] dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0]"
-                      }`}
-                    >
-                      <span
-                        className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
-                          isDone
-                            ? "bg-emerald-600 border-emerald-600 text-white"
-                            : "bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 text-transparent"
-                        }`}
-                      >
-                        <Check className="w-3.5 h-3.5 stroke-[3]" />
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded-md bg-[#d2414c] text-white text-xs font-bold tabular-nums shrink-0">
-                        {qty}×
-                      </span>
-                      <div className="min-w-0">
-                        <span
-                          className={`text-xs sm:text-sm font-bold block leading-tight ${
-                            isDone ? "line-through text-gray-400" : "text-gray-900 dark:text-white"
-                          }`}
-                        >
-                          {baseName}
-                          {variantLabel && (
-                            <span className="ml-1.5 text-[11px] font-semibold text-[#bf3742] dark:text-rose-300">
-                              ({variantLabel})
-                            </span>
-                          )}
-                        </span>
-                        {drinkNote && (
-                          <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 block leading-tight mt-0.5">
-                            {drinkNote}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* REGISTRO DEL CHECKLIST DE VERIFICACIÓN (Admin / cuando ya existe) */}
-          {Array.isArray(orden.checklistPreparacion) && orden.checklistPreparacion.length > 0 && (
-            <div
-              className={`rounded-2xl border p-3.5 space-y-2 ${
-                orden.pedidoCompleto
-                  ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/70"
-                  : "bg-amber-50/80 dark:bg-amber-950/25 border-amber-300 dark:border-amber-800/70"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white inline-flex items-center gap-1.5">
-                  {orden.pedidoCompleto ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  ) : (
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                  )}
-                  <span>Checklist de Verificación del Pedido</span>
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700">
-                  {orden.pedidoCompleto ? "✅ Pedido completo" : "⚠️ Pedido con novedades"}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
-                {orden.checklistPreparacion.map((chk, cIdx) => {
-                  const isOk =
-                    Boolean(chk.completado) &&
-                    Number(chk.cantidadPreparada ?? chk.cantidad) >= Number(chk.cantidad || 1);
-                  return (
-                    <div
-                      key={cIdx}
-                      className="flex items-center justify-between gap-2 bg-white dark:bg-gray-900/90 px-3 py-2 rounded-xl border border-slate-200 dark:border-gray-700 text-xs"
-                    >
-                      <span className="font-bold text-slate-900 dark:text-gray-100 truncate">
-                        {chk.cantidad}× {chk.nombre}
-                      </span>
-                      <span className="shrink-0 font-bold">
-                        {isOk ? "✅" : `❌ ${chk.motivo || ""}`}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* ── FOOTER ERGONÓMICO TÁCTIL ── */}
         <div className="px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-900 shrink-0">

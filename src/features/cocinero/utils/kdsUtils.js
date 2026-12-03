@@ -882,3 +882,168 @@ export function getLiveKitchenTimer(order, nowMs = Date.now(), isListo = false, 
     isPastDay: false
   };
 }
+
+function parseQtyToBaseUnit(rawQty) {
+  const cleaned = String(rawQty ?? "")
+    .replace(/\s*\(\s*ajuste\s+variante\s*\)\s*/gi, "")
+    .trim();
+  const match = cleaned.match(
+    /^([+-]?\d+(?:[.,]\d+)?)\s*(kg|kilo|kilos|kilogramo|kilogramos|l|lt|litro|litros|g|gr|gramo|gramos|ml|und|unidad|unidades|u|porci[oó]n|porciones)?\b/i
+  );
+  if (!match) return null;
+  const num = parseFloat(match[1].replace(",", "."));
+  if (!Number.isFinite(num) || num <= 0) return null;
+
+  const u = (match[2] || "").toLowerCase();
+  if (["kg", "kilo", "kilos", "kilogramo", "kilogramos"].includes(u)) {
+    return { family: "mass", value: num * 1000, unit: "g" };
+  }
+  if (["g", "gr", "gramo", "gramos"].includes(u)) {
+    return { family: "mass", value: num, unit: "g" };
+  }
+  if (["l", "lt", "litro", "litros"].includes(u)) {
+    return { family: "volume", value: num * 1000, unit: "ml" };
+  }
+  if (u === "ml") {
+    return { family: "volume", value: num, unit: "ml" };
+  }
+  if (["u", "und", "unidad", "unidades"].includes(u)) {
+    return { family: "count", value: num, unit: "und" };
+  }
+  return { family: u || "other", value: num, unit: u || "und" };
+}
+
+function formatBaseUnitTotal(family, totalVal, fallbackUnit) {
+  const fmt = (v) => String(Math.round(v * 100) / 100);
+  if (family === "mass") {
+    return totalVal >= 1000 ? `${fmt(totalVal / 1000)} kg` : `${fmt(totalVal)} g`;
+  }
+  if (family === "volume") {
+    return totalVal >= 1000 ? `${fmt(totalVal / 1000)} L` : `${fmt(totalVal)} ml`;
+  }
+  if (family === "count") {
+    return `${fmt(totalVal)} und`;
+  }
+  return `${fmt(totalVal)} ${fallbackUnit || "und"}`.trim();
+}
+
+/**
+ * Consolida el Mise & Place total de toda una comanda (sumando gramajes de todos los
+ * platillos por su cantidad, descontando ingredientes omitidos SIN..., totalizando
+ * adiciones extra, exclusiones críticas, notas y bebidas para empaque).
+ */
+export function buildOrderMiseEnPlaceSummary(productos = [], resolveRecetaFn = null) {
+  const ingredientMap = new Map();
+  const additionMap = new Map();
+  const exclusions = [];
+  const notes = [];
+  const drinks = [];
+
+  (Array.isArray(productos) ? productos : []).forEach((prod, idx) => {
+    if (!prod) return;
+    const dishQty = Math.max(1, Number(prod.cantidad) || 1);
+    const { baseName, variantLabel } = parseKdsProductName(prod);
+    const dishLabel = variantLabel ? `${baseName} (${variantLabel})` : baseName;
+
+    if (isKitchenDrinkItem(prod)) {
+      drinks.push({ idx, qty: dishQty, name: dishLabel });
+      return;
+    }
+
+    const removed = extractRemovedIngredients(prod);
+    if (removed.length > 0) {
+      exclusions.push({ idx, qty: dishQty, dishLabel, removed });
+    }
+
+    const rawObs = prod.observaciones || prod.observacion || prod.especificaciones || prod.nota || "";
+    const cleanedNote = cleanKitchenItemNote(rawObs, {
+      productName: baseName,
+      removedIngredients: removed
+    });
+    if (cleanedNote) {
+      notes.push({ idx, qty: dishQty, dishLabel, note: cleanedNote });
+    }
+
+    const adds = normalizeKitchenAdditions(prod.adiciones);
+    adds.forEach((ad) => {
+      const addKey = normalizeCmp(ad.name);
+      if (!addKey) return;
+      const totalAddQty = Math.max(1, Number(ad.qty) || 1) * dishQty;
+      const existing = additionMap.get(addKey);
+      if (existing) {
+        existing.totalQty += totalAddQty;
+        existing.dishCount += 1;
+      } else {
+        additionMap.set(addKey, {
+          name: ad.name,
+          totalQty: totalAddQty,
+          dishCount: 1
+        });
+      }
+    });
+
+    const resolvedReceta = resolveRecetaFn ? resolveRecetaFn(prod, idx) : prod.receta;
+    const ingList = Array.isArray(resolvedReceta?.ingredientes) ? resolvedReceta.ingredientes : [];
+
+    ingList.forEach((ing) => {
+      if (!ing) return;
+      const isOmitted = Boolean(ing.omitido || ing.tipo === "REMOVIDO_CLIENTE");
+      if (isOmitted) return;
+
+      const cleanName = String(ing.nombre || "")
+        .replace(/^[+🔄]\s*/, "")
+        .replace(/\s*\((?:Variante|Reemplazo Variante|Ajuste Variante|OMITIR[^)]*)\)\s*$/gi, "")
+        .trim();
+      if (!cleanName) return;
+
+      const parsed = parseQtyToBaseUnit(ing.cantidad);
+      const family = parsed ? parsed.family : "raw";
+      const key = `${normalizeCmp(cleanName)}::${family}`;
+      const existing = ingredientMap.get(key);
+
+      if (existing) {
+        if (parsed && existing.numeric) {
+          existing.totalVal += parsed.value * dishQty;
+        }
+        existing.dishLines += 1;
+        existing.totalPortions += dishQty;
+      } else {
+        ingredientMap.set(key, {
+          name: cleanName,
+          family,
+          unit: parsed?.unit || "",
+          numeric: Boolean(parsed),
+          totalVal: parsed ? parsed.value * dishQty : 0,
+          rawFallback: formatKitchenIngredientQty(ing.cantidad).display || String(ing.cantidad || ""),
+          dishLines: 1,
+          totalPortions: dishQty
+        });
+      }
+    });
+  });
+
+  const ingredients = Array.from(ingredientMap.values())
+    .map((item) => ({
+      name: item.name,
+      displayQty: item.numeric
+        ? formatBaseUnitTotal(item.family, item.totalVal, item.unit)
+        : item.totalPortions > 1
+          ? `${item.totalPortions}× ${item.rawFallback}`
+          : item.rawFallback,
+      dishLines: item.dishLines,
+      totalPortions: item.totalPortions
+    }))
+    .sort((a, b) => b.totalPortions - a.totalPortions || a.name.localeCompare(b.name, "es"));
+
+  const additions = Array.from(additionMap.values()).sort(
+    (a, b) => b.totalQty - a.totalQty || a.name.localeCompare(b.name, "es")
+  );
+
+  return {
+    ingredients,
+    additions,
+    exclusions,
+    notes,
+    drinks
+  };
+}

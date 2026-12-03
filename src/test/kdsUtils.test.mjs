@@ -14,7 +14,8 @@ import {
   sortOrdersFIFO,
   distributeOrdersIntoFifoColumns,
   getKdsBatchKey,
-  getLiveKitchenTimer
+  getLiveKitchenTimer,
+  buildOrderMiseEnPlaceSummary
 } from "../features/cocinero/utils/kdsUtils.js";
 
 let passed = 0;
@@ -312,6 +313,71 @@ test("scaleKitchenIngredientQty escala gramos, kilogramos, mililitros y unidades
     display: "80 g",
     isVariantAdjustment: true
   });
+});
+
+// 12. Consolidación de Mise & Place total de una comanda masiva (gramajes + variantes + exclusiones SIN + adiciones + bebidas)
+test("buildOrderMiseEnPlaceSummary suma gramajes entre múltiples platos, descuenta SIN y totaliza adiciones y bebidas", () => {
+  const productos = [
+    {
+      nombre: "Hamburguesa Clásica Chazin",
+      varianteNombre: "Doble Carne",
+      esVarianteBase: false,
+      cantidad: 2,
+      observaciones: "Sin cebolla • Término 3/4",
+      adiciones: [{ nombre: "Tocineta", cantidad: 1 }, { nombre: "Queso Cheddar", cantidad: 2 }],
+      receta: {
+        ingredientes: [
+          { nombre: "Pan Brioche Artesanal", cantidad: "1 und", tipo: "BASE" },
+          { nombre: "Carne de Res Molida", cantidad: "0.3 kg (Ajuste Variante)", tipo: "MODIFICADO_VARIANTE" },
+          { nombre: "Cebolla Cabezona (OMITIR - pedido cliente)", cantidad: "20 g", omitido: true, tipo: "REMOVIDO_CLIENTE" },
+          { nombre: "Queso Mozzarella", cantidad: "40 g", tipo: "BASE" }
+        ]
+      }
+    },
+    {
+      nombre: "Hamburguesa Pollo Crispy Gourmet",
+      cantidad: 3,
+      observaciones: "Salsas aparte",
+      adiciones: [{ nombre: "Tocineta", cantidad: 2 }],
+      receta: {
+        ingredientes: [
+          { nombre: "Pan Brioche Artesanal", cantidad: "1 und", tipo: "BASE" },
+          { nombre: "Pechuga de Pollo Fresca", cantidad: "180 g", tipo: "BASE" },
+          { nombre: "Queso Mozzarella", cantidad: "40 g", tipo: "BASE" }
+        ]
+      }
+    },
+    {
+      nombre: "Coca-Cola Original 400ml",
+      categoria: "Bebidas",
+      cantidad: 4
+    }
+  ];
+
+  const summary = buildOrderMiseEnPlaceSummary(productos);
+  const byName = Object.fromEntries(summary.ingredients.map((i) => [i.name, i.displayQty]));
+
+  // Pan: 2*1 + 3*1 = 5 und
+  assert.equal(byName["Pan Brioche Artesanal"], "5 und");
+  // Carne: 2 * 300 g = 600 g
+  assert.equal(byName["Carne de Res Molida"], "600 g");
+  // Pollo: 3 * 180 g = 540 g
+  assert.equal(byName["Pechuga de Pollo Fresca"], "540 g");
+  // Queso: 2*40g + 3*40g = 200 g
+  assert.equal(byName["Queso Mozzarella"], "200 g");
+  // Cebolla fue omitida -> NO debe aparecer en los insumos a alistar
+  assert.equal(byName["Cebolla Cabezona"], undefined);
+
+  // Adiciones: Tocineta = 2*1 + 3*2 = 8x; Queso Cheddar = 2*2 = 4x
+  const addsByName = Object.fromEntries(summary.additions.map((a) => [a.name, a.totalQty]));
+  assert.equal(addsByName["Tocineta"], 8);
+  assert.equal(addsByName["Queso Cheddar"], 4);
+
+  // Exclusiones y notas
+  assert.equal(summary.exclusions.length, 1);
+  assert.equal(summary.notes.length, 2);
+  assert.equal(summary.drinks.length, 1);
+  assert.equal(summary.drinks[0].qty, 4);
 });
 
 console.log(`\n✅ Todas las pruebas KDS pasaron (${passed}/${passed}).`);
