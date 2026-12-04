@@ -114,6 +114,27 @@ export function ProductoDetalleCliente() {
           }
         }
 
+        // Si se llegó desde un evento específico del carrusel, priorizar ese evento primero sin perder los demás
+        if (resolvedProd && passedProdMatchesId && state.selectedEvento) {
+          const selEvt = state.selectedEvento;
+          const selEvtId = String(selEvt.idEvento || selEvt.id || "");
+          const existingEvts = Array.isArray(resolvedProd.eventos) ? resolvedProd.eventos : [];
+          const freshMatch = selEvtId
+            ? existingEvts.find((ev) => String(ev?.idEvento || ev?.id || "") === selEvtId)
+            : null;
+          const prioritized = freshMatch ? { ...selEvt, ...freshMatch } : selEvt;
+          resolvedProd = {
+            ...resolvedProd,
+            eventos: [
+              prioritized,
+              ...existingEvts.filter((ev) => {
+                const evId = String(ev?.idEvento || ev?.id || "");
+                return !selEvtId || !evId || evId !== selEvtId;
+              })
+            ]
+          };
+        }
+
         if (resolvedProd) setProducto(resolvedProd);
         if (fichaRes) {
           setFicha(fichaRes);

@@ -52,7 +52,6 @@ import { matchesSmartSearch } from "@/shared/utils/searchUtils";
 
 const FastFoodProductModal = lazy(() => import("@/shared/components/ui/FastFoodProductModal"));
 const ProductoResenasModal = lazy(() => import("../componentes/ProductoResenasModal").then(m => ({ default: m.ProductoResenasModal })));
-const PersonalizarEventoModal = lazy(() => import("../componentes/PersonalizarEventoModal").then(m => ({ default: m.PersonalizarEventoModal })));
 const CartDrawer = lazy(() => import("../componentes/CartDrawer"));
 
 const defaultCategoryIcons = {
@@ -429,9 +428,6 @@ export function ClienteLanding() {
   const [fichasMap, setFichasMap] = useState(fichasTecnicasDefault);
   const [eventosList, setEventosList] = useState(eventosDefault);
   const [currentCarouselTheme, setCurrentCarouselTheme] = useState(null);
-  const [showPersonalizarEventoModal, setShowPersonalizarEventoModal] = useState(false);
-  const [eventoParaPersonalizar, setEventoParaPersonalizar] = useState(null);
-  const [productoParaEvento, setProductoParaEvento] = useState(null);
 
   const refreshRatingsMap = useCallback(() => {
     const pIdSet = new Set(productosList.map((p) => p?.id || p?.idProducto).filter(Boolean));
@@ -485,8 +481,6 @@ export function ClienteLanding() {
         setShowCart(false);
       } else if (showProductModal) {
         setShowProductModal(false);
-      } else if (showPersonalizarEventoModal) {
-        setShowPersonalizarEventoModal(false);
       } else if (showResenasModal) {
         setShowResenasModal(false);
       }
@@ -494,7 +488,7 @@ export function ClienteLanding() {
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [showCart, showProductModal, showPersonalizarEventoModal, showResenasModal]);
+  }, [showCart, showProductModal, showResenasModal]);
   const [adicionesList, setAdicionesList] = useState(adicionesDisponibles);
 
   const [dismissedGoogleBanner, setDismissedGoogleBanner] = useState(() => {
@@ -1357,19 +1351,84 @@ export function ClienteLanding() {
   }, [maxVisibleProducts, productosFiltrados.length]);
 
   const handleSelectEventoFromCarousel = (evento, targetProd) => {
-    if (evento?.esProductoAleatorio || String(evento?.idEvento).startsWith("showcase-prod-")) {
-      const prodToOpen = evento.producto || targetProd || activeProductos.find(p => String(p.id || p.idProducto) === String(evento?.idProducto));
-      if (prodToOpen) {
-        handleProductClick(prodToOpen);
-        return;
+    const findInActive = (candidate) => {
+      if (!candidate) return null;
+      const cid = String(candidate.id || candidate.idProducto || "");
+      if (!cid) return null;
+      return activeProductos.find((p) => String(p.id || p.idProducto) === cid) || candidate;
+    };
+
+    const isAvailableProd = (p) => {
+      if (!p) return false;
+      const stockVal = Number(p.stock !== undefined ? p.stock : (p.stockActual !== undefined ? p.stockActual : 0));
+      return !p.agotado && stockVal > 0 && p.estado !== "Inactivo" && p.estado !== 0;
+    };
+
+    let asociados = [];
+    if (Array.isArray(evento?.productosAsociados)) {
+      asociados = evento.productosAsociados;
+    } else if (typeof evento?.productosAsociados === "string" && evento.productosAsociados.trim()) {
+      try {
+        const parsed = JSON.parse(evento.productosAsociados);
+        if (Array.isArray(parsed)) asociados = parsed;
+      } catch (_) {
+        asociados = [];
       }
     }
-    setEventoParaPersonalizar(evento);
-    setProductoParaEvento(targetProd || null);
-    setShowPersonalizarEventoModal(true);
+
+    let prodToOpen =
+      findInActive(targetProd) ||
+      findInActive(evento?.producto) ||
+      (evento?.idProducto
+        ? activeProductos.find((p) => String(p.id || p.idProducto) === String(evento.idProducto))
+        : null);
+
+    if (!prodToOpen && asociados.length > 0) {
+      const associatedCandidates = asociados
+        .map((pa) => activeProductos.find((p) => String(p.id || p.idProducto) === String(pa?.idProducto || pa?.id)))
+        .filter(Boolean);
+      prodToOpen = associatedCandidates.find(isAvailableProd) || associatedCandidates[0] || null;
+    }
+
+    if (!prodToOpen) return;
+
+    const isRealEvent = Boolean(
+      evento &&
+        !evento.esProductoAleatorio &&
+        !String(evento.idEvento || "").startsWith("showcase-prod-")
+    );
+
+    if (!isRealEvent) {
+      handleProductClick(prodToOpen);
+      return;
+    }
+
+    const prodIdStr = String(prodToOpen.id || prodToOpen.idProducto || "");
+    const assocEntry = asociados.find((pa) => String(pa?.idProducto || pa?.id || "") === prodIdStr);
+    const prioritizedEvento = {
+      ...evento,
+      ...(assocEntry?.precioPromocional || assocEntry?.nuevoPrecio
+        ? { nuevoPrecio: Number(assocEntry.precioPromocional || assocEntry.nuevoPrecio) }
+        : {}),
+      ...(assocEntry?.descuento !== undefined && assocEntry?.descuento !== null
+        ? { descuento: Number(assocEntry.descuento) }
+        : {})
+    };
+
+    const existingEvents = Array.isArray(prodToOpen.eventos) ? prodToOpen.eventos : [];
+    const targetEvtId = String(prioritizedEvento.idEvento || prioritizedEvento.id || "");
+    const mergedEvents = [
+      prioritizedEvento,
+      ...existingEvents.filter((ev) => {
+        const evId = String(ev?.idEvento || ev?.id || "");
+        return !targetEvtId || !evId || evId !== targetEvtId;
+      })
+    ];
+
+    handleProductClick({ ...prodToOpen, eventos: mergedEvents }, "personalizar", prioritizedEvento);
   };
 
-  const handleProductClick = async (producto, targetTab = "personalizar") => {
+  const handleProductClick = async (producto, targetTab = "personalizar", selectedEvento = null) => {
     const prodStock = Number(producto?.stock !== undefined ? producto.stock : (producto?.stockActual !== undefined ? producto.stockActual : 0));
     const isAgotado = Boolean(producto?.agotado || prodStock <= 0 || producto?.estado === "Inactivo" || producto?.estado === 0);
 
@@ -1405,7 +1464,8 @@ export function ClienteLanding() {
         allAdiciones: foodAdiciones.length > 0 ? foodAdiciones : activeAdiciones,
         allBebidas: bebidasDisponibles,
         ratingsInfo: ratingsMap[prodId] || null,
-        initialTab: targetTab || "personalizar"
+        initialTab: targetTab || "personalizar",
+        selectedEvento: selectedEvento || null
       }
     });
   };
@@ -2982,56 +3042,6 @@ export function ClienteLanding() {
         </Suspense>
       )}
 
-      {/* Modal de Personalización Individual de Eventos */}
-      {showPersonalizarEventoModal && (
-        <Suspense fallback={null}>
-          <PersonalizarEventoModal
-            isOpen={true}
-            onClose={() => setShowPersonalizarEventoModal(false)}
-            evento={eventoParaPersonalizar}
-            producto={productoParaEvento}
-            productosList={activeProductos}
-            adicionesList={foodAdiciones.length > 0 ? foodAdiciones : activeAdiciones}
-            allBebidas={bebidasDisponibles}
-            fichasMap={fichasMap}
-            ratingsMap={ratingsMap}
-            onOpenResenas={(prod) => {
-              setProductoParaResenas(prod);
-              setShowResenasModal(true);
-            }}
-            onReviewChanged={refreshRatingsMap}
-            onAddToCart={(item, selectedDrinks = []) => {
-              const itemsToBatch = [item];
-              if (Array.isArray(selectedDrinks) && selectedDrinks.length > 0) {
-                for (const b of selectedDrinks) {
-                  itemsToBatch.push({
-                    id: b.id || b.idProducto,
-                    idProducto: b.idProducto || b.id,
-                    idVariante: b.idVariante || b.id || b.idProducto,
-                    nombre: b.nombre,
-                    precio: Number(b.precio || 0),
-                    cantidad: Number(b.cantidad || 1),
-                    stock: Number(b.stock !== undefined ? b.stock : 0),
-                    imagen: resolveDrinkImage(b),
-                    esBebida: true,
-                    categoria: "Bebidas",
-                    adiciones: []
-                  });
-                }
-              }
-              const res = addToCart(itemsToBatch);
-              if (res && res.success === false) {
-                error("Cantidad no disponible", res.message || "No hay la cantidad requerida disponible para este producto.");
-                return res;
-              }
-              const drinksNotice = selectedDrinks.length > 0 ? ` y ${selectedDrinks.length} bebida(s)` : "";
-              success("¡Agregado al carrito!", `${item.nombre}${drinksNotice} se agregó correctamente.`);
-              return res;
-            }}
-            getProductQuantityInCart={getProductQuantityInCart}
-          />
-        </Suspense>
-      )}
       </main>
 
       {/* ═══ 6. BARRA FLOTANTE RESUMEN DEL PEDIDO (PREVIEW) ═══ */}
@@ -3112,7 +3122,7 @@ export function ClienteLanding() {
       {/* Pie de Página / Sección de Créditos del Equipo */}
       <ClienteFooter />
 
-      {/* Modal Reseñas de Producto (renders over PersonalizarEventoModal) */}
+      {/* Modal Reseñas de Producto */}
       {showResenasModal && (
         <Suspense fallback={null}>
           <ProductoResenasModal
