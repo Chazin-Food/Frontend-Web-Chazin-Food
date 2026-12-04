@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   X,
   Building2,
@@ -22,12 +22,18 @@ import {
   Layers,
   DollarSign,
   XCircle,
-  Receipt
+  Receipt,
+  Search,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import { proveedoresService } from "../../servicios/proveedoresService";
 import { comprasService } from "../../servicios/comprasService";
 import { COLOMBIA_TZ, parseDateOnlySafe } from "@/shared/utils/dateUtils";
+import { matchesSmartSearch, formatCurrencyTokens, formatIdTokens } from "@/shared/utils/searchUtils";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
+
+const COMPRAS_PROVEEDOR_PER_PAGE = 5;
 
 export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageView = false }) {
   const [activeTab, setActiveTab] = useState("general"); // "general" | "compras"
@@ -35,11 +41,15 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
   const [comprasProveedor, setComprasProveedor] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingCompras, setLoadingCompras] = useState(false);
+  const [searchCompras, setSearchCompras] = useState("");
+  const [comprasPage, setComprasPage] = useState(1);
 
   useEffect(() => {
     if (!isOpen || !proveedor) return;
 
     setActiveTab("general");
+    setSearchCompras("");
+    setComprasPage(1);
     setDetalles(proveedor);
 
     const id = proveedor.idProveedor || proveedor.id;
@@ -82,6 +92,111 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
     fetchCompras();
   }, [isOpen, proveedor]);
 
+  // Filtrado multicriterio de compras por factura, insumo, lote, día/fecha, estado o monto
+  const filteredComprasProveedor = useMemo(() => {
+    const query = searchCompras.trim();
+    if (!query) return comprasProveedor;
+
+    return comprasProveedor.filter((c) => {
+      const estadoRaw = String(c.estado || "").toUpperCase();
+      const estaConfirmada = estadoRaw === "RECIBIDA" || estadoRaw === "COMPLETADA";
+      const estaCancelada = estadoRaw === "CANCELADA" || estadoRaw === "ANULADA";
+      const estadoTokens = estaConfirmada
+        ? "confirmada recibida completada activa"
+        : estaCancelada
+        ? "anulada cancelada"
+        : c.estado;
+
+      const rawFechaProv = c.fechaFactura || c.fechaCompra || "";
+      const parsedProv = rawFechaProv ? parseDateOnlySafe(rawFechaProv) : null;
+      const dateTokens = [];
+      if (rawFechaProv) dateTokens.push(String(rawFechaProv));
+      if (parsedProv && !isNaN(parsedProv.getTime())) {
+        dateTokens.push(
+          parsedProv.toLocaleDateString("es-CO", {
+            timeZone: COLOMBIA_TZ,
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+          }),
+          parsedProv.toLocaleDateString("es-CO", {
+            timeZone: COLOMBIA_TZ,
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+          }),
+          parsedProv.toLocaleDateString("es-CO", {
+            timeZone: COLOMBIA_TZ,
+            weekday: "long"
+          }),
+          parsedProv.toLocaleDateString("es-CO", {
+            timeZone: COLOMBIA_TZ,
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric"
+          }),
+          parsedProv
+            .toLocaleDateString("es-CO", {
+              timeZone: COLOMBIA_TZ,
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric"
+            })
+            .replace(/\//g, "-")
+        );
+      }
+
+      const detallesTokens = (c.detalles || []).flatMap((d) => {
+        const lotesArr =
+          Array.isArray(d.lotes) && d.lotes.length > 0
+            ? d.lotes
+            : d.numeroLote
+            ? [{ numeroLote: d.numeroLote, fechaVencimiento: d.fechaVencimiento }]
+            : [];
+        const loteStrings = lotesArr.flatMap((lot) => [
+          lot.numeroLote,
+          lot.numeroLote ? `lote ${lot.numeroLote}` : "",
+          lot.fechaVencimiento
+        ]);
+        return [
+          d.insumo?.nombre,
+          d.nombreInsumo,
+          d.insumo?.unidadMedida,
+          d.cantidad,
+          ...formatCurrencyTokens(d.precioUnitario),
+          ...formatCurrencyTokens(d.subtotal),
+          ...loteStrings
+        ];
+      });
+
+      return matchesSmartSearch(
+        [
+          c.numeroFactura,
+          c.numeroFactura ? `factura ${c.numeroFactura}` : "",
+          ...formatIdTokens(c.id || c.idCompra),
+          ...dateTokens,
+          estadoRaw,
+          estadoTokens,
+          ...formatCurrencyTokens(c.total),
+          ...formatCurrencyTokens(c.subtotal),
+          ...formatCurrencyTokens(c.iva),
+          c.observaciones,
+          c.motivoCancelacion,
+          ...detallesTokens
+        ],
+        query
+      );
+    });
+  }, [comprasProveedor, searchCompras]);
+
+  const totalComprasPages = Math.max(1, Math.ceil(filteredComprasProveedor.length / COMPRAS_PROVEEDOR_PER_PAGE));
+  const safeComprasPage = Math.min(comprasPage, totalComprasPages);
+  const comprasStartIdx = (safeComprasPage - 1) * COMPRAS_PROVEEDOR_PER_PAGE;
+  const paginatedComprasProveedor = filteredComprasProveedor.slice(
+    comprasStartIdx,
+    comprasStartIdx + COMPRAS_PROVEEDOR_PER_PAGE
+  );
+
   if (!isOpen || !proveedor) return null;
 
   const data = detalles || proveedor;
@@ -111,12 +226,13 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
       onClose={onClose}
       backLabel="Volver a Gestión de Proveedores"
       pageMaxWidthClass="max-w-5xl"
+      pageCardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-gray-800 shadow-xs w-full flex flex-col overflow-hidden h-[calc(100dvh-9.25rem)] sm:h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-11.5rem)] min-h-[430px]"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-      cardClassName="relative w-full max-w-3xl bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 flex flex-col max-h-[92dvh] overflow-hidden"
+      cardClassName="relative w-full max-w-3xl bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 flex flex-col h-[90dvh] max-h-[90dvh] overflow-hidden"
       cardStyle={{ animation: "fadeInScale 0.2s ease-out" }}
     >
         {/* Header Modal */}
-        <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4 bg-gradient-to-r from-gray-50/80 via-white to-gray-50/50 dark:from-gray-850 dark:via-gray-900 dark:to-gray-850">
+        <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4 shrink-0 bg-gradient-to-r from-gray-50/80 via-white to-gray-50/50 dark:from-gray-850 dark:via-gray-900 dark:to-gray-850">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-900/40 flex items-center justify-center shrink-0 shadow-xs">
               <Building2 className="w-6 h-6" />
@@ -189,9 +305,9 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
           </button>
         </div>
 
-        {/* Body scrollable */}
-        <div className="p-6 overflow-y-auto space-y-5 text-sm">
-          {activeTab === "general" ? (
+        {/* Body scrollable — sin scroll de página; scroll interno por módulo */}
+        {activeTab === "general" ? (
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-5 text-sm custom-modal-scrollbar">
             <div className="space-y-4">
               {/* Tarjetas de Datos Clave */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -311,54 +427,108 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
                 </div>
               </div>
             </div>
-          ) : (
-            <div className="space-y-4">
-              {/* KPIs de compras (Indicador de Insumos Asociados eliminado) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-900/40">
+        </div>
+        ) : (
+        <div className="p-4 sm:p-5 flex-1 min-h-0 flex flex-col gap-3.5 overflow-hidden text-sm">
+              {/* KPIs de compras (compactos para priorizar el historial) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 shrink-0">
+                <div className="p-3.5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-900/40">
                   <span className="text-xs font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
                     <ShoppingCart className="w-4 h-4" />
                     Compras Registradas
                   </span>
-                  <p className="text-2xl font-black text-blue-900 dark:text-blue-100 mt-1">
+                  <p className="text-xl sm:text-2xl font-black text-blue-900 dark:text-blue-100 mt-0.5">
                     {comprasCount}
                   </p>
-                  <p className="text-[11px] text-blue-600/80 dark:text-blue-400 mt-0.5">
+                  <p className="text-[11px] text-blue-600/80 dark:text-blue-400">
                     Facturas procesadas con este proveedor
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-900/40">
+                <div className="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-900/40">
                   <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                     <DollarSign className="w-4 h-4" />
                     Total Comprado (Facturado)
                   </span>
-                  <p className="text-2xl font-black text-emerald-900 dark:text-emerald-100 mt-1">
+                  <p className="text-xl sm:text-2xl font-black text-emerald-900 dark:text-emerald-100 mt-0.5">
                     ${totalHistoricoComprado.toLocaleString("es-CO", { minimumFractionDigits: 0 })}
                   </p>
-                  <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400 mt-0.5">
+                  <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400">
                     Monto total en compras confirmadas
                   </p>
                 </div>
               </div>
 
-              {/* Lista Detallada con Vista Rápida de Compras e Insumos */}
+              {/* Lista Detallada con Búsqueda Multicriterio + Paginación Máx. 5 + Scroll Interno */}
               {loadingCompras ? (
-                <div className="py-8 text-center text-gray-400 text-xs flex items-center justify-center gap-2">
+                <div className="flex-1 flex items-center justify-center text-gray-400 text-xs gap-2">
                   <Clock className="w-4 h-4 animate-spin text-[#d2414c]" />
                   <span>Cargando historial de compras del proveedor...</span>
                 </div>
               ) : comprasProveedor.length > 0 ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
+                <div className="flex-1 min-h-0 flex flex-col gap-3">
+                  {/* Encabezado + Buscador multicriterio (factura, insumo, día/fecha, lote, total, estado) */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
                     <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
-                      <Receipt className="w-4 h-4 text-[#d2414c]" />
-                      Historial de Compras & Vista Rápida de Insumos ({comprasProveedor.length})
+                      <Receipt className="w-4 h-4 text-[#d2414c] shrink-0" />
+                      <span>
+                        Historial de Compras ({filteredComprasProveedor.length}
+                        {searchCompras.trim() ? ` de ${comprasProveedor.length}` : ""})
+                      </span>
                     </h3>
+
+                    <div className="relative w-full sm:w-80">
+                      <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={searchCompras}
+                        onChange={(e) => {
+                          setSearchCompras(e.target.value);
+                          setComprasPage(1);
+                        }}
+                        placeholder="Buscar por factura, insumo, día, fecha, lote..."
+                        className="w-full pl-9 pr-8 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:ring-2 focus:ring-[#d2414c]/40 focus:border-[#d2414c] outline-none transition-colors"
+                      />
+                      {searchCompras && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchCompras("");
+                            setComprasPage(1);
+                          }}
+                          aria-label="Limpiar búsqueda de compras"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="space-y-4">
-                    {comprasProveedor.map((c) => {
+                  {filteredComprasProveedor.length === 0 ? (
+                    <div className="flex-1 flex flex-col items-center justify-center py-8 px-4 text-center border border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/30 dark:bg-gray-850/30 space-y-2">
+                      <Search className="w-8 h-8 text-gray-300 dark:text-gray-600" />
+                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                        No se encontraron compras que coincidan con "{searchCompras}"
+                      </p>
+                      <p className="text-[11px] text-gray-400">
+                        Prueba buscando por número de factura, nombre de insumo, lote, fecha o día.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchCompras("");
+                          setComprasPage(1);
+                        }}
+                        className="mt-1 px-3.5 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-bold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
+                      >
+                        Limpiar búsqueda
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3 custom-modal-scrollbar">
+                        {paginatedComprasProveedor.map((c) => {
                       const estaConfirmada =
                         String(c.estado || "").toUpperCase() === "RECIBIDA" ||
                         String(c.estado || "").toUpperCase() === "COMPLETADA";
@@ -523,10 +693,44 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
                         </div>
                       );
                     })}
-                  </div>
+                      </div>
+
+                      {/* Paginación fija (máximo 5 compras por página) */}
+                      <div className="pt-2 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                          Mostrando {comprasStartIdx + 1}–{Math.min(comprasStartIdx + paginatedComprasProveedor.length, filteredComprasProveedor.length)} de {filteredComprasProveedor.length} compras (máx. {COMPRAS_PROVEEDOR_PER_PAGE} por página)
+                        </span>
+                        {totalComprasPages > 1 && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setComprasPage((p) => Math.max(1, p - 1))}
+                              disabled={safeComprasPage <= 1}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            >
+                              <ChevronLeft className="w-3.5 h-3.5" />
+                              <span>Anterior</span>
+                            </button>
+                            <span className="text-xs font-bold text-gray-700 dark:text-gray-200 px-2 tabular-nums">
+                              {safeComprasPage} / {totalComprasPages}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setComprasPage((p) => Math.min(totalComprasPages, p + 1))}
+                              disabled={safeComprasPage >= totalComprasPages}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            >
+                              <span>Siguiente</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
-                <div className="py-10 text-center border border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/30 dark:bg-gray-850/30">
+                <div className="flex-1 flex flex-col items-center justify-center py-10 text-center border border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/30 dark:bg-gray-850/30">
                   <ShoppingCart className="w-9 h-9 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-gray-600 dark:text-gray-400">
                     No hay compras registradas para este proveedor
@@ -536,9 +740,8 @@ export function VerProveedorModal({ isOpen, onClose, proveedor, onEdit, asPageVi
                   </p>
                 </div>
               )}
-            </div>
-          )}
         </div>
+        )}
 
         {/* Footer */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-850 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">

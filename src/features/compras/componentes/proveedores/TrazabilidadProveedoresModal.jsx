@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { matchesSmartSearch } from "@/shared/utils/searchUtils";
 import {
   X,
@@ -11,9 +11,14 @@ import {
   RotateCcw,
   CheckCircle2,
   User,
-  Search
+  Search,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
+
+const MAX_TRAZABILIDAD_DEFAULT = 8;
+const FILTERED_CHUNK_SIZE = 40;
 
 export function TrazabilidadProveedoresModal({
   isOpen,
@@ -25,7 +30,15 @@ export function TrazabilidadProveedoresModal({
 }) {
   const [filterType, setFilterType] = useState("Todos");
   const [searchTerm, setSearchTerm] = useState("");
-  const [visibleCount, setVisibleCount] = useState(40);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filteredLimit, setFilteredLimit] = useState(FILTERED_CHUNK_SIZE);
+
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentPage(1);
+      setFilteredLimit(FILTERED_CHUNK_SIZE);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -60,12 +73,22 @@ export function TrazabilidadProveedoresModal({
     );
   });
 
-  const visibleEventos = filteredEventos.slice(0, visibleCount);
-  const remainingCount = Math.max(0, filteredEventos.length - visibleEventos.length);
+  const isFiltering = filterType !== "Todos" || Boolean(searchTerm && searchTerm.trim());
+  const totalPages = Math.max(1, Math.ceil(filteredEventos.length / MAX_TRAZABILIDAD_DEFAULT));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * MAX_TRAZABILIDAD_DEFAULT;
+
+  const visibleEventos = isFiltering
+    ? filteredEventos.slice(0, filteredLimit)
+    : filteredEventos.slice(startIdx, startIdx + MAX_TRAZABILIDAD_DEFAULT);
+  const remainingFilteredCount = isFiltering
+    ? Math.max(0, filteredEventos.length - visibleEventos.length)
+    : 0;
 
   const handleSelectFilter = (next) => {
     setFilterType(next);
-    setVisibleCount(40);
+    setCurrentPage(1);
+    setFilteredLimit(FILTERED_CHUNK_SIZE);
   };
 
   return (
@@ -74,8 +97,9 @@ export function TrazabilidadProveedoresModal({
       onClose={onClose}
       backLabel="Volver a Gestión de Proveedores"
       pageMaxWidthClass="max-w-5xl"
+      pageCardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-gray-800 shadow-xs w-full flex flex-col overflow-hidden h-[calc(100dvh-9.25rem)] sm:h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-11.5rem)] min-h-[430px]"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/40 backdrop-blur-sm"
-      cardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-[28px] shadow-2xl w-full max-w-[750px] max-h-[92dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden"
+      cardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-[28px] shadow-2xl w-full max-w-[750px] h-[88dvh] max-h-[88dvh] flex flex-col overflow-hidden"
     >
         {/* Header */}
         <div className="px-4 py-3 sm:p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2 shrink-0">
@@ -123,11 +147,25 @@ export function TrazabilidadProveedoresModal({
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
-                setVisibleCount(40);
+                setCurrentPage(1);
+                setFilteredLimit(FILTERED_CHUNK_SIZE);
               }}
               placeholder="Buscar por proveedor, acción o responsable..."
-              className="w-full pl-9 pr-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-red-500/50 outline-none transition-colors"
+              className="w-full pl-9 pr-9 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-red-500/50 outline-none transition-colors"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setCurrentPage(1);
+                }}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto sm:flex-wrap no-scrollbar touch-scroll-x pb-0.5 text-xs">
@@ -198,8 +236,8 @@ export function TrazabilidadProveedoresModal({
           </div>
         </div>
 
-        {/* Events Cards List / Empty State */}
-        <div className="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden flex-1 space-y-2.5 sm:space-y-3">
+        {/* Events Cards List / Empty State — scroll estrictamente interno del módulo */}
+        <div className="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden flex-1 min-h-0 space-y-2.5 sm:space-y-3 custom-modal-scrollbar">
           {filteredEventos.length === 0 ? (
             <div className="py-12 text-center flex flex-col items-center justify-center">
               <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-slate-400 dark:text-gray-500 mb-3">
@@ -282,14 +320,14 @@ export function TrazabilidadProveedoresModal({
                 );
               })}
 
-              {remainingCount > 0 && (
+              {remainingFilteredCount > 0 && (
                 <div className="pt-1 flex justify-center">
                   <button
                     type="button"
-                    onClick={() => setVisibleCount((prev) => prev + 40)}
+                    onClick={() => setFilteredLimit((prev) => prev + FILTERED_CHUNK_SIZE)}
                     className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-bold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
                   >
-                    Cargar más eventos ({remainingCount} restantes)
+                    Cargar más resultados ({remainingFilteredCount} restantes)
                   </button>
                 </div>
               )}
@@ -297,18 +335,51 @@ export function TrazabilidadProveedoresModal({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="px-4 py-3 sm:p-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2 shrink-0">
-          <span className="text-[11px] sm:text-xs text-gray-400">
-            Mostrando {visibleEventos.length} de {filteredEventos.length} eventos
+        {/* Footer con paginación de 8 eventos máximo por página cuando no hay filtro activo */}
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-gray-50/40 dark:bg-gray-900">
+          <span className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400">
+            {filteredEventos.length === 0
+              ? "0 eventos"
+              : isFiltering
+              ? `Mostrando ${visibleEventos.length} de ${filteredEventos.length} resultados filtrados`
+              : `Mostrando ${startIdx + 1}–${Math.min(startIdx + visibleEventos.length, filteredEventos.length)} de ${filteredEventos.length} eventos (máx. ${MAX_TRAZABILIDAD_DEFAULT})`}
           </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-1.5 sm:px-6 sm:py-2 rounded-xl sm:rounded-2xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
-          >
-            {asPageView ? "Volver a Proveedores" : "Cerrar"}
-          </button>
+
+          <div className="flex items-center gap-2">
+            {!isFiltering && totalPages > 1 && (
+              <div className="flex items-center gap-1 mr-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage <= 1}
+                  className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  aria-label="Página anterior"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 px-2 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage >= totalPages}
+                  className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  aria-label="Página siguiente"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-1.5 sm:px-6 sm:py-2 rounded-xl sm:rounded-2xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+            >
+              {asPageView ? "Volver a Proveedores" : "Cerrar"}
+            </button>
+          </div>
         </div>
     </ModalOrPageView>
   );

@@ -872,8 +872,9 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       onClose={onClose}
       backLabel="Volver a Gestión de Compras"
       pageMaxWidthClass="max-w-7xl"
+      pageCardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-gray-800 shadow-xs w-full flex flex-col overflow-hidden h-[calc(100dvh-9.25rem)] sm:h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-11.5rem)] min-h-[430px]"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-black/60 backdrop-blur-sm"
-      cardClassName="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-[96vw] xl:max-w-[1440px] max-h-[96dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
+      cardClassName="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-[96vw] xl:max-w-[1440px] h-[94dvh] max-h-[94dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
       cardStyle={{ animation: "fadeInScale 0.22s ease-out" }}
       afterCard={
         <>
@@ -905,7 +906,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       }
     >
         {/* ── Header ── */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gradient-to-r from-white to-gray-50/80 dark:from-gray-900 dark:to-gray-900">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gradient-to-r from-white to-gray-50/80 dark:from-gray-900 dark:to-gray-900">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shadow-2xs">
               <ShoppingCart className="w-5 h-5 text-[#d2414c]" />
@@ -928,7 +929,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
         </div>
 
         {/* ── Barra superior: Proveedor, Factura y Fecha (#74, #75, #76) ── */}
-        <div className="px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-850 shrink-0 space-y-3">
+        <div className="px-5 py-2.5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-850 shrink-0 space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             {/* Proveedor Obligatorio (#74) */}
             <div className="sm:col-span-5">
@@ -1086,13 +1087,16 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
               ───────────────────────────────────────────────── */}
               <div
                 className={`${mobileTab === "catalogo" ? "flex" : "hidden"
-                  } sm:flex w-full sm:w-1/2 border-r border-gray-100 dark:border-gray-800 flex-col overflow-hidden`}
+                  } sm:flex w-full sm:w-1/2 border-r border-gray-100 dark:border-gray-800 flex-col overflow-hidden min-h-0`}
               >
-                <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
+                <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 shrink-0">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
                       <Package className="w-4 h-4 text-[#d2414c]" />
                       Catálogo de Insumos
+                      <span className="text-[11px] font-semibold text-gray-400">
+                        ({filteredInsumos.length})
+                      </span>
                     </p>
                     <button
                       type="button"
@@ -1111,13 +1115,23 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Buscar por nombre..."
-                      className="w-full pl-9 pr-3 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl text-sm focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors"
+                      className="w-full pl-9 pr-8 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl text-sm focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors"
                     />
+                    {search && (
+                      <button
+                        type="button"
+                        onClick={() => setSearch("")}
+                        aria-label="Limpiar búsqueda de insumos"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                {/* Lista de insumos */}
-                <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {/* Lista de insumos con scroll interno del panel (sin scroll de página) */}
+                <div className="flex-1 min-h-[120px] overflow-y-auto p-2 space-y-1 custom-modal-scrollbar">
                   {filteredInsumos.length === 0 ? (
                     <div className="py-10 text-center px-4 space-y-3">
                       <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-400 mx-auto flex items-center justify-center">
@@ -1224,7 +1238,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                   const stockProyectado = Number((stockInfo.stockActual + cantCfg).toFixed(2));
 
                   return (
-                    <div className="border-t border-[#d2414c]/30 bg-[#d2414c]/5 dark:bg-[#d2414c]/10 p-4 shrink-0 max-h-[55dvh] overflow-y-auto">
+                    <div className="border-t border-[#d2414c]/30 bg-[#d2414c]/5 dark:bg-[#d2414c]/10 p-3.5 shrink-0 max-h-[56%] overflow-y-auto custom-modal-scrollbar">
                       <p className="text-xs font-bold text-[#d2414c] mb-2 flex items-center gap-1.5">
                         <Pencil className="w-3.5 h-3.5" />
                         Configurando:{" "}
@@ -1406,9 +1420,9 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
               ───────────────────────────────────────────────── */}
               <div
                 className={`${mobileTab === "orden" ? "flex" : "hidden"
-                  } sm:flex w-full sm:w-1/2 flex-col overflow-hidden bg-gray-50/40 dark:bg-gray-900`}
+                  } sm:flex w-full sm:w-1/2 flex-col overflow-hidden min-h-0 bg-gray-50/40 dark:bg-gray-900`}
               >
-                <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
+                <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 shrink-0">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
                       <ShoppingCart className="w-4 h-4 text-[#d2414c]" />
@@ -1420,8 +1434,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                   </div>
                 </div>
 
-                {/* Lista de ítems de la orden */}
-                <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                {/* Lista de ítems de la orden con scroll interno del panel (sin scroll de página) */}
+                <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 custom-modal-scrollbar">
                   {ordenItems.length === 0 ? (
                     <div className="py-12 text-center flex flex-col items-center gap-3 text-gray-400">
                       <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
@@ -1578,7 +1592,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                 </div>
 
                 {/* Resumen financiero con sumatoria clara de IVA por cada insumo (#5) */}
-                <div className="px-5 py-3.5 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0 space-y-2.5">
+                <div className="px-4 py-2.5 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0 space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
                     <span className="font-medium">Subtotal General (Base Insumos):</span>
                     <span className="font-bold text-gray-800 dark:text-gray-200 text-sm">
@@ -1586,7 +1600,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30 p-2.5 rounded-xl border border-blue-100 dark:border-blue-900/50">
+                  <div className="flex items-center justify-between text-xs text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30 px-2.5 py-2 rounded-xl border border-blue-100 dark:border-blue-900/50">
                     <span className="flex items-center gap-1.5 font-medium">
                       <Percent className="w-3.5 h-3.5 stroke-[2.5]" />
                       <span>Total IVA Insumos ({insumosConIvaCount} de {ordenItems.length} gravan IVA):</span>
@@ -1596,7 +1610,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800">
+                  <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 dark:border-gray-800">
                     <div>
                       <span className="font-black text-sm text-gray-900 dark:text-gray-100 block">
                         Total de la Compra:
@@ -1605,14 +1619,14 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                         Subtotal base + sumatoria de IVA individual
                       </span>
                     </div>
-                    <span className="text-2xl font-black text-[#d2414c]">
+                    <span className="text-xl sm:text-2xl font-black text-[#d2414c]">
                       ${totalGeneral.toLocaleString("es-CO")}
                     </span>
                   </div>
                 </div>
 
                 {/* Footer de acción */}
-                <div className="px-4 py-3.5 border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 flex gap-3 shrink-0">
+                <div className="px-4 py-2.5 border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 flex gap-3 shrink-0">
                   <button
                     type="button"
                     onClick={onClose}
