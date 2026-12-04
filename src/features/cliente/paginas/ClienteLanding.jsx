@@ -1350,6 +1350,14 @@ export function ClienteLanding() {
     };
   }, [maxVisibleProducts, productosFiltrados.length]);
 
+  const toCloneableRouterState = (value) => {
+    try {
+      return JSON.parse(JSON.stringify(value));
+    } catch {
+      return null;
+    }
+  };
+
   const handleSelectEventoFromCarousel = (evento, targetProd) => {
     const findInActive = (candidate) => {
       if (!candidate) return null;
@@ -1364,12 +1372,20 @@ export function ClienteLanding() {
       return !p.agotado && stockVal > 0 && p.estado !== "Inactivo" && p.estado !== 0;
     };
 
+    // Usar el evento original de BD (sin funciones/iconos React ni precios sintéticos del carrusel)
+    const rawEvtId = String(evento?.idEvento || evento?.id || "");
+    const rawDbEvento =
+      (rawEvtId && Array.isArray(eventosList)
+        ? eventosList.find((e) => String(e?.idEvento || e?.id || "") === rawEvtId)
+        : null) || null;
+    const baseEvento = rawDbEvento || evento;
+
     let asociados = [];
-    if (Array.isArray(evento?.productosAsociados)) {
-      asociados = evento.productosAsociados;
-    } else if (typeof evento?.productosAsociados === "string" && evento.productosAsociados.trim()) {
+    if (Array.isArray(baseEvento?.productosAsociados)) {
+      asociados = baseEvento.productosAsociados;
+    } else if (typeof baseEvento?.productosAsociados === "string" && baseEvento.productosAsociados.trim()) {
       try {
-        const parsed = JSON.parse(evento.productosAsociados);
+        const parsed = JSON.parse(baseEvento.productosAsociados);
         if (Array.isArray(parsed)) asociados = parsed;
       } catch (_) {
         asociados = [];
@@ -1378,9 +1394,9 @@ export function ClienteLanding() {
 
     let prodToOpen =
       findInActive(targetProd) ||
-      findInActive(evento?.producto) ||
-      (evento?.idProducto
-        ? activeProductos.find((p) => String(p.id || p.idProducto) === String(evento.idProducto))
+      findInActive(baseEvento?.producto) ||
+      (baseEvento?.idProducto
+        ? activeProductos.find((p) => String(p.id || p.idProducto) === String(baseEvento.idProducto))
         : null);
 
     if (!prodToOpen && asociados.length > 0) {
@@ -1405,20 +1421,21 @@ export function ClienteLanding() {
 
     const prodIdStr = String(prodToOpen.id || prodToOpen.idProducto || "");
     const assocEntry = asociados.find((pa) => String(pa?.idProducto || pa?.id || "") === prodIdStr);
-    const prioritizedEvento = {
-      ...evento,
+    const { TagIcon: _t1, TitleIcon: _t2, ...cleanBaseEvento } = baseEvento || {};
+    const prioritizedEvento = toCloneableRouterState({
+      ...cleanBaseEvento,
       ...(assocEntry?.precioPromocional || assocEntry?.nuevoPrecio
         ? { nuevoPrecio: Number(assocEntry.precioPromocional || assocEntry.nuevoPrecio) }
         : {}),
       ...(assocEntry?.descuento !== undefined && assocEntry?.descuento !== null
         ? { descuento: Number(assocEntry.descuento) }
         : {})
-    };
+    });
 
     const existingEvents = Array.isArray(prodToOpen.eventos) ? prodToOpen.eventos : [];
-    const targetEvtId = String(prioritizedEvento.idEvento || prioritizedEvento.id || "");
+    const targetEvtId = String(prioritizedEvento?.idEvento || prioritizedEvento?.id || "");
     const mergedEvents = [
-      prioritizedEvento,
+      ...(prioritizedEvento ? [prioritizedEvento] : []),
       ...existingEvents.filter((ev) => {
         const evId = String(ev?.idEvento || ev?.id || "");
         return !targetEvtId || !evId || evId !== targetEvtId;
@@ -1454,20 +1471,20 @@ export function ClienteLanding() {
       }
     }
 
-    // Navegar a la vista independiente del producto (/producto/:id) en lugar de abrir modal
-    navigate(`/producto/${prodId}`, {
-      state: {
-        producto,
-        ficha: ficha || fichasTecnicasDefault[prodId] || null,
-        productosList: activeProductos,
-        fichasMap,
-        allAdiciones: foodAdiciones.length > 0 ? foodAdiciones : activeAdiciones,
-        allBebidas: bebidasDisponibles,
-        ratingsInfo: ratingsMap[prodId] || null,
-        initialTab: targetTab || "personalizar",
-        selectedEvento: selectedEvento || null
-      }
+    // Navegar a la vista independiente del producto (/producto/:id) con estado 100% clonable para history.pushState
+    const safeState = toCloneableRouterState({
+      producto,
+      ficha: ficha || fichasTecnicasDefault[prodId] || null,
+      productosList: activeProductos,
+      fichasMap,
+      allAdiciones: foodAdiciones.length > 0 ? foodAdiciones : activeAdiciones,
+      allBebidas: bebidasDisponibles,
+      ratingsInfo: ratingsMap[prodId] || null,
+      initialTab: targetTab || "personalizar",
+      selectedEvento: selectedEvento || null
     });
+
+    navigate(`/producto/${prodId}`, safeState ? { state: safeState } : undefined);
   };
 
   const handleToggleRemoverIngrediente = (nombreIngrediente) => {
