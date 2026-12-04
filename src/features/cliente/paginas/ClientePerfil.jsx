@@ -104,7 +104,8 @@ import {
 
   RotateCcw,
   Plus,
-  Store
+  Store,
+  Search
 
 } from "lucide-react";
 
@@ -329,6 +330,17 @@ export function ClientePerfil() {
   const [tab, setTab] = useState(initialTab); // "fidelidad" | "pedidos" | "editar"
 
   const [selectedPedidoDetalle, setSelectedPedidoDetalle] = useState(null);
+  const [detalleProdSearch, setDetalleProdSearch] = useState("");
+
+  useEffect(() => {
+    setDetalleProdSearch("");
+    if (!selectedPedidoDetalle) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setSelectedPedidoDetalle(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedPedidoDetalle]);
 
   useEffect(() => {
 
@@ -3538,17 +3550,41 @@ export function ClientePerfil() {
 
                             {(ped.items || []).length > 0 ? (
 
-                              (ped.items || []).map((i, iIdx) => (
+                              <>
 
-                                <span key={iIdx} className="inline-flex items-center gap-1 bg-gray-100 dark:bg-gray-700/60 px-2 py-0.5 rounded-md font-medium">
+                                {(ped.items || []).slice(0, 4).map((i, iIdx) => (
 
-                                  <FoodIcon name={i.nombre} size={13} stroke={2} className="text-amber-500 shrink-0" />
+                                  <span key={iIdx} className="inline-flex items-center gap-1 bg-gray-100 dark:bg-gray-700/60 px-2 py-0.5 rounded-md font-medium max-w-[240px] truncate" title={`${i.cantidad || 1}x ${i.nombre}`}>
 
-                                  <span>{i.cantidad || 1}x {i.nombre}</span>
+                                    <FoodIcon name={i.nombre} size={13} stroke={2} className="text-[#d2414c] shrink-0" />
 
-                                </span>
+                                    <span className="truncate">{i.cantidad || 1}x {i.nombre}</span>
 
-                              ))
+                                  </span>
+
+                                ))}
+
+                                {(ped.items || []).length > 4 && (
+
+                                  <button
+
+                                    type="button"
+
+                                    onClick={() => setSelectedPedidoDetalle(ped)}
+
+                                    className="inline-flex items-center px-2.5 py-0.5 rounded-md font-bold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/60 hover:bg-[#feeff0] transition cursor-pointer"
+
+                                    title={`Ver los ${ped.items.length} productos de este pedido`}
+
+                                  >
+
+                                    +{ped.items.length - 4} más
+
+                                  </button>
+
+                                )}
+
+                              </>
 
                             ) : (
 
@@ -5031,460 +5067,511 @@ export function ClientePerfil() {
 
         </div>
 
-        {/* ═══ MODAL VER DETALLE DE PEDIDO (ITEM 27) ═══ */}
+        {/* ═══ MODAL VER DETALLE DE PEDIDO PANORÁMICO (ITEM 27) ═══ */}
 
-        {selectedPedidoDetalle && (
+        {selectedPedidoDetalle && (() => {
+          const ped = selectedPedidoDetalle;
+          const allItems = Array.isArray(ped.items) ? ped.items : [];
+          const totalUnidades = allItems.reduce((sum, it) => sum + (Number(it?.cantidad) || 1), 0);
+          const totalPed = parseFloat(ped.total) || 0;
+          const subtotalPed = parseFloat(ped.subtotal || ped.total) || 0;
+          const descuentoPed = parseFloat(ped.descuentoAplicado) || 0;
+          const saldoAdicPed = Number(ped.saldoPendienteAdicional || 0);
+          const isDomicilioPed = String(ped.tipoEntrega || "").toLowerCase().includes("domicilio");
+          const cleanSpecs = extractCleanSpecifications(ped.especificaciones);
 
-          <div
+          const direccionLimpia = (() => {
+            if (typeof ped.direccion === "string" && ped.direccion.trim().startsWith("{")) {
+              try {
+                const parsed = JSON.parse(ped.direccion);
+                return parsed.direccion || "Medellín, Antioquia";
+              } catch {
+                return "Medellín, Antioquia";
+              }
+            }
+            return ped.direccion || "Medellín, Antioquia";
+          })();
 
-            className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+          const metodoPagoLabel =
+            ped.metodo_pago_detalle || ped.metodoPagoDetalle
+              ? `${ped.metodoPago || "Wompi"} (${ped.metodo_pago_detalle || ped.metodoPagoDetalle})`
+              : (ped.metodoPago || "Wompi (En línea)");
 
-            onClick={() => setSelectedPedidoDetalle(null)}
+          const estadoToneCls =
+            ped.estado === "Completada" || ped.estado === "Listo"
+              ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60"
+              : ped.estado === "En Preparación"
+              ? "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/60"
+              : ped.estado === "Anulada"
+              ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60"
+              : "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60";
 
-          >
+          const normText = (s) =>
+            String(s || "")
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "");
 
+          const qProd = normText(detalleProdSearch.trim());
+          const filteredItems = qProd
+            ? allItems.filter((it) => {
+                const hay = normText(
+                  `${it?.nombre || ""} ${(it?.adiciones || []).map((a) => a?.nombre || a).join(" ")} ${(it?.personalizaciones || []).join(" ")}`
+                );
+                return hay.includes(qProd);
+              })
+            : allItems;
+
+          const devInfo = getDevolucionInfo(ped);
+
+          return (
             <div
-
-              className="relative w-full max-w-lg bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl border border-gray-150 dark:border-gray-800 space-y-4 sm:space-y-5 text-left max-h-[92dvh] overflow-y-auto"
-
-              onClick={(e) => e.stopPropagation()}
-
+              className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/65 backdrop-blur-xs animate-in fade-in"
+              onClick={() => setSelectedPedidoDetalle(null)}
             >
-
-              {/* Header */}
-
-              <div className="flex items-start justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-
-                <div>
-
-                  <span className="text-[10px] uppercase font-black tracking-wider text-red-500 block">
-
-                    Detalle del Pedido
-
-                  </span>
-
-                  <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 flex items-center gap-2 mt-0.5">
-
-                    <Receipt className="w-5 h-5 text-red-500" />
-
-                    <span>{selectedPedidoDetalle.numeroVenta || `Pedido #${selectedPedidoDetalle.id}`}</span>
-
-                  </h3>
-
-                  <p className="text-xs text-gray-400 mt-0.5">{selectedPedidoDetalle.fecha}</p>
-
-                </div>
-              {isPedidoEditablePreCocina(selectedPedidoDetalle) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = selectedPedidoDetalle;
-                    setSelectedPedidoDetalle(null);
-                    setPedidoParaAgregarProductos(target);
-                  }}
-                  className="w-full py-3 rounded-2xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/70 font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-98"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Agregar más productos a este pedido</span>
-                </button>
-              )} 
-
-                <button
-
-                  type="button"
-
-                  onClick={() => setSelectedPedidoDetalle(null)}
-
-                  aria-label="Cerrar detalle del pedido"
-
-                  className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer"
-
-                >
-
-                  <X className="w-5 h-5" />
-
-                </button>
-
-              </div>
-
-              {/* Status & Delivery Summary */}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-
-                <div className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700/60">
-
-                  <span className="text-[10.5px] text-gray-400 font-bold uppercase block mb-1">Estado del Pedido</span>
-
-                  <span
-
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black ${selectedPedidoDetalle.estado === "Completada" || selectedPedidoDetalle.estado === "Listo"
-
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-
-                        : selectedPedidoDetalle.estado === "En Preparación"
-
-                          ? "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
-
-                          : selectedPedidoDetalle.estado === "Anulada"
-
-                            ? "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
-
-                            : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-
-                      }`}
-
-                  >
-
-                    <Clock className="w-3 h-3" />
-
-                    {selectedPedidoDetalle.estado}
-
-                  </span>
-
-                </div>
-
-                <div className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700/60">
-
-                  <span className="text-[10.5px] text-gray-400 font-bold uppercase block mb-1">Método de Pago</span>
-
-                  <span className="font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-
-                    <CreditCard className="w-3.5 h-3.5 text-red-500" />
-
-                    {selectedPedidoDetalle.metodo_pago_detalle || selectedPedidoDetalle.metodoPagoDetalle
-    ? `${selectedPedidoDetalle.metodoPago || "Wompi"} (${selectedPedidoDetalle.metodo_pago_detalle || selectedPedidoDetalle.metodoPagoDetalle})`
-    : (selectedPedidoDetalle.metodoPago || "Wompi (En línea)")}
-
-                  </span>
-
-                </div>
-
-              </div>
-
-              {/* Delivery address & specs */}
-
-              <div className="p-3.5 rounded-2xl bg-red-50/50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30 space-y-1.5 text-xs">
-
-                <div className="flex items-center gap-1.5 text-[#d2414c] font-black">
-
-                  <MapPin className="w-4 h-4 shrink-0" />
-
-                  <span>Dirección de Entrega:</span>
-
-                </div>
-
-                <p className="font-medium text-gray-800 dark:text-gray-200 pl-5">
-
-                  {typeof selectedPedidoDetalle.direccion === "string" && selectedPedidoDetalle.direccion.trim().startsWith("{")
-
-                    ? (() => {
-
-                      try {
-
-                        const p = JSON.parse(selectedPedidoDetalle.direccion);
-
-                        return p.direccion || "Medellín, Antioquia";
-
-                      } catch (e) {
-
-                        return "Medellín, Antioquia";
-
-                      }
-
-                    })()
-
-                    : (selectedPedidoDetalle.direccion || "Medellín, Antioquia")}
-
-                </p>
-
-                {String(selectedPedidoDetalle.tipoEntrega || "").toLowerCase().includes("domicilio") && (
-                  <p className="text-[11px] font-bold text-amber-800 dark:text-amber-300 pl-5 pt-1">
-                    Costo del domicilio: se paga por aparte al domiciliario al recibir tu pedido.
-                  </p>
-                )}
-
-                {Boolean(extractCleanSpecifications(selectedPedidoDetalle.especificaciones)) && (
-
-                  <div className="pt-1.5 border-t border-red-100/60 dark:border-red-900/40 text-gray-600 dark:text-gray-300 text-[11px] pl-5">
-
-                    <strong>Especificaciones:</strong> {extractCleanSpecifications(selectedPedidoDetalle.especificaciones)}
-
-                  </div>
-
-                )}
-
-              </div>
-
-              {/* Products Breakdown List */}
-
-              <div className="space-y-2">
-
-                <h4 className="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-
-                  <ShoppingBag className="w-4 h-4 text-amber-500" />
-
-                  <span>Productos Ordenados:</span>
-
-                </h4>
-
-                <div className="space-y-2 divide-y divide-gray-100 dark:divide-gray-800">
-
-                  {(selectedPedidoDetalle.items || []).map((it, itIdx) => (
-
-                    <div key={itIdx} className="pt-2 first:pt-0 flex items-start justify-between gap-3 text-xs">
-
-                      <div className="flex items-start gap-2.5 min-w-0">
-
-                        <span className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0 font-black text-xs mt-0.5">
-
-                          {it.cantidad || 1}x
-
+              <div
+                className="relative w-full max-w-5xl max-h-[92dvh] lg:h-[86dvh] bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border border-gray-200/80 dark:border-gray-800 flex flex-col overflow-hidden text-left animate-in zoom-in-95 duration-150"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Cabecera Panorámica Limpia */}
+                <div className="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gradient-to-r from-[#fff7f7] via-white to-white dark:from-[#22191b] dark:via-gray-900 dark:to-gray-900 shrink-0">
+                  <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/50">
+                          Detalle del Pedido
                         </span>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${estadoToneCls}`}>
+                          <Clock className="w-3 h-3" />
+                          <span>{ped.estado}</span>
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                        <h3 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                          <Receipt className="w-5 h-5 text-[#d2414c] shrink-0" />
+                          <span>{ped.numeroVenta || `Pedido #${ped.id}`}</span>
+                        </h3>
+                        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium tabular-nums">
+                          {ped.fecha}
+                        </p>
+                      </div>
+                    </div>
 
-                        <div className="min-w-0">
-
-                          <p className="font-bold text-gray-900 dark:text-gray-100 truncate">{it.nombre}</p>
-
-                          {it.adiciones && it.adiciones.length > 0 && (
-
-                            <div className="flex flex-wrap gap-1 mt-0.5">
-
-                              {it.adiciones.map((ad, adIdx) => (
-
-                                <span key={adIdx} className="text-[10px] text-red-600 dark:text-red-400 font-semibold bg-red-50 dark:bg-red-950/40 px-1.5 py-0.2 rounded">
-
-                                  +{ad.nombre || ad}
-
-                                </span>
-
-                              ))}
-
-                            </div>
-
-                          )}
-
-                          {it.personalizaciones && it.personalizaciones.length > 0 && (
-
-                            <div className="text-[10px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">
-
-                              Sin: {it.personalizaciones.join(", ")}
-
-                            </div>
-
-                          )}
-
-                        </div>
-
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="px-3.5 py-2 rounded-2xl bg-[#fff7f7] dark:bg-rose-950/30 border border-[#fbdce0] dark:border-rose-900/50 text-right">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#bf3742]/80 dark:text-rose-300/80">
+                          Total · {totalUnidades} {totalUnidades === 1 ? "und." : "unds."}
+                        </p>
+                        <p className="text-lg sm:text-xl font-black text-[#d2414c] dark:text-rose-300 tabular-nums leading-tight">
+                          ${totalPed.toLocaleString("es-CO")}
+                        </p>
                       </div>
 
-                      <span className="font-bold text-gray-800 dark:text-gray-200 shrink-0">
-
-                        ${(Number(it.precio || 0) * (Number(it.cantidad) || 1)).toLocaleString("es-CO")}
-
-                      </span>
-
-                    </div>
-
-                  ))}
-
-                </div>
-
-              </div>
-
-              {/* Financial Summary */}
-
-              <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/80 border border-gray-150 dark:border-gray-700 space-y-1.5 text-xs">
-
-                <div className="flex justify-between items-center text-gray-500 dark:text-gray-400">
-
-                  <span>Subtotal:</span>
-
-                  <span className="font-bold">
-
-                    ${(parseFloat(selectedPedidoDetalle.subtotal || selectedPedidoDetalle.total) || 0).toLocaleString("es-CO")}
-
-                  </span>
-
-                </div>
-
-                {selectedPedidoDetalle.descuentoAplicado > 0 && (
-
-                  <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 font-bold">
-
-                    <span>Descuento Fidelidad:</span>
-
-                    <span>-${(parseFloat(selectedPedidoDetalle.descuentoAplicado) || 0).toLocaleString("es-CO")}</span>
-
-                  </div>
-
-                )}
-
-                <div className="flex justify-between items-center text-sm font-black text-gray-900 dark:text-gray-100 pt-1.5 border-t border-gray-200 dark:border-gray-700">
-
-                  <span>Total del Pedido:</span>
-                  <span className="text-red-600 dark:text-red-400 text-base">
-                    ${(parseFloat(selectedPedidoDetalle.total) || 0).toLocaleString("es-CO")}
-                  </span>
-                </div>
-
-                {String(selectedPedidoDetalle.tipoEntrega || "").toLowerCase().includes("domicilio") && (
-                  <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 pt-1">
-                    * El valor del domicilio se paga por aparte al domiciliario.
-                  </p>
-                )}
-
-                {Number(selectedPedidoDetalle.saldoPendienteAdicional || 0) > 0 && (
-                  <div className="pt-2 mt-1 border-t border-indigo-200 dark:border-indigo-800/60 space-y-2">
-                    <div className="flex justify-between items-center text-xs font-black text-indigo-700 dark:text-indigo-300">
-                      <span>Saldo adicional pendiente por pagar:</span>
-                      <span>+${Number(selectedPedidoDetalle.saldoPendienteAdicional).toLocaleString("es-CO")} COP</span>
-                    </div>
-                    {String(selectedPedidoDetalle.estado || "").toLowerCase() !== "anulada" && (
                       <button
                         type="button"
-                        disabled={pagandoAdicionalId === (selectedPedidoDetalle.idVenta || selectedPedidoDetalle.id)}
-                        onClick={() => handlePagarSaldoAdicional(selectedPedidoDetalle)}
-                        className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+                        onClick={() => setSelectedPedidoDetalle(null)}
+                        aria-label="Cerrar detalle del pedido"
+                        className="w-9 h-9 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 flex items-center justify-center transition cursor-pointer"
                       >
-                        <CreditCard className="w-4 h-4" />
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cuerpo 2 Columnas (Izquierda: Resumen y Entrega | Derecha: Productos Ordenados) */}
+                <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                  {/* COLUMNA IZQUIERDA (5 cols): Resumen Financiero + Entrega + Acciones */}
+                  <div className="lg:col-span-5 flex flex-col gap-4 lg:overflow-y-auto custom-modal-scrollbar lg:pr-1">
+                    {/* 1. Resumen Financiero (siempre visible en primer plano) */}
+                    <div className="p-4 rounded-2xl bg-[#f8fafc] dark:bg-gray-800/70 border border-gray-200/90 dark:border-gray-700 space-y-2 text-xs sm:text-sm">
+                      <div className="flex items-center justify-between pb-1.5 border-b border-gray-200/70 dark:border-gray-700/70">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                          Resumen de Pago
+                        </span>
+                        <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+                          {allItems.length} {allItems.length === 1 ? "producto" : "productos"} · {totalUnidades} und.
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-gray-600 dark:text-gray-400 pt-0.5">
+                        <span>Subtotal</span>
+                        <span className="font-bold text-gray-900 dark:text-gray-100 tabular-nums">
+                          ${subtotalPed.toLocaleString("es-CO")}
+                        </span>
+                      </div>
+
+                      {descuentoPed > 0 && (
+                        <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 font-semibold">
+                          <span>Descuento Fidelidad</span>
+                          <span className="tabular-nums">-${descuentoPed.toLocaleString("es-CO")}</span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700">
+                        <span className="text-sm sm:text-base font-black text-gray-900 dark:text-gray-100">
+                          Total del Pedido
+                        </span>
+                        <span className="text-xl font-black text-[#d2414c] dark:text-rose-400 tabular-nums">
+                          ${totalPed.toLocaleString("es-CO")}
+                        </span>
+                      </div>
+
+                      {isDomicilioPed && (
+                        <p className="text-[11.5px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 rounded-xl px-3 py-1.5 leading-snug">
+                          El costo del domicilio se paga por aparte al domiciliario al recibir tu pedido.
+                        </p>
+                      )}
+
+                      {saldoAdicPed > 0 && (
+                        <div className="pt-2.5 mt-1 border-t border-indigo-200 dark:border-indigo-800/60 space-y-2">
+                          <div className="flex justify-between items-center text-xs font-black text-indigo-700 dark:text-indigo-300">
+                            <span>Saldo adicional pendiente</span>
+                            <span className="tabular-nums">+${saldoAdicPed.toLocaleString("es-CO")} COP</span>
+                          </div>
+                          {String(ped.estado || "").toLowerCase() !== "anulada" && (
+                            <button
+                              type="button"
+                              disabled={pagandoAdicionalId === (ped.idVenta || ped.id)}
+                              onClick={() => handlePagarSaldoAdicional(ped)}
+                              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+                            >
+                              <CreditCard className="w-4 h-4" />
+                              <span>
+                                {pagandoAdicionalId === (ped.idVenta || ped.id)
+                                  ? "Iniciando Wompi..."
+                                  : `Pagar Adicional con Wompi ($${saldoAdicPed.toLocaleString("es-CO")})`}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 2. Información de Pago y Entrega */}
+                    <div className="p-4 rounded-2xl bg-[#faf8f8] dark:bg-gray-800/50 border border-gray-200/80 dark:border-gray-700/75 space-y-3 text-xs">
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="p-2.5 rounded-xl bg-white dark:bg-gray-900/70 border border-gray-200/70 dark:border-gray-700/70">
+                          <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
+                            Método de Pago
+                          </span>
+                          <span className="font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 mt-1">
+                            <CreditCard className="w-3.5 h-3.5 text-[#d2414c] shrink-0" />
+                            <span className="truncate">{metodoPagoLabel}</span>
+                          </span>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-white dark:bg-gray-900/70 border border-gray-200/70 dark:border-gray-700/70">
+                          <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
+                            Modalidad
+                          </span>
+                          <span className="font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 mt-1">
+                            {isDomicilioPed ? (
+                              <Bike className="w-3.5 h-3.5 text-[#d2414c] shrink-0" />
+                            ) : (
+                              <Store className="w-3.5 h-3.5 text-[#d2414c] shrink-0" />
+                            )}
+                            <span className="truncate">{ped.tipoEntrega || "Domicilio"}</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Dirección */}
+                      <div className="p-3 rounded-xl bg-white dark:bg-gray-900/70 border border-gray-200/70 dark:border-gray-700/70 space-y-1">
+                        <div className="flex items-center gap-1.5 text-[10.5px] uppercase tracking-wider text-[#d2414c] font-bold">
+                          <MapPin className="w-3.5 h-3.5 shrink-0" />
+                          <span>Dirección de Entrega</span>
+                        </div>
+                        <p className="text-sm font-bold text-gray-900 dark:text-gray-100 break-words leading-snug">
+                          {direccionLimpia}
+                        </p>
+                      </div>
+
+                      {/* Especificaciones / Notas generales */}
+                      {Boolean(cleanSpecs) && (
+                        <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-800/50 space-y-1">
+                          <div className="flex items-center gap-1.5 text-[10.5px] uppercase tracking-wider text-amber-800 dark:text-amber-300 font-bold">
+                            <FileText className="w-3.5 h-3.5 shrink-0" />
+                            <span>Especificaciones del Pedido</span>
+                          </div>
+                          <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed break-words">
+                            {cleanSpecs}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 3. Acción Pre-Cocina: Agregar más productos */}
+                    {isPedidoEditablePreCocina(ped) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = ped;
+                          setSelectedPedidoDetalle(null);
+                          setPedidoParaAgregarProductos(target);
+                        }}
+                        className="w-full py-3 px-4 rounded-2xl bg-[#fff7f7] hover:bg-[#feeff0] dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/70 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Agregar más productos a este pedido</span>
+                      </button>
+                    )}
+
+                    {/* 4. Devolución Action / Status */}
+                    {devInfo && devInfo.existing && (
+                      <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                            <RotateCcw className="w-4 h-4 text-amber-600" />
+                            Devolución Registrada
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200">
+                            {devInfo.existing.estado}
+                          </span>
+                        </div>
+                        <ClientePedidoDevolucionDetalle
+                          devInfo={devInfo}
+                          ped={ped}
+                          detailsOnly={true}
+                          onSolicitar={() => {
+                            const p = ped;
+                            setSelectedPedidoDetalle(null);
+                            setPedidoParaDevolucion(p);
+                            setSolicitarDevolucionOpen(true);
+                          }}
+                        />
+                        <p className="text-[11.5px] text-amber-800 dark:text-amber-300">
+                          Motivo: <strong>{devInfo.existing.motivo}</strong> · Solución:{" "}
+                          <strong>{devInfo.existing.tipoResolucion}</strong>
+                        </p>
+                      </div>
+                    )}
+
+                    {devInfo && !devInfo.existing && devInfo.puedeSolicitar && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = ped;
+                          setSelectedPedidoDetalle(null);
+                          setPedidoParaDevolucion(target);
+                          setSolicitarDevolucionOpen(true);
+                        }}
+                        className="w-full py-2.5 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300/80 dark:border-amber-800 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        <span>Solicitar Devolución (Política de 2 días)</span>
+                      </button>
+                    )}
+
+                    {ped?.esDevolucion && (
+                      <ClientePedidoDevolucionDetalle devInfo={devInfo} ped={ped} />
+                    )}
+                  </div>
+
+                  {/* COLUMNA DERECHA (7 cols): Productos Ordenados con alta legibilidad y buscador */}
+                  <div className="lg:col-span-7 flex flex-col bg-[#faf8f8]/80 dark:bg-gray-800/30 border border-gray-200/80 dark:border-gray-800 rounded-2xl p-4 space-y-3 lg:min-h-0 lg:h-full">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-200/70 dark:border-gray-700/70 shrink-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                          <ShoppingBag className="w-4 h-4 text-[#d2414c]" />
+                          <span>Productos Ordenados</span>
+                        </h4>
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/50 tabular-nums">
+                          {allItems.length} {allItems.length === 1 ? "ítem" : "ítems"} · {totalUnidades} und.
+                        </span>
+                      </div>
+
+                      {allItems.length > 4 && (
+                        <div className="relative flex-1 sm:flex-initial">
+                          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={detalleProdSearch}
+                            onChange={(e) => setDetalleProdSearch(e.target.value)}
+                            placeholder="Buscar producto o adición..."
+                            aria-label="Filtrar productos ordenados"
+                            className="w-full sm:w-52 pl-8 pr-7 py-1.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/20"
+                          />
+                          {detalleProdSearch && (
+                            <button
+                              type="button"
+                              onClick={() => setDetalleProdSearch("")}
+                              aria-label="Limpiar búsqueda"
+                              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:flex-1 lg:min-h-0 overflow-y-auto custom-modal-scrollbar pr-1.5 space-y-2.5">
+                      {allItems.length === 0 ? (
+                        <div className="py-10 text-center text-xs text-gray-400 italic">
+                          No hay productos detallados en este pedido.
+                        </div>
+                      ) : filteredItems.length === 0 ? (
+                        <div className="py-8 text-center text-xs text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/70 dark:border-gray-700/70 space-y-1.5">
+                          <p>No se encontraron productos que coincidan con &ldquo;{detalleProdSearch}&rdquo;.</p>
+                          <button
+                            type="button"
+                            onClick={() => setDetalleProdSearch("")}
+                            className="text-xs font-bold text-[#d2414c] hover:underline cursor-pointer"
+                          >
+                            Ver todos ({allItems.length})
+                          </button>
+                        </div>
+                      ) : (
+                        filteredItems.map((it, itIdx) => {
+                          const qty = Number(it.cantidad) || 1;
+                          const unitPrice = Number(it.precio || 0);
+                          const lineTotal = unitPrice * qty;
+                          const adicionesArr = Array.isArray(it.adiciones) ? it.adiciones : [];
+                          const persArr = Array.isArray(it.personalizaciones)
+                            ? it.personalizaciones.map((p) => String(p || "").trim()).filter(Boolean)
+                            : [];
+
+                          // Separación semántica de personalizaciones: Presentación vs Retiros ("Sin ...") vs Notas
+                          const presentaciones = [];
+                          const retiros = [];
+                          const notasItem = [];
+                          persArr.forEach((raw) => {
+                            if (/^(presentaci[oó]n|versi[oó]n|tama[ñn]o|sabor|variante)\s*:/i.test(raw)) {
+                              presentaciones.push(raw);
+                            } else if (/^sin\s+/i.test(raw)) {
+                              retiros.push(raw);
+                            } else {
+                              notasItem.push(raw);
+                            }
+                          });
+
+                          return (
+                            <div
+                              key={itIdx}
+                              className="bg-white dark:bg-gray-900 border border-gray-200/85 dark:border-gray-700/80 rounded-2xl p-3.5 space-y-2 shadow-2xs hover:border-[#fbdce0] dark:hover:border-rose-900/60 transition-colors"
+                            >
+                              {/* Fila principal: Cantidad + Nombre completo + Precio */}
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                                  <span className="px-2 py-0.5 rounded-lg bg-[#feeff0] dark:bg-rose-950/60 text-[#d2414c] dark:text-rose-300 font-black text-xs shrink-0 tabular-nums mt-0.5">
+                                    {qty}x
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-bold text-sm text-gray-900 dark:text-gray-100 leading-snug break-words">
+                                      {it.nombre}
+                                    </p>
+                                    {qty > 1 && unitPrice > 0 && (
+                                      <p className="text-[11px] text-gray-400 dark:text-gray-500 font-medium mt-0.5 tabular-nums">
+                                        ${unitPrice.toLocaleString("es-CO")} c/u
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <span className="text-sm font-black text-gray-900 dark:text-gray-100 shrink-0 tabular-nums">
+                                  ${lineTotal.toLocaleString("es-CO")}
+                                </span>
+                              </div>
+
+                              {/* Presentación / Variante (jamás etiquetada como "Sin:") */}
+                              {presentaciones.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {presentaciones.map((pres, pIdx) => (
+                                    <span
+                                      key={pIdx}
+                                      className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200 border border-slate-200/80 dark:border-gray-700"
+                                    >
+                                      {pres}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Adiciones con pills claros y legibles */}
+                              {adicionesArr.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-gray-100 dark:border-gray-800">
+                                  {adicionesArr.map((ad, adIdx) => (
+                                    <span
+                                      key={adIdx}
+                                      className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/50"
+                                    >
+                                      + {ad?.nombre || ad}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Retiros ("Sin ...") y Notas de preparación claramente diferenciados */}
+                              {(retiros.length > 0 || notasItem.length > 0) && (
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                  {retiros.map((ret, rIdx) => (
+                                    <span
+                                      key={`ret-${rIdx}`}
+                                      className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/35 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/50"
+                                    >
+                                      {ret}
+                                    </span>
+                                  ))}
+                                  {notasItem.map((nota, nIdx) => (
+                                    <span
+                                      key={`nota-${nIdx}`}
+                                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200/80 dark:border-gray-700"
+                                    >
+                                      <FileText className="w-3 h-3 text-gray-400 shrink-0" />
+                                      <span>{nota}</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer con jerarquía clara de acciones */}
+                <div className="px-5 py-3.5 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0 flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                    {ped.numeroVenta || `Pedido #${ped.id}`} · {allItems.length}{" "}
+                    {allItems.length === 1 ? "ítem" : "ítems"} ({totalUnidades} und.) ·{" "}
+                    <strong className="text-gray-900 dark:text-gray-100 tabular-nums">
+                      ${totalPed.toLocaleString("es-CO")} COP
+                    </strong>
+                  </span>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {puedeConfirmarEntrega(ped) && (
+                      <button
+                        type="button"
+                        disabled={confirmandoEntregaId === (ped?.idVenta || ped?.id)}
+                        onClick={() => handleConfirmarEntregaCliente(ped)}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs sm:text-sm transition inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
                         <span>
-                          {pagandoAdicionalId === (selectedPedidoDetalle.idVenta || selectedPedidoDetalle.id)
-                            ? "Iniciando Wompi..."
-                            : `Pagar Adicional con Wompi (${Number(selectedPedidoDetalle.saldoPendienteAdicional).toLocaleString("es-CO")})`}
+                          {confirmandoEntregaId === (ped?.idVenta || ped?.id)
+                            ? "Confirmando recepción..."
+                            : "Confirmar Pedido Recibido"}
                         </span>
                       </button>
                     )}
-                  </div>
-                )}
-              </div>
-
-              {/* Devolución Action / Status */}
-
-              {(() => {
-
-                const devInfo = getDevolucionInfo(selectedPedidoDetalle);
-
-                if (!devInfo) return null;
-
-                if (devInfo.existing) {
-
-                  return (
-
-                    <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs space-y-1">
-
-                      <div className="flex items-center justify-between">
-
-                        <span className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-
-                          <RotateCcw className="w-4 h-4 text-amber-600" />
-
-                          Devolución Registrada
-
-                        </span>
-
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200">
-
-                          {devInfo.existing.estado}
-
-                        </span>
-
-                      </div>
-
-                      <ClientePedidoDevolucionDetalle devInfo={devInfo} ped={selectedPedidoDetalle} detailsOnly={true} onSolicitar={() => { const p = selectedPedidoDetalle; setSelectedPedidoDetalle(null); setPedidoParaDevolucion(p); setSolicitarDevolucionOpen(true); }} />
-                      <p className="text-[11px] text-amber-700 dark:text-amber-300">
-
-                        Motivo: <strong>{devInfo.existing.motivo}</strong> · Solución: <strong>{devInfo.existing.tipoResolucion}</strong>
-
-                      </p>
-
-                    </div>
-
-                  );
-
-                }
-
-                if (devInfo.puedeSolicitar) {
-
-                  return (
 
                     <button
-
                       type="button"
-
-                      onClick={() => {
-
-                        const target = selectedPedidoDetalle;
-
-                        setSelectedPedidoDetalle(null);
-
-                        setPedidoParaDevolucion(target);
-
-                        setSolicitarDevolucionOpen(true);
-
-                      }}
-
-                      className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-98"
-
+                      onClick={() => setSelectedPedidoDetalle(null)}
+                      className="px-5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold text-xs sm:text-sm transition cursor-pointer"
                     >
-
-                      <RotateCcw className="w-4 h-4" />
-
-                      <span>Solicitar Devolución (Política de 2 días)</span>
-
+                      Cerrar
                     </button>
-
-                  );
-
-                }
-
-                return null;
-
-              })()}
-
-              {selectedPedidoDetalle?.esDevolucion && (<ClientePedidoDevolucionDetalle devInfo={getDevolucionInfo(selectedPedidoDetalle)} ped={selectedPedidoDetalle} />)}
-              {/* Close Button */}
-
-              {puedeConfirmarEntrega(selectedPedidoDetalle) && (
-
-                <button
-
-                  type="button"
-
-                  disabled={confirmandoEntregaId === (selectedPedidoDetalle?.idVenta || selectedPedidoDetalle?.id)}
-
-                  onClick={() => handleConfirmarEntregaCliente(selectedPedidoDetalle)}
-
-                  className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-98 shadow-md"
-
-                >
-
-                  <CheckCircle2 className="w-4 h-4" />
-
-                  <span>{confirmandoEntregaId === (selectedPedidoDetalle?.idVenta || selectedPedidoDetalle?.id) ? "Confirmando recepción..." : "Confirmar Pedido Recibido"}</span>
-
-                </button>
-
-              )}
-
-              <button
-
-                type="button"
-
-                onClick={() => setSelectedPedidoDetalle(null)}
-
-                className="w-full py-3 rounded-2xl bg-[#d2414c] hover:bg-red-600 text-white font-bold text-xs transition cursor-pointer active:scale-98 shadow-md"
-
-              >
-
-                Cerrar Detalle
-
-              </button>
-
+                  </div>
+                </div>
+              </div>
             </div>
-
-          </div>
-
-        )}
+          );
+        })()}
 
         {/* Modal de Solicitud de Devolución para el Cliente */}
 
