@@ -416,21 +416,21 @@ export function EmpleadoModal({
       asPageView={asPageView}
       onClose={onClose}
       backLabel="Volver a Gestión de Empleados"
-      pageMaxWidthClass="max-w-5xl"
+      pageMaxWidthClass="max-w-7xl"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
-      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-4xl lg:max-w-5xl border border-gray-100 dark:border-gray-800 my-4 overflow-hidden flex flex-col max-h-[94dvh]"
+      cardClassName="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-6xl border border-gray-100 dark:border-gray-800 my-4 overflow-hidden flex flex-col max-h-[94dvh]"
     >
-        {/* Header Compacto */}
-        <div className="px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/70 dark:bg-gray-800/50 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#fff5f5] text-[#d2414c] dark:bg-rose-950/50 dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center font-bold shadow-2xs">
+        {/* Header Espacioso y Legible */}
+        <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/70 dark:bg-gray-800/50 shrink-0">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#fff5f5] text-[#d2414c] dark:bg-rose-950/50 dark:text-rose-300 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center font-bold shadow-2xs shrink-0">
               <Briefcase className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white leading-tight">
                 {isEditing ? "Editar Empleado" : "Registrar Nuevo Empleado"}
               </h2>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                 Información del personal, rol asignado y condiciones de contratación en Chazin Food
               </p>
             </div>
@@ -438,28 +438,26 @@ export function EmpleadoModal({
           <button
             onClick={onClose}
             type="button"
-            className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-xl hover:bg-gray-200/60 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+            className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-xl hover:bg-gray-200/60 dark:hover:bg-gray-700 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Formulario en 2 Columnas */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto space-y-5">
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            
-            {/* ──── COLUMNA 1: DOCUMENTO DE IDENTIDAD Y DATOS PERSONALES ──── */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-gray-50/70 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800/70 space-y-3.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-1.5 pb-2 border-b border-gray-200/60 dark:border-gray-700">
-                <User className="w-4 h-4 text-red-500" />
+        {/* Formulario Simétrico 4×4 en 2 Columnas Amplias (Sin scroll innecesario) */}
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+            {/* ──── COLUMNA 1: DOCUMENTO DE IDENTIDAD Y DATOS PERSONALES (4 filas) ──── */}
+            <div className="p-5 rounded-2xl bg-gray-50/70 dark:bg-gray-800/40 border border-gray-200/70 dark:border-gray-800/80 space-y-4 flex flex-col">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-gray-800 dark:text-gray-100 flex items-center gap-2 pb-2.5 border-b border-gray-200/70 dark:border-gray-700">
+                <User className="w-4 h-4 text-[#d2414c]" />
                 <span>Identificación y Datos Personales</span>
               </h3>
 
-              {/* 1. DOCUMENTO DE IDENTIDAD (DE PRIMERO) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Fila 1: Documento de identidad */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                     Tipo de Documento
                   </label>
                   <select
@@ -469,7 +467,7 @@ export function EmpleadoModal({
                       handleChange(e);
                       validateField("numeroDocumento", form.numeroDocumento, { ...form, tipoDocumento: e.target.value });
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 dark:bg-gray-800 dark:text-white cursor-pointer"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white text-sm outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 dark:bg-gray-800 dark:text-white cursor-pointer"
                   >
                     <option value="C.C.">Cédula (C.C.)</option>
                     <option value="C.E.">Cédula Ext. (C.E.)</option>
@@ -480,7 +478,7 @@ export function EmpleadoModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                     Número de Documento <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -490,25 +488,25 @@ export function EmpleadoModal({
                     onChange={handleChange}
                     onBlur={handleBlur}
                     placeholder="Ej: 1020304050"
-                    className={`w-full px-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white ${
+                    className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white ${
                       errors.numeroDocumento && touched.numeroDocumento
                         ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
-                        : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                        : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
                     }`}
                   />
                   {errors.numeroDocumento && touched.numeroDocumento && (
-                    <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {errors.numeroDocumento}
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* 2. Nombres y Apellidos */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              {/* Fila 2: Nombres y Apellidos */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                     Nombres <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -518,22 +516,22 @@ export function EmpleadoModal({
                     onChange={handleChange}
                     onBlur={handleBlur}
                     placeholder="Ej: Carlos Andrés"
-                    className={`w-full px-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white ${
+                    className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white ${
                       errors.nombre && touched.nombre
                         ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
-                        : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                        : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
                     }`}
                   />
                   {errors.nombre && touched.nombre && (
-                    <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {errors.nombre}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                     Apellidos <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -543,29 +541,29 @@ export function EmpleadoModal({
                     onChange={handleChange}
                     onBlur={handleBlur}
                     placeholder="Ej: Martínez Gómez"
-                    className={`w-full px-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white ${
+                    className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white ${
                       errors.apellidos && touched.apellidos
                         ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
-                        : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                        : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
                     }`}
                   />
                   {errors.apellidos && touched.apellidos && (
-                    <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {errors.apellidos}
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* 3. Teléfono y Correo */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Fila 3: Teléfono y Correo */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                     Teléfono / Celular
                   </label>
                   <div className="relative">
-                    <Phone className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                    <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     <input
                       type="text"
                       name="telefono"
@@ -573,27 +571,27 @@ export function EmpleadoModal({
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="Ej: 3109876543"
-                      className={`w-full pl-8 pr-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white ${
+                      className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white ${
                         errors.telefono && touched.telefono
                           ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
-                          : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                          : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
                       }`}
                     />
                   </div>
                   {errors.telefono && touched.telefono && (
-                    <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {errors.telefono}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                     Correo Electrónico
                   </label>
                   <div className="relative">
-                    <Mail className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                    <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     <input
                       type="email"
                       name="correo"
@@ -601,150 +599,169 @@ export function EmpleadoModal({
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="Ej: empleado@chazinfood.com"
-                      className={`w-full pl-8 pr-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white ${
+                      className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white ${
                         errors.correo && touched.correo
                           ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
-                          : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                          : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
                       }`}
                     />
                   </div>
                   {errors.correo && touched.correo && (
-                    <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {errors.correo}
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* 4. Dirección */}
+              {/* Fila 4: Dirección */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                   Dirección de Residencia
                 </label>
                 <div className="relative">
-                  <MapPin className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                  <MapPin className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                   <input
                     type="text"
                     name="direccion"
                     value={form.direccion}
                     onChange={handleChange}
                     placeholder="Ej: Calle 45 # 12-34, Medellín"
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 dark:bg-gray-800 dark:text-white"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white text-sm outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 dark:bg-gray-800 dark:text-white"
                   />
                 </div>
               </div>
             </div>
 
-            {/* ──── COLUMNA 2: ROL, CONTRATACIÓN Y ESTADO OPERATIVO ──── */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-gray-50/70 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800/70 space-y-3.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-1.5 pb-2 border-b border-gray-200/60 dark:border-gray-700">
-                <Briefcase className="w-4 h-4 text-red-500" />
+            {/* ──── COLUMNA 2: ROL, CONTRATACIÓN Y ESTADO OPERATIVO (4 filas equilibradas) ──── */}
+            <div className="p-5 rounded-2xl bg-gray-50/70 dark:bg-gray-800/40 border border-gray-200/70 dark:border-gray-800/80 space-y-4 flex flex-col">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-gray-800 dark:text-gray-100 flex items-center gap-2 pb-2.5 border-b border-gray-200/70 dark:border-gray-700">
+                <Briefcase className="w-4 h-4 text-[#d2414c]" />
                 <span>Rol, Contratación y Estado Operativo</span>
               </h3>
 
-              {/* 1. ROL DEL EMPLEADO (ANTES CARGO) */}
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                    Rol del Empleado <span className="text-red-500">*</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCustomRol(!isCustomRol);
-                      if (!isCustomRol && !form.rol) {
-                        setForm((prev) => ({ ...prev, rol: "" }));
-                      }
-                    }}
-                    className="text-[11px] font-bold text-red-600 hover:text-red-700 dark:text-red-400 flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    {isCustomRol ? (
-                      <>
-                        <List className="w-3 h-3" />
-                        <span>Ver lista de roles</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-3 h-3" />
-                        <span>+ Crear nuevo rol</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {isCustomRol ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      name="rol"
-                      value={form.rol}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      autoFocus
-                      placeholder="Escribe el nuevo rol (Ej: Supervisor, Repartidor...)"
-                      className={`w-full px-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white ${
-                        errors.rol && touched.rol
-                          ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
-                          : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
-                      }`}
-                    />
+              {/* Fila 1: Rol del Empleado + Estado Operativo */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+                      Rol del Empleado <span className="text-red-500">*</span>
+                    </label>
                     <button
                       type="button"
                       onClick={() => {
-                        setIsCustomRol(false);
-                        setForm((prev) => ({ ...prev, rol: "Cocinero" }));
-                        validateField("rol", "Cocinero");
+                        setIsCustomRol(!isCustomRol);
+                        if (!isCustomRol && !form.rol) {
+                          setForm((prev) => ({ ...prev, rol: "" }));
+                        }
                       }}
-                      className="px-2.5 py-2 text-xs font-semibold rounded-xl bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 shrink-0 cursor-pointer"
+                      className="text-xs font-bold text-[#d2414c] hover:text-[#bf3742] dark:text-rose-400 flex items-center gap-1 transition-colors cursor-pointer shrink-0"
                     >
-                      Cancelar
+                      {isCustomRol ? (
+                        <>
+                          <List className="w-3.5 h-3.5" />
+                          <span>Lista</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Nuevo rol</span>
+                        </>
+                      )}
                     </button>
                   </div>
-                ) : (
+
+                  {isCustomRol ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        name="rol"
+                        value={form.rol}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        autoFocus
+                        placeholder="Ej: Supervisor, Repartidor..."
+                        className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white ${
+                          errors.rol && touched.rol
+                            ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
+                            : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomRol(false);
+                          setForm((prev) => ({ ...prev, rol: "Cocinero" }));
+                          validateField("rol", "Cocinero");
+                        }}
+                        className="px-2.5 py-2.5 text-xs font-semibold rounded-xl bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 shrink-0 cursor-pointer"
+                        title="Cancelar"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <select
+                      name="rol"
+                      value={form.rol}
+                      onChange={(e) => {
+                        if (e.target.value === "__CREAR_NUEVO__") {
+                          setIsCustomRol(true);
+                          setForm((prev) => ({ ...prev, rol: "" }));
+                        } else {
+                          handleChange(e);
+                          validateField("rol", e.target.value);
+                        }
+                      }}
+                      className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white font-medium cursor-pointer ${
+                        errors.rol && touched.rol
+                          ? "border-red-500 focus:ring-2 focus:ring-red-200"
+                          : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                      }`}
+                    >
+                      {listaRoles.map((r) => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                      <option value="__CREAR_NUEVO__">+ Crear nuevo rol...</option>
+                    </select>
+                  )}
+                  {errors.rol && touched.rol && (
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      {errors.rol}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+                    Estado Operativo <span className="text-red-500">*</span>
+                  </label>
                   <select
-                    name="rol"
-                    value={form.rol}
-                    onChange={(e) => {
-                      if (e.target.value === "__CREAR_NUEVO__") {
-                        setIsCustomRol(true);
-                        setForm((prev) => ({ ...prev, rol: "" }));
-                      } else {
-                        handleChange(e);
-                        validateField("rol", e.target.value);
-                      }
-                    }}
-                    className={`w-full px-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white font-medium cursor-pointer ${
-                      errors.rol && touched.rol
-                        ? "border-red-500 focus:ring-2 focus:ring-red-200"
-                        : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
-                    }`}
+                    name="estado"
+                    value={form.estado}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white text-sm outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 dark:bg-gray-800 dark:text-white font-medium cursor-pointer"
                   >
-                    {listaRoles.map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                    <option value="__CREAR_NUEVO__">+ Crear nuevo rol...</option>
+                    <option value="Activo">🟢 Activo (Operando)</option>
+                    <option value="Incapacitado">🟣 Incapacitado (Licencia médica)</option>
+                    <option value="Inactivo">⚪ Inactivo (Pausado / Finalizado)</option>
                   </select>
-                )}
-                {errors.rol && touched.rol && (
-                  <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3 shrink-0" />
-                    {errors.rol}
-                  </p>
-                )}
+                </div>
               </div>
 
-              {/* 2. TIPO DE CONTRATO Y TURNO */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Fila 2: Tipo de Contrato y Turno */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                     Tipo de Contrato <span className="text-red-500">*</span>
                   </label>
                   <select
                     name="tipoContrato"
                     value={form.tipoContrato}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 dark:bg-gray-800 dark:text-white font-medium cursor-pointer"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white text-sm outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 dark:bg-gray-800 dark:text-white font-medium cursor-pointer"
                   >
                     <option value="Término Fijo">Término Fijo</option>
                     <option value="Término Indefinido">Término Indefinido</option>
@@ -755,11 +772,11 @@ export function EmpleadoModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                     Turno / Horario <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <Clock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                    <Clock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     <input
                       type="text"
                       name="turno"
@@ -767,35 +784,30 @@ export function EmpleadoModal({
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="Ej: Completo / Mañana / Noche"
-                      className={`w-full pl-8 pr-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white ${
+                      className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white ${
                         errors.turno && touched.turno
                           ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
-                          : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                          : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
                       }`}
                     />
                   </div>
                   {errors.turno && touched.turno && (
-                    <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {errors.turno}
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* 3. FECHAS DE CONTRATACIÓN: INICIO Y FIN */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 shadow-2xs">
+              {/* Fila 3: Fechas de Contratación limpias y sin saltos de línea */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <label className="block text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-                      Fecha de Inicio <span className="text-red-500">*</span>
-                    </label>
-                    <span className="text-[10px] font-medium text-gray-400">
-                      (Máx. {fechaInicioBounds.max})
-                    </span>
-                  </div>
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+                    Fecha de Inicio <span className="text-red-500">*</span>
+                  </label>
                   <div className="relative">
-                    <Calendar className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400 pointer-events-none" />
+                    <Calendar className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     <input
                       type="date"
                       name="fechaInicio"
@@ -804,44 +816,31 @@ export function EmpleadoModal({
                       max={fechaInicioBounds.max}
                       onChange={handleChange}
                       onBlur={handleBlur}
-                      className={`w-full pl-8 pr-2.5 py-1.5 rounded-xl border text-xs outline-none dark:bg-gray-750 dark:text-white ${
+                      className={`w-full pl-10 pr-3 py-2.5 rounded-xl border bg-white text-sm outline-none dark:bg-gray-800 dark:text-white ${
                         errors.fechaInicio && touched.fechaInicio
                           ? "border-red-500"
-                          : "border-gray-200 dark:border-gray-700 focus:border-red-500"
+                          : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
                       }`}
                     />
                   </div>
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    Rango permitido: {fechaInicioBounds.min} a {fechaInicioBounds.max} (máx. 30 días de anticipación).
-                  </p>
-                  {errors.fechaInicio && touched.fechaInicio && (
-                    <p className="text-[10px] text-red-500 mt-1 flex items-center gap-0.5">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
+                  {errors.fechaInicio && touched.fechaInicio ? (
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {errors.fechaInicio}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-gray-400 mt-1 truncate" title={`Rango permitido: ${fechaInicioBounds.min} a ${fechaInicioBounds.max} (máx. 30 días de anticipación)`}>
+                      Máx. hasta {fechaInicioBounds.max} (30 días anticip.)
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <label className="block text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-                      Fecha de Finalización{" "}
-                      {fechaFinBounds.required && <span className="text-red-500">*</span>}
-                    </label>
-                    <span
-                      className={`text-[10px] font-medium ${
-                        fechaFinBounds.disabled
-                          ? "text-amber-600 dark:text-amber-400"
-                          : fechaFinBounds.required
-                          ? "text-red-500"
-                          : "text-gray-400"
-                      }`}
-                    >
-                      {fechaFinBounds.rule.badge}
-                    </span>
-                  </div>
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+                    Fecha de Finalización {fechaFinBounds.required && <span className="text-red-500">*</span>}
+                  </label>
                   <div className="relative">
-                    <Calendar className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400 pointer-events-none" />
+                    <Calendar className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     <input
                       type="date"
                       name="fechaFin"
@@ -852,76 +851,60 @@ export function EmpleadoModal({
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="dd/mm/aaaa"
-                      className={`w-full pl-8 pr-2.5 py-1.5 rounded-xl border text-xs outline-none ${
+                      className={`w-full pl-10 pr-3 py-2.5 rounded-xl border text-sm outline-none ${
                         fechaFinBounds.disabled
                           ? "bg-gray-100 dark:bg-gray-800/80 text-gray-400 dark:text-gray-500 border-gray-200 dark:border-gray-700 cursor-not-allowed"
                           : errors.fechaFin && touched.fechaFin
-                          ? "border-red-500 dark:bg-gray-750 dark:text-white"
-                          : "border-gray-200 dark:border-gray-700 focus:border-red-500 dark:bg-gray-750 dark:text-white"
+                          ? "border-red-500 bg-white dark:bg-gray-800 dark:text-white"
+                          : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 bg-white dark:bg-gray-800 dark:text-white"
                       }`}
                     />
                   </div>
-                  <p className={`text-[10px] mt-1 ${fechaFinBounds.disabled ? "text-amber-600 dark:text-amber-400 italic" : "text-gray-400"}`}>
-                    {fechaFinBounds.rule.hint}
-                  </p>
-                  {!fechaFinBounds.disabled && errors.fechaFin && touched.fechaFin && (
-                    <p className="text-[10px] text-red-500 mt-1 flex items-center gap-0.5 font-medium">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
+                  {!fechaFinBounds.disabled && errors.fechaFin && touched.fechaFin ? (
+                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       {errors.fechaFin}
                     </p>
-                  )}
-                </div>
-              </div>
-
-              {/* 4. SALARIO Y ESTADO OPERATIVO (ACTIVO, INACTIVO, INCAPACITADO) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Salario Mensual (COP)
-                  </label>
-                  <div className="relative">
-                    <DollarSign className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
-                    <input
-                      type="text"
-                      name="salario"
-                      value={form.salario}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      placeholder="Ej: 1.600.000"
-                      className={`w-full pl-8 pr-3 py-2 rounded-xl border text-xs outline-none transition-all dark:bg-gray-800 dark:text-white ${
-                        errors.salario && touched.salario
-                          ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
-                          : "border-gray-200 dark:border-gray-700 focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
-                      }`}
-                    />
-                  </div>
-                  {errors.salario && touched.salario && (
-                    <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
-                      {errors.salario}
+                  ) : (
+                    <p
+                      className={`text-[11px] mt-1 truncate ${fechaFinBounds.disabled ? "text-amber-600 dark:text-amber-400 italic" : "text-gray-400"}`}
+                      title={fechaFinBounds.rule.hint}
+                    >
+                      {fechaFinBounds.rule.badge} · {fechaFinBounds.rule.hint}
                     </p>
                   )}
                 </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Estado Operativo <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    name="estado"
-                    value={form.estado}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 dark:bg-gray-800 dark:text-white font-semibold cursor-pointer"
-                  >
-                    <option value="Activo">🟢 Activo (Operando)</option>
-                    <option value="Incapacitado">🟣 Incapacitado (Licencia médica)</option>
-                    <option value="Inactivo">⚪ Inactivo (Pausado / Finalizado)</option>
-                  </select>
-                </div>
               </div>
 
+              {/* Fila 4: Salario Mensual */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+                  Salario Mensual (COP)
+                </label>
+                <div className="relative">
+                  <DollarSign className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    name="salario"
+                    value={form.salario}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
+                    placeholder="Ej: 1.600.000"
+                    className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-sm outline-none transition-all dark:bg-gray-800 dark:text-white ${
+                      errors.salario && touched.salario
+                        ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 focus:ring-2 focus:ring-red-200"
+                        : "border-gray-200 dark:border-gray-700 focus:border-[#d2414c] focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30"
+                    }`}
+                  />
+                </div>
+                {errors.salario && touched.salario && (
+                  <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {errors.salario}
+                  </p>
+                )}
+              </div>
             </div>
-
           </div>
 
           {/* Autorización de tratamiento de datos personales (Ley 1581 de 2012) */}
@@ -944,25 +927,24 @@ export function EmpleadoModal({
             />
           )}
 
-          {/* Footer Compacto y Fijo */}
+          {/* Footer Limpio y Legible */}
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-800 shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+              className="px-5 py-2.5 text-sm font-semibold text-gray-600 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-all shadow-xs active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="px-6 py-2.5 text-sm font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-all shadow-xs active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {submitting ? "Guardando..." : isEditing ? "Actualizar Empleado" : "Registrar Empleado"}
             </button>
           </div>
-
         </form>
 
     </ModalOrPageView>

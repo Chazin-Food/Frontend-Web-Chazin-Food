@@ -163,20 +163,20 @@ export function DevolucionesTable({
         )}
       </div>
 
-      {/* Desktop Table (lg+) — sin scroll horizontal */}
-      <div className="hidden lg:block w-full overflow-hidden">
+      {/* Desktop Table (lg+) — sin scroll horizontal y columnas alineadas */}
+      <div className="hidden lg:block w-full overflow-x-auto">
         <table className="w-full table-fixed text-left border-collapse">
           <thead>
             <tr className="bg-gray-50/50 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold text-gray-400 dark:text-gray-400 tracking-wider uppercase">
-              <th className="px-2.5 py-3 w-[12%]">DEVOLUCIÓN</th>
-              <th className="px-2 py-3 w-[10%]">VENTA</th>
-              <th className="px-2.5 py-3 w-[15%]">CLIENTE</th>
-              <th className="px-2 py-3 w-[14%]">MOTIVO</th>
-              <th className="px-2 py-3 w-[16%]">RESOLUCIÓN</th>
-              <th className="px-1.5 py-3 text-center w-[7%]">PROD.</th>
-              <th className="px-2 py-3 text-right w-[9%]">VALOR</th>
-              <th className="px-2 py-3 w-[9%]">ESTADO</th>
-              <th className="px-2 py-3 text-center w-[8%]">ACCIONES</th>
+              <th className="px-3 py-3 w-[12%]">DEVOLUCIÓN</th>
+              <th className="px-3 py-3 w-[11%]">VENTA</th>
+              <th className="px-3 py-3 w-[15%]">CLIENTE</th>
+              <th className="px-2.5 py-3 w-[13%]">MOTIVO</th>
+              <th className="px-2.5 py-3 w-[15%]">RESOLUCIÓN</th>
+              <th className="px-2 py-3 text-center w-[8%]">PROD.</th>
+              <th className="px-3 py-3 text-right w-[10%]">VALOR</th>
+              <th className="px-2.5 py-3 text-center w-[8%]">ESTADO</th>
+              <th className="px-2.5 py-3 text-center w-[8%]">ACCIONES</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs">
@@ -208,26 +208,28 @@ export function DevolucionesTable({
                     key={d.idDevolucion}
                     className="hover:bg-gray-50/60 dark:hover:bg-gray-800/40 transition-colors group"
                   >
-                    {/* Código Devolución */}
-                    <td className="px-3.5 py-3.5 font-bold text-gray-900 dark:text-white whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="text-red-600 dark:text-red-400">
+                    {/* Código Devolución y Fecha apilados sin solaparse */}
+                    <td className="px-3 py-3.5 align-middle">
+                      <div className="flex flex-col leading-tight min-w-0">
+                        <span className="font-bold text-red-600 dark:text-red-400 truncate">
                           {d.codigoDevolucion || `DEV-${d.idDevolucion}`}
                         </span>
-                        <span className="text-[10px] text-gray-400 block font-normal">{fechaStr}</span>
+                        <span className="text-[11px] text-gray-400 font-normal mt-0.5 truncate">
+                          {fechaStr}
+                        </span>
                       </div>
                     </td>
 
                     {/* Venta Asociada */}
-                    <td className="px-3.5 py-3.5 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-gray-800 dark:text-gray-200">
+                    <td className="px-3 py-3.5 align-middle whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-semibold text-gray-800 dark:text-gray-200 truncate">
                           {d.codigoVenta || (d.idVenta ? `VEN-${String(d.idVenta).padStart(4, "0")}` : "-")}
                         </span>
                         {d.politicaInfo?.cumplePlazo && (
                           <span
                             title="Dentro del plazo de 2 días de la política"
-                            className="inline-flex items-center text-[10px] text-emerald-600 dark:text-emerald-400"
+                            className="inline-flex items-center text-[10px] text-emerald-600 dark:text-emerald-400 shrink-0"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />
                           </span>
@@ -236,35 +238,35 @@ export function DevolucionesTable({
                     </td>
 
                     {/* Cliente */}
-                    <td className="px-2.5 py-3 align-middle">
+                    <td className="px-3 py-3.5 align-middle">
                       <div className="font-medium text-gray-800 dark:text-gray-200 truncate" title={clienteNombre}>
                         {clienteNombre}
                       </div>
-                      <div className="text-[10px] text-gray-400 truncate">
+                      <div className="text-[11px] text-gray-400 truncate mt-0.5">
                         {d.cliente?.documento || d.venta?.cliente?.documento || "Sin doc"}
                       </div>
                     </td>
 
                     {/* Motivo según Política */}
-                    <td className="px-2 py-3 align-middle">
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium max-w-full truncate ${getMotivoBadge(d.motivo)}`} title={d.motivo}>
+                    <td className="px-2.5 py-3.5 align-middle">
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium max-w-full truncate ${getMotivoBadge(d.motivo)}`} title={d.motivo}>
                         {d.motivo}
                       </span>
                     </td>
 
                     {/* Resolución */}
-                    <td className="px-3.5 py-3.5 whitespace-nowrap">
-                      <div className="flex flex-col items-start gap-1">
-                        <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-medium ${getResolucionBadge(d.tipoResolucion)}`}>
+                    <td className="px-2.5 py-3.5 align-middle">
+                      <div className="flex flex-col items-start gap-1 min-w-0">
+                        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium max-w-full truncate ${getResolucionBadge(d.tipoResolucion)}`} title={d.tipoResolucion}>
                           {d.tipoResolucion}
                         </span>
                         {d.codigoVentaReemplazo && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 max-w-full truncate">
                             Reposición: {d.codigoVentaReemplazo}
                           </span>
                         )}
                         {String(d.tipoResolucion || "").toLowerCase().includes("dinero") && (
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border max-w-full truncate ${
                             d.estadoReembolso === "REALIZADO"
                               ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
                               : d.estadoReembolso === "NO_VALIDO"
@@ -282,48 +284,54 @@ export function DevolucionesTable({
                     </td>
 
                     {/* Productos */}
-                    <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
+                    <td className="px-2 py-3.5 text-center align-middle whitespace-nowrap">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium text-[11px]">
                         <PackageX className="w-3 h-3 text-gray-500" />
-                        {prodsCount} {prodsCount === 1 ? "unidad" : "unidades"}
+                        {prodsCount} {prodsCount === 1 ? "und" : "unds"}
                       </span>
                     </td>
 
                     {/* Valor devuelto */}
-                    <td className="px-3.5 py-3.5 text-right font-semibold text-gray-900 dark:text-white whitespace-nowrap">
+                    <td className="px-3 py-3.5 text-right align-middle font-semibold text-gray-900 dark:text-white whitespace-nowrap tabular-nums">
                       {Number(d.valorDevuelto || 0) > 0 ? (
                         formatCurrency(d.valorDevuelto)
                       ) : (
-                        <span className="text-gray-400 font-normal">N/A (Reposición)</span>
+                        <span className="text-gray-400 font-normal text-[11px]">Reposición</span>
                       )}
                     </td>
 
                     {/* Estado */}
-                    <td className="px-3.5 py-3.5 whitespace-nowrap">
+                    <td className="px-2.5 py-3.5 text-center align-middle whitespace-nowrap">
                       <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold ${badge.classes}`}>
                         {badge.label}
                       </span>
                     </td>
 
-                    {/* Acciones */}
-                    <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-1.5">
+                    {/* Acciones con columnas fijas para alineación vertical exacta entre filas */}
+                    <td className="px-2.5 py-3.5 text-center align-middle whitespace-nowrap">
+                      <div className={`inline-grid items-center justify-items-center gap-1 ${canManage ? "grid-cols-2 w-[68px]" : "grid-cols-1"}`}>
                         <button
+                          type="button"
                           onClick={() => onViewDetail && onViewDetail(d)}
                           title="Ver detalle completo"
-                          className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
 
-                        {canManage && (d.estado === "PENDIENTE" || d.estado === "APROBADA") && (
-                          <button
-                            onClick={() => onResolve && onResolve(d)}
-                            title="Gestionar / Resolver devolución"
-                            className="p-1.5 rounded-lg text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors"
-                          >
-                            <UserCheck className="w-4 h-4" />
-                          </button>
+                        {canManage && (
+                          d.estado === "PENDIENTE" || d.estado === "APROBADA" ? (
+                            <button
+                              type="button"
+                              onClick={() => onResolve && onResolve(d)}
+                              title="Gestionar / Resolver devolución"
+                              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                            >
+                              <UserCheck className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <span className="w-8 h-8 inline-block" aria-hidden="true" />
+                          )
                         )}
                       </div>
                     </td>

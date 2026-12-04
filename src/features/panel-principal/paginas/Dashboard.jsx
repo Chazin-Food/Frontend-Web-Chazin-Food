@@ -282,7 +282,7 @@ export function Dashboard() {
 
   const finalAlertas = Array.isArray(alertasStock) && alertasStock.length > 0 ? alertasStock : defaultAlertasStock;
 
-  // Balance Operativo Mensual (Ventas - Compras en COP) para gráfica financiera adicional
+  // Balance Operativo (Ventas - Compras en COP) con escala equilibrada alrededor de $0
   const balanceOperativoData = finalVentasData.map((row) => {
     const ventasVal = Number(row.ventas || 0);
     const comprasVal = Number(row.compras || 0);
@@ -293,7 +293,47 @@ export function Dashboard() {
       balance: ventasVal - comprasVal
     };
   });
-  const balanceNetoAcumulado = balanceOperativoData.reduce((acc, item) => acc + item.balance, 0);
+  const balanceResumenPeriodo = balanceOperativoData.reduce(
+    (acc, item) => ({
+      ventas: acc.ventas + item.ventas,
+      compras: acc.compras + item.compras,
+      balance: acc.balance + item.balance
+    }),
+    { ventas: 0, compras: 0, balance: 0 }
+  );
+  const balanceNetoAcumulado = balanceResumenPeriodo.balance;
+  const balanceAxisConfig = (() => {
+    const vals = balanceOperativoData.map((d) => d.balance);
+    const maxPos = Math.max(0, ...vals);
+    const minNeg = Math.min(0, ...vals);
+    const absMax = Math.max(Math.abs(maxPos), Math.abs(minNeg));
+    if (absMax === 0) {
+      return { domain: [0, 100000], ticks: [0, 50000, 100000], hasNegative: false };
+    }
+    const rawStep = absMax / 2;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const niceStep = Math.ceil(rawStep / magnitude) * magnitude;
+    const niceLimit = niceStep * 2;
+    if (minNeg < 0 && maxPos === 0) {
+      return {
+        domain: [-niceLimit, niceStep],
+        ticks: [-niceLimit, -niceStep, 0, niceStep],
+        hasNegative: true
+      };
+    }
+    if (minNeg < 0 && maxPos > 0) {
+      return {
+        domain: [-niceLimit, niceLimit],
+        ticks: [-niceLimit, -niceStep, 0, niceStep, niceLimit],
+        hasNegative: true
+      };
+    }
+    return {
+      domain: [0, niceLimit],
+      ticks: [0, niceStep, niceLimit],
+      hasNegative: false
+    };
+  })();
 
   // Distribución de pedidos por canal (Punto Físico / Mesa vs. Online / Domicilio)
   const canalesPedidosData = (() => {
@@ -1270,45 +1310,108 @@ export function Dashboard() {
           </div>
 
           {balanceOperativoData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={balanceOperativoData} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#374151" : "#f1f5f9"} />
-                <ReferenceLine y={0} stroke={isDark ? "#4b5563" : "#cbd5e1"} strokeWidth={1.25} />
-                <XAxis dataKey="mes" tick={{ fill: axisColorMuted, fontSize: 11 }} />
-                <YAxis
-                  tick={{ fill: axisColorMuted, fontSize: 10 }}
-                  width={68}
-                  tickFormatter={(val) => {
-                    if (!val || val === 0) return "$0";
-                    const sign = val < 0 ? "-" : "";
-                    const abs = Math.abs(val);
-                    if (abs >= 1000000) return `${sign}$${(abs / 1000000).toLocaleString("es-CO", { maximumFractionDigits: 1 })}M`;
-                    if (abs >= 1000) return `${sign}$${Math.round(abs / 1000).toLocaleString("es-CO")}K`;
-                    return `${sign}$${abs.toLocaleString("es-CO")}`;
-                  }}
-                />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  labelStyle={tooltipLabelStyle}
-                  itemStyle={tooltipItemStyle}
-                  formatter={(value) => {
-                    const num = Number(value || 0);
-                    return [
-                      `${num >= 0 ? "+" : "-"}$${Math.abs(num).toLocaleString("es-CO")} COP`,
-                      "Balance neto"
-                    ];
-                  }}
-                />
-                <Bar dataKey="balance" name="Balance neto" radius={[6, 6, 0, 0]} maxBarSize={36}>
-                  {balanceOperativoData.map((entry, idx) => (
-                    <Cell
-                      key={`balance-cell-${idx}`}
-                      fill={entry.balance >= 0 ? "#3d9a72" : "#d2414c"}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <>
+              <ResponsiveContainer width="100%" height={225}>
+                <BarChart data={balanceOperativoData} margin={{ top: 12, right: 14, left: 4, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? "#374151" : "#f1f5f9"} />
+                  <XAxis
+                    dataKey="mes"
+                    axisLine={{ stroke: isDark ? "#374151" : "#e2e8f0" }}
+                    tickLine={false}
+                    tick={{ fill: axisColorMuted, fontSize: 11, fontWeight: 500 }}
+                  />
+                  <YAxis
+                    domain={balanceAxisConfig.domain}
+                    ticks={balanceAxisConfig.ticks}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: axisColorMuted, fontSize: 11 }}
+                    width={66}
+                    tickFormatter={(val) => {
+                      if (!val || val === 0) return "$0";
+                      const sign = val < 0 ? "-" : balanceAxisConfig.hasNegative ? "+" : "";
+                      const abs = Math.abs(val);
+                      if (abs >= 1000000) return `${sign}$${(abs / 1000000).toLocaleString("es-CO", { maximumFractionDigits: 1 })}M`;
+                      if (abs >= 1000) return `${sign}$${Math.round(abs / 1000).toLocaleString("es-CO")}K`;
+                      return `${sign}$${abs.toLocaleString("es-CO")}`;
+                    }}
+                  />
+                  <ReferenceLine
+                    y={0}
+                    stroke={isDark ? "#64748b" : "#94a3b8"}
+                    strokeWidth={1.5}
+                  />
+                  <Tooltip
+                    cursor={{ fill: isDark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)" }}
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload || !payload.length) return null;
+                      const row = payload[0]?.payload || {};
+                      const bal = Number(row.balance || 0);
+                      const vVal = Number(row.ventas || 0);
+                      const cVal = Number(row.compras || 0);
+                      return (
+                        <div
+                          className="rounded-xl border px-3.5 py-2.5 text-xs shadow-lg space-y-1.5"
+                          style={tooltipStyle}
+                        >
+                          <p className="font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 pb-1">
+                            {label}
+                          </p>
+                          <div className="flex items-center justify-between gap-4 text-gray-600 dark:text-gray-300">
+                            <span>Ingresos (Ventas):</span>
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                              ${vVal.toLocaleString("es-CO")}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-4 text-gray-600 dark:text-gray-300">
+                            <span>Compras insumos:</span>
+                            <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                              ${cVal.toLocaleString("es-CO")}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-4 pt-1 border-t border-gray-100 dark:border-gray-700 font-bold">
+                            <span className="text-gray-800 dark:text-gray-100">Balance neto:</span>
+                            <span className={`tabular-nums ${bal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-[#d2414c] dark:text-rose-400"}`}>
+                              {bal >= 0 ? "+" : "-"}${Math.abs(bal).toLocaleString("es-CO")} COP
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="balance" name="Balance neto" radius={[6, 6, 0, 0]} maxBarSize={38}>
+                    {balanceOperativoData.map((entry, idx) => (
+                      <Cell
+                        key={`balance-cell-${idx}`}
+                        fill={entry.balance >= 0 ? "#3d9a72" : "#d2414c"}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+
+              <div className="mt-2 pt-2.5 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500 dark:text-gray-400">
+                <div className="flex items-center gap-3.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#3d9a72]" />
+                    <span>Utilidad (+)</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#d2414c]" />
+                    <span>Inversión &gt; Ventas (−)</span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 tabular-nums font-medium">
+                  <span>
+                    Ventas: <strong className="text-gray-700 dark:text-gray-200">${balanceResumenPeriodo.ventas.toLocaleString("es-CO")}</strong>
+                  </span>
+                  <span className="text-gray-300 dark:text-gray-700">·</span>
+                  <span>
+                    Compras: <strong className="text-gray-700 dark:text-gray-200">${balanceResumenPeriodo.compras.toLocaleString("es-CO")}</strong>
+                  </span>
+                </div>
+              </div>
+            </>
           ) : (
             <div className="flex items-center justify-center h-[230px] text-gray-400 dark:text-gray-600 text-sm">
               Sin movimientos suficientes para calcular el balance operativo

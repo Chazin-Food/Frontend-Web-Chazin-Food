@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   Plus,
   Layers,
+  ArrowLeft,
   ArrowRight,
   Tag,
   AlertCircle,
@@ -871,8 +872,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       asPageView={asPageView}
       onClose={onClose}
       backLabel="Volver a Gestión de Compras"
-      pageMaxWidthClass="max-w-7xl"
-      pageCardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-gray-800 shadow-xs w-full flex flex-col overflow-hidden h-[calc(100dvh-9.25rem)] sm:h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-11.5rem)] min-h-[430px]"
+      pageMaxWidthClass="max-w-[1440px]"
+      pageCardClassName="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-gray-800 shadow-xs w-full flex flex-col overflow-hidden h-[calc(100dvh-9rem)] sm:h-[calc(100dvh-10rem)] lg:h-[calc(100dvh-11rem)] min-h-[480px]"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-black/60 backdrop-blur-sm"
       cardClassName="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-[96vw] xl:max-w-[1440px] h-[94dvh] max-h-[94dvh] flex flex-col overflow-hidden border border-gray-100 dark:border-gray-800"
       cardStyle={{ animation: "fadeInScale 0.22s ease-out" }}
@@ -905,18 +906,18 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
         </>
       }
     >
-        {/* ── Header ── */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gradient-to-r from-white to-gray-50/80 dark:from-gray-900 dark:to-gray-900">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shadow-2xs">
+        {/* ── Header Claro y Directo ── */}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-gradient-to-r from-white to-gray-50/80 dark:from-gray-900 dark:to-gray-900">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-2xl bg-[#fff5f5] dark:bg-rose-950/40 border border-[#f5d6d6] dark:border-rose-900/40 flex items-center justify-center shadow-2xs shrink-0">
               <ShoppingCart className="w-5 h-5 text-[#d2414c]" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100 leading-tight">
                 Nueva Compra de Insumos
               </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Ingresa los datos de la factura, proveedor e insumos — el inventario se actualiza automáticamente
+              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                Sigue los 3 pasos: factura, insumos y confirmación — el inventario se actualiza automáticamente
               </p>
             </div>
           </div>
@@ -928,13 +929,30 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
           </button>
         </div>
 
-        {/* ── Barra superior: Proveedor, Factura y Fecha (#74, #75, #76) ── */}
-        <div className="px-5 py-2.5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-850 shrink-0 space-y-2">
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        {/* ── Paso 1: Datos de la Factura (Proveedor, Nº Factura, Fecha) ── */}
+        <div className="px-5 sm:px-6 py-3 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-850 shrink-0 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-[#d2414c] text-white text-xs font-black inline-flex items-center justify-center shrink-0">
+                1
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                Datos de la Factura
+              </span>
+            </div>
+            {idProveedor && insumosAsociados.length > 0 && (
+              <div className="hidden md:flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 font-medium">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{insumosAsociados.length} insumos de este proveedor destacados primero</span>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
             {/* Proveedor Obligatorio (#74) */}
             <div className="sm:col-span-5">
               <div className="flex items-center justify-between mb-1">
-                <label className="text-sm font-semibold text-gray-600 dark:text-gray-400">
+                <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                   Proveedor <span className="text-red-500">*</span>
                 </label>
                 <button
@@ -954,7 +972,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                     setIdProveedor(e.target.value);
                     if (formErrors.idProveedor) setFormErrors((err) => ({ ...err, idProveedor: null }));
                   }}
-                  className={`w-full pl-3.5 pr-9 py-2.5 border rounded-xl dark:bg-gray-800 dark:text-gray-100 text-sm sm:text-base font-semibold appearance-none transition-colors ${(touched.idProveedor || submitted) && formErrors.idProveedor
+                  className={`w-full pl-3.5 pr-9 py-2 border rounded-xl dark:bg-gray-800 dark:text-gray-100 text-sm font-semibold appearance-none transition-colors ${(touched.idProveedor || submitted) && formErrors.idProveedor
                     ? "border-red-500 bg-red-50/40 text-red-900 focus:ring-red-400"
                     : "border-gray-200 dark:border-gray-700 bg-white"
                     }`}
@@ -962,7 +980,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                   <option value="">
                     {proveedoresActivos.length === 0
                       ? "-- No hay proveedores activos disponibles --"
-                      : "-- Selecciona un proveedor obligatorio --"}
+                      : "-- Selecciona un proveedor --"}
                   </option>
                   {proveedoresActivos.map((p) => (
                     <option key={p.idProveedor || p.id} value={p.idProveedor || p.id}>
@@ -982,18 +1000,18 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
 
             {/* Número de Factura (#76) */}
             <div className="sm:col-span-4">
-              <label className={labelCls}>
+              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                 Nº Factura <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <FileText className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <FileText className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   placeholder="Ej. FAC-00124"
                   value={numeroFactura}
                   onBlur={() => handleHeaderBlur("numeroFactura")}
                   onChange={(e) => handleHeaderChange("numeroFactura", e.target.value)}
-                  className={`w-full pl-9 pr-3 py-2.5 border rounded-xl dark:bg-gray-800 dark:text-gray-100 text-sm sm:text-base font-semibold uppercase transition-colors ${(touched.numeroFactura || submitted) && formErrors.numeroFactura
+                  className={`w-full pl-9 pr-3 py-2 border rounded-xl dark:bg-gray-800 dark:text-gray-100 text-sm font-semibold uppercase transition-colors ${(touched.numeroFactura || submitted) && formErrors.numeroFactura
                     ? "border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 focus:ring-red-400"
                     : "border-gray-200 dark:border-gray-700 bg-white"
                     }`}
@@ -1009,11 +1027,11 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
 
             {/* Fecha de la Factura (#75) */}
             <div className="sm:col-span-3">
-              <label className={labelCls}>
+              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                 Fecha Factura <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <CalendarDays className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <CalendarDays className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="date"
                   min={hoy()}
@@ -1021,7 +1039,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                   value={fechaFactura}
                   onBlur={() => handleHeaderBlur("fechaFactura")}
                   onChange={(e) => handleHeaderChange("fechaFactura", e.target.value)}
-                  className={`w-full pl-9 pr-3 py-2.5 border rounded-xl dark:bg-gray-800 dark:text-gray-100 text-sm sm:text-base font-medium transition-colors ${(touched.fechaFactura || submitted) && formErrors.fechaFactura
+                  className={`w-full pl-9 pr-3 py-2 border rounded-xl dark:bg-gray-800 dark:text-gray-100 text-sm font-medium transition-colors ${(touched.fechaFactura || submitted) && formErrors.fechaFactura
                     ? "border-red-500 bg-red-50/50 text-red-900 focus:ring-red-400"
                     : "border-gray-200 dark:border-gray-700 bg-white"
                     }`}
@@ -1035,13 +1053,6 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
               )}
             </div>
           </div>
-
-          {idProveedor && insumosAsociados.length > 0 && (
-            <div className="flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-blue-400 font-medium">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{insumosAsociados.length} insumos de este proveedor destacados al inicio del catálogo</span>
-            </div>
-          )}
         </div>
 
         {loading ? (
@@ -1050,8 +1061,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden min-h-0">
-            {/* ── Selector de Pestaña Móvil (< 640px) ── */}
-            <div className="flex sm:hidden border-b border-gray-200 dark:border-gray-800 bg-gray-50/90 dark:bg-gray-850 p-1.5 shrink-0 gap-1.5">
+            {/* ── Selector de Pestaña Móvil / Tablet (< 1024px) ── */}
+            <div className="flex lg:hidden border-b border-gray-200 dark:border-gray-800 bg-gray-50/90 dark:bg-gray-850 p-1.5 shrink-0 gap-1.5">
               <button
                 type="button"
                 onClick={() => setMobileTab("catalogo")}
@@ -1081,156 +1092,170 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
               </button>
             </div>
 
-            <div className="flex flex-1 overflow-hidden min-h-0">
+            <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-hidden min-h-0">
               {/* ─────────────────────────────────────────────────
-                  PANEL IZQUIERDO — Catálogo de Insumos
+                  PASO 2 (IZQUIERDA, 7 cols) — Catálogo o Configuración Enfocada (Cero doble scroll)
               ───────────────────────────────────────────────── */}
               <div
                 className={`${mobileTab === "catalogo" ? "flex" : "hidden"
-                  } sm:flex w-full sm:w-1/2 border-r border-gray-100 dark:border-gray-800 flex-col overflow-hidden min-h-0`}
+                  } lg:flex lg:col-span-7 border-r border-gray-100 dark:border-gray-800 flex-col overflow-hidden min-h-0`}
               >
-                <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 shrink-0">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                      <Package className="w-4 h-4 text-[#d2414c]" />
-                      Catálogo de Insumos
-                      <span className="text-[11px] font-semibold text-gray-400">
-                        ({filteredInsumos.length})
-                      </span>
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenNuevoInsumo()}
-                      className="px-2.5 py-1 text-xs font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
-                      title="Crear un nuevo insumo y agregarlo a esta compra (#77)"
-                    >
-                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                      <span>Nuevo Insumo</span>
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Buscar por nombre..."
-                      className="w-full pl-9 pr-8 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl text-sm focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors"
-                    />
-                    {search && (
-                      <button
-                        type="button"
-                        onClick={() => setSearch("")}
-                        aria-label="Limpiar búsqueda de insumos"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Lista de insumos con scroll interno del panel (sin scroll de página) */}
-                <div className="flex-1 min-h-[120px] overflow-y-auto p-2 space-y-1 custom-modal-scrollbar">
-                  {filteredInsumos.length === 0 ? (
-                    <div className="py-10 text-center px-4 space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-400 mx-auto flex items-center justify-center">
-                        <Package className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
-                          {search ? `No encontramos "${search}"` : "No hay insumos disponibles"}
-                        </p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
-                          Puedes crearlo directamente ahora mismo sin salir de la compra (#77).
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenNuevoInsumo(search)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4 stroke-[2.5]" />
-                        <span>Crear {search ? `"${search}"` : "Nuevo Insumo"}</span>
-                      </button>
-                    </div>
-                  ) : (
-                    filteredInsumos.map((ins) => {
-                      const idStr = String(ins.idInsumo || ins.id);
-                      const enOrden = idsEnOrden.has(idStr);
-                      const esConfigurando = configurandoId === idStr;
-                      const { stockActual, stockMinimo, stockMaximo, tieneTope, puedeComprar } = getStockCompraInfo(ins);
-                      const unidad = ins.unidadMedida || "und";
-
-                      return (
+                {!configurando ? (
+                  <>
+                    <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0 space-y-2.5 bg-white dark:bg-gray-900">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-5 h-5 rounded-full bg-[#d2414c] text-white text-xs font-black inline-flex items-center justify-center shrink-0">
+                            2
+                          </span>
+                          <p className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate">
+                            Selecciona los Insumos
+                          </p>
+                          <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-semibold text-gray-500 dark:text-gray-400 tabular-nums">
+                            {filteredInsumos.length}
+                          </span>
+                        </div>
                         <button
-                          key={idStr}
                           type="button"
-                          onClick={() => handleSelectInsumo(ins)}
-                          className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 group cursor-pointer ${esConfigurando
-                            ? "bg-[#d2414c]/10 border-[#d2414c] shadow-xs"
-                            : enOrden
-                              ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800"
-                              : ins._highlight
-                                ? "bg-blue-50/60 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/40 hover:bg-blue-50"
-                                : "bg-white dark:bg-gray-800/50 border-gray-100 dark:border-gray-700/60 hover:bg-gray-50"
-                            }`}
+                          onClick={() => handleOpenNuevoInsumo()}
+                          className="px-3 py-1.5 text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer shrink-0"
+                          title="Crear un nuevo insumo y agregarlo a esta compra (#77)"
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              {ins._highlight && (
-                                <Tag className="w-3 h-3 text-blue-500 shrink-0" />
-                              )}
-                              <span className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">
-                                {ins.nombre}
-                              </span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[11px]">
-                              <span className="font-medium text-gray-500 dark:text-gray-400">
-                                {unidad}
-                              </span>
-                              <span className="text-gray-600 dark:text-gray-300">
-                                Actual: <strong>{stockActual.toLocaleString("es-CO")}</strong>
-                              </span>
-                              <span className="text-gray-500 dark:text-gray-400">
-                                Mín: <strong>{stockMinimo.toLocaleString("es-CO")}</strong>
-                              </span>
-                              <span className="text-gray-500 dark:text-gray-400">
-                                Máx: <strong>{tieneTope ? stockMaximo.toLocaleString("es-CO") : "Sin tope"}</strong>
-                              </span>
-                              <span
-                                className={`px-1.5 py-0.5 rounded-md font-bold ${!tieneTope
-                                    ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300"
-                                    : puedeComprar > 0
-                                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
-                                      : "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400"
-                                  }`}
-                              >
-                                {tieneTope
-                                  ? `Puede comprar: ${puedeComprar.toLocaleString("es-CO")} ${unidad}`
-                                  : "Compra sin tope"}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <span className="text-sm font-bold text-gray-800 dark:text-gray-200 block">
-                              ${Number(ins.precioUnitario || 0).toLocaleString("es-CO")}
-                            </span>
-                            {enOrden && (
-                              <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5 justify-end mt-0.5">
-                                <Check className="w-3 h-3" /> En orden
-                              </span>
-                            )}
-                          </div>
+                          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                          <span>Nuevo Insumo</span>
                         </button>
-                      );
-                    })
-                  )}
-                </div>
+                      </div>
 
-                {/* Panel de configuración del insumo seleccionado (#78, #80, #82) */}
-                {configurando && (() => {
+                      <div className="relative">
+                        <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder="Buscar insumo por nombre..."
+                          className="w-full pl-10 pr-9 py-2.5 border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800 dark:text-gray-100 rounded-xl text-sm focus:bg-white dark:focus:bg-gray-800 focus:ring-2 focus:ring-[#d2414c]/30 focus:border-[#d2414c] outline-none transition-colors"
+                        />
+                        {search && (
+                          <button
+                            type="button"
+                            onClick={() => setSearch("")}
+                            aria-label="Limpiar búsqueda de insumos"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Lista de insumos limpia, legible y con scroll interno propio */}
+                    <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2 custom-modal-scrollbar">
+                      {filteredInsumos.length === 0 ? (
+                        <div className="h-full flex flex-col items-center justify-center py-8 text-center px-4 space-y-3">
+                          <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-400 flex items-center justify-center">
+                            <Package className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                              {search ? `No encontramos "${search}"` : "No hay insumos disponibles"}
+                            </p>
+                            <p className="text-xs text-gray-400 mt-0.5">
+                              Puedes crearlo ahora mismo sin perder los datos de la compra.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenNuevoInsumo(search)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#d2414c] hover:bg-[#bf3742] text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4 stroke-[2.5]" />
+                            <span>Crear {search ? `"${search}"` : "Nuevo Insumo"}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        filteredInsumos.map((ins) => {
+                          const idStr = String(ins.idInsumo || ins.id);
+                          const enOrden = idsEnOrden.has(idStr);
+                          const { stockActual, stockMaximo, tieneTope, puedeComprar } = getStockCompraInfo(ins);
+                          const unidad = ins.unidadMedida || "und";
+
+                          return (
+                            <button
+                              key={idStr}
+                              type="button"
+                              onClick={() => handleSelectInsumo(ins)}
+                              className={`w-full text-left px-4 py-3 rounded-2xl border transition-all flex items-center justify-between gap-3 group cursor-pointer ${
+                                enOrden
+                                  ? "bg-emerald-50/80 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 hover:border-emerald-300"
+                                  : ins._highlight
+                                    ? "bg-blue-50/50 dark:bg-blue-900/10 border-blue-200/70 dark:border-blue-900/40 hover:border-[#d2414c]/40 hover:bg-blue-50/80"
+                                    : "bg-white dark:bg-gray-800/50 border-gray-200/80 dark:border-gray-700/60 hover:border-[#d2414c]/45 hover:bg-gray-50/70 dark:hover:bg-gray-800"
+                              }`}
+                            >
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {ins._highlight && (
+                                    <Tag className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                                  )}
+                                  <span className="font-bold text-sm sm:text-[15px] text-gray-900 dark:text-gray-100 truncate">
+                                    {ins.nombre}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700 text-[11px] font-semibold text-gray-600 dark:text-gray-300 shrink-0">
+                                    {unidad}
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 text-xs">
+                                  <span className="text-gray-500 dark:text-gray-400">
+                                    Stock: <strong className="text-gray-800 dark:text-gray-200">{stockActual.toLocaleString("es-CO")}</strong>
+                                    {tieneTope ? ` / Máx. ${stockMaximo.toLocaleString("es-CO")}` : ""}
+                                  </span>
+
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                      !tieneTope
+                                        ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300"
+                                        : puedeComprar > 0
+                                          ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
+                                          : "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400"
+                                    }`}
+                                  >
+                                    {tieneTope
+                                      ? puedeComprar > 0
+                                        ? `Disponible: ${puedeComprar.toLocaleString("es-CO")} ${unidad}`
+                                        : "En tope máximo"
+                                      : "Sin tope"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-3 shrink-0">
+                                <div className="text-right">
+                                  <span className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-gray-100 block tabular-nums">
+                                    ${Number(ins.precioUnitario || 0).toLocaleString("es-CO")}
+                                  </span>
+                                  <span className="text-[11px] text-gray-400">por {unidad}</span>
+                                </div>
+
+                                {enOrden ? (
+                                  <span className="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1 shadow-2xs">
+                                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                    <span>En orden</span>
+                                  </span>
+                                ) : (
+                                  <span className="px-3 py-1.5 rounded-xl bg-[#fff5f5] dark:bg-rose-950/40 text-[#d2414c] dark:text-rose-300 border border-[#fbdce0] dark:border-rose-900/50 group-hover:bg-[#d2414c] group-hover:text-white group-hover:border-[#d2414c] text-xs font-bold inline-flex items-center gap-1 transition-colors">
+                                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                    <span>Elegir</span>
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </>
+                ) : (() => {
                   const stockInfo = getStockCompraInfo(configurando.insumo);
                   const unidadCfg = configurando.insumo?.unidadMedida || "und";
                   const cantCfg = parseFloat(configurando.cantidad) || 0;
@@ -1238,158 +1263,177 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                   const stockProyectado = Number((stockInfo.stockActual + cantCfg).toFixed(2));
 
                   return (
-                    <div className="border-t border-[#d2414c]/30 bg-[#d2414c]/5 dark:bg-[#d2414c]/10 p-3.5 shrink-0 max-h-[56%] overflow-y-auto custom-modal-scrollbar">
-                      <p className="text-xs font-bold text-[#d2414c] mb-2 flex items-center gap-1.5">
-                        <Pencil className="w-3.5 h-3.5" />
-                        Configurando:{" "}
-                        <span className="text-gray-900 dark:text-gray-100">
-                          {configurando.insumo?.nombre}
-                        </span>
-                      </p>
-
-                      {/* Indicadores de Stock Actual, Mínimo, Máximo y Capacidad de Compra */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-2.5">
-                        <div className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700">
-                          <span className="block text-[10px] font-bold text-gray-400 uppercase">Stock Actual</span>
-                          <span className="text-xs font-extrabold text-gray-900 dark:text-gray-100">
-                            {stockInfo.stockActual.toLocaleString("es-CO")} {unidadCfg}
-                          </span>
-                        </div>
-                        <div className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700">
-                          <span className="block text-[10px] font-bold text-gray-400 uppercase">Stock Mínimo</span>
-                          <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400">
-                            {stockInfo.stockMinimo.toLocaleString("es-CO")} {unidadCfg}
-                          </span>
-                        </div>
-                        <div className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700">
-                          <span className="block text-[10px] font-bold text-gray-400 uppercase">Stock Máximo</span>
-                          <span className="text-xs font-extrabold text-blue-600 dark:text-blue-400">
-                            {stockInfo.tieneTope ? `${stockInfo.stockMaximo.toLocaleString("es-CO")} ${unidadCfg}` : "Sin tope"}
-                          </span>
-                        </div>
-                        <div
-                          className={`px-2.5 py-1.5 rounded-xl border ${!stockInfo.tieneTope
-                              ? "bg-indigo-50/80 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800"
-                              : stockInfo.puedeComprar > 0
-                                ? "bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
-                                : "bg-red-50/90 dark:bg-red-950/30 border-red-200 dark:border-red-800"
-                            }`}
-                        >
-                          <span className="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase">Puedes Comprar</span>
-                          <span
-                            className={`text-xs font-black ${!stockInfo.tieneTope
-                                ? "text-indigo-700 dark:text-indigo-300"
-                                : stockInfo.puedeComprar > 0
-                                  ? "text-emerald-700 dark:text-emerald-300"
-                                  : "text-red-600 dark:text-red-400"
-                              }`}
-                          >
-                            {stockInfo.tieneTope ? `${stockInfo.puedeComprar.toLocaleString("es-CO")} ${unidadCfg}` : "Sin límite"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 mb-2">
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="block text-sm font-semibold text-gray-600 dark:text-gray-400">Cantidad *</label>
-                            {stockInfo.tieneTope && stockInfo.puedeComprar > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => setConfigurando((c) => ({ ...c, cantidad: String(stockInfo.puedeComprar) }))}
-                                className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
-                                title="Completar con la cantidad máxima disponible para comprar"
-                              >
-                                Máx: {stockInfo.puedeComprar.toLocaleString("es-CO")}
-                              </button>
-                            )}
-                          </div>
-                          <NumberInput
-                            min="0.01"
-                            step="1"
-                            formatThousands={true}
-                            allowDecimals={true}
-                            placeholder="0"
-                            value={configurando.cantidad}
-                            onChange={(e) =>
-                              setConfigurando((c) => ({ ...c, cantidad: e.target.value }))
-                            }
-                            className={inputCls + " text-base font-semibold"}
-                            autoFocus
-                          />
-                        </div>
-                        <div>
-                          <label className={labelCls}>
-                            <DollarSign className="inline w-3.5 h-3.5" /> Precio Unit. *
-                          </label>
-                          <NumberInput
-                            min="0"
-                            step="1000"
-                            formatThousands={true}
-                            placeholder="0"
-                            value={configurando.precioUnitario}
-                            onChange={(e) =>
-                              setConfigurando((c) => ({ ...c, precioUnitario: e.target.value }))
-                            }
-                            className={inputCls + " text-base font-semibold"}
-                          />
-                        </div>
-                      </div>
-
-                      {cantCfg > 0 && (
-                        <div
-                          className={`mb-2 px-2.5 py-1.5 rounded-xl border text-[11px] flex flex-wrap items-center justify-between gap-1 ${excedeCapacidad
-                              ? "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 font-semibold"
-                              : "bg-white/90 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300"
-                            }`}
-                        >
-                          <span>
-                            Stock después de compra:{" "}
-                            <strong>
-                              {stockProyectado.toLocaleString("es-CO")} {unidadCfg}
-                            </strong>
-                            {stockInfo.tieneTope && ` / Máx: ${stockInfo.stockMaximo.toLocaleString("es-CO")} ${unidadCfg}`}
-                          </span>
-                          {excedeCapacidad && (
-                            <span className="font-bold">
-                              Excede el máximo (puedes comprar máx. {stockInfo.puedeComprar.toLocaleString("es-CO")} {unidadCfg})
-                            </span>
-                          )}
-                        </div>
-                      )}
-
-                      {configurandoSubtotal > 0 && (
-                        <div className="p-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 mb-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                          <span className="text-gray-600 dark:text-gray-400">
-                            Subtotal: <strong className="text-gray-900 dark:text-gray-100">${configurandoSubtotal.toLocaleString("es-CO")}</strong>
-                          </span>
-                          {Boolean(configurando.insumo?.incluyeIva) ? (
-                            <span className="text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-800">
-                              + IVA ({Number(configurando.insumo?.porcentajeIva) || 0}%): ${Math.round(configurandoSubtotal * ((Number(configurando.insumo?.porcentajeIva) || 0) / 100)).toLocaleString("es-CO")}
-                            </span>
-                          ) : (
-                            <span className="text-gray-500 font-medium bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-md">
-                              Exento de IVA
-                            </span>
-                          )}
-                          <span className="font-bold text-[#d2414c]">
-                            Total ítem: ${Math.round(configurandoSubtotal * (1 + (configurando.insumo?.incluyeIva ? ((Number(configurando.insumo?.porcentajeIva) || 0) / 100) : 0))).toLocaleString("es-CO")}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Lotes con scroll y suma automática (#79, #80, #82) */}
-                      <LoteEditor
-                        lotes={configurando.lotes || []}
-                        onLotesChange={handleLotesChange}
-                        totalCantidad={configurando.cantidad}
-                      />
-
-                      <div className="flex gap-2 mt-3 pt-2 border-t border-gray-200/50 dark:border-gray-700/50">
+                    <div className="flex flex-col flex-1 min-h-0 bg-white dark:bg-gray-900">
+                      {/* Barra superior de retorno al catálogo */}
+                      <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-[#fff9f9] dark:bg-rose-950/20 flex items-center justify-between gap-3 shrink-0">
                         <button
                           type="button"
                           onClick={() => setConfigurando(null)}
-                          className="flex-1 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-200 hover:border-[#d2414c] hover:text-[#d2414c] transition-colors cursor-pointer shrink-0"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          <span>Volver al catálogo</span>
+                        </button>
+                        <div className="min-w-0 text-right">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#d2414c] block">
+                            Configurando insumo
+                          </span>
+                          <span className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white truncate block">
+                            {configurando.insumo?.nombre}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Cuerpo limpio de configuración sin competir con la lista */}
+                      <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4 custom-modal-scrollbar">
+                        {/* Indicadores de Stock */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                          <div className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700">
+                            <span className="block text-[11px] font-semibold text-gray-400 uppercase">Stock Actual</span>
+                            <span className="text-sm font-extrabold text-gray-900 dark:text-gray-100">
+                              {stockInfo.stockActual.toLocaleString("es-CO")} {unidadCfg}
+                            </span>
+                          </div>
+                          <div className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700">
+                            <span className="block text-[11px] font-semibold text-gray-400 uppercase">Stock Mínimo</span>
+                            <span className="text-sm font-extrabold text-amber-600 dark:text-amber-400">
+                              {stockInfo.stockMinimo.toLocaleString("es-CO")} {unidadCfg}
+                            </span>
+                          </div>
+                          <div className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700">
+                            <span className="block text-[11px] font-semibold text-gray-400 uppercase">Stock Máximo</span>
+                            <span className="text-sm font-extrabold text-blue-600 dark:text-blue-400">
+                              {stockInfo.tieneTope ? `${stockInfo.stockMaximo.toLocaleString("es-CO")} ${unidadCfg}` : "Sin tope"}
+                            </span>
+                          </div>
+                          <div
+                            className={`px-3 py-2 rounded-xl border ${!stockInfo.tieneTope
+                                ? "bg-indigo-50/80 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800"
+                                : stockInfo.puedeComprar > 0
+                                  ? "bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
+                                  : "bg-red-50/90 dark:bg-red-950/30 border-red-200 dark:border-red-800"
+                              }`}
+                          >
+                            <span className="block text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase">Puedes Comprar</span>
+                            <span
+                              className={`text-sm font-black ${!stockInfo.tieneTope
+                                  ? "text-indigo-700 dark:text-indigo-300"
+                                  : stockInfo.puedeComprar > 0
+                                    ? "text-emerald-700 dark:text-emerald-300"
+                                    : "text-red-600 dark:text-red-400"
+                                }`}
+                            >
+                              {stockInfo.tieneTope ? `${stockInfo.puedeComprar.toLocaleString("es-CO")} ${unidadCfg}` : "Sin límite"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Cantidad y Precio Unitario */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                Cantidad ({unidadCfg}) <span className="text-red-500">*</span>
+                              </label>
+                              {stockInfo.tieneTope && stockInfo.puedeComprar > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfigurando((c) => ({ ...c, cantidad: String(stockInfo.puedeComprar) }))}
+                                  className="text-xs font-bold px-2 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                                  title="Completar con la cantidad máxima disponible para comprar"
+                                >
+                                  Usar máx: {stockInfo.puedeComprar.toLocaleString("es-CO")}
+                                </button>
+                              )}
+                            </div>
+                            <NumberInput
+                              min="0.01"
+                              step="1"
+                              formatThousands={true}
+                              allowDecimals={true}
+                              placeholder="0"
+                              value={configurando.cantidad}
+                              onChange={(e) =>
+                                setConfigurando((c) => ({ ...c, cantidad: e.target.value }))
+                              }
+                              className={inputCls + " text-base font-semibold"}
+                              autoFocus
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+                              <DollarSign className="inline w-4 h-4 -mt-0.5" /> Precio Unitario <span className="text-red-500">*</span>
+                            </label>
+                            <NumberInput
+                              min="0"
+                              step="1000"
+                              formatThousands={true}
+                              placeholder="0"
+                              value={configurando.precioUnitario}
+                              onChange={(e) =>
+                                setConfigurando((c) => ({ ...c, precioUnitario: e.target.value }))
+                              }
+                              className={inputCls + " text-base font-semibold"}
+                            />
+                          </div>
+                        </div>
+
+                        {cantCfg > 0 && (
+                          <div
+                            className={`px-3.5 py-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${excedeCapacidad
+                                ? "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 font-semibold"
+                                : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300"
+                              }`}
+                          >
+                            <span>
+                              Stock tras compra:{" "}
+                              <strong className="text-gray-900 dark:text-white">
+                                {stockProyectado.toLocaleString("es-CO")} {unidadCfg}
+                              </strong>
+                              {stockInfo.tieneTope && ` / Máx: ${stockInfo.stockMaximo.toLocaleString("es-CO")} ${unidadCfg}`}
+                            </span>
+                            {excedeCapacidad && (
+                              <span className="font-bold">
+                                Excede el máximo (máx. {stockInfo.puedeComprar.toLocaleString("es-CO")} {unidadCfg})
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {configurandoSubtotal > 0 && (
+                          <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                            <span className="text-gray-600 dark:text-gray-300">
+                              Subtotal: <strong className="text-gray-900 dark:text-gray-100">${configurandoSubtotal.toLocaleString("es-CO")}</strong>
+                            </span>
+                            {Boolean(configurando.insumo?.incluyeIva) ? (
+                              <span className="text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded-lg border border-blue-200 dark:border-blue-800 text-xs">
+                                + IVA ({Number(configurando.insumo?.porcentajeIva) || 0}%): ${Math.round(configurandoSubtotal * ((Number(configurando.insumo?.porcentajeIva) || 0) / 100)).toLocaleString("es-CO")}
+                              </span>
+                            ) : (
+                              <span className="text-gray-500 font-medium bg-gray-200/70 dark:bg-gray-700 px-2.5 py-0.5 rounded-lg text-xs">
+                                Exento de IVA
+                              </span>
+                            )}
+                            <span className="font-black text-[#d2414c]">
+                              Total ítem: ${Math.round(configurandoSubtotal * (1 + (configurando.insumo?.incluyeIva ? ((Number(configurando.insumo?.porcentajeIva) || 0) / 100) : 0))).toLocaleString("es-CO")}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Lotes */}
+                        <LoteEditor
+                          lotes={configurando.lotes || []}
+                          onLotesChange={handleLotesChange}
+                          totalCantidad={configurando.cantidad}
+                        />
+                      </div>
+
+                      {/* Pie fijo del editor de insumo */}
+                      <div className="px-5 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900 flex gap-3 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setConfigurando(null)}
+                          className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                         >
                           Cancelar
                         </button>
@@ -1402,7 +1446,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                             parseFloat(configurando.cantidad) <= 0 ||
                             parseFloat(configurando.precioUnitario) <= 0
                           }
-                          className="flex-1 py-2 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                          className="flex-[2] py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
                         >
                           <CheckCircle2 className="w-4 h-4" />
                           {idsEnOrden.has(configurandoId || "")
@@ -1416,42 +1460,46 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
               </div>
 
               {/* ─────────────────────────────────────────────────
-                  PANEL DERECHO — Orden de Compra
+                  PASO 3 (DERECHA, 5 cols) — Orden de Compra
               ───────────────────────────────────────────────── */}
               <div
                 className={`${mobileTab === "orden" ? "flex" : "hidden"
-                  } sm:flex w-full sm:w-1/2 flex-col overflow-hidden min-h-0 bg-gray-50/40 dark:bg-gray-900`}
+                  } lg:flex lg:col-span-5 flex-col overflow-hidden min-h-0 bg-gray-50/50 dark:bg-gray-900`}
               >
-                <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 shrink-0">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                      <ShoppingCart className="w-4 h-4 text-[#d2414c]" />
-                      Detalle de Compra
-                    </p>
+                <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-white dark:bg-gray-900">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-[#d2414c] text-white text-xs font-black inline-flex items-center justify-center shrink-0">
+                        3
+                      </span>
+                      <p className="text-sm font-bold text-gray-800 dark:text-gray-100">
+                        Detalle de Compra
+                      </p>
+                    </div>
                     <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#d2414c]/10 text-[#d2414c] font-bold">
                       {ordenItems.length} insumo{ordenItems.length !== 1 ? "s" : ""}
                     </span>
                   </div>
                 </div>
 
-                {/* Lista de ítems de la orden con scroll interno del panel (sin scroll de página) */}
-                <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 custom-modal-scrollbar">
-                  {ordenItems.length === 0 ? (
-                    <div className="py-12 text-center flex flex-col items-center gap-3 text-gray-400">
-                      <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                        <ShoppingCart className="w-6 h-6 text-gray-300 dark:text-gray-600" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                          Orden vacía
-                        </p>
-                        <p className="text-xs text-gray-400 mt-0.5">
-                          Selecciona insumos del catálogo de la izquierda para agregarlos a la compra
-                        </p>
-                      </div>
+                {/* Lista de ítems de la orden (cero scrollbar cuando está vacía; scroll interno cuando hay varios ítems) */}
+                {ordenItems.length === 0 ? (
+                  <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-6 py-4 text-center gap-2.5 text-gray-400">
+                    <div className="w-12 h-12 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 flex items-center justify-center shadow-2xs">
+                      <ShoppingCart className="w-6 h-6 text-gray-300 dark:text-gray-600" />
                     </div>
-                  ) : (
-                    ordenItems.map((it) => {
+                    <div className="max-w-xs space-y-1">
+                      <p className="text-sm font-bold text-gray-600 dark:text-gray-300">
+                        Tu orden está vacía
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                        Haz clic en <strong className="text-[#d2414c]">+ Elegir</strong> en cualquier insumo de la izquierda para ingresar cantidad, precio y agregarlo aquí.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5 custom-modal-scrollbar">
+                    {ordenItems.map((it) => {
                       const idStr = String(it.insumo?.idInsumo || it.insumo?.id);
                       const cantNum = parseFloat(it.cantidad) || 0;
                       const precioNum = parseFloat(it.precioUnitario) || 0;
@@ -1463,43 +1511,26 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                       return (
                         <div
                           key={idStr}
-                          className="bg-white dark:bg-gray-800/80 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 p-3.5 shadow-xs space-y-2.5 transition-all hover:border-gray-300 dark:hover:border-gray-600"
+                          className="bg-white dark:bg-gray-800/80 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 p-3.5 shadow-2xs space-y-2.5 transition-all hover:border-gray-300 dark:hover:border-gray-600"
                         >
-                          {/* Cabecera del ítem: Nombre + Estado IVA + Acciones */}
+                          {/* Cabecera del ítem */}
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <p className="text-xs font-bold text-gray-900 dark:text-gray-100 truncate">
+                                <p className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
                                   {it.insumo?.nombre}
                                 </p>
                                 {it.incluyeIva ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[10px] font-bold">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-bold">
                                     <Percent className="w-2.5 h-2.5" />
                                     IVA {pctIva}%
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 text-[10px] font-medium">
-                                    Exento de IVA
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 text-[11px] font-medium">
+                                    Exento IVA
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                                Presentación: <strong className="text-gray-700 dark:text-gray-300">{it.insumo?.unidadMedida || "und"}</strong>
-                              </p>
-                              {(() => {
-                                const infoItem = getStockCompraInfo(it.insumo);
-                                const uniItem = it.insumo?.unidadMedida || "und";
-                                return (
-                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[10.5px] text-gray-500 dark:text-gray-400">
-                                    <span>Actual: <strong className="text-gray-700 dark:text-gray-300">{infoItem.stockActual.toLocaleString("es-CO")}</strong></span>
-                                    <span>· Mín: <strong>{infoItem.stockMinimo.toLocaleString("es-CO")}</strong></span>
-                                    <span>· Máx: <strong>{infoItem.tieneTope ? infoItem.stockMaximo.toLocaleString("es-CO") : "Sin tope"}</strong></span>
-                                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                                      · Disp. compra: {infoItem.tieneTope ? `${infoItem.puedeComprar.toLocaleString("es-CO")} ${uniItem}` : "Sin límite"}
-                                    </span>
-                                  </div>
-                                );
-                              })()}
                             </div>
 
                             <div className="flex items-center gap-1 shrink-0">
@@ -1512,7 +1543,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                                 className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer"
                                 title="Editar cantidad o costo"
                               >
-                                <Pencil className="w-3.5 h-3.5" />
+                                <Pencil className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -1520,46 +1551,32 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                                 className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer"
                                 title="Quitar ítem"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
 
-                          {/* Tabla/Desglose Claro de Valores e IVA Individual (#5) */}
-                          <div className="bg-gray-50 dark:bg-gray-900/60 rounded-xl p-2.5 border border-gray-100 dark:border-gray-800 space-y-1.5 text-xs">
+                          {/* Desglose claro y compacto */}
+                          <div className="bg-gray-50 dark:bg-gray-900/60 rounded-xl px-3 py-2 border border-gray-100 dark:border-gray-800 space-y-1 text-xs">
                             <div className="flex items-center justify-between text-gray-600 dark:text-gray-400">
-                              <span className="flex items-center gap-1.5">
-                                <span className="font-semibold text-gray-800 dark:text-gray-200">
-                                  {it.cantidad} {it.insumo?.unidadMedida || "und"}
-                                </span>
-                                <span>×</span>
-                                <span>${precioNum.toLocaleString("es-CO")}</span>
-                              </span>
                               <span className="font-semibold text-gray-800 dark:text-gray-200">
-                                Subtotal: ${subtotalNum.toLocaleString("es-CO")}
+                                {it.cantidad} {it.insumo?.unidadMedida || "und"} × ${precioNum.toLocaleString("es-CO")}
+                              </span>
+                              <span className="font-semibold text-gray-700 dark:text-gray-300 tabular-nums">
+                                ${subtotalNum.toLocaleString("es-CO")}
                               </span>
                             </div>
 
-                            {it.incluyeIva ? (
+                            {it.incluyeIva && (
                               <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 font-medium">
-                                <span className="flex items-center gap-1">
-                                  <Percent className="w-3 h-3" />
-                                  <span>IVA Individual ({pctIva}%):</span>
-                                </span>
-                                <span className="font-bold">+${ivaNum.toLocaleString("es-CO")}</span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center justify-between text-gray-400 text-[11px]">
-                                <span>IVA Individual (0%):</span>
-                                <span>+$0</span>
+                                <span>IVA ({pctIva}%):</span>
+                                <span className="font-bold tabular-nums">+${ivaNum.toLocaleString("es-CO")}</span>
                               </div>
                             )}
 
-                            <div className="pt-1.5 border-t border-gray-200/60 dark:border-gray-800 flex items-center justify-between font-bold">
-                              <span className="text-gray-800 dark:text-gray-200">
-                                Total Insumo:
-                              </span>
-                              <span className="text-sm font-black text-[#d2414c]">
+                            <div className="pt-1 border-t border-gray-200/70 dark:border-gray-800 flex items-center justify-between font-bold">
+                              <span className="text-gray-700 dark:text-gray-200">Total ítem:</span>
+                              <span className="text-sm font-black text-[#d2414c] tabular-nums">
                                 ${totalNum.toLocaleString("es-CO")}
                               </span>
                             </div>
@@ -1567,13 +1584,13 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
 
                           {/* Lotes */}
                           {it.lotes && it.lotes.length > 0 && (
-                            <div className="flex flex-wrap gap-1 pt-1">
+                            <div className="flex flex-wrap gap-1.5">
                               {it.lotes.map((l, li) => (
                                 <span
                                   key={li}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800 text-[10px] text-blue-700 dark:text-blue-300 font-medium"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800 text-[11px] text-blue-700 dark:text-blue-300 font-medium"
                                 >
-                                  <Layers className="w-2.5 h-2.5" />
+                                  <Layers className="w-3 h-3" />
                                   {l.numeroLote}
                                   {l.cantidad && <span>({l.cantidad})</span>}
                                   {l.fechaVencimiento && (
@@ -1587,60 +1604,55 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                           )}
                         </div>
                       );
-                    })
-                  )}
-                </div>
+                    })}
+                  </div>
+                )}
 
-                {/* Resumen financiero con sumatoria clara de IVA por cada insumo (#5) */}
-                <div className="px-4 py-2.5 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
-                    <span className="font-medium">Subtotal General (Base Insumos):</span>
-                    <span className="font-bold text-gray-800 dark:text-gray-200 text-sm">
+                {/* Resumen financiero compacto y claro */}
+                <div className="px-5 py-3 border-t border-gray-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                    <span>Subtotal base:</span>
+                    <span className="font-bold text-gray-900 dark:text-gray-100 tabular-nums">
                       ${subtotalGeneral.toLocaleString("es-CO")}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30 px-2.5 py-2 rounded-xl border border-blue-100 dark:border-blue-900/50">
-                    <span className="flex items-center gap-1.5 font-medium">
+                  <div className="flex items-center justify-between gap-2 text-xs sm:text-sm text-blue-600 dark:text-blue-400">
+                    <span className="flex items-center gap-1 font-medium">
                       <Percent className="w-3.5 h-3.5 stroke-[2.5]" />
-                      <span>Total IVA Insumos ({insumosConIvaCount} de {ordenItems.length} gravan IVA):</span>
+                      <span>IVA ({insumosConIvaCount} de {ordenItems.length} gravan):</span>
                     </span>
-                    <span className="font-extrabold text-sm">
+                    <span className="font-bold tabular-nums">
                       +${totalIva.toLocaleString("es-CO")}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 dark:border-gray-800">
-                    <div>
-                      <span className="font-black text-sm text-gray-900 dark:text-gray-100 block">
-                        Total de la Compra:
-                      </span>
-                      <span className="text-[11px] text-gray-400">
-                        Subtotal base + sumatoria de IVA individual
-                      </span>
-                    </div>
-                    <span className="text-xl sm:text-2xl font-black text-[#d2414c]">
+                  <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800">
+                    <span className="font-black text-sm sm:text-base text-gray-900 dark:text-gray-100">
+                      Total de la Compra
+                    </span>
+                    <span className="text-xl sm:text-2xl font-black text-[#d2414c] tabular-nums">
                       ${totalGeneral.toLocaleString("es-CO")}
                     </span>
                   </div>
                 </div>
 
                 {/* Footer de acción */}
-                <div className="px-4 py-2.5 border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 flex gap-3 shrink-0">
+                <div className="px-5 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900/50 flex gap-3 shrink-0">
                   <button
                     type="button"
                     onClick={onClose}
-                    className="flex-1 py-2.5 text-xs font-semibold rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                    className="flex-1 py-2.5 text-sm font-semibold rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={saving || ordenItems.length === 0}
-                    className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                    className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    {saving ? "Confirmando compra..." : "Confirmar Compra y Reabastecer"}
+                    {saving ? "Confirmando..." : "Confirmar Compra"}
                   </button>
                 </div>
               </div>

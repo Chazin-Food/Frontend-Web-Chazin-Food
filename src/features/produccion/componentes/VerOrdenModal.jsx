@@ -465,10 +465,10 @@ export function VerOrdenModal({
     const useTwoColSteps = isSingleHotDish ? pasosList.length >= 6 : pasosList.length >= 7;
 
     return (
-      <div className="space-y-3.5 min-w-0">
+      <div className="space-y-4 min-w-0">
         {/* Cabecera del platillo activo + navegación Anterior/Siguiente + Personalizaciones estructuradas */}
         <div
-          className={`rounded-2xl border p-3.5 sm:px-4 transition-colors shadow-2xs space-y-3 ${
+          className={`rounded-2xl border p-4 sm:p-5 transition-colors shadow-2xs space-y-3.5 ${
             isDone
               ? "bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800"
               : removed.length > 0
@@ -476,24 +476,24 @@ export function VerOrdenModal({
                 : "bg-white dark:bg-gray-900 border-gray-200/85 dark:border-gray-800"
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={(e) => togglePreparado(idx, e)}
                 aria-pressed={isDone}
                 title={isDone ? "Desmarcar como armado" : "Marcar este plato como armado"}
-                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition border cursor-pointer ${
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition border cursor-pointer ${
                   isDone
                     ? "bg-emerald-600 border-emerald-600 text-white shadow-2xs"
                     : "bg-slate-50 dark:bg-gray-800 border-slate-300 dark:border-gray-600 text-transparent hover:border-emerald-500"
                 }`}
               >
-                <Check className="w-4.5 h-4.5 stroke-[3]" />
+                <Check className="w-5 h-5 stroke-[3]" />
               </button>
 
               <span
-                className={`min-w-[38px] h-8 px-2 rounded-xl inline-flex items-center justify-center text-sm font-black tabular-nums shrink-0 ${
+                className={`min-w-[44px] h-9 px-2.5 rounded-xl inline-flex items-center justify-center text-base font-black tabular-nums shrink-0 ${
                   isDone
                     ? "bg-emerald-200 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200"
                     : "bg-[#d2414c] text-white shadow-2xs"
@@ -503,9 +503,9 @@ export function VerOrdenModal({
               </span>
 
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <h4
-                    className={`text-sm sm:text-base font-black leading-tight ${
+                    className={`text-lg sm:text-xl font-black leading-snug tracking-tight ${
                       isDone
                         ? "line-through text-slate-400 dark:text-gray-500"
                         : "text-slate-900 dark:text-white"
@@ -515,15 +515,15 @@ export function VerOrdenModal({
                   </h4>
 
                   {variantLabel && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60">
-                      <Layers className="w-3 h-3 shrink-0" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60">
+                      <Layers className="w-3.5 h-3.5 shrink-0" />
                       <span>{variantLabel}</span>
                     </span>
                   )}
 
                   {isPromo2x1 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-black bg-[#bf3742] text-white uppercase">
-                      <Tag className="w-3 h-3 shrink-0" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-black bg-[#bf3742] text-white uppercase">
+                      <Tag className="w-3.5 h-3.5 shrink-0" />
                       <span>2×1 · Preparar {qty}</span>
                     </span>
                   )}
@@ -531,38 +531,37 @@ export function VerOrdenModal({
                   {prod.esVarianteDeEvento && !isPromo2x1 && <EventoTag size="xs" />}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11.5px] font-semibold text-gray-500 dark:text-gray-400">
-                  <span className="inline-flex items-center gap-1 text-[#bf3742] dark:text-rose-300">
-                    <Clock className="w-3 h-3" />
+                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs sm:text-[13px] font-semibold text-gray-600 dark:text-gray-300">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#fff5f5] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-300 border border-[#fbdce0]/80 dark:border-rose-900/50">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
                     {tiempoPrep}
                   </span>
-                  <span className="text-gray-300 dark:text-gray-600">·</span>
-                  <span>{rendimiento}</span>
-                  <span className="text-gray-300 dark:text-gray-600">·</span>
-                  <span>
+                  <span className="px-2.5 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
+                    {rendimiento}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
                     {ingredientesList.length} ingrediente{ingredientesList.length === 1 ? "" : "s"}
                   </span>
-                  <span className="text-gray-300 dark:text-gray-600">·</span>
-                  <span>
+                  <span className="px-2.5 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
                     {pasosList.length} paso{pasosList.length === 1 ? "" : "s"}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               {isMultiHotDish && (
-                <div className="inline-flex items-center bg-slate-100 dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 rounded-xl p-0.5 text-[11px] font-bold">
+                <div className="inline-flex items-center bg-slate-100 dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 rounded-xl p-1 text-xs font-bold">
                   <button
                     type="button"
                     onClick={() => goToAdjacentDish(-1)}
                     aria-label="Platillo anterior"
                     title="Platillo anterior"
-                    className="p-1 rounded-lg text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 cursor-pointer transition"
+                    className="p-1.5 rounded-lg text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 cursor-pointer transition"
                   >
-                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="px-1.5 tabular-nums text-slate-700 dark:text-gray-200">
+                  <span className="px-2 tabular-nums text-slate-700 dark:text-gray-200">
                     {activeHotPosition + 1}/{hotEntries.length}
                   </span>
                   <button
@@ -570,9 +569,9 @@ export function VerOrdenModal({
                     onClick={() => goToAdjacentDish(1)}
                     aria-label="Siguiente platillo"
                     title="Siguiente platillo"
-                    className="p-1 rounded-lg text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 cursor-pointer transition"
+                    className="p-1.5 rounded-lg text-slate-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-900 cursor-pointer transition"
                   >
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
@@ -580,13 +579,13 @@ export function VerOrdenModal({
               <button
                 type="button"
                 onClick={(e) => togglePreparado(idx, e)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
+                className={`px-4 py-2 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center gap-2 shrink-0 ${
                   isDone
                     ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700"
                     : "bg-[#faf8f8] dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
                 }`}
               >
-                <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                <Check className="w-4 h-4 stroke-[2.75]" />
                 <span>{isDone ? "Armado" : "Marcar armado"}</span>
               </button>
             </div>
@@ -697,25 +696,25 @@ export function VerOrdenModal({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
             {/* COLUMNA IZQUIERDA: GRAMAJES + ESTÁNDAR DE COCCIÓN */}
-            <div className="xl:col-span-5 flex flex-col gap-3 min-w-0">
-              <section className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-800">
-                  <h5 className="text-xs font-black text-slate-700 dark:text-gray-200 uppercase tracking-wider flex items-center gap-1.5">
-                    <Scale className="w-4 h-4 text-[#d2414c]" />
+            <div className="xl:col-span-5 flex flex-col gap-3.5 min-w-0">
+              <section className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/85 dark:border-gray-800 p-4 sm:p-5 shadow-2xs space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-gray-800">
+                  <h5 className="text-sm font-black text-slate-800 dark:text-gray-100 uppercase tracking-wide flex items-center gap-2">
+                    <Scale className="w-4.5 h-4.5 text-[#d2414c]" />
                     <span>Ingredientes y Gramajes</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 tabular-nums">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 tabular-nums">
                       {ingredientesList.length}
                     </span>
                   </h5>
 
                   {qty > 1 && (
-                    <div className="inline-flex items-center bg-slate-100 dark:bg-gray-800 p-0.5 rounded-lg border border-slate-200/80 dark:border-gray-700 text-[11px] font-bold">
+                    <div className="inline-flex items-center bg-slate-100 dark:bg-gray-800 p-0.5 rounded-lg border border-slate-200/80 dark:border-gray-700 text-xs font-bold">
                       <button
                         type="button"
                         onClick={() => setScaleByQty(false)}
-                        className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                           !scaleByQty
                             ? "bg-white dark:bg-gray-900 text-slate-900 dark:text-white shadow-2xs"
                             : "text-slate-500 dark:text-gray-400 hover:text-slate-800"
@@ -726,7 +725,7 @@ export function VerOrdenModal({
                       <button
                         type="button"
                         onClick={() => setScaleByQty(true)}
-                        className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                           scaleByQty
                             ? "bg-[#d2414c] text-white shadow-2xs"
                             : "text-slate-500 dark:text-gray-400 hover:text-slate-800"
@@ -740,7 +739,7 @@ export function VerOrdenModal({
 
                 {ingredientesList.length > 0 ? (
                   <div
-                    className={`grid gap-1.5 ${
+                    className={`grid gap-2 ${
                       useTwoColIngredients
                         ? "grid-cols-1 sm:grid-cols-2"
                         : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-1"
@@ -764,39 +763,39 @@ export function VerOrdenModal({
                       return (
                         <div
                           key={ingIdx}
-                          className={`px-3 py-2 rounded-xl flex items-center justify-between gap-2.5 text-xs border ${
+                          className={`px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-sm border ${
                             isOmitted
                               ? "bg-red-50/90 dark:bg-red-950/40 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300"
                               : isExtra || qtyFmt.isVariantAdjustment
                                 ? "bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
-                                : "bg-[#faf8f8] dark:bg-gray-800/70 border-gray-200/75 dark:border-gray-700 text-gray-800 dark:text-gray-100"
+                                : "bg-[#faf8f8] dark:bg-gray-800/70 border-gray-200/80 dark:border-gray-700 text-gray-800 dark:text-gray-100"
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <span
-                              className={`font-bold leading-snug block break-words ${
+                              className={`font-semibold text-sm sm:text-[14.5px] leading-snug block break-words ${
                                 isOmitted ? "line-through" : ""
                               }`}
                             >
                               {cleanIngName}
                             </span>
                             {isOmitted && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-red-600 dark:text-red-300 mt-0.5">
-                                <Ban className="w-3 h-3" /> Omitir
+                              <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-red-600 dark:text-red-300 mt-0.5">
+                                <Ban className="w-3.5 h-3.5" /> Omitir
                               </span>
                             )}
                             {!isOmitted && (isExtra || qtyFmt.isVariantAdjustment) && (
-                              <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300 block mt-0.5">
+                              <span className="text-[11px] font-black uppercase text-emerald-700 dark:text-emerald-300 block mt-0.5">
                                 Ajuste variante
                               </span>
                             )}
                             {!isOmitted && scaleByQty && qty > 1 && baseQtyFmt.display && (
-                              <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 block mt-0.5 tabular-nums">
+                              <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 block mt-0.5 tabular-nums">
                                 {baseQtyFmt.display} c/u
                               </span>
                             )}
                           </div>
-                          <span className="font-mono font-black text-[#bf3742] dark:text-rose-300 bg-white dark:bg-gray-900 px-2.5 py-1 rounded-lg text-xs border border-gray-200 dark:border-gray-700 shrink-0 tabular-nums shadow-2xs">
+                          <span className="font-mono font-extrabold text-[#bf3742] dark:text-rose-300 bg-white dark:bg-gray-900 px-3 py-1 rounded-lg text-sm border border-gray-200 dark:border-gray-700 shrink-0 tabular-nums shadow-2xs">
                             {qtyFmt.display || ing.cantidad}
                           </span>
                         </div>
@@ -804,36 +803,36 @@ export function VerOrdenModal({
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs text-gray-400 italic py-1">
+                  <p className="text-sm text-gray-400 italic py-2">
                     No hay ingredientes desglosados en esta ficha técnica.
                   </p>
                 )}
               </section>
 
               {cleanSpecs && (
-                <section className="p-3.5 bg-blue-50/90 dark:bg-blue-950/35 border border-blue-200/90 dark:border-blue-900/60 rounded-2xl text-xs text-blue-950 dark:text-blue-200 leading-relaxed shadow-2xs">
-                  <h5 className="text-[11px] font-black uppercase tracking-wider mb-1 flex items-center gap-1.5 text-blue-800 dark:text-blue-300">
-                    <Flame className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <section className="p-4 bg-blue-50/90 dark:bg-blue-950/35 border border-blue-200/90 dark:border-blue-900/60 rounded-2xl text-sm text-blue-950 dark:text-blue-100 leading-relaxed shadow-2xs">
+                  <h5 className="text-xs font-black uppercase tracking-wider mb-1.5 flex items-center gap-1.5 text-blue-800 dark:text-blue-300">
+                    <Flame className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                     <span>Estándar de Cocción y Emplatado</span>
                   </h5>
-                  <p className="font-medium break-words">{cleanSpecs}</p>
+                  <p className="font-medium text-sm leading-relaxed break-words">{cleanSpecs}</p>
                 </section>
               )}
             </div>
 
             {/* COLUMNA DERECHA: PASO A PASO DE PREPARACIÓN */}
-            <section className="xl:col-span-7 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-2.5 min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-800">
-                <h5 className="text-xs font-black text-slate-700 dark:text-gray-200 uppercase tracking-wider flex items-center gap-1.5">
-                  <ChefHat className="w-4 h-4 text-[#d2414c]" />
+            <section className="xl:col-span-7 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/85 dark:border-gray-800 p-4 sm:p-5 shadow-2xs space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-gray-800">
+                <h5 className="text-sm font-black text-slate-800 dark:text-gray-100 uppercase tracking-wide flex items-center gap-2">
+                  <ChefHat className="w-4.5 h-4.5 text-[#d2414c]" />
                   <span>Paso a Paso de Preparación</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 tabular-nums">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 tabular-nums">
                     {pasosList.length} paso{pasosList.length === 1 ? "" : "s"}
                   </span>
                 </h5>
 
                 {completedStepsCount > 0 ? (
-                  <div className="flex items-center gap-2 text-[11px]">
+                  <div className="flex items-center gap-2.5 text-xs">
                     <span className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                       {completedStepsCount}/{pasosList.length} listos
                     </span>
@@ -846,7 +845,7 @@ export function VerOrdenModal({
                     </button>
                   </div>
                 ) : (
-                  <span className="text-[11px] font-medium text-gray-400 hidden sm:inline">
+                  <span className="text-xs font-medium text-gray-400 hidden sm:inline">
                     Toca un paso para tachar avance
                   </span>
                 )}
@@ -854,7 +853,7 @@ export function VerOrdenModal({
 
               {pasosList.length > 0 ? (
                 <ol
-                  className={`grid gap-2 ${
+                  className={`grid gap-2.5 ${
                     useTwoColSteps ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
                   }`}
                 >
@@ -867,26 +866,26 @@ export function VerOrdenModal({
                           type="button"
                           onClick={() => toggleStep(sIdx)}
                           aria-pressed={isStepDone}
-                          className={`w-full h-full text-left flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl border transition cursor-pointer ${
+                          className={`w-full h-full text-left flex items-start gap-3 p-3.5 rounded-xl border transition cursor-pointer ${
                             isStepDone
                               ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/70 opacity-75"
-                              : "bg-[#faf8f8] dark:bg-gray-800/65 border-gray-200/80 dark:border-gray-700/70 hover:border-[#fbdce0] dark:hover:border-gray-600"
+                              : "bg-[#faf8f8] dark:bg-gray-800/65 border-gray-200/85 dark:border-gray-700/70 hover:border-[#fbdce0] dark:hover:border-gray-600"
                           }`}
                         >
                           <span
-                            className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 mt-0.5 transition ${
+                            className={`w-7 h-7 rounded-lg text-sm font-black flex items-center justify-center shrink-0 mt-0.5 transition ${
                               isStepDone
                                 ? "bg-emerald-600 text-white"
                                 : "bg-[#d2414c] text-white shadow-2xs"
                             }`}
                           >
-                            {isStepDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : sIdx + 1}
+                            {isStepDone ? <Check className="w-4 h-4 stroke-[3]" /> : sIdx + 1}
                           </span>
                           <span
-                            className={`text-xs sm:text-[13.5px] font-medium leading-relaxed break-words ${
+                            className={`text-sm sm:text-[15px] font-medium leading-relaxed break-words ${
                               isStepDone
                                 ? "line-through text-gray-400 dark:text-gray-500"
-                                : "text-gray-800 dark:text-gray-200"
+                                : "text-gray-800 dark:text-gray-100"
                             }`}
                           >
                             {pasoLimpio}
@@ -897,7 +896,7 @@ export function VerOrdenModal({
                   })}
                 </ol>
               ) : (
-                <p className="text-xs text-gray-400 italic py-1">
+                <p className="text-sm text-gray-400 italic py-2">
                   Preparar según estándar de cocina de la casa.
                 </p>
               )}
@@ -1201,14 +1200,14 @@ export function VerOrdenModal({
           isMultiHotDish ? "h-[92dvh]" : "max-h-[94dvh]"
         } animate-in fade-in zoom-in-95 duration-150`}
       >
-        {/* ── HEADER EDITORIAL COMPACTO ── */}
-        <div className="px-4 sm:px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-gradient-to-r from-[#fff7f7] via-white to-white dark:from-[#22191b] dark:via-gray-900 dark:to-gray-900 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="min-w-0 space-y-1">
+        {/* ── HEADER EDITORIAL CLARO Y LEGIBLE ── */}
+        <div className="px-5 sm:px-6 py-3.5 border-b border-gray-100 dark:border-gray-800 bg-gradient-to-r from-[#fff7f7] via-white to-white dark:from-[#22191b] dark:via-gray-900 dark:to-gray-900 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 {orden.prioridad ? (
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums border shrink-0 ${
+                    className={`px-3 py-0.5 rounded-full text-xs font-bold tabular-nums border shrink-0 ${
                       orden.prioridad === 1
                         ? "bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60"
                         : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700"
@@ -1218,23 +1217,23 @@ export function VerOrdenModal({
                   </span>
                 ) : null}
 
-                <h3 className="text-base sm:text-lg font-mono font-extrabold text-gray-900 dark:text-white tracking-tight">
+                <h3 className="text-lg sm:text-xl font-mono font-black text-gray-900 dark:text-white tracking-tight">
                   {orderCode}
                 </h3>
 
                 {channel && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase inline-flex items-center gap-1 border bg-[#faf8f8] dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200/80 dark:border-gray-700">
+                  <span className="px-3 py-0.5 rounded-full text-xs font-bold uppercase inline-flex items-center gap-1.5 border bg-[#faf8f8] dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200/80 dark:border-gray-700">
                     {channel.isDelivery ? (
-                      <Bike className="w-3 h-3 text-[#d2414c] dark:text-rose-300" />
+                      <Bike className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300" />
                     ) : (
-                      <UtensilsCrossed className="w-3 h-3 text-[#d2414c] dark:text-rose-300" />
+                      <UtensilsCrossed className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300" />
                     )}
                     <span>{channel.badgeLabel}</span>
                   </span>
                 )}
 
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  className={`px-3 py-0.5 rounded-full text-xs font-bold border ${
                     isListo
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60"
                       : isPreparando
@@ -1246,32 +1245,32 @@ export function VerOrdenModal({
                 </span>
 
                 {orden.esDevolucion && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800 uppercase">
+                  <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800 uppercase">
                     Reposición{orden.codigoDevolucionAsociada ? ` · ${orden.codigoDevolucionAsociada}` : ""}
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
-                <span className="font-semibold text-gray-800 dark:text-gray-200">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                <span className="font-bold text-gray-800 dark:text-gray-100">
                   {totalUnidades} und · {productos.length} ítem{productos.length === 1 ? "" : "s"}
                 </span>
-                <span className="text-gray-300 dark:text-gray-600">·</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-[#bf3742] dark:text-rose-300">
-                  <Clock className="w-3.5 h-3.5" />
+                <span className="text-gray-300 dark:text-gray-600">•</span>
+                <span className="inline-flex items-center gap-1 font-bold text-[#bf3742] dark:text-rose-300">
+                  <Clock className="w-4 h-4" />
                   Meta {timings?.tiempoPreparacion || "12 min"}
                 </span>
-                <span className="text-gray-300 dark:text-gray-600">·</span>
-                <span className="inline-flex items-center gap-1 truncate max-w-[220px]">
-                  <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                  <span className="truncate font-medium text-gray-700 dark:text-gray-300">
+                <span className="text-gray-300 dark:text-gray-600">•</span>
+                <span className="inline-flex items-center gap-1.5 truncate max-w-[260px]">
+                  <User className="w-4 h-4 text-gray-400 shrink-0" />
+                  <span className="truncate font-semibold text-gray-800 dark:text-gray-200">
                     {orden.cliente || "Cliente Mostrador"}
                   </span>
                 </span>
                 {timings?.horaPedido && (
                   <>
-                    <span className="text-gray-300 dark:text-gray-600">·</span>
-                    <span className="font-mono text-[11px] text-gray-500 dark:text-gray-400">
+                    <span className="text-gray-300 dark:text-gray-600">•</span>
+                    <span className="font-mono text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                       {normalizeShortClock(timings.horaPedido)}
                     </span>
                   </>
@@ -1282,11 +1281,11 @@ export function VerOrdenModal({
             <div className="flex items-center gap-2 flex-wrap shrink-0">
               {/* Switcher Preparación por plato / Mise & Place Total (en órdenes de 2+ ítems) */}
               {showOrderTabs && (
-                <div className="inline-flex items-center bg-slate-100 dark:bg-gray-800 p-0.5 rounded-xl border border-slate-200/80 dark:border-gray-700 text-xs font-bold">
+                <div className="inline-flex items-center bg-slate-100 dark:bg-gray-800 p-1 rounded-xl border border-slate-200/80 dark:border-gray-700 text-xs font-bold">
                   <button
                     type="button"
                     onClick={() => setActiveTab("platos")}
-                    className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 ${
+                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 ${
                       activeTab === "platos"
                         ? "bg-white dark:bg-gray-900 text-slate-900 dark:text-white shadow-2xs"
                         : "text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200"
@@ -1298,7 +1297,7 @@ export function VerOrdenModal({
                   <button
                     type="button"
                     onClick={() => setActiveTab("mise")}
-                    className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 ${
+                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 ${
                       activeTab === "mise"
                         ? "bg-white dark:bg-gray-900 text-slate-900 dark:text-white shadow-2xs"
                         : "text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200"
@@ -1313,17 +1312,17 @@ export function VerOrdenModal({
               <button
                 type="button"
                 onClick={() => imprimirComanda(orden)}
-                className="min-h-[38px] px-3.5 py-1.5 text-gray-700 dark:text-gray-200 hover:text-[#bf3742] hover:bg-[#fff7f7] dark:hover:bg-rose-950/40 bg-white dark:bg-gray-800 rounded-xl transition cursor-pointer border border-gray-200 dark:border-gray-700 inline-flex items-center gap-1.5 text-xs font-semibold active:scale-[0.98]"
+                className="min-h-[40px] px-4 py-2 text-gray-700 dark:text-gray-200 hover:text-[#bf3742] hover:bg-[#fff7f7] dark:hover:bg-rose-950/40 bg-white dark:bg-gray-800 rounded-xl transition cursor-pointer border border-gray-200 dark:border-gray-700 inline-flex items-center gap-2 text-sm font-semibold active:scale-[0.98]"
                 title="Imprimir comanda térmica"
               >
-                <Printer className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300 shrink-0" />
+                <Printer className="w-4 h-4 text-[#d2414c] dark:text-rose-300 shrink-0" />
                 <span>Imprimir</span>
               </button>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[38px] min-w-[38px] flex items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 <X className="w-5 h-5" />
@@ -1332,15 +1331,51 @@ export function VerOrdenModal({
           </div>
         </div>
 
-        {/* ── FRANJA PRIORITARIA DE ALERTAS GLOBALES Y CRONOLOGÍA ADMIN (CON TOPE DE ALTURA SEGURO) ── */}
-        {(generalNote ||
-          excludedDishesCount > 0 ||
-          parsedNotes.direccion ||
-          (!kitchenMode && Array.isArray(timings?.cronologiaEstados) && timings.cronologiaEstados.length > 0)) && (
-          <div className="px-4 sm:px-5 py-2 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-wrap items-center gap-2 shrink-0 max-h-24 overflow-y-auto custom-modal-scrollbar">
+        {/* ── CRONOLOGÍA DE ESTADOS (STEPPER CONECTADO) + ALERTAS PRIORITARIAS SEPARADAS ── */}
+        {!kitchenMode && Array.isArray(timings?.cronologiaEstados) && timings.cronologiaEstados.length > 0 && (
+          <div className="px-5 sm:px-6 py-2.5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900/80 shrink-0 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-2 min-w-max">
+              {timings.cronologiaEstados.map((st, stIdx) => (
+                <React.Fragment key={st.key}>
+                  <div
+                    className={`inline-flex items-center gap-2 px-3 py-1 rounded-xl border text-xs font-semibold ${
+                      st.current
+                        ? "bg-[#fff5f5] dark:bg-rose-950/50 border-[#f5c2c6] dark:border-rose-800 text-[#bf3742] dark:text-rose-200 shadow-2xs"
+                        : st.reached
+                          ? "bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+                          : "bg-white dark:bg-gray-800/70 border-gray-200/80 dark:border-gray-700 text-gray-400 dark:text-gray-500"
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        st.current
+                          ? "bg-[#d2414c]"
+                          : st.reached
+                            ? "bg-emerald-500"
+                            : "bg-gray-300 dark:bg-gray-600"
+                      }`}
+                    />
+                    <span>{st.label}</span>
+                    {st.reached && st.hora && (
+                      <span className="font-mono text-[11px] opacity-85">
+                        {normalizeShortClock(st.hora)}
+                      </span>
+                    )}
+                  </div>
+                  {stIdx < timings.cronologiaEstados.length - 1 && (
+                    <ChevronRight className="w-3.5 h-3.5 text-gray-300 dark:text-gray-600 shrink-0" />
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(generalNote || excludedDishesCount > 0 || parsedNotes.direccion) && (
+          <div className="px-5 sm:px-6 py-2.5 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-wrap items-center gap-2.5 shrink-0 max-h-28 overflow-y-auto custom-modal-scrollbar">
             {excludedDishesCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#d2414c] text-white text-xs font-semibold shadow-2xs shrink-0">
-                <Ban className="w-3.5 h-3.5 shrink-0" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#d2414c] text-white text-xs sm:text-sm font-bold shadow-2xs shrink-0">
+                <Ban className="w-4 h-4 shrink-0" />
                 <span>
                   {excludedDishesCount} platillo{excludedDishesCount === 1 ? "" : "s"} con exclusiones SIN
                 </span>
@@ -1348,37 +1383,18 @@ export function VerOrdenModal({
             )}
 
             {generalNote && (
-              <div className="inline-flex items-start gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 text-xs font-bold break-words max-w-full">
-                <FileText className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 text-xs sm:text-sm font-bold break-words max-w-full">
+                <FileText className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
                 <span>{generalNote}</span>
               </div>
             )}
 
             {parsedNotes.direccion && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-xs font-medium max-w-full">
-                <MapPin className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300 shrink-0" />
-                <span className="truncate max-w-[360px]" title={parsedNotes.direccion}>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-medium max-w-full">
+                <MapPin className="w-4 h-4 text-[#d2414c] dark:text-rose-300 shrink-0" />
+                <span className="truncate max-w-[420px]" title={parsedNotes.direccion}>
                   {parsedNotes.direccion}
                 </span>
-              </div>
-            )}
-
-            {!kitchenMode && Array.isArray(timings?.cronologiaEstados) && timings.cronologiaEstados.length > 0 && (
-              <div className="ml-auto hidden lg:flex items-center gap-1.5 text-[11px] font-mono">
-                {timings.cronologiaEstados.map((st) => (
-                  <span
-                    key={st.key}
-                    className={`px-2 py-0.5 rounded-lg border font-semibold ${
-                      st.current
-                        ? "bg-[#fff7f7] dark:bg-rose-950/40 border-[#fbdce0] dark:border-rose-800 text-[#bf3742] dark:text-rose-200"
-                        : st.reached
-                          ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
-                          : "bg-[#faf8f8] dark:bg-gray-800 border-gray-200/80 dark:border-gray-700 text-gray-400"
-                    }`}
-                  >
-                    {st.label}: {st.reached && st.hora ? normalizeShortClock(st.hora) : "—"}
-                  </span>
-                ))}
               </div>
             )}
           </div>
@@ -1713,9 +1729,9 @@ export function VerOrdenModal({
         )}
 
         {/* ── FOOTER ERGONÓMICO TÁCTIL ── */}
-        <div className="px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-900 shrink-0">
+        <div className="px-5 sm:px-6 py-3.5 border-t border-slate-200 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-900 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="text-xs font-bold text-slate-600 dark:text-gray-300 tabular-nums">
+            <div className="text-sm font-semibold text-slate-600 dark:text-gray-300 tabular-nums">
               <strong className="text-slate-900 dark:text-white">
                 {listosCount}/{productos.length}
               </strong>{" "}
