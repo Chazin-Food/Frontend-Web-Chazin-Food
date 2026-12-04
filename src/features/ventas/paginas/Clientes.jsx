@@ -139,7 +139,7 @@ export function Clientes() {
         {canCreate && (
           <button
             onClick={handleOpenCreate}
-            className="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto shrink-0"
+            className="px-5 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>Nuevo Cliente</span>
@@ -178,7 +178,7 @@ export function Clientes() {
         <ChazinLoader text="CARGANDO CLIENTES" size="md" />
       ) : filteredClientes.length === 0 ? (
         <div className="bg-white dark:bg-gray-900 rounded-3xl p-6 sm:p-12 border border-gray-100 dark:border-gray-800 shadow-xs text-center flex flex-col items-center justify-center space-y-3">
-          <div className="w-14 h-14 rounded-full bg-red-50 dark:bg-red-950/40 text-red-500 flex items-center justify-center mb-1">
+          <div className="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-950/40 text-[#d2414c] flex items-center justify-center mb-1">
             <UserX className="w-7 h-7 stroke-[1.5]" />
           </div>
           <p className="text-base font-bold text-gray-800 dark:text-gray-100">
@@ -191,7 +191,7 @@ export function Clientes() {
           {hasActiveFilters && (
             <button
               onClick={clearAllFilters}
-              className="mt-2 px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="mt-2 px-4 py-2 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
             >
               Restablecer filtros y ver todos los clientes
             </button>

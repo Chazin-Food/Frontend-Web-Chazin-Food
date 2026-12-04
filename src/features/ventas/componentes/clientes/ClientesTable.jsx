@@ -314,7 +314,7 @@ export function ClientesTable({
                           <button
                             onClick={() => onEdit(c)}
                             title="Editar cliente"
-                            className="p-1 text-gray-400 hover:text-emerald-500 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
@@ -324,7 +324,11 @@ export function ClientesTable({
                           <button
                             onClick={() => onDelete(c.id || c.idCliente, `${c.nombre} ${c.apellidos || ""}`.trim(), c.compras || 0)}
                             title={c.compras > 0 ? "No se puede eliminar: cuenta con ventas asociadas (solo inactivar)" : "Eliminar cliente"}
-                            className={`p-1 transition-colors cursor-pointer ${c.compras > 0 ? "text-amber-500 hover:text-amber-600" : "text-gray-400 hover:text-red-500"}`}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                              c.compras > 0
+                                ? "text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                                : "text-gray-500 dark:text-gray-400 hover:text-[#d2414c] hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                            }`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -375,7 +379,7 @@ export function ClientesTable({
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center font-bold text-xs mx-1">
+          <span className="w-7 h-7 rounded-full bg-[#d2414c] text-white flex items-center justify-center font-bold text-xs mx-1">
             {safePage}
           </span>
           <button

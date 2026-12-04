@@ -22,7 +22,8 @@ import {
   AlertCircle,
   AlertTriangle,
   Printer,
-  Plus
+  Plus,
+  Search
 } from "lucide-react";
 import { FidelidadBadge } from "@/shared/components/ui/FidelidadBadge";
 import { FoodIcon } from "@/shared/components/ui/FoodIcon";
@@ -148,6 +149,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
   const [agregarProductosOpen, setAgregarProductosOpen] = useState(false);
   const [metodoPagoAdic, setMetodoPagoAdic] = useState("Efectivo");
   const [registrandoPagoAdic, setRegistrandoPagoAdic] = useState(false);
+  const [prodSearch, setProdSearch] = useState("");
 
   const editablePreCocina = useMemo(() => isPedidoEditablePreCocina(venta), [venta]);
 
@@ -177,6 +179,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
           : resolved.estimate;
       setTiempoEstimado(safeEstimate);
       setModoTiempo(resolved.mode || "AUTO");
+      setProdSearch("");
     }
   }, [venta]);
 
@@ -929,104 +932,167 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             );
           })()}
 
-          {/* Productos Section Title */}
+          {/* Productos Section Title + Filtro rápido para pedidos grandes */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-[#d2414c]" />
               <span>Productos de la Venta ({productos.length})</span>
             </h4>
-            {canEdit && editablePreCocina && (
-              <button
-                type="button"
-                onClick={() => setAgregarProductosOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/70 text-xs font-bold transition cursor-pointer"
-                title="Este pedido aún no ha pasado a cocina: puedes añadir más productos"
+            <div className="flex items-center gap-2 flex-wrap">
+              {productos.length > 5 && (
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={prodSearch}
+                    onChange={(e) => setProdSearch(e.target.value)}
+                    placeholder="Buscar producto o adición..."
+                    aria-label="Filtrar productos de esta venta"
+                    className="w-44 sm:w-52 pl-8 pr-7 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/20"
+                  />
+                  {prodSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setProdSearch("")}
+                      aria-label="Limpiar búsqueda"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+              {canEdit && editablePreCocina && (
+                <button
+                  type="button"
+                  onClick={() => setAgregarProductosOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/70 text-xs font-bold transition cursor-pointer"
+                  title="Este pedido aún no ha pasado a cocina: puedes añadir más productos"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Agregar productos</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Products List Cards (contenedor con scroll acotado si supera 5 ítems) */}
+          {(() => {
+            const norm = (s) =>
+              String(s || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+            const q = norm(prodSearch.trim());
+            const visibleProductos = q
+              ? productos.filter((p) => {
+                  const nombre = norm(p.nombre || p.nombreProducto);
+                  const obs = norm(p.observaciones || p.observacion || p.especificaciones || p.nota);
+                  const adcs = Array.isArray(p.adiciones)
+                    ? p.adiciones.map((a) => norm(typeof a === "object" ? a.nombre : a)).join(" ")
+                    : "";
+                  return nombre.includes(q) || obs.includes(q) || adcs.includes(q);
+                })
+              : productos;
+
+            return (
+              <div
+                className={`space-y-2.5 ${
+                  productos.length > 5
+                    ? "max-h-[380px] overflow-y-auto custom-modal-scrollbar pr-1.5"
+                    : ""
+                }`}
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Agregar productos</span>
-              </button>
-            )}
-          </div>
-
-          {/* Products List Cards */}
-          <div className="space-y-2.5">
-            {productos.length === 0 ? (
-              <p className="text-xs text-gray-400 italic">No hay productos registrados</p>
-            ) : (
-              productos.map((p, idx) => {
-                const itemAdiciones = Array.isArray(p.adiciones) ? p.adiciones : [];
-                const itemObs = p.observaciones || p.observacion || p.especificaciones || p.nota || "";
-
-                return (
-                  <div
-                    key={idx}
-                    className="bg-[#fbfcfd] dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/80 rounded-2xl p-3.5 space-y-2 shadow-2xs"
-                  >
-                    {/* Header del producto */}
-                    <div className="flex items-center justify-between font-bold text-sm text-gray-900 dark:text-gray-100">
-                      <span className="truncate">
-                        <span className="text-[#d2414c] font-black mr-1">{p.cantidad || 1}x</span>
-                        {p.nombre || p.nombreProducto || "Producto"}
-                      </span>
-                      <span className="shrink-0 font-black text-gray-900 dark:text-gray-100">
-                        ${Number(
-                          p.total || (Number(p.precioUnitario || 0) * Number(p.cantidad || 1))
-                        ).toLocaleString("es-CO")}
-                      </span>
-                    </div>
-
-                    <div className="text-xs text-gray-400 font-medium">
-                      Precio base: ${Number(p.precioUnitario || 0).toLocaleString("es-CO")} c/u
-                    </div>
-
-                    {/* Adiciones con cantidad y precio */}
-                    {itemAdiciones.length > 0 && (
-                      <div className="space-y-1 pt-1 border-t border-gray-100 dark:border-gray-700/60">
-                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
-                          Adiciones ({itemAdiciones.length}):
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {itemAdiciones.map((adc, aIdx) => {
-                            const adcName = typeof adc === "object" ? adc.nombre : String(adc);
-                            const adcPrice =
-                              typeof adc === "object" && Number(adc.precio) > 0
-                                ? Number(adc.precio) * Number(adc.cantidad || 1)
-                                : 0;
-                            const adcQty = typeof adc === "object" && Number(adc.cantidad) > 1 ? `x${adc.cantidad} ` : "";
-
-                            return (
-                              <span
-                                key={aIdx}
-                                className="px-2.5 py-1 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-[#d2414c] dark:text-red-300 text-xs font-bold rounded-lg flex items-center gap-1 shadow-2xs"
-                              >
-                                <span>+ {adcQty}{adcName}</span>
-                                {adcPrice > 0 && (
-                                  <span className="font-extrabold opacity-95">
-                                    (+${adcPrice.toLocaleString("es-CO")})
-                                  </span>
-                                )}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Observación / Nota del Producto */}
-                    {itemObs && (
-                      <div className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 px-3 py-1.5 rounded-xl font-medium flex items-start gap-1.5 mt-1.5">
-                        <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-bold">Observación: </span>
-                          <span className="italic">{itemObs}</span>
-                        </div>
-                      </div>
-                    )}
+                {productos.length === 0 ? (
+                  <p className="text-xs text-gray-400 italic">No hay productos registrados</p>
+                ) : visibleProductos.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-gray-500 dark:text-gray-400 bg-gray-50/70 dark:bg-gray-800/40 rounded-2xl border border-gray-200/70 dark:border-gray-700/70 space-y-1.5">
+                    <p>No se encontraron productos que coincidan con &ldquo;{prodSearch}&rdquo;.</p>
+                    <button
+                      type="button"
+                      onClick={() => setProdSearch("")}
+                      className="text-xs font-bold text-[#d2414c] hover:underline cursor-pointer"
+                    >
+                      Mostrar todos ({productos.length})
+                    </button>
                   </div>
-                );
-              })
-            )}
-          </div>
+                ) : (
+                  visibleProductos.map((p, idx) => {
+                    const itemAdiciones = Array.isArray(p.adiciones) ? p.adiciones : [];
+                    const itemObs = p.observaciones || p.observacion || p.especificaciones || p.nota || "";
+
+                    return (
+                      <div
+                        key={idx}
+                        className="bg-[#fbfcfd] dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/80 rounded-2xl p-3.5 space-y-2 shadow-2xs"
+                      >
+                        {/* Header del producto */}
+                        <div className="flex items-center justify-between font-bold text-sm text-gray-900 dark:text-gray-100">
+                          <span className="truncate">
+                            <span className="text-[#d2414c] font-black mr-1">{p.cantidad || 1}x</span>
+                            {p.nombre || p.nombreProducto || "Producto"}
+                          </span>
+                          <span className="shrink-0 font-black text-gray-900 dark:text-gray-100">
+                            ${Number(
+                              p.total || (Number(p.precioUnitario || 0) * Number(p.cantidad || 1))
+                            ).toLocaleString("es-CO")}
+                          </span>
+                        </div>
+
+                        <div className="text-xs text-gray-400 font-medium">
+                          Precio base: ${Number(p.precioUnitario || 0).toLocaleString("es-CO")} c/u
+                        </div>
+
+                        {/* Adiciones con cantidad y precio */}
+                        {itemAdiciones.length > 0 && (
+                          <div className="space-y-1 pt-1 border-t border-gray-100 dark:border-gray-700/60">
+                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
+                              Adiciones ({itemAdiciones.length}):
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {itemAdiciones.map((adc, aIdx) => {
+                                const adcName = typeof adc === "object" ? adc.nombre : String(adc);
+                                const adcPrice =
+                                  typeof adc === "object" && Number(adc.precio) > 0
+                                    ? Number(adc.precio) * Number(adc.cantidad || 1)
+                                    : 0;
+                                const adcQty = typeof adc === "object" && Number(adc.cantidad) > 1 ? `x${adc.cantidad} ` : "";
+
+                                return (
+                                  <span
+                                    key={aIdx}
+                                    className="px-2.5 py-1 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-[#d2414c] dark:text-red-300 text-xs font-bold rounded-lg flex items-center gap-1 shadow-2xs"
+                                  >
+                                    <span>+ {adcQty}{adcName}</span>
+                                    {adcPrice > 0 && (
+                                      <span className="font-extrabold opacity-95">
+                                        (+${adcPrice.toLocaleString("es-CO")})
+                                      </span>
+                                    )}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Observación / Nota del Producto */}
+                        {itemObs && (
+                          <div className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 px-3 py-1.5 rounded-xl font-medium flex items-start gap-1.5 mt-1.5">
+                            <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                            <div>
+                              <span className="font-bold">Observación: </span>
+                              <span className="italic">{itemObs}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            );
+          })()}
 
           {/* Financial Summary Box */}
           <div className="bg-[#f8fafc] dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-xs sm:text-sm">

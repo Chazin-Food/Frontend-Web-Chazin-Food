@@ -1,16 +1,45 @@
-import { X, Mail, Phone, MapPin, TrendingUp, Clock, Calendar, AlertCircle } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { X, Mail, Phone, MapPin, TrendingUp, Clock, Calendar, AlertCircle, ShoppingBag, Search, Receipt } from "lucide-react";
 import { formatNombreCompleto, formatDireccion } from "@/shared/utils/validationUtils";
 import { FidelidadBadge, getFidelidadConfig } from "@/shared/components/ui/FidelidadBadge";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
 export function ClienteDetalleModal({ isOpen, onClose, cliente, asPageView = false }) {
+  const [txSearch, setTxSearch] = useState("");
+
+  useEffect(() => {
+    setTxSearch("");
+  }, [cliente?.id, cliente?.idCliente]);
+
+  // Real transactions from database (or empty if client has 0 orders)
+  const transacciones = useMemo(
+    () => (Array.isArray(cliente?.transacciones) ? cliente.transacciones : []),
+    [cliente?.transacciones]
+  );
+
+  const filteredTransacciones = useMemo(() => {
+    const q = txSearch
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    if (!q) return transacciones;
+    return transacciones.filter((t) => {
+      const hay = `${t?.idTrans || ""} ${t?.producto || ""} ${t?.fecha || ""} ${t?.total || ""}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      return hay.includes(q);
+    });
+  }, [transacciones, txSearch]);
+
   if (!isOpen || !cliente) return null;
 
   const tipoCliente = cliente.tipo || (cliente.esVip ? "VIP" : "Nuevo");
   const tieneCuenta = cliente.tieneCuenta !== false && !!cliente.idUsuario;
   const fidelidadTheme = getFidelidadConfig(tipoCliente, cliente.descuentoPorcentaje);
   const TierIcon = fidelidadTheme.icon;
-  
+
   // Color scheme helpers for Avatar
   const getAvatarBg = (nombre = "") => {
     const firstChar = nombre.charAt(0).toUpperCase();
@@ -21,9 +50,6 @@ export function ClienteDetalleModal({ isOpen, onClose, cliente, asPageView = fal
     if (["O", "P", "Q", "R"].includes(firstChar)) return "bg-amber-500 text-white";
     return "bg-slate-500 text-white";
   };
-
-  // Real transactions from database (or empty if client has 0 orders)
-  const transacciones = Array.isArray(cliente.transacciones) ? cliente.transacciones : [];
 
   const totalComprasCount = Number(cliente.compras ?? transacciones.length) || 0;
   const rawConsumido = cliente.totalConsumidoRaw ?? cliente.totalConsumido ?? cliente.totalGastado ?? 0;
@@ -217,6 +243,96 @@ export function ClienteDetalleModal({ isOpen, onClose, cliente, asPageView = fal
           </div>
         </div>
 
+
+        {/* 4. HISTORIAL DE COMPRAS */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs font-extrabold tracking-wider text-gray-700 dark:text-gray-300 uppercase flex items-center gap-1.5">
+                <ShoppingBag className="w-3.5 h-3.5 text-[#d2414c]" />
+                <span>Historial de Compras</span>
+              </h3>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                {transacciones.length} {transacciones.length === 1 ? "compra" : "compras"}
+              </span>
+            </div>
+
+            {transacciones.length > 5 && (
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={txSearch}
+                  onChange={(e) => setTxSearch(e.target.value)}
+                  placeholder="Buscar factura o producto..."
+                  aria-label="Filtrar historial de compras del cliente"
+                  className="w-44 sm:w-52 pl-8 pr-7 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/20"
+                />
+                {txSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setTxSearch("")}
+                    aria-label="Limpiar búsqueda de compras"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {transacciones.length === 0 ? (
+            <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 text-center text-xs text-gray-500 dark:text-gray-400">
+              Este cliente aún no registra compras aprobadas.
+            </div>
+          ) : filteredTransacciones.length === 0 ? (
+            <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 text-center text-xs text-gray-500 dark:text-gray-400 space-y-1.5">
+              <p>No hay compras que coincidan con &ldquo;{txSearch}&rdquo;.</p>
+              <button
+                type="button"
+                onClick={() => setTxSearch("")}
+                className="text-xs font-bold text-[#d2414c] hover:underline cursor-pointer"
+              >
+                Ver todas ({transacciones.length})
+              </button>
+            </div>
+          ) : (
+            <div className="max-h-60 overflow-y-auto custom-modal-scrollbar pr-1 divide-y divide-gray-100 dark:divide-gray-800 rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-800/30">
+              {filteredTransacciones.map((tx, idx) => (
+                <div
+                  key={`${tx.idTrans || "tx"}-${idx}`}
+                  className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-white/80 dark:hover:bg-gray-800/70 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-[#d2414c] flex items-center justify-center shrink-0">
+                      <Receipt className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold font-mono text-gray-900 dark:text-gray-100">
+                          {tx.idTrans || `Compra #${idx + 1}`}
+                        </span>
+                        <span className="text-[11px] text-gray-400 dark:text-gray-500">
+                          {tx.fecha || "Reciente"}
+                        </span>
+                      </div>
+                      <p
+                        className="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5"
+                        title={tx.producto || "Pedido de Comida"}
+                      >
+                        {tx.producto || "Pedido de Comida"}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap shrink-0">
+                    {tx.total || "$0"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* 5. BENEFICIOS ACTIVOS (color dinámico por nivel de fidelidad) */}
         <div className="space-y-2">

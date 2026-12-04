@@ -9,6 +9,10 @@ import {
   RotateCcw,
   Search,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   X,
   RotateCw,
   DollarSign,
@@ -17,6 +21,7 @@ import {
   CheckCircle2,
   Receipt
 } from "lucide-react";
+import { SearchableSelect } from "@/shared/components/ui/SearchableSelect";
 import logoImg from "@/shared/assets/logo_optimized.webp";
 import { getColombiaDateISO, formatDateSafe } from "@/shared/utils/dateUtils";
 import { exportWorkbookToExcel, EXCEL_FORMATS } from "@/shared/utils/excelExport";
@@ -157,6 +162,38 @@ const PERIOD_LABELS = {
   personalizado: "Histórico completo"
 };
 
+function inferProductReportGroup(name = "") {
+  const low = String(name || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (low.includes("combo")) return "Combos";
+  if (low.includes("hamburguesa") || low.includes("burger")) return "Hamburguesas";
+  if (low.includes("perro") || low.includes("hot dog")) return "Perros Calientes";
+  if (low.includes("salchipapa")) return "Salchipapas";
+  if (low.includes("papa") || low.includes("casco") || low.includes("patacon") || low.includes("arepa")) {
+    return "Papas y Acompañamientos";
+  }
+  if (
+    low.includes("gaseosa") ||
+    low.includes("agua") ||
+    low.includes("coca") ||
+    low.includes("pepsi") ||
+    low.includes("postobon") ||
+    low.includes("jugo") ||
+    low.includes("limonada") ||
+    low.includes("malteada") ||
+    low.includes("bebida") ||
+    low.includes("quatro") ||
+    low.includes("sprite") ||
+    low.includes("colombiana") ||
+    low.includes("manzana")
+  ) {
+    return "Bebidas";
+  }
+  return "Otros productos";
+}
+
 export function VentasReportesView({
   ventas = [],
   devoluciones = [],
@@ -193,6 +230,37 @@ export function VentasReportesView({
     () => extractAvailableReportProducts(ventas),
     [ventas]
   );
+
+  const groupedProductOptions = useMemo(() => {
+    const groupOrder = [
+      "Hamburguesas",
+      "Perros Calientes",
+      "Salchipapas",
+      "Papas y Acompañamientos",
+      "Combos",
+      "Bebidas",
+      "Otros productos"
+    ];
+    return productosDisponibles
+      .map((pName) => ({
+        value: pName,
+        label: pName,
+        group: inferProductReportGroup(pName)
+      }))
+      .sort((a, b) => {
+        const ga = groupOrder.indexOf(a.group);
+        const gb = groupOrder.indexOf(b.group);
+        if (ga !== gb) return ga - gb;
+        return a.label.localeCompare(b.label, "es");
+      });
+  }, [productosDisponibles]);
+
+  // Paginación y búsqueda local para las tablas del reporte (escalable a 50-200+ productos y devoluciones)
+  const [prodTableSearch, setProdTableSearch] = useState("");
+  const [prodTablePage, setProdTablePage] = useState(1);
+  const [prodTablePageSize, setProdTablePageSize] = useState(10);
+  const [devTablePage, setDevTablePage] = useState(1);
+  const [devTablePageSize, setDevTablePageSize] = useState(5);
 
   const reportFilters = useMemo(
     () => ({
@@ -232,6 +300,42 @@ export function VentasReportesView({
       }),
     [ventas, devoluciones, reportFilters]
   );
+
+  // Reiniciar paginación de tablas internas al cambiar filtros del reporte o búsqueda local
+  useEffect(() => {
+    setProdTablePage(1);
+    setDevTablePage(1);
+  }, [reportFilters, prodTableSearch, prodTablePageSize, devTablePageSize]);
+
+  const filteredProductosDetalle = useMemo(() => {
+    const q = prodTableSearch
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    if (!q) return reportData.productosDetalle;
+    return reportData.productosDetalle.filter((p) =>
+      String(p.nombreLimpio || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .includes(q)
+    );
+  }, [reportData.productosDetalle, prodTableSearch]);
+
+  const prodTotalPages = Math.max(1, Math.ceil(filteredProductosDetalle.length / prodTablePageSize));
+  const safeProdPage = Math.min(prodTablePage, prodTotalPages);
+  const paginatedProductosDetalle = useMemo(() => {
+    const start = (safeProdPage - 1) * prodTablePageSize;
+    return filteredProductosDetalle.slice(start, start + prodTablePageSize);
+  }, [filteredProductosDetalle, safeProdPage, prodTablePageSize]);
+
+  const devTotalPages = Math.max(1, Math.ceil(reportData.devolucionesAplicadas.length / devTablePageSize));
+  const safeDevPage = Math.min(devTablePage, devTotalPages);
+  const paginatedDevolucionesAplicadas = useMemo(() => {
+    const start = (safeDevPage - 1) * devTablePageSize;
+    return reportData.devolucionesAplicadas.slice(start, start + devTablePageSize);
+  }, [reportData.devolucionesAplicadas, safeDevPage, devTablePageSize]);
 
   const activeFilterChips = useMemo(() => {
     const chips = [];
@@ -915,7 +1019,7 @@ export function VentasReportesView({
       </div>
 
       {/* PANEL DE FILTROS ESPECÍFICOS DE REPORTES */}
-      <div className="bg-gray-50/80 dark:bg-gray-800/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 overflow-hidden">
+      <div className="bg-gray-50/80 dark:bg-gray-800/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 overflow-visible">
         <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200/70 dark:border-gray-800">
           <button
             type="button"
@@ -1009,23 +1113,22 @@ export function VentasReportesView({
                 />
               </div>
 
-              {/* Producto específico */}
+              {/* Producto específico (Combobox buscable y agrupado por categoría, escalable a 100+ productos) */}
               <div>
                 <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
                   Producto específico
                 </label>
-                <select
+                <SearchableSelect
                   value={producto}
-                  onChange={(e) => setProducto(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c] cursor-pointer"
-                >
-                  <option value="Todos">Todos los productos ({productosDisponibles.length})</option>
-                  {productosDisponibles.map((pName) => (
-                    <option key={pName} value={pName}>
-                      {pName}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setProducto}
+                  options={groupedProductOptions}
+                  allOptionValue="Todos"
+                  allOptionLabel={`Todos los productos (${productosDisponibles.length})`}
+                  placeholder="Todos los productos"
+                  searchPlaceholder="Buscar producto o categoría..."
+                  emptyMessage="Ningún producto coincide con tu búsqueda"
+                  ariaLabel="Filtrar reporte por producto específico"
+                />
               </div>
 
               {/* Canal / Origen */}
@@ -1460,7 +1563,7 @@ export function VentasReportesView({
 
       {/* TABLA DETALLADA DE CUADRE POR PRODUCTO: VENDIDAS - DEVUELTAS = NETAS */}
       <div className="border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden bg-white dark:bg-gray-900 shadow-2xs">
-        <div className="bg-gray-50 dark:bg-gray-800/70 px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-200/80 dark:border-gray-800">
+        <div className="bg-gray-50 dark:bg-gray-800/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-gray-200/80 dark:border-gray-800">
           <div>
             <p className="font-bold text-gray-800 dark:text-gray-100 text-sm">
               Cuadre de Unidades e Ingresos por Producto
@@ -1469,9 +1572,36 @@ export function VentasReportesView({
               Descuento exacto de unidades devueltas y reembolsos por producto (Bruto − Devoluciones = Neto)
             </p>
           </div>
-          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-            {reportData.productosDetalle.length} productos
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {reportData.productosDetalle.length > 5 && (
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={prodTableSearch}
+                  onChange={(e) => setProdTableSearch(e.target.value)}
+                  placeholder="Filtrar producto..."
+                  aria-label="Filtrar tabla de cuadre por producto"
+                  className="w-44 sm:w-52 pl-8 pr-7 py-1.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/20"
+                />
+                {prodTableSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setProdTableSearch("")}
+                    aria-label="Limpiar búsqueda de producto"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+              {filteredProductosDetalle.length === reportData.productosDetalle.length
+                ? `${reportData.productosDetalle.length} productos`
+                : `${filteredProductosDetalle.length} de ${reportData.productosDetalle.length}`}
+            </span>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -1489,14 +1619,27 @@ export function VentasReportesView({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {reportData.productosDetalle.length === 0 ? (
+              {filteredProductosDetalle.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-gray-400">
-                    No hay productos vendidos con los filtros seleccionados.
+                    {prodTableSearch.trim() ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <span>No hay productos que coincidan con &ldquo;{prodTableSearch}&rdquo;.</span>
+                        <button
+                          type="button"
+                          onClick={() => setProdTableSearch("")}
+                          className="text-xs font-bold text-[#d2414c] hover:underline cursor-pointer"
+                        >
+                          Limpiar búsqueda
+                        </button>
+                      </div>
+                    ) : (
+                      "No hay productos vendidos con los filtros seleccionados."
+                    )}
                   </td>
                 </tr>
               ) : (
-                reportData.productosDetalle.map((p) => (
+                paginatedProductosDetalle.map((p) => (
                   <tr key={p.nombreLimpio} className="hover:bg-gray-50/60 dark:hover:bg-gray-800/30 transition-colors">
                     <td className="px-4 py-2.5 font-semibold text-gray-900 dark:text-gray-100">
                       {p.nombreLimpio}
@@ -1529,7 +1672,9 @@ export function VentasReportesView({
             {reportData.productosDetalle.length > 0 && (
               <tfoot>
                 <tr className="bg-gray-100/90 dark:bg-gray-800/80 border-t-2 border-gray-200 dark:border-gray-700 font-extrabold text-gray-900 dark:text-gray-100">
-                  <td className="px-4 py-3">TOTAL CONCILIADO</td>
+                  <td className="px-4 py-3">
+                    {prodTableSearch.trim() ? "TOTAL CONCILIADO (GLOBAL)" : "TOTAL CONCILIADO"}
+                  </td>
                   <td className="px-3 py-3 text-right tabular-nums">{kpis.unidadesBrutas}</td>
                   <td className="px-3 py-3 text-right text-rose-600 dark:text-rose-400 tabular-nums">
                     {kpis.unidadesDevueltas > 0 ? `-${kpis.unidadesDevueltas}` : "0"}
@@ -1552,6 +1697,75 @@ export function VentasReportesView({
             )}
           </table>
         </div>
+
+        {/* Paginación de la tabla de Cuadre por Producto */}
+        {filteredProductosDetalle.length > 10 && (
+          <div className="px-4 py-2.5 bg-gray-50/70 dark:bg-gray-800/40 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-2">
+              <span>Mostrar:</span>
+              <select
+                value={prodTablePageSize}
+                onChange={(e) => setProdTablePageSize(Number(e.target.value))}
+                aria-label="Productos por página"
+                className="px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg font-semibold text-gray-700 dark:text-gray-200 cursor-pointer"
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+              <span>
+                Mostrando {(safeProdPage - 1) * prodTablePageSize + 1}–
+                {Math.min(safeProdPage * prodTablePageSize, filteredProductosDetalle.length)} de{" "}
+                <strong className="text-gray-800 dark:text-gray-200">{filteredProductosDetalle.length}</strong> productos
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="mr-1.5">
+                Página {safeProdPage} de {prodTotalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setProdTablePage(1)}
+                disabled={safeProdPage === 1}
+                className="p-1 rounded-lg hover:bg-gray-200/70 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Primera página"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setProdTablePage((p) => Math.max(1, p - 1))}
+                disabled={safeProdPage === 1}
+                className="p-1 rounded-lg hover:bg-gray-200/70 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Página anterior"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="px-2.5 py-0.5 bg-[#d2414c] text-white font-bold rounded-lg text-xs">
+                {safeProdPage}
+              </span>
+              <button
+                type="button"
+                onClick={() => setProdTablePage((p) => Math.min(prodTotalPages, p + 1))}
+                disabled={safeProdPage === prodTotalPages}
+                className="p-1 rounded-lg hover:bg-gray-200/70 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Página siguiente"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setProdTablePage(prodTotalPages)}
+                disabled={safeProdPage === prodTotalPages}
+                className="p-1 rounded-lg hover:bg-gray-200/70 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Última página"
+              >
+                <ChevronsRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* DETALLE DE DEVOLUCIONES Y REEMBOLSOS APLICADOS */}
@@ -1601,7 +1815,7 @@ export function VentasReportesView({
                   </td>
                 </tr>
               ) : (
-                reportData.devolucionesAplicadas.map((d) => (
+                paginatedDevolucionesAplicadas.map((d) => (
                   <tr key={d.idDevolucion} className="hover:bg-rose-50/30 dark:hover:bg-rose-950/15 transition-colors">
                     <td className="px-4 py-2.5 font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                       {d.codigoDevolucion}
@@ -1644,6 +1858,75 @@ export function VentasReportesView({
             </tbody>
           </table>
         </div>
+
+        {/* Paginación de devoluciones aplicadas */}
+        {reportData.devolucionesAplicadas.length > 5 && (
+          <div className="px-4 py-2.5 bg-rose-50/30 dark:bg-rose-950/15 border-t border-rose-100 dark:border-rose-900/40 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-2">
+              <span>Mostrar:</span>
+              <select
+                value={devTablePageSize}
+                onChange={(e) => setDevTablePageSize(Number(e.target.value))}
+                aria-label="Devoluciones por página"
+                className="px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg font-semibold text-gray-700 dark:text-gray-200 cursor-pointer"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+              </select>
+              <span>
+                Mostrando {(safeDevPage - 1) * devTablePageSize + 1}–
+                {Math.min(safeDevPage * devTablePageSize, reportData.devolucionesAplicadas.length)} de{" "}
+                <strong className="text-gray-800 dark:text-gray-200">{reportData.devolucionesAplicadas.length}</strong> devoluciones
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="mr-1.5">
+                Página {safeDevPage} de {devTotalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDevTablePage(1)}
+                disabled={safeDevPage === 1}
+                className="p-1 rounded-lg hover:bg-rose-100/70 dark:hover:bg-rose-900/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Primera página"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDevTablePage((p) => Math.max(1, p - 1))}
+                disabled={safeDevPage === 1}
+                className="p-1 rounded-lg hover:bg-rose-100/70 dark:hover:bg-rose-900/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Página anterior"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="px-2.5 py-0.5 bg-[#d2414c] text-white font-bold rounded-lg text-xs">
+                {safeDevPage}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDevTablePage((p) => Math.min(devTotalPages, p + 1))}
+                disabled={safeDevPage === devTotalPages}
+                className="p-1 rounded-lg hover:bg-rose-100/70 dark:hover:bg-rose-900/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Página siguiente"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDevTablePage(devTotalPages)}
+                disabled={safeDevPage === devTotalPages}
+                className="p-1 rounded-lg hover:bg-rose-100/70 dark:hover:bg-rose-900/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Última página"
+              >
+                <ChevronsRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* RESUMEN EJECUTIVO DEL PERÍODO */}

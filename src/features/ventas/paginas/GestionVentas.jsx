@@ -1,4 +1,4 @@
-import { useState, useMemo, lazy, Suspense } from "react";
+import { useState, useMemo, useRef, useEffect, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckCircle2,
@@ -94,8 +94,27 @@ export function GestionVentas() {
   const canCancel = hasPrivilege(user, "Gestión de Ventas", "eliminar");
 
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
   const [selectedVentaDetail, setSelectedVentaDetail] = useState(null);
   const [ventaParaAgregarProductos, setVentaParaAgregarProductos] = useState(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const handleOutsideClick = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [exportMenuOpen]);
 
   const isCompletedSale = (v) => {
     const st = String(v?.estado || "").toLowerCase();
@@ -472,7 +491,7 @@ export function GestionVentas() {
         {canCreate && (
           <button
             onClick={() => navigate("/ventas/pos")}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#d2414c] hover:bg-[#d2414c] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Crear venta</span>
@@ -621,8 +640,11 @@ export function GestionVentas() {
                 </div>
 
                 {/* Menú Exportar */}
-                <div className="relative shrink-0">
+                <div ref={exportMenuRef} className="relative shrink-0">
                   <button
+                    type="button"
+                    aria-expanded={exportMenuOpen}
+                    aria-haspopup="menu"
                     onClick={() => setExportMenuOpen(!exportMenuOpen)}
                     className="px-4 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer"
                   >
@@ -684,7 +706,7 @@ export function GestionVentas() {
                 {hasActiveFilters && (
                   <button
                     onClick={clearAllFilters}
-                    className="mt-2 px-4 py-2 rounded-xl bg-[#d2414c] hover:bg-[#d2414c] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    className="mt-2 px-4 py-2 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
                   >
                     Restablecer filtros
                   </button>
@@ -705,6 +727,12 @@ export function GestionVentas() {
               <VentasHistorialCardsView
                 ventas={historialVentas}
                 onViewDetail={handleViewDetail}
+                currentPage={currentPage}
+                pageSize={pageSize}
+                totalItems={serverPaginated ? pagination.total : historialVentas.length}
+                serverPaginated={serverPaginated}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
               />
             )}
           </div>
@@ -736,7 +764,7 @@ export function GestionVentas() {
                 {hasActiveFilters && (
                   <button
                     onClick={clearAllFilters}
-                    className="mt-2 px-4 py-2 rounded-xl bg-[#d2414c] hover:bg-[#d2414c] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    className="mt-2 px-4 py-2 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
                   >
                     Restablecer filtros y ver todas las ventas
                   </button>

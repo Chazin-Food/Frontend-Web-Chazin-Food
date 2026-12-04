@@ -114,10 +114,10 @@ export function VentasHistorialTableView({
           const clienteNombre = formatNombreCompleto(rawName) || "Cliente General";
           const inicialCliente = clienteNombre.charAt(0).toUpperCase();
           const codigoPedido = v.numeroVenta || v.codigoPedido || `PED-${String(v.id).padStart(3, "0")}`;
-          const hasDiscount = Boolean(v.descuentoPorcentaje || v.precioOriginal || v.descuento || v.id === 1 || v.id === 2 || v.id === 4);
-          const totalVal = Number(v.total || v.subtotal || 33320);
-          const originalPriceVal = Number(v.precioOriginal || (v.total ? Math.round(v.total * 1.11) : 36985));
-          const discountPctVal = v.descuentoPorcentaje || (v.id === 4 ? 15 : 10);
+          const totalVal = Number(v.total || v.subtotal || 0);
+          const originalPriceVal = Number(v.precioOriginal && v.precioOriginal > totalVal ? v.precioOriginal : totalVal);
+          const discountPctVal = Number(v.descuentoPorcentaje || 0);
+          const hasDiscount = discountPctVal > 0 || originalPriceVal > totalVal;
 
           return (
             <div key={v.id} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-2xs p-4 space-y-3">
@@ -363,7 +363,7 @@ export function VentasHistorialTableView({
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <span className="px-2.5 py-1 bg-[#1e293b] text-white font-semibold rounded-lg text-xs">
+              <span className="px-2.5 py-1 bg-[#d2414c] text-white font-semibold rounded-lg text-xs">
                 {safePage}
               </span>
 
