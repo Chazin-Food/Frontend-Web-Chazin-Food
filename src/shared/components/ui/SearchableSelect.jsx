@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Search, ChevronDown, Check, X } from "lucide-react";
 
 function normalizeSearchText(str = "") {
@@ -11,9 +12,9 @@ function normalizeSearchText(str = "") {
 }
 
 /**
- * Combobox buscable y escalable para catálogos extensos (20, 50, 200+ ítems).
- * Reemplaza <select> nativos largos con búsqueda sin tildes, agrupación opcional por categoría,
- * navegación por teclado (↑ ↓ Enter Esc), botón rápido de limpiar y modo claro/oscuro.
+ * Combobox buscable y escalable para catálogos extensos (20, 50, 200+ ítems) y variantes.
+ * Renderiza el menú mediante portal posicionado dinámicamente (con auto-flip superior/inferior)
+ * para no cortarse jamás dentro de modales o contenedores con scroll.
  */
 export function SearchableSelect({
   value = "Todos",
@@ -21,17 +22,24 @@ export function SearchableSelect({
   options = [], // Array<string | { value: string, label: string, group?: string, badge?: string }>
   allOptionValue = "Todos",
   allOptionLabel = "Todos",
+  allOptionBadge = "",
   placeholder = "Seleccionar...",
   searchPlaceholder = "Buscar...",
   emptyMessage = "No se encontraron coincidencias",
   showGroupHeaders = true,
+  showClearButton = true,
+  minSearchItems = 0,
   className = "",
+  triggerClassName = "",
   ariaLabel
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlightedIdx, setHighlightedIdx] = useState(-1);
+  const [popoverStyle, setPopoverStyle] = useState(null);
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
@@ -49,12 +57,14 @@ export function SearchableSelect({
     });
   }, [options]);
 
+  const showSearchInput = normalizedOptions.length >= minSearchItems;
+
   const filteredOptions = useMemo(() => {
     const q = normalizeSearchText(query);
     if (!q) return normalizedOptions;
     const tokens = q.split(" ").filter(Boolean);
     return normalizedOptions.filter((opt) => {
-      const hay = normalizeSearchText(`${opt.label} ${opt.group}`);
+      const hay = normalizeSearchText(`${opt.label} ${opt.group} ${opt.badge}`);
       return tokens.every((t) => hay.includes(t));
     });
   }, [normalizedOptions, query]);
@@ -77,46 +87,105 @@ export function SearchableSelect({
     };
   }, [filteredOptions, showGroupHeaders]);
 
-  // Lista plana de ítems navegables por teclado (incluye "Todos" al inicio si no hay búsqueda activa)
+  // Lista plana de ítems navegables por teclado (incluye opción por defecto al inicio si no hay búsqueda activa)
   const flatItems = useMemo(() => {
     const items = [];
     if (!query.trim()) {
-      items.push({ value: allOptionValue, label: allOptionLabel, isAll: true });
+      items.push({ value: allOptionValue, label: allOptionLabel, badge: allOptionBadge, isAll: true });
     }
     groupedData.groups.forEach((g) => {
       g.items.forEach((it) => items.push(it));
     });
     return items;
-  }, [groupedData, query, allOptionValue, allOptionLabel]);
+  }, [groupedData, query, allOptionValue, allOptionLabel, allOptionBadge]);
 
-  // Cerrar al hacer clic fuera
+  const updatePopoverPosition = useCallback(() => {
+    if (!triggerRef.current || typeof window === "undefined") return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const desiredWidth = Math.min(Math.max(rect.width, 260), viewportW - 24);
+    const left = Math.max(12, Math.min(rect.left, viewportW - desiredWidth - 12));
+    const spaceBelow = viewportH - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openUpward = spaceBelow < 270 && spaceAbove > spaceBelow;
+
+    if (openUpward) {
+      setPopoverStyle({
+        position: "fixed",
+        left: `${left}px`,
+        bottom: `${viewportH - rect.top + 6}px`,
+        width: `${desiredWidth}px`,
+        zIndex: 9999
+      });
+    } else {
+      setPopoverStyle({
+        position: "fixed",
+        left: `${left}px`,
+        top: `${rect.bottom + 6}px`,
+        width: `${desiredWidth}px`,
+        zIndex: 9999
+      });
+    }
+  }, []);
+
+  // Posicionar popover y cerrar al hacer clic fuera
   useEffect(() => {
     if (!open) return;
+    updatePopoverPosition();
+
     const handleOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const inTrigger = containerRef.current && containerRef.current.contains(e.target);
+      const inPopover = popoverRef.current && popoverRef.current.contains(e.target);
+      if (!inTrigger && !inPopover) {
         setOpen(false);
       }
     };
+    const handleViewportChange = (e) => {
+      if (popoverRef.current && e?.target && popoverRef.current.contains(e.target)) {
+        return;
+      }
+      updatePopoverPosition();
+    };
+
+    const handleEscapeCapture = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("touchstart", handleOutside, { passive: true });
+    document.addEventListener("keydown", handleEscapeCapture, true);
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("scroll", handleViewportChange, true);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("touchstart", handleOutside);
+      document.removeEventListener("keydown", handleEscapeCapture, true);
+      window.removeEventListener("resize", handleViewportChange);
+      window.removeEventListener("scroll", handleViewportChange, true);
     };
-  }, [open]);
+  }, [open, updatePopoverPosition]);
 
   // Enfocar buscador al abrir
   useEffect(() => {
     if (open) {
       setQuery("");
       setHighlightedIdx(-1);
-      requestAnimationFrame(() => inputRef.current?.focus());
+      if (showSearchInput) {
+        requestAnimationFrame(() => inputRef.current?.focus());
+      }
     }
-  }, [open]);
+  }, [open, showSearchInput]);
 
   const selectedObj = normalizedOptions.find((o) => o.value === value);
-  const isAllSelected = !value || value === allOptionValue;
+  const isAllSelected = value === allOptionValue || (!value && allOptionValue === "");
   const triggerText = isAllSelected ? allOptionLabel : (selectedObj?.label || value || placeholder);
+  const triggerBadge = isAllSelected ? allOptionBadge : (selectedObj?.badge || "");
 
   const handleSelect = (nextVal) => {
     onChange?.(nextVal);
@@ -135,7 +204,9 @@ export function SearchableSelect({
 
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       setOpen(false);
+      triggerRef.current?.focus();
       return;
     }
 
@@ -174,65 +245,17 @@ export function SearchableSelect({
 
   let flatCursor = !query.trim() ? 1 : 0;
 
-  return (
-    <div ref={containerRef} className={`relative w-full ${className}`} onKeyDown={handleKeyDown}>
-      {/* Trigger button */}
-      <div className="relative flex items-center">
-        <button
-          type="button"
-          role="combobox"
-          aria-expanded={open}
-          aria-haspopup="listbox"
-          aria-label={ariaLabel || placeholder}
-          onClick={() => setOpen((v) => !v)}
-          className={`w-full flex items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-gray-900 border rounded-xl text-xs text-left transition cursor-pointer ${
-            open
-              ? "border-[#d2414c] ring-2 ring-[#d2414c]/20"
-              : !isAllSelected
-                ? "border-[#fbdce0] dark:border-rose-800/70 bg-[#fff7f7]/70 dark:bg-rose-950/25"
-                : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
-          }`}
-        >
-          <span
-            className={`truncate font-semibold ${
-              !isAllSelected
-                ? "text-[#bf3742] dark:text-rose-200"
-                : "text-gray-800 dark:text-gray-100"
-            }`}
-            title={triggerText}
-          >
-            {triggerText}
-          </span>
-
-          <span className="flex items-center gap-1 shrink-0">
-            {!isAllSelected && (
-              <span
-                role="button"
-                tabIndex={-1}
-                aria-label="Limpiar selección"
-                title="Mostrar todos"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSelect(allOptionValue);
-                }}
-                className="p-0.5 rounded-full text-gray-400 hover:text-[#d2414c] hover:bg-rose-100/70 dark:hover:bg-rose-950/60 transition"
-              >
-                <X className="w-3.5 h-3.5" />
-              </span>
-            )}
-            <ChevronDown
-              className={`w-4 h-4 text-gray-400 transition-transform duration-150 ${
-                open ? "rotate-180 text-[#d2414c]" : ""
-              }`}
-            />
-          </span>
-        </button>
-      </div>
-
-      {/* Popover buscable y contenido (nunca se desborda ni usa lista OS azul gigante) */}
-      {open && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 min-w-[260px]">
-          {/* Barra de búsqueda interna */}
+  const popoverNode =
+    open && popoverStyle ? (
+      <div
+        ref={popoverRef}
+        style={popoverStyle}
+        onKeyDown={handleKeyDown}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
+        {/* Barra de búsqueda interna */}
+        {showSearchInput && (
           <div className="p-2 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/50">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -271,88 +294,163 @@ export function SearchableSelect({
               <span className="hidden sm:inline">↑↓ · Enter</span>
             </div>
           </div>
+        )}
 
-          {/* Lista scrolleable con altura controlada */}
-          <div
-            ref={listRef}
-            role="listbox"
-            className="max-h-64 overflow-y-auto p-1.5 space-y-0.5 custom-modal-scrollbar"
-          >
-            {/* Opción "Todos" siempre accesible al inicio */}
-            {!query.trim() && (
-              <button
-                type="button"
-                role="option"
-                aria-selected={isAllSelected}
-                data-opt-idx={0}
-                onClick={() => handleSelect(allOptionValue)}
-                className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
-                  isAllSelected
-                    ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 font-bold"
-                    : highlightedIdx === 0
-                      ? "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-semibold"
-                      : "text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-gray-800/80 font-semibold"
-                }`}
-              >
-                <span className="truncate">{allOptionLabel}</span>
+        {/* Lista scrolleable con altura controlada */}
+        <div
+          ref={listRef}
+          role="listbox"
+          className="max-h-60 overflow-y-auto p-1.5 space-y-0.5 custom-modal-scrollbar"
+        >
+          {/* Opción por defecto / "Todos" siempre accesible al inicio */}
+          {!query.trim() && (
+            <button
+              type="button"
+              role="option"
+              aria-selected={isAllSelected}
+              data-opt-idx={0}
+              onClick={() => handleSelect(allOptionValue)}
+              onMouseEnter={() => setHighlightedIdx(0)}
+              className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                isAllSelected
+                  ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 font-bold"
+                  : highlightedIdx === 0
+                    ? "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-semibold"
+                    : "text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-gray-800/80 font-semibold"
+              }`}
+            >
+              <span className="truncate">{allOptionLabel}</span>
+              <span className="flex items-center gap-1.5 shrink-0">
+                {allOptionBadge && (
+                  <span className="px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-[10px] font-bold text-gray-500 dark:text-gray-400 tabular-nums">
+                    {allOptionBadge}
+                  </span>
+                )}
                 {isAllSelected && <Check className="w-3.5 h-3.5 text-[#d2414c] shrink-0" />}
-              </button>
-            )}
+              </span>
+            </button>
+          )}
 
-            {filteredOptions.length === 0 ? (
-              <div className="py-6 px-3 text-center text-xs text-gray-400 dark:text-gray-500 font-medium">
-                {emptyMessage}
+          {filteredOptions.length === 0 ? (
+            <div className="py-6 px-3 text-center text-xs text-gray-400 dark:text-gray-500 font-medium">
+              {emptyMessage}
+            </div>
+          ) : (
+            groupedData.groups.map((group) => (
+              <div key={group.name || "__default__"} className="pt-1 first:pt-0">
+                {groupedData.grouped && group.name && (
+                  <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 flex items-center justify-between">
+                    <span>{group.name}</span>
+                    <span className="tabular-nums">{group.items.length}</span>
+                  </div>
+                )}
+
+                {group.items.map((opt) => {
+                  const itemIdx = flatCursor++;
+                  const isSelected = value === opt.value;
+                  const isHighlighted = highlightedIdx === itemIdx;
+
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      data-opt-idx={itemIdx}
+                      onClick={() => handleSelect(opt.value)}
+                      onMouseEnter={() => setHighlightedIdx(itemIdx)}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                        isSelected
+                          ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 font-bold"
+                          : isHighlighted
+                            ? "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-medium"
+                            : "text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-gray-800/80 font-medium"
+                      }`}
+                    >
+                      <span className="leading-snug break-words">{opt.label}</span>
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {opt.badge && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-300 tabular-nums whitespace-nowrap">
+                            {opt.badge}
+                          </span>
+                        )}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#d2414c]" />}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            ) : (
-              groupedData.groups.map((group) => (
-                <div key={group.name || "__default__"} className="pt-1 first:pt-0">
-                  {groupedData.grouped && group.name && (
-                    <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 flex items-center justify-between">
-                      <span>{group.name}</span>
-                      <span className="tabular-nums">{group.items.length}</span>
-                    </div>
-                  )}
-
-                  {group.items.map((opt) => {
-                    const itemIdx = flatCursor++;
-                    const isSelected = value === opt.value;
-                    const isHighlighted = highlightedIdx === itemIdx;
-
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        data-opt-idx={itemIdx}
-                        onClick={() => handleSelect(opt.value)}
-                        onMouseEnter={() => setHighlightedIdx(itemIdx)}
-                        className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
-                          isSelected
-                            ? "bg-[#fff7f7] dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-200 font-bold"
-                            : isHighlighted
-                              ? "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-medium"
-                              : "text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-gray-800/80 font-medium"
-                        }`}
-                      >
-                        <span className="truncate">{opt.label}</span>
-                        <span className="flex items-center gap-1.5 shrink-0">
-                          {opt.badge && (
-                            <span className="px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-[10px] font-bold text-gray-500 dark:text-gray-400 tabular-nums">
-                              {opt.badge}
-                            </span>
-                          )}
-                          {isSelected && <Check className="w-3.5 h-3.5 text-[#d2414c]" />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))
-            )}
-          </div>
+            ))
+          )}
         </div>
-      )}
+      </div>
+    ) : null;
+
+  return (
+    <div ref={containerRef} className={`relative w-full ${className}`} onKeyDown={handleKeyDown}>
+      {/* Trigger button */}
+      <div className="relative flex items-center">
+        <button
+          ref={triggerRef}
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          aria-label={ariaLabel || placeholder}
+          onClick={() => setOpen((v) => !v)}
+          className={`w-full flex items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-gray-900 border rounded-xl text-xs text-left transition cursor-pointer ${
+            open
+              ? "border-[#d2414c] ring-2 ring-[#d2414c]/20"
+              : !isAllSelected
+                ? "border-[#fbdce0] dark:border-rose-800/70 bg-[#fff7f7]/70 dark:bg-rose-950/25"
+                : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+          } ${triggerClassName}`}
+        >
+          <span className="flex items-center gap-1.5 min-w-0 flex-1">
+            <span
+              className={`truncate font-semibold ${
+                !isAllSelected
+                  ? "text-[#bf3742] dark:text-rose-200"
+                  : "text-gray-800 dark:text-gray-100"
+              }`}
+              title={triggerText}
+            >
+              {triggerText}
+            </span>
+            {triggerBadge && (
+              <span className="px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-300 tabular-nums shrink-0">
+                {triggerBadge}
+              </span>
+            )}
+          </span>
+
+          <span className="flex items-center gap-1 shrink-0">
+            {showClearButton && !isAllSelected && (
+              <span
+                role="button"
+                tabIndex={-1}
+                aria-label="Limpiar selección"
+                title="Restablecer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSelect(allOptionValue);
+                }}
+                className="p-0.5 rounded-full text-gray-400 hover:text-[#d2414c] hover:bg-rose-100/70 dark:hover:bg-rose-950/60 transition"
+              >
+                <X className="w-3.5 h-3.5" />
+              </span>
+            )}
+            <ChevronDown
+              className={`w-4 h-4 text-gray-400 transition-transform duration-150 ${
+                open ? "rotate-180 text-[#d2414c]" : ""
+              }`}
+            />
+          </span>
+        </button>
+      </div>
+
+      {/* Popover montado en document.body mediante Portal */}
+      {popoverNode && typeof document !== "undefined" ? createPortal(popoverNode, document.body) : popoverNode}
     </div>
   );
 }
