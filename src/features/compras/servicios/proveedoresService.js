@@ -2,7 +2,7 @@ import { apiClient } from "@/shared/api/apiClient";
 
 export const proveedoresService = {
   getProveedores: async () => {
-    return await apiClient.get("/proveedores");
+    return await apiClient.get("/proveedores", { noCache: true });
   },
 
   createProveedor: async (data) => {
@@ -30,6 +30,6 @@ export const proveedoresService = {
   },
 
   getPapeleraProveedores: async () => {
-    return await apiClient.get("/proveedores/papelera");
+    return await apiClient.get("/proveedores/papelera", { noCache: true });
   }
 };

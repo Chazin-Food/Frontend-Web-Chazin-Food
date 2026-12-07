@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Eye, FileText, Calendar, XCircle, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ShoppingCart } from "lucide-react";
+import { Eye, FileText, Calendar, XCircle, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ShoppingCart, CheckCircle2, Wallet } from "lucide-react";
 import { COLOMBIA_TZ, parseDateOnlySafe, formatTime12h } from "@/shared/utils/dateUtils";
 
 const estadoConfig = {
@@ -7,6 +7,7 @@ const estadoConfig = {
   Recibida:         { cls: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300", label: "Confirmada" },
   Completada:       { cls: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300", label: "Confirmada" },
   COMPLETADA:       { cls: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300", label: "Confirmada" },
+  EN_ESPERA:        { cls: "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300", label: "En espera" },
   DEVUELTA_PARCIAL: { cls: "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300", label: "Devuelta Parcial" },
   CANCELADA:        { cls: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300", label: "Cancelada" },
   Anulada:          { cls: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300", label: "Anulada" },
@@ -20,11 +21,31 @@ function esEstadoCancelada(estado) {
   const e = String(estado || "").toUpperCase();
   return e === "CANCELADA" || e === "ANULADA";
 }
+function esEstadoEnEspera(estado) {
+  return String(estado || "").toUpperCase() === "EN_ESPERA";
+}
+
+function getCompraGestionFlags(c) {
+  let dc = c?.detallesCancelacion;
+  if (typeof dc === "string") {
+    try { dc = JSON.parse(dc); } catch (_) { dc = null; }
+  }
+  const obj = dc && !Array.isArray(dc) && typeof dc === "object" ? dc : null;
+  const estDin = String(obj?.estadoDinero || "").toUpperCase();
+  const estMerc = String(obj?.estadoMercancia || "").toUpperCase();
+  const esperaRecepcion = esEstadoEnEspera(c?.estado) || obj?.inventarioAplicado === false || estMerc === "EN_PROCESO";
+  const esperaDinero = Boolean(obj) && (estDin === "EN_PROCESO" || estDin === "PENDIENTE");
+  const reembolsado = Boolean(obj) && (estDin === "REEMBOLSADO" || estDin === "ENTREGA_INMEDIATA");
+  const montoReembolsado = Number(obj?.montoReembolsado || 0);
+  return { esperaRecepcion, esperaDinero, reembolsado, montoReembolsado };
+}
 
 export function ComprasTable({
   compras = [],
   onViewDetail,
   onCancelar,
+  onConfirmarRecepcion,
+  onConfirmarReembolso,
   procesandoId = null,
   currentPage: controlledPage,
   pageSize: controlledPageSize,
@@ -80,6 +101,9 @@ export function ComprasTable({
             const fecha = c.fechaCompra || c.fecha;
             const estaRecibida = esEstadoRecibida(c.estado);
             const estaCancelada = esEstadoCancelada(c.estado);
+            const estaEnEspera = esEstadoEnEspera(c.estado);
+            const estaDevueltaParcial = String(c.estado || "").toUpperCase() === "DEVUELTA_PARCIAL";
+            const flags = getCompraGestionFlags(c);
             const numItems = c.detalles?.length || c.items?.length || 0;
 
             return (
@@ -137,8 +161,30 @@ export function ComprasTable({
                       ${Number(c.total || 0).toLocaleString("es-CO")}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {!estaCancelada && onCancelar && (
+                  <div className="flex items-center gap-2 flex-wrap justify-end">
+                    {flags.esperaRecepcion && onConfirmarRecepcion && (
+                      <button
+                        onClick={() => onConfirmarRecepcion(c.id || c.idCompra)}
+                        disabled={procesandoId === (c.id || c.idCompra)}
+                        title="Confirmar productos recibidos y actualizar stock"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Recibido</span>
+                      </button>
+                    )}
+                    {flags.esperaDinero && onConfirmarReembolso && (
+                      <button
+                        onClick={() => onConfirmarReembolso(c.id || c.idCompra)}
+                        disabled={procesandoId === (c.id || c.idCompra)}
+                        title="Marcar dinero reembolsado como ya recibido"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                      >
+                        <Wallet className="w-3.5 h-3.5" />
+                        <span>$ Recibido</span>
+                      </button>
+                    )}
+                    {!estaCancelada && !estaEnEspera && !estaDevueltaParcial && onCancelar && (
                       <button
                         onClick={() => onCancelar(c.id || c.idCompra)}
                         disabled={procesandoId === (c.id || c.idCompra)}
@@ -195,6 +241,9 @@ export function ComprasTable({
                 const fecha = c.fechaCompra || c.fecha;
                 const estaRecibida = esEstadoRecibida(c.estado);
                 const estaCancelada = esEstadoCancelada(c.estado);
+                const estaEnEspera = esEstadoEnEspera(c.estado);
+                const estaDevueltaParcial = String(c.estado || "").toUpperCase() === "DEVUELTA_PARCIAL";
+                const flags = getCompraGestionFlags(c);
                 const numItems = c.detalles?.length || c.items?.length || 0;
 
                 return (
@@ -258,6 +307,11 @@ export function ComprasTable({
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${estadoInfo.cls}`}>
                           {estadoInfo.label}
                         </span>
+                        {flags.esperaDinero && (
+                          <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                            $ pendiente
+                          </span>
+                        )}
                         {c.fechaCancelacion && (
                           <span className="text-[9px] text-gray-400 font-mono" title="Fecha y hora de devolución / cancelación">
                             {new Date(c.fechaCancelacion).toLocaleDateString("es-CO", { timeZone: COLOMBIA_TZ, day: "2-digit", month: "2-digit" })} {formatTime12h(c.fechaCancelacion, "")}
@@ -267,7 +321,27 @@ export function ComprasTable({
                     </td>
                     <td className="px-3.5 sm:px-4 py-3.5 text-center">
                       <div className="inline-flex items-center justify-center gap-1">
-                        {!estaCancelada && onCancelar && (
+                        {flags.esperaRecepcion && onConfirmarRecepcion && (
+                          <button
+                            onClick={() => onConfirmarRecepcion(c.id || c.idCompra)}
+                            disabled={procesandoId === (c.id || c.idCompra)}
+                            title="Confirmar productos recibidos y actualizar stock"
+                            className="p-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 transition-colors disabled:opacity-40 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                          </button>
+                        )}
+                        {flags.esperaDinero && onConfirmarReembolso && (
+                          <button
+                            onClick={() => onConfirmarReembolso(c.id || c.idCompra)}
+                            disabled={procesandoId === (c.id || c.idCompra)}
+                            title="Marcar dinero reembolsado como ya recibido"
+                            className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 transition-colors disabled:opacity-40 cursor-pointer"
+                          >
+                            <Wallet className="w-4 h-4" />
+                          </button>
+                        )}
+                        {!estaCancelada && !estaEnEspera && !estaDevueltaParcial && onCancelar && (
                           <button
                             onClick={() => onCancelar(c.id || c.idCompra)}
                             disabled={procesandoId === (c.id || c.idCompra)}

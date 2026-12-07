@@ -20,7 +20,8 @@ import {
   Sparkles,
   ShoppingBag,
   UserCheck,
-  Split
+  Split,
+  RotateCcw
 } from "lucide-react";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { useCart } from "@/shared/context/CartContext";
@@ -29,6 +30,7 @@ import { useNotifications } from "@/shared/hooks/useNotifications";
 import { apiClient } from "@/shared/api/apiClient";
 import { ventasService } from "@/features/ventas/servicios/ventasService";
 import { wompiService } from "@/features/ventas/servicios/wompiService";
+import { devolucionesService } from "@/features/ventas/servicios/devolucionesService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
 import {
   analyzeKitchenObservation,
@@ -120,6 +122,13 @@ export function ClienteCheckout() {
   const [checkoutTelefono, setCheckoutTelefono] = useState("");
   const [checkoutDireccion, setCheckoutDireccion] = useState("");
   const [checkoutAceptaTerminos, setCheckoutAceptaTerminos] = useState(false);
+  const [checkoutAceptaPoliticaDevolucion, setCheckoutAceptaPoliticaDevolucion] = useState(false);
+  const [politicasDevolucion, setPoliticasDevolucion] = useState({
+    MAX_DIAS: 2,
+    MAX_HORAS: 48,
+    MOTIVOS: ["Comida en mal estado", "Pedido incorrecto"],
+    RESOLUCIONES: ["Cambio de producto", "Devolución de dinero", "Cambio de producto y devolución de dinero"]
+  });
   const [checkoutErrors, setCheckoutErrors] = useState({});
   const [checkoutDocCheck, setCheckoutDocCheck] = useState({ status: "idle", message: "" });
   const [isProcessingWompi, setIsProcessingWompi] = useState(false);
@@ -160,6 +169,14 @@ export function ClienteCheckout() {
       .catch(() => {
         if (active) setFichasLookup((prev) => ({ ...prev, loaded: true }));
       });
+    devolucionesService
+      .getPoliticas()
+      .then((pol) => {
+        if (active && pol && typeof pol === "object") {
+          setPoliticasDevolucion((prev) => ({ ...prev, ...pol }));
+        }
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -439,6 +456,10 @@ export function ClienteCheckout() {
       missing.push("términos y política de datos");
     }
 
+    if (!checkoutAceptaPoliticaDevolucion) {
+      missing.push("políticas de devolución");
+    }
+
     const isReady =
       cart.length > 0 && totalCheckout > 0 && missing.length === 0;
 
@@ -454,6 +475,7 @@ export function ClienteCheckout() {
     checkoutAddressValidation.status,
     checkoutObsValidation.isValid,
     checkoutAceptaTerminos,
+    checkoutAceptaPoliticaDevolucion,
     cart.length,
     totalCheckout
   ]);
@@ -578,6 +600,15 @@ export function ClienteCheckout() {
       return;
     }
 
+    if (!checkoutAceptaPoliticaDevolucion) {
+      const devMsg =
+        "Debes revisar los motivos válidos y confirmar que aceptas las Políticas de Devolución para habilitar el pago.";
+      setCheckoutErrors((prev) => ({ ...prev, politicaDevolucion: devMsg }));
+      error("Política de devoluciones requerida", devMsg);
+      document.getElementById("checkout-aceptacion-devoluciones")?.focus();
+      return;
+    }
+
     // Sincronizar documento/teléfono faltantes al perfil en segundo plano
     if (user && typeof updateProfile === "function") {
       const profileUpdates = {};
@@ -643,6 +674,8 @@ export function ClienteCheckout() {
           origen: "ONLINE",
           domicilioPagadoAparte: true,
           empaqueParaLlevar: checkoutEmpaqueParaLlevar,
+          aceptaPoliticaDevoluciones: true,
+          fechaAceptacionPoliticaDevoluciones: new Date().toISOString(),
           tiempoEstimadoEntrega: tiempoEstimadoCalculado,
           horaEstado: new Date().toLocaleTimeString("es-CO", {
             hour: "2-digit",
@@ -1575,6 +1608,88 @@ export function ClienteCheckout() {
                 error={checkoutErrors.terminos}
                 context="checkout"
               />
+            </section>
+
+            {/* ── SECCIÓN 5: POLÍTICAS DE DEVOLUCIÓN ANTES DEL PAGO ── */}
+            <section className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200/85 dark:border-gray-800 p-3.5 sm:p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold flex items-center justify-center shrink-0">
+                    5
+                  </span>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <RotateCcw className="w-4 h-4 text-[#d2414c]" />
+                    <span>Políticas de Devolución (Obligatorio para pagar)</span>
+                  </h2>
+                </div>
+                <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded-full border border-amber-200/80 dark:border-amber-800/60">
+                  Plazo: {politicasDevolucion.MAX_HORAS || 48}h ({politicasDevolucion.MAX_DIAS || 2} días) desde la entrega
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-800/50 space-y-2 text-xs sm:text-sm text-slate-700 dark:text-gray-200">
+                <p className="font-semibold text-slate-900 dark:text-white">
+                  Motivos válidos para solicitar una devolución o cambio de producto:
+                </p>
+                <ul className="space-y-1.5 pl-1">
+                  {(politicasDevolucion.MOTIVOS || ["Comida en mal estado", "Pedido incorrecto"]).map((motivoItem) => {
+                    const desc =
+                      String(motivoItem).toLowerCase().includes("mal estado")
+                        ? "alimentos en descomposición, dañados o fuera de estándar de calidad."
+                        : "producto distinto al solicitado, incompleto o con error en preparación.";
+                    return (
+                      <li key={motivoItem} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        <span>
+                          <strong className="text-slate-900 dark:text-white">{motivoItem}:</strong> {desc}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="text-xs text-slate-600 dark:text-gray-300 pt-1 border-t border-amber-200/60 dark:border-amber-800/40">
+                  <strong>Compensaciones disponibles:</strong> {(politicasDevolucion.RESOLUCIONES || ["Cambio de producto", "Devolución de dinero"]).join(" · ")}.
+                </p>
+              </div>
+
+              <label
+                htmlFor="checkout-aceptacion-devoluciones"
+                className={`flex items-start gap-3 px-3.5 py-3 rounded-xl border transition-colors cursor-pointer select-none ${
+                  checkoutErrors.politicaDevolucion
+                    ? "bg-[#fff7f7] dark:bg-rose-950/25 border-[#e5636b] dark:border-rose-700"
+                    : checkoutAceptaPoliticaDevolucion
+                      ? "bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/70"
+                      : "bg-[#faf8f8] dark:bg-gray-800/50 border-gray-200/85 dark:border-gray-700"
+                }`}
+              >
+                <input
+                  id="checkout-aceptacion-devoluciones"
+                  type="checkbox"
+                  checked={checkoutAceptaPoliticaDevolucion}
+                  onChange={(e) => {
+                    const val = e.target.checked;
+                    setCheckoutAceptaPoliticaDevolucion(val);
+                    if (val) {
+                      setCheckoutErrors((prev) => {
+                        const n = { ...prev };
+                        delete n.politicaDevolucion;
+                        return n;
+                      });
+                    }
+                  }}
+                  className="w-4 h-4 mt-0.5 rounded text-[#d2414c] focus:ring-[#e5636b] accent-[#d2414c] cursor-pointer shrink-0"
+                />
+                <span className="text-xs sm:text-sm font-medium text-slate-700 dark:text-gray-200 leading-snug">
+                  Confirmo que conozco los motivos válidos y <strong className="text-slate-900 dark:text-white">acepto las Políticas de Devolución</strong> de Chazin Food para habilitar el pago de mi pedido. <span className="text-[#d2414c] font-bold">*</span>
+                </span>
+              </label>
+
+              {checkoutErrors.politicaDevolucion && (
+                <p className="text-xs text-red-600 dark:text-red-400 font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{checkoutErrors.politicaDevolucion}</span>
+                </p>
+              )}
             </section>
 
             {/* ── ALERTA DE STOCK COMPARTIDO (HTTP 409) DEBAJO DE LEGAL Y PRIVACIDAD ── */}

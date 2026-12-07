@@ -105,19 +105,19 @@ export function ClientePedidoDevolucionDetalle({ devInfo, ped, onSolicitar, deta
     const codeDev = devInfo.linkedReplacementFor?.codigoDevolucion || ped?.codigoDevolucionAsociada;
     const origVen = devInfo.linkedReplacementFor?.codigoVenta || ped?.codigoVentaOriginal;
     return (
-      <div className="p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs space-y-1.5">
+      <div className="p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sm space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
             <ShoppingBag className="w-4 h-4 text-sky-600 dark:text-sky-400" />
             Pedido de Reposición por Devolución
           </span>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-200/80 dark:bg-sky-900 text-sky-900 dark:text-sky-200">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-200/80 dark:bg-sky-900 text-sky-900 dark:text-sky-200">
             Sin costo ($0)
           </span>
         </div>
-        <p className="text-[11px] text-sky-800 dark:text-sky-300">
+        <p className="text-xs sm:text-sm text-sky-900 dark:text-sky-200">
           Generado automáticamente tras aprobar tu devolución{codeDev ? ` ${codeDev}` : ""}
-          {origVen ? ` del pedido original ${origVen}` : ""}, con el mismo producto y tus datos de entrega.
+          {origVen ? ` del pedido original ${origVen}` : ""}, con los mismos datos y especificaciones de entrega para tu usuario.
         </p>
       </div>
     );
@@ -216,25 +216,37 @@ export function ClientePedidoDevolucionDetalle({ devInfo, ped, onSolicitar, deta
     }
 
     return (
-      <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs space-y-2.5">
+      <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+          <span className="font-bold text-amber-950 dark:text-amber-100 flex items-center gap-1.5">
             <RotateCcw className="w-4 h-4 text-amber-600" />
             Devolución Registrada {dev.codigoDevolucion ? `· ${dev.codigoDevolucion}` : ""}
           </span>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-100">
             {dev.estado}
           </span>
         </div>
 
-        <p className="text-[11px] text-amber-800 dark:text-amber-300">
+        <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-200">
           Motivo: <strong>{dev.motivo}</strong> · Solución: <strong>{dev.tipoResolucion}</strong>
         </p>
+
+        {Array.isArray(dev.productosDevueltos) && dev.productosDevueltos.some((p) => p.productoEntregado || p.especificacionesReemplazo) && (
+          <div className="p-2.5 rounded-xl bg-white/80 dark:bg-gray-900/60 border border-amber-200/70 dark:border-amber-800/50 text-xs space-y-1 text-gray-800 dark:text-gray-200">
+            {dev.productosDevueltos.map((p, idx) => (
+              <div key={idx}>
+                <strong>Pidió:</strong> {p.productoPedido || p.nombre}
+                {p.productoEntregado && <span> · <strong>Recibió:</strong> {p.productoEntregado}</span>}
+                {p.especificacionesReemplazo && <span> · <strong>Especificaciones:</strong> {p.especificacionesReemplazo}</span>}
+              </div>
+            ))}
+          </div>
+        )}
 
         {innerDetails}
 
         {dev.accionRealizada && (
-          <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
+          <p className="text-xs sm:text-sm text-emerald-800 dark:text-emerald-200">
             <strong>Acción realizada:</strong> {dev.accionRealizada}
           </p>
         )}

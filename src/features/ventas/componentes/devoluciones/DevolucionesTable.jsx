@@ -109,39 +109,52 @@ export function DevolucionesTable({
                         · {d.codigoVenta || (d.idVenta ? `VEN-${String(d.idVenta).padStart(4, "0")}` : "-")}
                       </span>
                     </div>
-                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate mt-0.5">{clienteNombre}</p>
-                    <p className="text-[11px] text-gray-400">{fechaStr} · {prodsCount} {prodsCount === 1 ? "unidad" : "unidades"}</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate mt-0.5">{clienteNombre}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">{fechaStr} · {prodsCount} {prodsCount === 1 ? "unidad" : "unidades"}</p>
                   </div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${badge.classes}`}>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${badge.classes}`}>
                     {badge.label}
                   </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getMotivoBadge(d.motivo)}`}>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${getMotivoBadge(d.motivo)}`}>
                     {d.motivo}
                   </span>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getResolucionBadge(d.tipoResolucion)}`}>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${getResolucionBadge(d.tipoResolucion)}`}>
                     {d.tipoResolucion}
                   </span>
                   {d.codigoVentaReemplazo && (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+                    <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200 border border-sky-200 dark:border-sky-800">
                       Reposición: {d.codigoVentaReemplazo}
                     </span>
                   )}
                 </div>
 
+                {Array.isArray(d.productosDevueltos) && d.productosDevueltos.length > 0 && (
+                  <div className="text-xs text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/60 p-2 rounded-xl space-y-0.5">
+                    {d.productosDevueltos.map((prod, pi) => (
+                      <div key={pi}>
+                        <strong>Pidió:</strong> {prod.productoPedido || prod.nombre}
+                        {prod.productoEntregado && (
+                          <span className="text-amber-700 dark:text-amber-300"> · <strong>Recibió:</strong> {prod.productoEntregado}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Valor devuelto</span>
-                    <span className="text-sm font-black text-gray-900 dark:text-white">
+                    <span className="text-xs uppercase font-bold text-gray-500 dark:text-gray-400 block">Valor devuelto</span>
+                    <span className="text-base font-black text-gray-900 dark:text-white">
                       {Number(d.valorDevuelto || 0) > 0 ? formatCurrency(d.valorDevuelto) : "Reposición"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => onViewDetail && onViewDetail(d)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 text-xs font-bold cursor-pointer transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Ver</span>
@@ -167,19 +180,19 @@ export function DevolucionesTable({
       <div className="hidden lg:block w-full overflow-x-auto">
         <table className="w-full table-fixed text-left border-collapse">
           <thead>
-            <tr className="bg-gray-50/50 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold text-gray-400 dark:text-gray-400 tracking-wider uppercase">
-              <th className="px-3 py-3 w-[12%]">DEVOLUCIÓN</th>
-              <th className="px-3 py-3 w-[11%]">VENTA</th>
-              <th className="px-3 py-3 w-[15%]">CLIENTE</th>
-              <th className="px-2.5 py-3 w-[13%]">MOTIVO</th>
-              <th className="px-2.5 py-3 w-[15%]">RESOLUCIÓN</th>
-              <th className="px-2 py-3 text-center w-[8%]">PROD.</th>
-              <th className="px-3 py-3 text-right w-[10%]">VALOR</th>
-              <th className="px-2.5 py-3 text-center w-[8%]">ESTADO</th>
-              <th className="px-2.5 py-3 text-center w-[8%]">ACCIONES</th>
+            <tr className="bg-gray-50/80 dark:bg-gray-800/70 border-b border-gray-100 dark:border-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 tracking-wider uppercase">
+              <th className="px-3 py-3.5 w-[11%]">DEVOLUCIÓN</th>
+              <th className="px-3 py-3.5 w-[10%]">VENTA</th>
+              <th className="px-3 py-3.5 w-[14%]">CLIENTE</th>
+              <th className="px-2.5 py-3.5 w-[13%]">MOTIVO</th>
+              <th className="px-2.5 py-3.5 w-[16%]">RESOLUCIÓN</th>
+              <th className="px-2.5 py-3.5 w-[14%]">PRODUCTOS / CAMBIO</th>
+              <th className="px-3 py-3.5 text-right w-[9%]">VALOR</th>
+              <th className="px-2.5 py-3.5 text-center w-[7%]">ESTADO</th>
+              <th className="px-2.5 py-3.5 text-center w-[6%]">ACCIONES</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs">
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
             {totalRecords === 0 ? (
               <tr>
                 <td colSpan={9} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
@@ -208,13 +221,13 @@ export function DevolucionesTable({
                     key={d.idDevolucion}
                     className="hover:bg-gray-50/60 dark:hover:bg-gray-800/40 transition-colors group"
                   >
-                    {/* Código Devolución y Fecha apilados sin solaparse */}
+                    {/* Código Devolución y Fecha apilados */}
                     <td className="px-3 py-3.5 align-middle">
-                      <div className="flex flex-col leading-tight min-w-0">
+                      <div className="flex flex-col leading-snug min-w-0">
                         <span className="font-bold text-red-600 dark:text-red-400 truncate">
                           {d.codigoDevolucion || `DEV-${d.idDevolucion}`}
                         </span>
-                        <span className="text-[11px] text-gray-400 font-normal mt-0.5 truncate">
+                        <span className="text-xs text-gray-600 dark:text-gray-300 font-normal mt-0.5 truncate">
                           {fechaStr}
                         </span>
                       </div>
@@ -223,13 +236,13 @@ export function DevolucionesTable({
                     {/* Venta Asociada */}
                     <td className="px-3 py-3.5 align-middle whitespace-nowrap">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-semibold text-gray-800 dark:text-gray-200 truncate">
+                        <span className="font-semibold text-gray-900 dark:text-gray-100 truncate">
                           {d.codigoVenta || (d.idVenta ? `VEN-${String(d.idVenta).padStart(4, "0")}` : "-")}
                         </span>
                         {d.politicaInfo?.cumplePlazo && (
                           <span
                             title="Dentro del plazo de 2 días de la política"
-                            className="inline-flex items-center text-[10px] text-emerald-600 dark:text-emerald-400 shrink-0"
+                            className="inline-flex items-center text-xs text-emerald-600 dark:text-emerald-400 shrink-0"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />
                           </span>
@@ -239,17 +252,17 @@ export function DevolucionesTable({
 
                     {/* Cliente */}
                     <td className="px-3 py-3.5 align-middle">
-                      <div className="font-medium text-gray-800 dark:text-gray-200 truncate" title={clienteNombre}>
+                      <div className="font-semibold text-gray-900 dark:text-gray-100 truncate" title={clienteNombre}>
                         {clienteNombre}
                       </div>
-                      <div className="text-[11px] text-gray-400 truncate mt-0.5">
+                      <div className="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5">
                         {d.cliente?.documento || d.venta?.cliente?.documento || "Sin doc"}
                       </div>
                     </td>
 
                     {/* Motivo según Política */}
                     <td className="px-2.5 py-3.5 align-middle">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium max-w-full truncate ${getMotivoBadge(d.motivo)}`} title={d.motivo}>
+                      <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold leading-tight ${getMotivoBadge(d.motivo)}`}>
                         {d.motivo}
                       </span>
                     </td>
@@ -257,21 +270,21 @@ export function DevolucionesTable({
                     {/* Resolución */}
                     <td className="px-2.5 py-3.5 align-middle">
                       <div className="flex flex-col items-start gap-1 min-w-0">
-                        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium max-w-full truncate ${getResolucionBadge(d.tipoResolucion)}`} title={d.tipoResolucion}>
+                        <span className={`inline-block px-2.5 py-1 rounded-lg text-xs font-semibold leading-snug ${getResolucionBadge(d.tipoResolucion)}`}>
                           {d.tipoResolucion}
                         </span>
                         {d.codigoVentaReemplazo && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 max-w-full truncate">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200 border border-sky-200 dark:border-sky-800/60">
                             Reposición: {d.codigoVentaReemplazo}
                           </span>
                         )}
                         {String(d.tipoResolucion || "").toLowerCase().includes("dinero") && (
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border max-w-full truncate ${
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                             d.estadoReembolso === "REALIZADO"
-                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+                              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60"
                               : d.estadoReembolso === "NO_VALIDO"
-                                ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200 dark:border-rose-800/60"
-                                : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
+                                ? "bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200 border-rose-200 dark:border-rose-800/60"
+                                : "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border-amber-200 dark:border-amber-800/60"
                           }`}>
                             {d.estadoReembolso === "REALIZADO"
                               ? "Reembolso hecho"
@@ -283,26 +296,40 @@ export function DevolucionesTable({
                       </div>
                     </td>
 
-                    {/* Productos */}
-                    <td className="px-2 py-3.5 text-center align-middle whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium text-[11px]">
-                        <PackageX className="w-3 h-3 text-gray-500" />
-                        {prodsCount} {prodsCount === 1 ? "und" : "unds"}
-                      </span>
+                    {/* Productos / Pedido vs Entregado */}
+                    <td className="px-2.5 py-3.5 align-middle">
+                      <div className="space-y-0.5 text-xs">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 font-semibold">
+                          <PackageX className="w-3.5 h-3.5 text-gray-600 dark:text-gray-300" />
+                          {prodsCount} {prodsCount === 1 ? "und" : "unds"}
+                        </span>
+                        {Array.isArray(d.productosDevueltos) && d.productosDevueltos[0] && (
+                          <div className="text-xs text-gray-700 dark:text-gray-300 leading-snug">
+                            <span className="font-semibold block truncate" title={d.productosDevueltos[0].productoPedido || d.productosDevueltos[0].nombre}>
+                              {d.productosDevueltos[0].productoPedido || d.productosDevueltos[0].nombre}
+                            </span>
+                            {d.productosDevueltos[0].productoEntregado && (
+                              <span className="text-amber-700 dark:text-amber-300 block truncate" title={`Recibió: ${d.productosDevueltos[0].productoEntregado}`}>
+                                Recibió: {d.productosDevueltos[0].productoEntregado}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </td>
 
                     {/* Valor devuelto */}
-                    <td className="px-3 py-3.5 text-right align-middle font-semibold text-gray-900 dark:text-white whitespace-nowrap tabular-nums">
+                    <td className="px-3 py-3.5 text-right align-middle font-bold text-gray-900 dark:text-white whitespace-nowrap tabular-nums">
                       {Number(d.valorDevuelto || 0) > 0 ? (
                         formatCurrency(d.valorDevuelto)
                       ) : (
-                        <span className="text-gray-400 font-normal text-[11px]">Reposición</span>
+                        <span className="text-gray-600 dark:text-gray-300 font-semibold text-xs">Reposición</span>
                       )}
                     </td>
 
                     {/* Estado */}
                     <td className="px-2.5 py-3.5 text-center align-middle whitespace-nowrap">
-                      <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold ${badge.classes}`}>
+                      <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${badge.classes}`}>
                         {badge.label}
                       </span>
                     </td>

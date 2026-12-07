@@ -33,6 +33,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
   const [isEditing, setIsEditing] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const submittingRef = useRef(false);
   const [fileToUpload, setFileToUpload] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -152,23 +153,29 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
   };
 
   const handleDelete = async (id) => {
-    const isConfirmed = await confirm({
-      title: "¿Eliminar adición?",
-      message: "¿Estás seguro de que deseas desactivar esta adición?",
-      type: "danger",
-      confirmText: "Eliminar",
-      cancelText: "Cancelar"
-    });
-    if (isConfirmed) {
-      try {
-        await adicionesService.deleteAdicion(id);
-        toast.success("Topping deshabilitado", "El topping / adición fue deshabilitado correctamente");
-        await loadAdiciones();
-        onSaved?.();
-      } catch (err) {
-        console.error(err);
-        toast.error("Error", err.message || "Error al eliminar el topping");
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      const isConfirmed = await confirm({
+        title: "¿Eliminar adición?",
+        message: "¿Estás seguro de que deseas desactivar esta adición?",
+        type: "danger",
+        confirmText: "Eliminar",
+        cancelText: "Cancelar"
+      });
+      if (isConfirmed) {
+        try {
+          await adicionesService.deleteAdicion(id);
+          toast.success("Topping deshabilitado", "El topping / adición fue deshabilitado correctamente");
+          await loadAdiciones();
+          onSaved?.();
+        } catch (err) {
+          console.error(err);
+          toast.error("Error", err.message || "Error al eliminar el topping");
+        }
       }
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -208,6 +215,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current || uploading) return;
     setTouched({ nombre: true, idInsumo: true, precio: true });
 
     const nombreErr = validateField("nombre", formData.nombre);
@@ -225,6 +233,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
       return;
     }
 
+    submittingRef.current = true;
     try {
       setUploading(true);
       let finalImageUrl = formData.imagen;
@@ -263,6 +272,7 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
       console.error(err);
       toast.error("Error al guardar", err.message || "No se pudo guardar la adición");
     } finally {
+      submittingRef.current = false;
       setUploading(false);
     }
   };
@@ -573,10 +583,11 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 px-5 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  disabled={uploading}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-semibold rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Save className="w-4 h-4" />
-                  <span>Guardar</span>
+                  <span>{uploading ? "Guardando..." : "Guardar"}</span>
                 </button>
               </div>
             </form>

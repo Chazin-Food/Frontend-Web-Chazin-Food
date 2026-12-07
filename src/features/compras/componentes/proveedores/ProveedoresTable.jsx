@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Edit, Eye, Building, Mail, Phone, MapPin, Power, Trash2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 
-export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleEstado, onView, canEdit = true, canDelete = true }) {
+export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleEstado, onView, procesandoId = null, canEdit = true, canDelete = true }) {
   const [pageSize, setPageSize] = useState(5);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -27,7 +27,8 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
           paginated.map((p) => {
             const esJuridica = p.tipoPersona === "Jurídica" || p.idTipoDocumento === 3 || p.tipoDocumento === "NIT";
             const docLabel = esJuridica ? "NIT" : "CC";
-            const isActivo = p.estado === "Activo" || p.estado === 1;
+            const isActivo = p.estado === "Activo" || p.estado === 1 || p.estado === "1" || p.estado === true;
+            const isRowBusy = procesandoId !== null && String(procesandoId) === String(p.id || p.idProveedor);
 
             return (
               <div key={p.id || p.idProveedor} className="p-4 space-y-3">
@@ -96,8 +97,9 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
                   {onToggleEstado && canEdit && (
                     <button
                       onClick={() => onToggleEstado(p)}
+                      disabled={isRowBusy}
                       title={isActivo ? "Inactivar proveedor" : "Activar proveedor"}
-                      className={`p-2 rounded-xl cursor-pointer ${
+                      className={`p-2 rounded-xl cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         isActivo ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600" : "bg-gray-100 dark:bg-gray-800 text-gray-400"
                       }`}
                     >
@@ -154,7 +156,8 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
               paginated.map((p) => {
                 const esJuridica = p.tipoPersona === "Jurídica" || p.idTipoDocumento === 3 || p.tipoDocumento === "NIT";
                 const docLabel = esJuridica ? "NIT" : "CC";
-                const isActivo = p.estado === "Activo" || p.estado === 1;
+                const isActivo = p.estado === "Activo" || p.estado === 1 || p.estado === "1" || p.estado === true;
+                const isRowBusy = procesandoId !== null && String(procesandoId) === String(p.id || p.idProveedor);
 
                 return (
                   <tr key={p.id || p.idProveedor} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
@@ -236,8 +239,9 @@ export function ProveedoresTable({ proveedores = [], onEdit, onDelete, onToggleE
                         {onToggleEstado && canEdit && (
                           <button
                             onClick={() => onToggleEstado(p)}
+                            disabled={isRowBusy}
                             title={isActivo ? "Inactivar proveedor" : "Activar proveedor"}
-                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                               isActivo
                                 ? "text-emerald-600 dark:text-emerald-400 hover:text-amber-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
                                 : "text-gray-400 hover:text-emerald-600 hover:bg-gray-100 dark:hover:bg-gray-800"

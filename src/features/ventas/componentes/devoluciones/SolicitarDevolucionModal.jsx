@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   X,
   RotateCcw,
@@ -34,9 +34,13 @@ export function SolicitarDevolucionModal({
   const [descripcion, setDescripcion] = useState("");
   const [descripcionError, setDescripcionError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [error, setError] = useState("");
+  const [exchangeSpecs, setExchangeSpecs] = useState({});
   const [datosReembolso, setDatosReembolso] = useState(INITIAL_DATOS_REEMBOLSO);
   const [reembolsoErrors, setReembolsoErrors] = useState({});
+
+  const getRowKey = (it, idx) => String(it?.idDetalleVenta || `${it?.idVariante || it?.idProducto || "item"}-${idx}`);
 
   // Calcular diferencia en días / horas desde la entrega del pedido
   const fechaPedido =
@@ -100,11 +104,20 @@ export function SolicitarDevolucionModal({
 
   useEffect(() => {
     if (isOpen) {
+      submittingRef.current = false;
+      setSubmitting(false);
       const initial = {};
+      const initialSpecs = {};
       itemsList.forEach((it, idx) => {
-        initial[it.idVariante || idx] = 0;
+        const rk = getRowKey(it, idx);
+        initial[rk] = 0;
+        initialSpecs[rk] = {
+          productoEntregado: "",
+          especificacionesReemplazo: it.especificaciones || ""
+        };
       });
       setSelectedItems(initial);
+      setExchangeSpecs(initialSpecs);
       setMotivo("Comida en mal estado");
       setTipoResolucion("Cambio de producto");
       setDescripcion("");
@@ -141,20 +154,38 @@ export function SolicitarDevolucionModal({
     }
   };
 
-  const prodsDevueltos = itemsList
-    .filter((it, idx) => Number(selectedItems[it.idVariante || idx] || 0) > 0)
-    .map((it, idx) => ({
-      idDetalleVenta: it.idDetalleVenta,
-      idVariante: it.idVariante,
-      idProducto: it.idProducto || null,
-      nombre: it.nombre,
-      cantidad: selectedItems[it.idVariante || idx],
-      precioUnitario: it.precioUnitario,
-      subtotal: selectedItems[it.idVariante || idx] * it.precioUnitario,
-      ...(it.adiciones ? { adiciones: it.adiciones } : {}),
-      ...(it.exclusiones ? { exclusiones: it.exclusiones } : {}),
-      ...(it.especificaciones ? { especificaciones: it.especificaciones } : {})
+  const handleUpdateExchangeSpec = (rowKey, field, val) => {
+    setExchangeSpecs((prev) => ({
+      ...prev,
+      [rowKey]: {
+        ...(prev[rowKey] || {}),
+        [field]: val
+      }
     }));
+  };
+
+  const prodsDevueltos = itemsList
+    .map((it, idx) => ({ it, rk: getRowKey(it, idx) }))
+    .filter(({ rk }) => Number(selectedItems[rk] || 0) > 0)
+    .map(({ it, rk }) => {
+      const cant = Number(selectedItems[rk] || 0);
+      const spec = exchangeSpecs[rk] || {};
+      return {
+        idDetalleVenta: it.idDetalleVenta,
+        idVariante: it.idVariante,
+        idProducto: it.idProducto || null,
+        nombre: it.nombre,
+        productoPedido: it.nombre,
+        productoEntregado: (spec.productoEntregado || "").trim() || null,
+        especificacionesReemplazo: (spec.especificacionesReemplazo || "").trim() || null,
+        cantidad: cant,
+        precioUnitario: it.precioUnitario,
+        subtotal: cant * it.precioUnitario,
+        ...(it.adiciones ? { adiciones: it.adiciones } : {}),
+        ...(it.exclusiones ? { exclusiones: it.exclusiones } : {}),
+        ...(it.especificaciones ? { especificaciones: it.especificaciones } : {})
+      };
+    });
 
   const totalCalculado = prodsDevueltos.reduce((acc, p) => acc + p.subtotal, 0);
 
@@ -168,6 +199,7 @@ export function SolicitarDevolucionModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current || submitting) return;
     if (!cumplePlazo) {
       const msg = "La compra superó el plazo máximo de 2 días (48 horas) estipulado en la política de la empresa.";
       setError(msg);
@@ -203,6 +235,7 @@ export function SolicitarDevolucionModal({
       setReembolsoErrors({});
     }
 
+    submittingRef.current = true;
     try {
       setSubmitting(true);
       await onSubmit({
@@ -222,6 +255,7 @@ export function SolicitarDevolucionModal({
       setError(msg);
       notify.error("Error", msg);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -239,10 +273,10 @@ export function SolicitarDevolucionModal({
               <RotateCcw className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white leading-tight">
+              <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-tight">
                 Solicitar Devolución · {codigoPedido}
               </h2>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+              <p className="text-xs text-gray-600 dark:text-gray-300">
                 Garantía y política de calidad de Chazin Food
               </p>
             </div>
@@ -304,42 +338,75 @@ export function SolicitarDevolucionModal({
               </span>
             </div>
 
-            <div className="divide-y divide-gray-100 dark:divide-gray-800 bg-gray-50/60 dark:bg-gray-800/40 rounded-2xl border border-gray-200/70 dark:border-gray-700/70 overflow-hidden max-h-44 overflow-y-auto">
+            <div className="divide-y divide-gray-100 dark:divide-gray-800 bg-gray-50/60 dark:bg-gray-800/40 rounded-2xl border border-gray-200/70 dark:border-gray-700/70 overflow-hidden max-h-72 overflow-y-auto">
               {itemsList.map((it, idx) => {
-                const key = it.idVariante || idx;
+                const key = getRowKey(it, idx);
                 const cant = Number(selectedItems[key] || 0);
+                const spec = exchangeSpecs[key] || {};
+                const mostrarCamposCambio = cant > 0 && (String(tipoResolucion || "").toLowerCase().includes("cambio") || motivo === "Pedido incorrecto");
                 return (
-                  <div key={key} className="p-2.5 px-3 flex items-center justify-between gap-3 text-xs">
-                    <div className="min-w-0">
-                      <span className="font-semibold text-gray-900 dark:text-white block truncate">
-                        {it.nombre}
-                      </span>
-                      <span className="text-[11px] text-gray-500">
-                        Pedido: {it.cantidad} und · {formatCurrency(it.precioUnitario)} c/u
-                      </span>
+                  <div key={key} className="p-3 space-y-2.5 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-gray-900 dark:text-white block truncate">
+                          {it.nombre}
+                        </span>
+                        <span className="text-xs text-gray-600 dark:text-gray-300">
+                          Pedido: {it.cantidad} und · {formatCurrency(it.precioUnitario)} c/u
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateQty(key, -1, it.cantidad)}
+                          disabled={cant <= 0}
+                          className="w-7 h-7 rounded-lg bg-white dark:bg-gray-700 hover:bg-gray-100 text-gray-700 dark:text-gray-200 flex items-center justify-center disabled:opacity-30 border border-gray-200 dark:border-gray-600 cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-7 text-center font-bold text-sm text-gray-900 dark:text-white">
+                          {cant}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateQty(key, 1, it.cantidad)}
+                          disabled={cant >= it.cantidad}
+                          className="w-7 h-7 rounded-lg bg-red-100 dark:bg-red-950/60 hover:bg-red-200 text-red-700 dark:text-red-300 flex items-center justify-center disabled:opacity-30 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateQty(key, -1, it.cantidad)}
-                        disabled={cant <= 0}
-                        className="w-6 h-6 rounded-lg bg-white dark:bg-gray-700 hover:bg-gray-100 text-gray-600 dark:text-gray-300 flex items-center justify-center disabled:opacity-30 border border-gray-200 dark:border-gray-600"
-                      >
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <span className="w-6 text-center font-bold text-xs text-gray-900 dark:text-white">
-                        {cant}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateQty(key, 1, it.cantidad)}
-                        disabled={cant >= it.cantidad}
-                        className="w-6 h-6 rounded-lg bg-red-100 dark:bg-red-950/60 hover:bg-red-200 text-red-600 dark:text-red-400 flex items-center justify-center disabled:opacity-30"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    </div>
+                    {mostrarCamposCambio && (
+                      <div className="grid grid-cols-1 gap-2 pt-2 border-t border-gray-200/60 dark:border-gray-700/60 bg-white/80 dark:bg-gray-900/60 p-2.5 rounded-xl">
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                            ¿Qué producto o preparación recibiste en su lugar?
+                          </label>
+                          <input
+                            type="text"
+                            value={spec.productoEntregado || ""}
+                            onChange={(e) => handleUpdateExchangeSpec(key, "productoEntregado", e.target.value)}
+                            placeholder="Ej: Me entregaron perro sencillo o llegó con cebolla"
+                            className="w-full text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                            Especificaciones / observaciones para tu nuevo envío
+                          </label>
+                          <input
+                            type="text"
+                            value={spec.especificacionesReemplazo || ""}
+                            onChange={(e) => handleUpdateExchangeSpec(key, "especificacionesReemplazo", e.target.value)}
+                            placeholder="Ej: Enviar sin cebolla y salsa aparte..."
+                            className="w-full text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}

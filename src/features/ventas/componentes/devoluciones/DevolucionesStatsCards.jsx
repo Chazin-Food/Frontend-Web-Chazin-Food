@@ -61,9 +61,9 @@ export function DevolucionesStatsCards({ stats = null, devoluciones = [] }) {
     },
     {
       id: "canceladas",
-      title: "Canceladas",
+      title: "Rechazadas",
       value: canceladas,
-      subtext: "solicitudes denegadas",
+      subtext: "solicitudes rechazadas",
       subtextColor: "text-[#bf3742] dark:text-rose-300 font-semibold",
       icon: XCircle,
       bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
@@ -84,10 +84,10 @@ export function DevolucionesStatsCards({ stats = null, devoluciones = [] }) {
               <IconComponent className={`w-5 h-5 sm:w-6 sm:h-6 ${card.iconColor}`} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 truncate">{card.title}</p>
-              <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white tracking-tight">{card.value}</span>
-                <span className={`text-[10px] sm:text-[11px] truncate ${card.subtextColor}`}>{card.subtext}</span>
+              <p className="text-sm font-semibold text-gray-600 dark:text-gray-300 truncate">{card.title}</p>
+              <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
+                <span className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">{card.value}</span>
+                <span className={`text-xs ${card.subtextColor === "text-slate-400 dark:text-gray-500" ? "text-slate-600 dark:text-gray-300" : card.subtextColor} truncate`}>{card.subtext}</span>
               </div>
             </div>
           </div>

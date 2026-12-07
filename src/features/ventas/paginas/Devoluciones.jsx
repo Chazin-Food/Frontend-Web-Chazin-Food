@@ -165,8 +165,8 @@ export default function Devoluciones() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
             Devoluciones
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            Gestión, revisión, aprobación y resolución de solicitudes de devolución enviadas por los clientes
+          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+            Gestión, revisión, aprobación y resolución de devoluciones, reposiciones y reembolsos solicitados por los clientes
           </p>
         </div>
         {canCreate && (
@@ -194,7 +194,7 @@ export default function Devoluciones() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar devolución por código, venta, cliente, motivo, resolución o producto..."
-            className="w-full pl-11 pr-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-red-500/50 focus:border-transparent transition-colors placeholder:text-gray-400 outline-none"
+            className="w-full pl-11 pr-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-red-500/50 focus:border-transparent transition-colors placeholder:text-gray-500 dark:placeholder:text-gray-400 outline-none"
           />
         </div>
 
@@ -204,7 +204,7 @@ export default function Devoluciones() {
           <select
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
-            className="px-3 sm:px-3.5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
+            className="px-3 sm:px-3.5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
           >
             <option value="Todos">Todos los estados</option>
             <option value="PENDIENTE">Pendientes</option>
@@ -217,7 +217,7 @@ export default function Devoluciones() {
           <select
             value={filtroMotivo}
             onChange={(e) => setFiltroMotivo(e.target.value)}
-            className="px-3 sm:px-3.5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
+            className="px-3 sm:px-3.5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
           >
             <option value="Todos">Todos los motivos</option>
             <option value="Comida en mal estado">Comida en mal estado</option>
@@ -228,7 +228,7 @@ export default function Devoluciones() {
           <select
             value={filtroResolucion}
             onChange={(e) => setFiltroResolucion(e.target.value)}
-            className="col-span-2 sm:col-span-1 px-3 sm:px-3.5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
+            className="col-span-2 sm:col-span-1 px-3 sm:px-3.5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium min-w-0"
           >
             <option value="Todos">Todas las resoluciones</option>
             <option value="Cambio de producto">Cambio de producto</option>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   X,
   Search,
@@ -7,10 +7,8 @@ import {
   AlertCircle,
   Plus,
   Minus,
-  PackageX,
   RotateCcw,
   Clock,
-  FileText,
   DollarSign,
   ShieldAlert
 } from "lucide-react";
@@ -38,22 +36,29 @@ export function NuevaDevolucionModal({
   const [ventaInfo, setVentaInfo] = useState(null);
   const [ventaError, setVentaError] = useState("");
 
-  const [selectedItems, setSelectedItems] = useState({}); // { [idVariante]: cantidad }
+  const [selectedItems, setSelectedItems] = useState({}); // { [rowKey]: cantidad }
+  const [exchangeSpecs, setExchangeSpecs] = useState({}); // { [rowKey]: { productoEntregado, especificacionesReemplazo } }
   const [motivo, setMotivo] = useState(politicas?.MOTIVOS?.[0] || "Comida en mal estado");
   const [tipoResolucion, setTipoResolucion] = useState(politicas?.RESOLUCIONES?.[0] || "Cambio de producto");
   const [descripcion, setDescripcion] = useState("");
   const [descripcionError, setDescripcionError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [touchedVenta, setTouchedVenta] = useState(false);
   const [datosReembolso, setDatosReembolso] = useState(INITIAL_DATOS_REEMBOLSO);
   const [reembolsoErrors, setReembolsoErrors] = useState({});
 
+  const getRowKey = (p, idx) => String(p?.idDetalleVenta || `${p?.idVariante || p?.idProducto || "item"}-${idx}`);
+
   useEffect(() => {
     if (isOpen) {
+      submittingRef.current = false;
+      setSubmitting(false);
       setVentaInput("");
       setVentaInfo(null);
       setVentaError("");
       setSelectedItems({});
+      setExchangeSpecs({});
       setMotivo(politicas?.MOTIVOS?.[0] || "Comida en mal estado");
       setTipoResolucion(politicas?.RESOLUCIONES?.[0] || "Cambio de producto");
       setDescripcion("");
@@ -121,10 +126,17 @@ export function NuevaDevolucionModal({
         });
         setReembolsoErrors({});
         const initial = {};
-        (res.productos || []).forEach((p) => {
-          initial[p.idVariante] = 0;
+        const initialSpecs = {};
+        (res.productos || []).forEach((p, idx) => {
+          const rk = getRowKey(p, idx);
+          initial[rk] = 0;
+          initialSpecs[rk] = {
+            productoEntregado: "",
+            especificacionesReemplazo: p.especificaciones || ""
+          };
         });
         setSelectedItems(initial);
+        setExchangeSpecs(initialSpecs);
         if (!res.elegible) {
           notify.warning("Fuera de Política", res.politicaInfo?.razon || "La venta supera el plazo de 48 horas.");
         } else {
@@ -141,12 +153,22 @@ export function NuevaDevolucionModal({
     }
   };
 
-  const handleUpdateQty = (idVariante, delta, max) => {
+  const handleUpdateQty = (rowKey, delta, max) => {
     setSelectedItems((prev) => {
-      const current = Number(prev[idVariante] || 0);
+      const current = Number(prev[rowKey] || 0);
       const next = Math.max(0, Math.min(max, current + delta));
-      return { ...prev, [idVariante]: next };
+      return { ...prev, [rowKey]: next };
     });
+  };
+
+  const handleUpdateExchangeSpec = (rowKey, field, val) => {
+    setExchangeSpecs((prev) => ({
+      ...prev,
+      [rowKey]: {
+        ...(prev[rowKey] || {}),
+        [field]: val
+      }
+    }));
   };
 
   // Validación en vivo de observaciones
@@ -161,19 +183,28 @@ export function NuevaDevolucionModal({
 
   // Calcular productos a devolver
   const prodsDevueltos = (ventaInfo?.productos || [])
-    .filter((p) => Number(selectedItems[p.idVariante] || 0) > 0)
-    .map((p) => ({
-      idDetalleVenta: p.idDetalleVenta,
-      idVariante: p.idVariante,
-      idProducto: p.idProducto,
-      nombre: p.nombre,
-      cantidad: selectedItems[p.idVariante],
-      precioUnitario: p.precioUnitario,
-      subtotal: selectedItems[p.idVariante] * p.precioUnitario,
-      ...(p.adiciones ? { adiciones: p.adiciones } : {}),
-      ...(p.exclusiones ? { exclusiones: p.exclusiones } : {}),
-      ...(p.especificaciones ? { especificaciones: p.especificaciones } : {})
-    }));
+    .map((p, idx) => ({ p, rk: getRowKey(p, idx) }))
+    .filter(({ rk }) => Number(selectedItems[rk] || 0) > 0)
+    .map(({ p, rk }) => {
+      const cant = Number(selectedItems[rk] || 0);
+      const spec = exchangeSpecs[rk] || {};
+      return {
+        idDetalleVenta: p.idDetalleVenta,
+        idVariante: p.idVariante,
+        idProducto: p.idProducto,
+        nombre: p.nombre,
+        productoPedido: p.nombre,
+        productoEntregado: (spec.productoEntregado || "").trim() || null,
+        especificacionesReemplazo: (spec.especificacionesReemplazo || "").trim() || null,
+        cantidad: cant,
+        precioUnitario: p.precioUnitario,
+        subtotal: cant * p.precioUnitario,
+        ...(p.adiciones ? { adiciones: p.adiciones } : {}),
+        ...(p.ingredientesRemovidos ? { ingredientesRemovidos: p.ingredientesRemovidos } : {}),
+        ...(p.exclusiones ? { exclusiones: p.exclusiones } : {}),
+        ...(p.especificaciones ? { especificaciones: p.especificaciones } : {})
+      };
+    });
 
   const totalCalculado = prodsDevueltos.reduce((acc, p) => acc + p.subtotal, 0);
 
@@ -187,6 +218,7 @@ export function NuevaDevolucionModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current || submitting) return;
 
     if (!ventaInfo) {
       setVentaError("Debe seleccionar y verificar una venta antes de continuar.");
@@ -218,6 +250,7 @@ export function NuevaDevolucionModal({
       setReembolsoErrors({});
     }
 
+    submittingRef.current = true;
     try {
       setSubmitting(true);
       await onSubmit({
@@ -236,6 +269,7 @@ export function NuevaDevolucionModal({
       setVentaError(msg);
       notify.error("Error al Registrar", msg);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -256,10 +290,10 @@ export function NuevaDevolucionModal({
               <RotateCcw className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white leading-tight">
                 Registrar Devolución
               </h2>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+              <p className="text-xs text-gray-600 dark:text-gray-300">
                 Control de devoluciones bajo políticas institucionales de la empresa
               </p>
             </div>
@@ -413,45 +447,84 @@ export function NuevaDevolucionModal({
                   </span>
                 </div>
 
-                <div className="divide-y divide-gray-100 dark:divide-gray-700/60 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden max-h-48 overflow-y-auto">
-                  {(ventaInfo.productos || []).map((p) => {
-                    const cant = Number(selectedItems[p.idVariante] || 0);
+                <div className="divide-y divide-gray-100 dark:divide-gray-700/60 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden max-h-80 overflow-y-auto">
+                  {(ventaInfo.productos || []).map((p, idx) => {
+                    const rk = getRowKey(p, idx);
+                    const cant = Number(selectedItems[rk] || 0);
+                    const spec = exchangeSpecs[rk] || {};
+                    const mostrarCamposCambio = cant > 0 && (String(tipoResolucion || "").toLowerCase().includes("cambio") || motivo === "Pedido incorrecto");
                     return (
                       <div
-                        key={p.idDetalleVenta || p.idVariante}
-                        className="p-2.5 px-3 flex items-center justify-between gap-3 text-xs hover:bg-gray-50/50 dark:hover:bg-gray-750 transition-colors"
+                        key={rk}
+                        className="p-3 space-y-2.5 text-sm hover:bg-gray-50/50 dark:hover:bg-gray-750 transition-colors"
                       >
-                        <div className="min-w-0">
-                          <span className="font-semibold text-gray-900 dark:text-white block truncate">
-                            {p.nombre}
-                          </span>
-                          <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                            Comprado: <strong>{p.cantidadOriginal} und</strong> · {formatCurrency(p.precioUnitario)} c/u
-                          </span>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <span className="font-semibold text-gray-900 dark:text-white block truncate">
+                              {p.nombre}
+                            </span>
+                            <span className="text-xs text-gray-600 dark:text-gray-300">
+                              Comprado: <strong>{p.cantidadOriginal} und</strong> · {formatCurrency(p.precioUnitario)} c/u
+                            </span>
+                            {p.especificaciones && (
+                              <span className="block text-xs text-sky-700 dark:text-sky-300 mt-0.5">
+                                Especificación original: {p.especificaciones}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Cantidad Picker */}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateQty(rk, -1, p.cantidadOriginal)}
+                              disabled={cant <= 0}
+                              className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-700 dark:text-gray-200 flex items-center justify-center disabled:opacity-30 transition-colors cursor-pointer"
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="w-8 text-center font-bold text-sm text-gray-900 dark:text-white">
+                              {cant}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateQty(rk, 1, p.cantidadOriginal)}
+                              disabled={cant >= p.cantidadOriginal}
+                              className="w-7 h-7 rounded-lg bg-red-100 dark:bg-red-950/60 hover:bg-red-200 text-red-700 dark:text-red-300 flex items-center justify-center disabled:opacity-30 transition-colors cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
 
-                        {/* Cantidad Picker */}
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateQty(p.idVariante, -1, p.cantidadOriginal)}
-                            disabled={cant <= 0}
-                            className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-600 dark:text-gray-300 flex items-center justify-center disabled:opacity-30 transition-colors"
-                          >
-                            <Minus className="w-3 h-3" />
-                          </button>
-                          <span className="w-7 text-center font-bold text-xs text-gray-900 dark:text-white">
-                            {cant}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateQty(p.idVariante, 1, p.cantidadOriginal)}
-                            disabled={cant >= p.cantidadOriginal}
-                            className="w-6 h-6 rounded-lg bg-red-100 dark:bg-red-950/60 hover:bg-red-200 text-red-600 dark:text-red-400 flex items-center justify-center disabled:opacity-30 transition-colors"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </button>
-                        </div>
+                        {mostrarCamposCambio && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-gray-100 dark:border-gray-700/60 bg-sky-50/50 dark:bg-sky-950/20 p-2.5 rounded-xl">
+                            <div>
+                              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                                ¿Qué se le entregó en su lugar?
+                              </label>
+                              <input
+                                type="text"
+                                value={spec.productoEntregado || ""}
+                                onChange={(e) => handleUpdateExchangeSpec(rk, "productoEntregado", e.target.value)}
+                                placeholder="Ej: Llegó perro sencillo o con cebolla"
+                                className="w-full text-xs sm:text-sm px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                                Especificaciones para la nueva orden
+                              </label>
+                              <input
+                                type="text"
+                                value={spec.especificacionesReemplazo || ""}
+                                onChange={(e) => handleUpdateExchangeSpec(rk, "especificacionesReemplazo", e.target.value)}
+                                placeholder="Ej: Enviar sin cebolla, salsas aparte..."
+                                className="w-full text-xs sm:text-sm px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}

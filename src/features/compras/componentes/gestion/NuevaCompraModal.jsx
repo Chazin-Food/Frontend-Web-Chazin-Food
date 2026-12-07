@@ -262,6 +262,9 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
   const [categorias, setCategorias] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const savingProvRef = useRef(false);
+  const savingInsumoRef = useRef(false);
   const [submitted, setSubmitted] = useState(false);
 
   // Modal Crear Proveedor
@@ -429,6 +432,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
   }, []);
 
   const handleSaveProveedor = async (data) => {
+    if (savingProvRef.current) return;
+    savingProvRef.current = true;
     try {
       const res = await proveedoresService.createProveedor(data);
       const created = res?.data || res;
@@ -442,6 +447,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       setModalProveedorOpen(false);
     } catch (err) {
       notify.error("Error al crear proveedor", err.message || "No se pudo registrar el proveedor");
+    } finally {
+      savingProvRef.current = false;
     }
   };
 
@@ -471,6 +478,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
   };
 
   const handleGuardarNuevoInsumo = async (formData) => {
+    if (savingInsumoRef.current) return;
+    savingInsumoRef.current = true;
     try {
       const isPrep = formData.tipo === "Preparado";
       const payload = isPrep
@@ -565,6 +574,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
     } catch (err) {
       console.error("Error al crear insumo desde compras:", err);
       notify?.error?.("Error al crear insumo", err.message || "No se pudo registrar el insumo.");
+    } finally {
+      savingInsumoRef.current = false;
     }
   };
 
@@ -787,6 +798,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
   /* ── Submit ── */
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (savingRef.current || saving) return;
     setSubmitted(true);
     const errs = validateForm();
     setFormErrors(errs);
@@ -808,7 +820,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       return;
     }
 
-    if (saving) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const payload = {
@@ -859,6 +871,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       console.error("Error al registrar compra:", err);
       notify?.error?.("Error al guardar compra", err.message || "No se pudo registrar la compra.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };

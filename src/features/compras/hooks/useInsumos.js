@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { insumosService } from "../servicios/insumosService";
 import { proveedoresService } from "../servicios/proveedoresService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
@@ -50,6 +50,7 @@ export function useInsumos() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [papeleraInsumos, setPapeleraInsumos] = useState([]);
   const [papeleraPreparados, setPapeleraPreparados] = useState([]);
+  const actionLockRef = useRef(new Set());
 
   const fetchTrazabilidad = useCallback(async () => {
     try {
@@ -421,6 +422,8 @@ export function useInsumos() {
   }, [insumos, searchTerm, filterCategoria, filterEstado]);
 
   const createInsumo = async (data) => {
+    if (actionLockRef.current.has("create")) return false;
+    actionLockRef.current.add("create");
     try {
       const isPrep = data.tipo === "Preparado";
       if (isPrep) {
@@ -497,10 +500,15 @@ export function useInsumos() {
       const statusPfx = err?.status ? `[HTTP ${err.status}] ` : "";
       notify.error("Error al registrar insumo", `${statusPfx}${err.message || "Error en el servidor"}`);
       return false;
+    } finally {
+      actionLockRef.current.delete("create");
     }
   };
 
   const updateInsumo = async (id, data) => {
+    const key = `update:${id}`;
+    if (actionLockRef.current.has(key)) return false;
+    actionLockRef.current.add(key);
     try {
       const isPrep = data.tipo === "Preparado";
       if (isPrep) {
@@ -573,11 +581,15 @@ export function useInsumos() {
       const statusPfx = err?.status ? `[HTTP ${err.status}] ` : "";
       notify.error("Error al actualizar insumo", `${statusPfx}${err.message || "Error en el servidor"}`);
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
     }
   };
 
   const toggleEstadoInsumo = async (item) => {
     const id = item.id || item.idInsumo;
+    const key = `toggle:${id}`;
+    if (actionLockRef.current.has(key)) return false;
     const nuevoEstado = item.estado === "Activo" ? "Inactivo" : "Activo";
 
     if (nuevoEstado === "Inactivo") {
@@ -588,16 +600,19 @@ export function useInsumos() {
         );
         return false;
       }
-
-      const confirmed = await notify.confirmAction(
-        "¿Inactivar insumo?",
-        `¿Estás seguro de que deseas inactivar "${item.nombre}"? Este insumo no estará disponible para recetas ni compras hasta que sea activado nuevamente.`,
-        "Sí, inactivar"
-      );
-      if (!confirmed) return false;
     }
 
+    actionLockRef.current.add(key);
     try {
+      if (nuevoEstado === "Inactivo") {
+        const confirmed = await notify.confirmAction(
+          "¿Inactivar insumo?",
+          `¿Estás seguro de que deseas inactivar "${item.nombre}"? Este insumo no estará disponible para recetas ni compras hasta que sea activado nuevamente.`,
+          "Sí, inactivar"
+        );
+        if (!confirmed) return false;
+      }
+
       if (item.tipo === "Preparado") {
         await insumosService.updatePreparado(id, {
           ...item,
@@ -618,18 +633,23 @@ export function useInsumos() {
     } catch (err) {
       notify.error("Error al cambiar estado", err.message || "No se pudo actualizar el estado del insumo");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
     }
   };
 
   // Soft delete — moves base insumo to papelera (sets estado = 0 in backend)
   const deleteInsumo = async (id, nombre) => {
-    const confirmed = await notify.confirmDelete(
-      "¿Mover a la papelera?",
-      `¿Deseas mover "${nombre}" a la papelera de reciclaje?`
-    );
-    if (!confirmed) return false;
-
+    const key = `delete:${id}`;
+    if (actionLockRef.current.has(key)) return false;
+    actionLockRef.current.add(key);
     try {
+      const confirmed = await notify.confirmDelete(
+        "¿Mover a la papelera?",
+        `¿Deseas mover "${nombre}" a la papelera de reciclaje?`
+      );
+      if (!confirmed) return false;
+
       await insumosService.deleteInsumo(id);
       await fetchInsumos();
       await fetchPapelera();
@@ -639,18 +659,23 @@ export function useInsumos() {
     } catch (err) {
       notify.error("Error", err.message || "No se pudo eliminar");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
     }
   };
 
   // Soft delete for insumos preparados — moves prepared insumo to papelera
   const deletePreparado = async (id, nombre) => {
-    const confirmed = await notify.confirmDelete(
-      "¿Mover a la papelera?",
-      `¿Deseas mover el preparado "${nombre}" a la papelera de reciclaje?`
-    );
-    if (!confirmed) return false;
-
+    const key = `deletePrep:${id}`;
+    if (actionLockRef.current.has(key)) return false;
+    actionLockRef.current.add(key);
     try {
+      const confirmed = await notify.confirmDelete(
+        "¿Mover a la papelera?",
+        `¿Deseas mover el preparado "${nombre}" a la papelera de reciclaje?`
+      );
+      if (!confirmed) return false;
+
       await insumosService.deletePreparado(id);
       await fetchInsumos();
       await fetchPapelera();
@@ -660,6 +685,8 @@ export function useInsumos() {
     } catch (err) {
       notify.error("Error", err.message || "No se pudo eliminar el preparado");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
     }
   };
 

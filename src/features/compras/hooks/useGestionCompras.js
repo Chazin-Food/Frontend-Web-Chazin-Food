@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { comprasService } from "../servicios/comprasService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { matchesSmartSearch, formatStatusTokens, formatIdTokens, formatCurrencyTokens, rankSearchResults, normalizeSearchText } from "@/shared/utils/searchUtils";
@@ -21,6 +21,7 @@ export function useGestionCompras() {
   const [summary, setSummary] = useState(null);
   const [serverPaginated, setServerPaginated] = useState(false);
   const [loading, setLoading] = useState(true);
+  const actionLockRef = useRef(new Set());
 
   const searchTerm = filters.q;
   const filterEstado = filters.estado;
@@ -135,6 +136,8 @@ export function useGestionCompras() {
         const renderedLabel =
           estUp === "RECIBIDA" || estUp === "COMPLETADA"
             ? "Confirmada"
+            : estUp === "EN_ESPERA"
+            ? "En espera"
             : estUp === "DEVUELTA_PARCIAL"
             ? "Devuelta Parcial"
             : estUp === "CANCELADA"
@@ -246,6 +249,8 @@ export function useGestionCompras() {
   }, [serverPaginated, compras, filterEstado, searchTerm]);
 
   const createCompra = async (data) => {
+    if (actionLockRef.current.has("create")) return false;
+    actionLockRef.current.add("create");
     try {
       await comprasService.createCompra(data);
       notify.success("Compra registrada", "La compra se registró exitosamente");
@@ -254,10 +259,15 @@ export function useGestionCompras() {
     } catch (err) {
       notify.error("Error", err.message || "No se pudo registrar la compra");
       return false;
+    } finally {
+      actionLockRef.current.delete("create");
     }
   };
 
   const updateCompra = async (id, data) => {
+    const key = `update:${id}`;
+    if (actionLockRef.current.has(key)) return false;
+    actionLockRef.current.add(key);
     try {
       await comprasService.updateCompra(id, data);
       notify.success("Compra actualizada", "La compra se editó correctamente");
@@ -266,10 +276,15 @@ export function useGestionCompras() {
     } catch (err) {
       notify.error("Error", err.message || "No se pudo actualizar la compra");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
     }
   };
 
   const updateEstado = async (id, nuevoEstado) => {
+    const key = `estado:${id}`;
+    if (actionLockRef.current.has(key)) return false;
+    actionLockRef.current.add(key);
     try {
       await comprasService.updateEstadoCompra(id, nuevoEstado);
       notify.success("Estado actualizado", `La compra ahora está ${nuevoEstado}`);
@@ -278,26 +293,64 @@ export function useGestionCompras() {
     } catch (err) {
       notify.error("Error", err.message || "No se pudo actualizar el estado");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
     }
   };
 
   const cancelarCompra = async (id, cancelData = null) => {
+    const key = `cancel:${id}`;
+    if (actionLockRef.current.has(key)) return null;
     if (!cancelData) {
       const confirmed = await notify.confirmAction(
         "¿Anular compra?",
         "¿Estás seguro de que deseas anular esta compra?",
         "Sí, anular"
       );
-      if (!confirmed) return false;
+      if (!confirmed) return null;
     }
+    actionLockRef.current.add(key);
     try {
-      await comprasService.cancelarCompra(id, cancelData || {});
-      notify.success("Compra anulada", "La compra fue anulada correctamente");
+      const res = await comprasService.cancelarCompra(id, cancelData || {});
       await fetchCompras();
-      return true;
+      return res || { idCompra: id };
     } catch (err) {
       notify.error("Error", err.message || "No se pudo anular la compra");
-      return false;
+      return null;
+    } finally {
+      actionLockRef.current.delete(key);
+    }
+  };
+
+  const confirmarRecepcionDevolucion = async (id, data = {}) => {
+    const key = `recibir:${id}`;
+    if (actionLockRef.current.has(key)) return null;
+    actionLockRef.current.add(key);
+    try {
+      const res = await comprasService.confirmarRecepcionDevolucion(id, data);
+      await fetchCompras();
+      return res || { idCompra: id };
+    } catch (err) {
+      notify.error("Error al confirmar recepción", err.message || "No se pudo confirmar la recepción");
+      return null;
+    } finally {
+      actionLockRef.current.delete(key);
+    }
+  };
+
+  const confirmarReembolsoDevolucion = async (id, data = {}) => {
+    const key = `reembolso:${id}`;
+    if (actionLockRef.current.has(key)) return null;
+    actionLockRef.current.add(key);
+    try {
+      const res = await comprasService.confirmarReembolsoDevolucion(id, data);
+      await fetchCompras();
+      return res || { idCompra: id };
+    } catch (err) {
+      notify.error("Error al confirmar reembolso", err.message || "No se pudo marcar el dinero como recibido");
+      return null;
+    } finally {
+      actionLockRef.current.delete(key);
     }
   };
 
@@ -320,6 +373,8 @@ export function useGestionCompras() {
     createCompra,
     updateCompra,
     updateEstado,
-    cancelarCompra
+    cancelarCompra,
+    confirmarRecepcionDevolucion,
+    confirmarReembolsoDevolucion
   };
 }

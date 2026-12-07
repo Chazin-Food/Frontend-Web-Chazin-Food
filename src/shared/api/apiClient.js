@@ -176,6 +176,7 @@ export async function apiFetch(endpoint, options = {}) {
   const { noCache: _ignoreNoCache, params: _ignoreParams, ...fetchOptions } = options;
   const config = {
     ...fetchOptions,
+    cache: fetchOptions.cache || 'no-store',
     method,
     headers: {
       ...defaultHeaders,
@@ -210,7 +211,10 @@ export async function apiFetch(endpoint, options = {}) {
           } else if (typeof errorData.error === 'string' && errorData.error.trim()) {
             errorMessage = errorData.error;
           } else if (Array.isArray(errorData.errores) && errorData.errores.length > 0) {
-            errorMessage = errorData.errores.join(' ');
+            errorMessage = errorData.errores
+              .map((errItem) => (typeof errItem === 'string' ? errItem : (errItem?.mensaje || errItem?.message || '')))
+              .filter(Boolean)
+              .join(' ');
           }
         }
       } catch {

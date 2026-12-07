@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { X, Calendar, Clock, AlertTriangle, CheckCircle, PackageX, User, Phone, Mail, FileText, Check, Ban, CheckCheck, AlertCircle, Landmark, Smartphone, MapPin, ShoppingBag, ShieldCheck } from "lucide-react";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
@@ -16,6 +16,8 @@ export function DevolucionDetalleModal({
 }) {
   const notify = useNotifications();
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const [especificacionesReposicion, setEspecificacionesReposicion] = useState("");
   const [rechazoError, setRechazoError] = useState("");
   const [showRechazoInput, setShowRechazoInput] = useState(false);
   const [motivoRechazo, setMotivoRechazo] = useState("");
@@ -28,11 +30,14 @@ export function DevolucionDetalleModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    submittingRef.current = false;
+    setSubmitting(false);
     setShowRechazoInput(false);
     setMotivoRechazo("");
     setRechazoError("");
     setShowCompletarInput(false);
     setAccionRealizada("");
+    setEspecificacionesReposicion("");
     setReembolsoMode(null);
     setReferenciaReembolso(devolucion?.referenciaReembolso || "");
     setMotivoReembolsoInvalido("");
@@ -60,7 +65,7 @@ export function DevolucionDetalleModal({
   const entregaOriginal = devolucion.entregaOriginal || null;
 
   const handleConfirmarReembolso = async (targetEstadoReembolso) => {
-    if (!onActualizarReembolso) return;
+    if (!onActualizarReembolso || submittingRef.current || submitting) return;
     if (targetEstadoReembolso === "NO_VALIDO") {
       if (!motivoReembolsoInvalido.trim() || motivoReembolsoInvalido.trim().length < 5) {
         setReembolsoActionError("Indica el motivo por el cual el reembolso no es válido (mín. 5 caracteres).");
@@ -68,6 +73,7 @@ export function DevolucionDetalleModal({
         return;
       }
     }
+    submittingRef.current = true;
     try {
       setSubmitting(true);
       setReembolsoActionError("");
@@ -92,23 +98,30 @@ export function DevolucionDetalleModal({
     } catch (err) {
       console.error(err);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleAprobar = async () => {
+    if (submittingRef.current || submitting) return;
+    submittingRef.current = true;
     try {
       setSubmitting(true);
-      await onAprobar(devolucion.idDevolucion);
+      await onAprobar(devolucion.idDevolucion, {
+        ...(especificacionesReposicion.trim() ? { especificacionesReposicion: especificacionesReposicion.trim() } : {})
+      });
       onClose();
     } catch (err) {
       console.error(err);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleRechazar = async () => {
+    if (submittingRef.current || submitting) return;
     if (!motivoRechazo.trim()) {
       setRechazoError("El motivo del rechazo es obligatorio.");
       notify.warning("Motivo Requerido", "Por favor ingresa la justificación del rechazo según las políticas.");
@@ -119,6 +132,7 @@ export function DevolucionDetalleModal({
       notify.warning("Justificación Insuficiente", "El motivo debe contener al menos 5 caracteres.");
       return;
     }
+    submittingRef.current = true;
     try {
       setSubmitting(true);
       await onRechazar(devolucion.idDevolucion, motivoRechazo.trim());
@@ -127,11 +141,14 @@ export function DevolucionDetalleModal({
     } catch (err) {
       notify.error("Error", err.message || "Error al rechazar la devolución");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleCompletar = async () => {
+    if (submittingRef.current || submitting) return;
+    submittingRef.current = true;
     try {
       setSubmitting(true);
       await onCompletar(devolucion.idDevolucion, accionRealizada);
@@ -139,6 +156,7 @@ export function DevolucionDetalleModal({
     } catch (err) {
       console.error(err);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -183,22 +201,22 @@ export function DevolucionDetalleModal({
         {/* Content body */}
         <div className="p-6 space-y-5 overflow-y-auto">
           {/* Alerta de Política de la Empresa */}
-          <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-900/40 text-xs text-blue-900 dark:text-blue-200">
+          <div className="p-4 rounded-2xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/40 text-sm text-blue-950 dark:text-blue-100">
             <div className="flex items-start gap-2.5">
               <CheckCircle className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold block text-blue-950 dark:text-blue-100 mb-0.5">
                   Política de Devolución de la Empresa
                 </span>
-                <p className="leading-relaxed text-blue-800 dark:text-blue-300">
-                  Válida hasta <strong>2 días (48 horas)</strong> posteriores a la compra. Motivos aceptados: <strong>Comida en mal estado</strong> o <strong>Pedido incorrecto</strong>. Compensación: <strong>Cambio de producto</strong> y/o <strong>devolución del dinero</strong>.
+                <p className="leading-relaxed text-xs sm:text-sm text-blue-900 dark:text-blue-200">
+                  Válida hasta <strong>2 días (48 horas)</strong> posteriores a la entrega del pedido. Motivos aceptados: <strong>Comida en mal estado</strong> o <strong>Pedido incorrecto</strong>. Compensación: <strong>Cambio de producto</strong> y/o <strong>devolución del dinero</strong>.
                 </p>
                 {devolucion.politicaInfo && (
-                  <div className="mt-2 text-[11px] font-medium flex items-center gap-2">
-                    <span className="text-gray-600 dark:text-gray-400">
-                      Tiempo transcurrido desde la venta: {devolucion.politicaInfo.diasTranscurridos} días ({Math.round(devolucion.politicaInfo.diasTranscurridos * 24)} horas).
+                  <div className="mt-2 text-xs font-medium flex flex-wrap items-center gap-2">
+                    <span className="text-gray-700 dark:text-gray-300">
+                      Tiempo transcurrido desde la entrega: {devolucion.politicaInfo.diasTranscurridos} días ({Math.round(devolucion.politicaInfo.diasTranscurridos * 24)} horas).
                     </span>
-                    <span className={devolucion.politicaInfo.cumplePlazo ? "text-emerald-600 font-bold" : "text-rose-600 font-bold"}>
+                    <span className={devolucion.politicaInfo.cumplePlazo ? "text-emerald-700 dark:text-emerald-400 font-bold" : "text-rose-700 dark:text-rose-400 font-bold"}>
                       {devolucion.politicaInfo.cumplePlazo ? "✓ Cumple política de plazo" : "✗ Superó el plazo"}
                     </span>
                   </div>
@@ -212,16 +230,16 @@ export function DevolucionDetalleModal({
             {/* Venta Asociada */}
             <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Venta Asociada</span>
-                <span className="text-xs font-bold text-red-600 dark:text-red-400">
+                <span className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Venta Asociada</span>
+                <span className="text-sm font-bold text-red-600 dark:text-red-400">
                   {devolucion.codigoVenta || (devolucion.idVenta ? `VEN-${devolucion.idVenta}` : "-")}
                 </span>
               </div>
-              <div className="text-xs space-y-1 text-gray-600 dark:text-gray-300">
+              <div className="text-sm space-y-1.5 text-gray-700 dark:text-gray-200">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5 text-gray-400" />
+                  <Calendar className="w-4 h-4 text-gray-500" />
                   <span>
-                    Fecha de Venta:{" "}
+                    Fecha:{" "}
                     <strong>
                       {devolucion.venta?.fechaVenta
                         ? new Date(devolucion.venta.fechaVenta).toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" })
@@ -233,26 +251,26 @@ export function DevolucionDetalleModal({
                   Total de la venta: <strong>{formatCurrency(devolucion.venta?.total || 0)}</strong>
                 </div>
                 <div>
-                  Entrega: <span className="font-medium">{devolucion.venta?.estadoEntrega || "Completado"}</span>
+                  Entrega: <span className="font-semibold">{devolucion.venta?.estadoEntrega || "Completado"}</span>
                 </div>
               </div>
             </div>
 
             {/* Cliente */}
             <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 space-y-2">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Datos del Cliente</span>
-              <div className="text-xs space-y-1 text-gray-600 dark:text-gray-300">
-                <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
-                  <User className="w-3.5 h-3.5 text-gray-400" />
+              <span className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider block">Datos del Cliente</span>
+              <div className="text-sm space-y-1.5 text-gray-700 dark:text-gray-200">
+                <div className="flex items-center gap-2 font-bold text-gray-900 dark:text-white">
+                  <User className="w-4 h-4 text-gray-500" />
                   <span>{devolucion.cliente?.nombre || devolucion.venta?.cliente?.nombre || "Cliente General"}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-gray-400">Doc:</span>
-                  <span>{devolucion.cliente?.documento || devolucion.venta?.cliente?.documento || "N/A"}</span>
+                  <span className="text-gray-500 dark:text-gray-400">Doc:</span>
+                  <span className="font-medium">{devolucion.cliente?.documento || devolucion.venta?.cliente?.documento || "N/A"}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-gray-400" />
-                  <span>{devolucion.cliente?.telefono || devolucion.venta?.cliente?.telefono || "N/A"}</span>
+                  <Phone className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">{devolucion.cliente?.telefono || devolucion.venta?.cliente?.telefono || "N/A"}</span>
                 </div>
               </div>
             </div>
@@ -260,21 +278,21 @@ export function DevolucionDetalleModal({
 
           {/* Motivo y Resolución Solicitada */}
           <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 space-y-3">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Detalles de la Petición</span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <span className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider block">Detalles de la Petición</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <span className="text-gray-500 dark:text-gray-400 block text-[11px]">Motivo registrado:</span>
-                <span className="font-semibold text-gray-900 dark:text-white">{devolucion.motivo}</span>
+                <span className="text-gray-600 dark:text-gray-400 block text-xs">Motivo registrado:</span>
+                <span className="font-bold text-gray-900 dark:text-white">{devolucion.motivo}</span>
               </div>
               <div>
-                <span className="text-gray-500 dark:text-gray-400 block text-[11px]">Tipo de resolución:</span>
-                <span className="font-semibold text-gray-900 dark:text-white">{devolucion.tipoResolucion}</span>
+                <span className="text-gray-600 dark:text-gray-400 block text-xs">Tipo de resolución:</span>
+                <span className="font-bold text-gray-900 dark:text-white">{devolucion.tipoResolucion}</span>
               </div>
             </div>
             {devolucion.descripcion && (
-              <div className="text-xs pt-2 border-t border-gray-200/60 dark:border-gray-700/60">
-                <span className="text-gray-500 dark:text-gray-400 block text-[11px] mb-1">Observaciones / Descripción del Cliente:</span>
-                <p className="text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-900 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800">
+              <div className="text-sm pt-2 border-t border-gray-200/60 dark:border-gray-700/60">
+                <span className="text-gray-600 dark:text-gray-400 block text-xs mb-1">Observaciones / Descripción del Cliente:</span>
+                <p className="text-gray-800 dark:text-gray-100 bg-white dark:bg-gray-900 p-3 rounded-xl border border-gray-100 dark:border-gray-800">
                   {devolucion.descripcion}
                 </p>
               </div>
@@ -283,33 +301,53 @@ export function DevolucionDetalleModal({
 
           {/* Orden de Reposición y Dirección de Entrega (cuando aplica cambio de producto) */}
           {(esCambioProducto || devolucion.codigoVentaReemplazo) && (
-            <div className="p-4 rounded-2xl bg-sky-50/70 dark:bg-sky-950/25 border border-sky-200/70 dark:border-sky-900/50 text-xs space-y-2">
+            <div className="p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/50 text-sm space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+                <span className="font-bold text-sky-950 dark:text-sky-100 flex items-center gap-1.5">
                   <ShoppingBag className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                  Reposición de Alimento (Orden de Devolución)
+                  Nueva Orden de Reposición al Cliente
                 </span>
                 {devolucion.codigoVentaReemplazo ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700">
-                    Orden generada: {devolucion.codigoVentaReemplazo}
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-900 dark:text-sky-100 border border-sky-300 dark:border-sky-700">
+                    Orden generada: {devolucion.codigoVentaReemplazo} ($0)
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200">
-                    Se generará al aprobar la devolución
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-100">
+                    Se creará al aprobar para el mismo cliente
                   </span>
                 )}
               </div>
               {entregaOriginal && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-sky-900/90 dark:text-sky-200/90">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-sky-950 dark:text-sky-100">
                   <div className="flex items-start gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
+                    <MapPin className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                     <span>
-                      <strong>Dirección / Entrega:</strong> {entregaOriginal.direccion || "-"} ({entregaOriginal.tipoEntrega || "Domicilio"})
+                      <strong>Entrega ({entregaOriginal.tipoEntrega || "Domicilio"}):</strong> {entregaOriginal.direccion || "-"}
                     </span>
                   </div>
                   <div>
-                    <strong>Destinatario / Tel:</strong> {entregaOriginal.clienteNombre || "Cliente"}{entregaOriginal.telefono ? ` · ${entregaOriginal.telefono}` : ""}
+                    <strong>Cliente / Tel:</strong> {entregaOriginal.clienteNombre || "Cliente"}{entregaOriginal.telefono ? ` · ${entregaOriginal.telefono}` : ""}
                   </div>
+                  {entregaOriginal.especificaciones && (
+                    <div className="sm:col-span-2 bg-white/80 dark:bg-gray-900/60 p-2.5 rounded-xl border border-sky-100 dark:border-sky-900/40 text-xs sm:text-sm">
+                      <strong>Especificaciones / observaciones del pedido original:</strong> {entregaOriginal.especificaciones}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {canManage && estado === "PENDIENTE" && !devolucion.codigoVentaReemplazo && (
+                <div>
+                  <label className="block text-xs font-bold text-sky-900 dark:text-sky-200 mb-1">
+                    Indicaciones adicionales para la nueva orden de venta (cocina / domicilio):
+                  </label>
+                  <input
+                    type="text"
+                    value={especificacionesReposicion}
+                    onChange={(e) => setEspecificacionesReposicion(e.target.value)}
+                    placeholder="Ej: Enviar hamburguesa doble sin cebolla y confirmar con cliente..."
+                    className="w-full text-sm px-3 py-2 rounded-xl border border-sky-200 dark:border-sky-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-sky-500"
+                  />
                 </div>
               )}
             </div>
@@ -492,44 +530,56 @@ export function DevolucionDetalleModal({
           {/* Tabla de Productos Devueltos */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+              <span className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
                 Productos Involucrados ({prods.length})
               </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
+              <span className="text-sm text-gray-700 dark:text-gray-200">
                 Valor devolución: <strong className="text-gray-900 dark:text-white">{formatCurrency(devolucion.valorDevuelto)}</strong>
               </span>
             </div>
 
             <div className="rounded-2xl border border-gray-100 dark:border-gray-800 overflow-x-auto touch-scroll-x">
-              <table className="w-full min-w-[440px] text-left text-xs border-collapse">
+              <table className="w-full min-w-[440px] text-left text-sm border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 dark:bg-gray-800 text-gray-500 font-semibold border-b border-gray-100 dark:border-gray-800">
-                    <th className="px-3.5 py-2.5">Producto</th>
-                    <th className="px-3.5 py-2.5 text-center">Cant. Devuelta</th>
-                    <th className="px-3.5 py-2.5 text-right">Precio Unit.</th>
-                    <th className="px-3.5 py-2.5 text-right">Subtotal</th>
+                  <tr className="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-xs font-bold border-b border-gray-100 dark:border-gray-800">
+                    <th className="px-3.5 py-3">Producto Pedido / Recibido</th>
+                    <th className="px-3.5 py-3 text-center">Cant. Devuelta</th>
+                    <th className="px-3.5 py-3 text-right">Precio Unit.</th>
+                    <th className="px-3.5 py-3 text-right">Subtotal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                   {prods.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3.5 py-3 text-center text-gray-400">
+                      <td colSpan={4} className="px-3.5 py-3 text-center text-gray-500">
                         No se especificaron productos individuales.
                       </td>
                     </tr>
                   ) : (
                     prods.map((p, idx) => (
                       <tr key={idx} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                        <td className="px-3.5 py-2.5 font-medium text-gray-900 dark:text-white">
-                          {p.nombre || p.nombreProducto || "Producto"}
+                        <td className="px-3.5 py-3">
+                          <span className="font-bold text-gray-900 dark:text-white block">
+                            Pidió: {p.productoPedido || p.nombre || p.nombreProducto || "Producto"}
+                          </span>
+                          {p.productoEntregado && (
+                            <span className="text-xs text-amber-700 dark:text-amber-300 font-medium block mt-0.5">
+                              Se le entregó: {p.productoEntregado}
+                            </span>
+                          )}
+                          {(p.especificacionesReemplazo || p.especificaciones) && (
+                            <span className="text-xs text-sky-700 dark:text-sky-300 block mt-0.5">
+                              Especificaciones: {p.especificacionesReemplazo || p.especificaciones}
+                            </span>
+                          )}
                         </td>
-                        <td className="px-3.5 py-2.5 text-center font-bold text-red-600 dark:text-red-400">
+                        <td className="px-3.5 py-3 text-center font-bold text-red-600 dark:text-red-400">
                           {p.cantidad}
                         </td>
-                        <td className="px-3.5 py-2.5 text-right text-gray-600 dark:text-gray-300">
+                        <td className="px-3.5 py-3 text-right text-gray-700 dark:text-gray-200">
                           {formatCurrency(p.precioUnitario)}
                         </td>
-                        <td className="px-3.5 py-2.5 text-right font-semibold text-gray-900 dark:text-white">
+                        <td className="px-3.5 py-3 text-right font-semibold text-gray-900 dark:text-white">
                           {formatCurrency(p.subtotal || p.cantidad * p.precioUnitario)}
                         </td>
                       </tr>

@@ -7,6 +7,7 @@ const estadoBadges = {
   Recibida:         { cls: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800", icon: CheckCircle2, label: "Confirmada" },
   Completada:       { cls: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800", icon: CheckCircle2, label: "Confirmada" },
   COMPLETADA:       { cls: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800", icon: CheckCircle2, label: "Confirmada" },
+  EN_ESPERA:        { cls: "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800", icon: Clock, label: "En espera de confirmación" },
   DEVUELTA_PARCIAL: { cls: "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800", icon: RotateCcw, label: "Devolución Parcial" },
   CANCELADA:        { cls: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800", icon: XCircle, label: "Cancelada" },
   Anulada:          { cls: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800", icon: XCircle, label: "Anulada" }
@@ -22,6 +23,14 @@ function esEstadoCancelada(estado) {
   return e === "CANCELADA" || e === "ANULADA";
 }
 
+function esEstadoDevueltaParcial(estado) {
+  return String(estado || "").toUpperCase() === "DEVUELTA_PARCIAL";
+}
+
+function esEstadoEnEspera(estado) {
+  return String(estado || "").toUpperCase() === "EN_ESPERA";
+}
+
 // Configuración de visualización según tipo de operación
 const TIPO_OP_LABELS = {
   CAMBIO_PRODUCTO: { label: "Cambio de Producto", cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 border-blue-200 dark:border-blue-800" },
@@ -31,7 +40,17 @@ const TIPO_OP_LABELS = {
   ANULACION_ADMINISTRATIVA: { label: "Anulación Administrativa", cls: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 border-red-200 dark:border-red-800" }
 };
 
-export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEditarCancelacion, asPageView = false }) {
+export function DetalleCompraModal({
+  isOpen,
+  onClose,
+  compra,
+  onCancelar,
+  onEditarCancelacion,
+  onConfirmarRecepcion,
+  onConfirmarReembolso,
+  procesando = false,
+  asPageView = false
+}) {
   if (!isOpen || !compra) return null;
 
   const estadoInfo = estadoBadges[compra.estado] || {
@@ -60,8 +79,9 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
   const detalles = compra.detalles || [];
   const estaRecibida = esEstadoRecibida(compra.estado);
   const estaCancelada = esEstadoCancelada(compra.estado);
+  const estaDevueltaParcial = esEstadoDevueltaParcial(compra.estado);
+  const estaEnEspera = esEstadoEnEspera(compra.estado);
 
-  // Parsear detalles de cancelación si existen (soporte para array antiguo y objeto enriquecido nuevo)
   let itemsCancelados = [];
   let gestionInfo = null;
   if (compra.detallesCancelacion) {
@@ -79,6 +99,16 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
       itemsCancelados = [];
     }
   }
+
+  const tieneGestion = estaCancelada || estaDevueltaParcial || estaEnEspera || itemsCancelados.length > 0 || Boolean(gestionInfo);
+  const esperaRecepcion = estaEnEspera || gestionInfo?.inventarioAplicado === false || gestionInfo?.estadoMercancia === "EN_PROCESO";
+  const estDineroUpper = String(gestionInfo?.estadoDinero || "").toUpperCase();
+  const esperaDinero = Boolean(gestionInfo) && (estDineroUpper === "EN_PROCESO" || estDineroUpper === "PENDIENTE");
+  const montoReembolsado = Number(gestionInfo?.montoReembolsado || 0);
+  const totalCompraNum = Number(compra.total || 0);
+  const inversionNeta = estDineroUpper === "NO_APLICA"
+    ? totalCompraNum
+    : Math.max(0, totalCompraNum - montoReembolsado);
 
   const esProveedorGenerico = !compra.idProveedor || compra.proveedorNombre === "Proveedor Genérico" || compra.proveedorNombre === "Sin proveedor";
 
@@ -136,67 +166,139 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          {/* Banner de Estado */}
+          {/* Banner de Estado e Indicadores Principales */}
           <div className={`rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
             estaRecibida
               ? "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50"
-              : "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800/50"
+              : estaEnEspera
+                ? "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/50"
+                : estaDevueltaParcial
+                  ? "bg-purple-50 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800/50"
+                  : "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800/50"
           }`}>
             <div className="flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 estaRecibida
                   ? "bg-emerald-100 dark:bg-emerald-800/40 text-emerald-600 dark:text-emerald-300"
-                  : "bg-red-100 dark:bg-red-800/40 text-red-600 dark:text-red-300"
+                  : estaEnEspera
+                    ? "bg-amber-100 dark:bg-amber-800/40 text-amber-700 dark:text-amber-300"
+                    : estaDevueltaParcial
+                      ? "bg-purple-100 dark:bg-purple-800/40 text-purple-600 dark:text-purple-300"
+                      : "bg-red-100 dark:bg-red-800/40 text-red-600 dark:text-red-300"
               }`}>
                 {estaRecibida && <CheckCircle2 className="w-5 h-5" />}
+                {estaEnEspera && <Clock className="w-5 h-5" />}
+                {estaDevueltaParcial && <RotateCcw className="w-5 h-5" />}
                 {estaCancelada && <XCircle className="w-5 h-5" />}
               </div>
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Estado actual</p>
-                <p className="text-sm font-bold text-gray-800 dark:text-gray-200">{estadoInfo.label}</p>
-                <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <p className="text-base font-bold text-gray-900 dark:text-gray-100">{estadoInfo.label}</p>
+                <div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 flex items-center gap-1.5 flex-wrap">
                   {estaRecibida && (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                      <span>El inventario fue reabastecido automáticamente con los insumos adquiridos.</span>
-                    </>
+                    <span>El inventario fue reabastecido con los insumos adquiridos.</span>
+                  )}
+                  {estaEnEspera && (
+                    <span>En espera de confirmar que los productos se recibieron para actualizar el inventario.</span>
+                  )}
+                  {estaDevueltaParcial && (
+                    <span>Se registró devolución o cambio parcial sobre esta compra y el inventario fue ajustado.</span>
                   )}
                   {estaCancelada && (
-                    <>
-                      <XCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                      <span>Esta compra fue anulada y las cantidades fueron descontadas del inventario.</span>
-                    </>
+                    <span>Esta compra fue anulada y las cantidades devueltas se aplicaron al inventario.</span>
                   )}
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {!estaCancelada && onCancelar && (
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              {!tieneGestion && onCancelar && (
                 <button
                   onClick={() => onCancelar(compra.id)}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  disabled={procesando}
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
                 >
                   <XCircle className="w-4 h-4" />
-                  Anular Compra
+                  Anular / Gestionar Devolución
                 </button>
               )}
-              {estaCancelada && onEditarCancelacion && (
+              {esperaRecepcion && onConfirmarRecepcion && (
                 <button
-                  onClick={() => onEditarCancelacion(compra)}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-                  title="Editar estados, horas, fechas, productos de cambio u observaciones"
+                  onClick={() => onConfirmarRecepcion(compra.id || compra.idCompra)}
+                  disabled={procesando}
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  Editar Devolución / Cancelación
+                  <CheckCircle2 className="w-4 h-4" />
+                  Confirmar Productos Recibidos
                 </button>
               )}
+              {esperaDinero && onConfirmarReembolso && (
+                <button
+                  onClick={() => onConfirmarReembolso(compra.id || compra.idCompra)}
+                  disabled={procesando}
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                >
+                  <Wallet className="w-4 h-4" />
+                  Marcar Dinero Recibido
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 4 Indicadores Clave de Lectura Rápida */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                Total Compra (c/IVA)
+              </span>
+              <span className="text-lg font-black text-gray-900 dark:text-white mt-0.5 block">
+                ${totalCompraNum.toLocaleString("es-CO")}
+              </span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                Dinero Reembolsado
+              </span>
+              <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                ${montoReembolsado.toLocaleString("es-CO")}
+              </span>
+              {gestionInfo?.estadoDinero && (
+                <span className="text-xs text-gray-500 dark:text-gray-400 block">
+                  {estDineroUpper === "REEMBOLSADO"
+                    ? "Ciclo cerrado (recibido)"
+                    : esperaDinero
+                      ? "Pendiente por recibir"
+                      : estDineroUpper === "NO_APLICA"
+                        ? "Cambio de insumo"
+                        : gestionInfo.estadoDinero}
+                </span>
+              )}
+            </div>
+            <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                Inversión Neta Final
+              </span>
+              <span className="text-lg font-black text-[#d2414c] mt-0.5 block">
+                ${inversionNeta.toLocaleString("es-CO")}
+              </span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                Estado de Inventario
+              </span>
+              <span className="text-sm font-bold text-gray-900 dark:text-gray-100 mt-1 block">
+                {esperaRecepcion
+                  ? "⏳ En espera de confirmar"
+                  : estaCancelada || estaDevueltaParcial
+                    ? "✅ Stock ajustado"
+                    : "✅ Stock ingresado"}
+              </span>
             </div>
           </div>
 
           {/* ═══════════════════════════════════════════════════════════════
               SECCIÓN DE CANCELACIÓN / DEVOLUCIÓN ENRIQUECIDA (#88)
           ═══════════════════════════════════════════════════════════════ */}
-          {estaCancelada && (
+          {tieneGestion && (
             <div className="p-4 rounded-2xl bg-red-50/60 dark:bg-red-950/20 border border-red-200/80 dark:border-red-900/40 space-y-4">
               
               {/* Header de la Anulación */}
@@ -367,9 +469,14 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                                     </div>
                                   )}
                                 </td>
-                                <td className="px-3 py-2.5 text-right font-bold text-red-600 dark:text-red-400">
-                                  -${Number(item.subtotal || 0).toLocaleString("es-CO")}
-                                </td>
+                                  <td className="px-3 py-2.5 text-right font-bold text-red-600 dark:text-red-400">
+                                    -${Number(item.subtotalConIva ?? item.subtotal ?? 0).toLocaleString("es-CO")}
+                                    {Number(item.ivaCancelado || 0) > 0 && (
+                                      <span className="block text-[10px] text-blue-600 dark:text-blue-400 font-medium">
+                                        Incluye IVA ${Number(item.ivaCancelado).toLocaleString("es-CO")}
+                                      </span>
+                                    )}
+                                  </td>
                               </tr>
                             );
                           })}
@@ -582,6 +689,20 @@ export function DetalleCompraModal({ isOpen, onClose, compra, onCancelar, onEdit
                   ${Number(compra.total || 0).toLocaleString("es-CO", { minimumFractionDigits: 0 })}
                 </span>
               </div>
+              {tieneGestion && montoReembolsado > 0 && estDineroUpper !== "NO_APLICA" && (
+                <>
+                  <div className="flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                    <span>Reembolso (c/IVA):</span>
+                    <span>-${montoReembolsado.toLocaleString("es-CO", { minimumFractionDigits: 0 })}</span>
+                  </div>
+                  <div className="flex items-center justify-between pt-1.5 border-t border-dashed border-gray-200 dark:border-gray-700">
+                    <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Inversión Neta:</span>
+                    <span className="text-base font-black text-gray-900 dark:text-white">
+                      ${inversionNeta.toLocaleString("es-CO", { minimumFractionDigits: 0 })}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

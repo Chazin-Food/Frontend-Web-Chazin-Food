@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { Plus, Search, FileText, CheckCircle2, XCircle, DollarSign, Filter, X } from "lucide-react";
+import { Plus, Search, FileText, CheckCircle2, XCircle, DollarSign, RotateCcw } from "lucide-react";
 import { useGestionCompras } from "../hooks/useGestionCompras";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { hasPrivilege } from "@/features/configuracion/utils/privilegiosUtils";
@@ -38,6 +38,8 @@ export function GestionCompras() {
     setFilterEstado,
     updateEstado,
     cancelarCompra,
+    confirmarRecepcionDevolucion,
+    confirmarReembolsoDevolucion,
     refetch
   } = useGestionCompras();
 
@@ -46,7 +48,12 @@ export function GestionCompras() {
   const [modalOpen, setModalOpen] = useState(false);
   const [initialInsumo, setInitialInsumo] = useState(null);
   const [procesandoId, setProcesandoId] = useState(null);
+  const procesandoRef = useRef(new Set());
   const [cancelarCompraModal, setCancelarCompraModal] = useState(null);
+
+  const activeSelectedCompra = selectedCompra
+    ? (compras.find((c) => String(c.id || c.idCompra) === String(selectedCompra.id || selectedCompra.idCompra)) || selectedCompra)
+    : null;
 
   useEffect(() => {
     if (location.state?.openNuevaCompra) {
@@ -59,7 +66,17 @@ export function GestionCompras() {
   }, [location.state]);
 
   const stats = useMemo(() => {
-    if (summary) return summary;
+    if (summary) {
+      return {
+        total: summary.total || 0,
+        completadas: summary.completadas || 0,
+        anuladas: summary.anuladas || 0,
+        enEspera: summary.enEspera || 0,
+        montoTotal: summary.montoTotal || 0,
+        montoReembolsado: summary.montoReembolsado || 0,
+        montoReembolsoPendiente: summary.montoReembolsoPendiente || 0
+      };
+    }
     const total = compras.length;
     const completadas = compras.filter((c) => {
       const e = String(c.estado || "").toUpperCase();
@@ -69,13 +86,47 @@ export function GestionCompras() {
       const e = String(c.estado || "").toUpperCase();
       return e === "ANULADA" || e === "CANCELADA";
     }).length;
-    const montoTotal = compras
-      .filter((c) => {
-        const e = String(c.estado || "").toUpperCase();
-        return e !== "CANCELADA" && e !== "ANULADA";
-      })
-      .reduce((sum, c) => sum + (parseFloat(c.total) || 0), 0);
-    return { total, completadas, anuladas, montoTotal };
+    const enEspera = compras.filter((c) => String(c.estado || "").toUpperCase() === "EN_ESPERA").length;
+
+    let montoTotal = 0;
+    let montoReembolsado = 0;
+    let montoReembolsoPendiente = 0;
+
+    for (const c of compras) {
+      const e = String(c.estado || "").toUpperCase();
+      let dc = c.detallesCancelacion;
+      if (typeof dc === "string") {
+        try { dc = JSON.parse(dc); } catch (_) { dc = null; }
+      }
+      const dcObj = dc && !Array.isArray(dc) && typeof dc === "object" ? dc : null;
+      const estDinero = String(dcObj?.estadoDinero || "").toUpperCase();
+      const montoReemb = parseFloat(dcObj?.montoReembolsado || 0) || 0;
+
+      if (e !== "CANCELADA" && e !== "ANULADA") {
+        if (e === "DEVUELTA_PARCIAL" && estDinero !== "NO_APLICA") {
+          montoTotal += Math.max(0, (parseFloat(c.total) || 0) - montoReemb);
+        } else {
+          montoTotal += parseFloat(c.total) || 0;
+        }
+      }
+      if (e === "CANCELADA" || e === "ANULADA" || e === "DEVUELTA_PARCIAL" || e === "EN_ESPERA") {
+        if (estDinero === "REEMBOLSADO" || estDinero === "ENTREGA_INMEDIATA" || (!estDinero && montoReemb > 0)) {
+          montoReembolsado += montoReemb;
+        } else if (estDinero === "EN_PROCESO" || estDinero === "PENDIENTE") {
+          montoReembolsoPendiente += montoReemb;
+        }
+      }
+    }
+
+    return {
+      total,
+      completadas,
+      anuladas,
+      enEspera,
+      montoTotal: Math.round(montoTotal * 100) / 100,
+      montoReembolsado: Math.round(montoReembolsado * 100) / 100,
+      montoReembolsoPendiente: Math.round(montoReembolsoPendiente * 100) / 100
+    };
   }, [compras, summary]);
 
   const handleViewDetail = (c) => {
@@ -104,27 +155,108 @@ export function GestionCompras() {
     setSelectedCompra(null);
   };
 
-  const handleConfirmarCancelacion = async (idCompra, cancelData, esEdicion = false) => {
+  const buildStockMovementSummary = (res) => {
+    const entradas = res?.stockMovimientos?.entradas || [];
+    const salidas = res?.stockMovimientos?.salidas || [];
+    const parts = [];
+    if (entradas.length > 0) {
+      parts.push(`Entró a stock: ${entradas.map((e) => `${e.nombre} (+${e.cantidad} ${e.unidadMedida || "und"})`).join(", ")}`);
+    }
+    if (salidas.length > 0) {
+      parts.push(`Salió de stock: ${salidas.map((s) => `${s.nombre} (-${s.cantidad} ${s.unidadMedida || "und"})`).join(", ")}`);
+    }
+    return parts.join(" · ");
+  };
+
+  const handleConfirmarCancelacion = async (idCompra, cancelData) => {
+    if (procesandoRef.current.has(idCompra)) return false;
+    procesandoRef.current.add(idCompra);
     setProcesandoId(idCompra);
     try {
-      const ok = await cancelarCompra(idCompra, cancelData);
-      if (ok) {
-        if (esEdicion) {
-          notify.success(
-            "Gestión Actualizada",
-            "Los datos de la devolución, estados de entrega/reembolso y observaciones fueron actualizados exitosamente."
+      const res = await cancelarCompra(idCompra, cancelData);
+      if (res) {
+        const estadoRes = String(res.estado || "").toUpperCase();
+        const movText = buildStockMovementSummary(res);
+        if (estadoRes === "EN_ESPERA") {
+          notify.info(
+            "Compra en espera de confirmación",
+            "La solicitud quedó registrada en espera. El stock se actualizará cuando confirmes que los productos se recibieron."
           );
+        } else if (movText) {
+          notify.success("Devolución y Stock Actualizados", movText);
         } else {
           notify.success(
             "Compra Anulada y Gestionada",
-            `Anulación registrada con motivo: "${cancelData?.motivo || 'sin motivo'}". El inventario fue revertido automáticamente.`
+            `Anulación registrada con motivo: "${cancelData?.motivo || "sin motivo"}". El inventario fue actualizado.`
           );
         }
         setCancelarCompraModal(null);
         await refetch();
+        return true;
       }
-      return ok;
+      return false;
     } finally {
+      procesandoRef.current.delete(idCompra);
+      setProcesandoId(null);
+    }
+  };
+
+  const handleConfirmarRecepcion = async (idCompra) => {
+    if (procesandoRef.current.has(idCompra)) return false;
+    const confirmed = await notify.confirmAction(
+      "¿Confirmar productos recibidos?",
+      "Al confirmar que los productos ya fueron recibidos, se aplicarán los ajustes de stock y se reabastecerán los insumos de cambio.",
+      "Sí, confirmar recepción"
+    );
+    if (!confirmed) return false;
+    procesandoRef.current.add(idCompra);
+    setProcesandoId(idCompra);
+    try {
+      const res = await confirmarRecepcionDevolucion(idCompra);
+      if (res) {
+        const movText = buildStockMovementSummary(res);
+        notify.success(
+          "Recepción Confirmada y Stock Actualizado",
+          movText || "Los productos se marcaron como recibidos y el inventario fue actualizado."
+        );
+        if (selectedCompra && String(selectedCompra.id || selectedCompra.idCompra) === String(idCompra)) {
+          setSelectedCompra(res);
+        }
+        return true;
+      }
+      return false;
+    } finally {
+      procesandoRef.current.delete(idCompra);
+      setProcesandoId(null);
+    }
+  };
+
+  const handleConfirmarReembolso = async (idCompra) => {
+    if (procesandoRef.current.has(idCompra)) return false;
+    const confirmed = await notify.confirmAction(
+      "¿Marcar dinero como ya recibido?",
+      "Esto cerrará el ciclo financiero de la devolución y sumará el monto al KPI de dinero reembolsado.",
+      "Sí, dinero recibido"
+    );
+    if (!confirmed) return false;
+    procesandoRef.current.add(idCompra);
+    setProcesandoId(idCompra);
+    try {
+      const res = await confirmarReembolsoDevolucion(idCompra);
+      if (res) {
+        const monto = Number(res?.detallesCancelacion?.montoReembolsado || 0);
+        notify.success(
+          "Ciclo de Reembolso Completado",
+          `El dinero ($${monto.toLocaleString("es-CO")}) fue marcado como recibido y reingresado.`
+        );
+        if (selectedCompra && String(selectedCompra.id || selectedCompra.idCompra) === String(idCompra)) {
+          setSelectedCompra(res);
+        }
+        return true;
+      }
+      return false;
+    } finally {
+      procesandoRef.current.delete(idCompra);
       setProcesandoId(null);
     }
   };
@@ -132,17 +264,17 @@ export function GestionCompras() {
   const statCards = [
     {
       id: "total",
-      title: "Total de Compras", // #85: No denominar orden de compras, llamar algo como total de compras en kpis
+      title: "Total de Compras",
       value: stats.total,
-      subtext: "registradas",
-      subtextColor: "text-slate-400 dark:text-gray-500",
+      subtext: stats.enEspera > 0 ? `${stats.enEspera} en espera` : "registradas",
+      subtextColor: stats.enEspera > 0 ? "text-amber-600 dark:text-amber-400 font-semibold" : "text-slate-400 dark:text-gray-500",
       icon: FileText,
       bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
       iconColor: "text-slate-600 dark:text-slate-300"
     },
     {
       id: "completadas",
-      title: "Compras Confirmadas", // #87: No llamar compras recibidas, llamar confirmadas en kpis
+      title: "Compras Confirmadas",
       value: stats.completadas,
       subtext: "stock reabastecido",
       subtextColor: "text-emerald-600 dark:text-emerald-400",
@@ -164,11 +296,23 @@ export function GestionCompras() {
       id: "monto",
       title: "Total Invertido",
       value: `$${stats.montoTotal.toLocaleString("es-CO", { minimumFractionDigits: 0 })}`,
-      subtext: "monto acumulado",
+      subtext: "inversión neta",
       subtextColor: "text-slate-500 dark:text-slate-400",
       icon: DollarSign,
       bgColor: "bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700",
       iconColor: "text-slate-600 dark:text-slate-300"
+    },
+    {
+      id: "reembolsado",
+      title: "Dinero Reembolsado",
+      value: `$${(stats.montoReembolsado || 0).toLocaleString("es-CO", { minimumFractionDigits: 0 })}`,
+      subtext: stats.montoReembolsoPendiente > 0
+        ? `pendiente: $${stats.montoReembolsoPendiente.toLocaleString("es-CO")}`
+        : "reingresa a caja",
+      subtextColor: "text-emerald-600 dark:text-emerald-400 font-semibold",
+      icon: RotateCcw,
+      bgColor: "bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60",
+      iconColor: "text-emerald-600 dark:text-emerald-400"
     }
   ];
 
@@ -188,16 +332,19 @@ export function GestionCompras() {
     );
   }
 
-  if (selectedCompra) {
+  if (activeSelectedCompra) {
     return (
       <>
         <DetalleCompraModal
           asPageView
-          isOpen={!!selectedCompra}
+          isOpen={!!activeSelectedCompra}
           onClose={() => setSelectedCompra(null)}
-          compra={selectedCompra}
+          compra={activeSelectedCompra}
           onCancelar={canCancel ? handleCancelar : null}
           onEditarCancelacion={null}
+          onConfirmarRecepcion={canCancel ? handleConfirmarRecepcion : null}
+          onConfirmarReembolso={canCancel ? handleConfirmarReembolso : null}
+          procesando={procesandoId === (activeSelectedCompra.id || activeSelectedCompra.idCompra)}
         />
         <CancelarCompraModal
           isOpen={!!cancelarCompraModal}
@@ -221,8 +368,8 @@ export function GestionCompras() {
         </p>
       </div>
 
-      {/* 4 Stat Cards Grid: 2x2 compacto en móvil */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      {/* 5 Stat Cards Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-4">
         {statCards.map((card) => {
           const IconComponent = card.icon;
           return (
@@ -275,6 +422,7 @@ export function GestionCompras() {
           >
             <option value="Todos">Todos los estados</option>
             <option value="RECIBIDA">Confirmadas</option>
+            <option value="EN_ESPERA">En espera confirmación</option>
             <option value="DEVUELTA_PARCIAL">Devolución Parcial</option>
             <option value="CANCELADA">Canceladas</option>
           </select>
@@ -299,7 +447,7 @@ export function GestionCompras() {
           </span>
           {filterEstado !== "Todos" && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#d2414c] border border-red-200 dark:border-red-900/60 font-medium">
-              <span>Estado: {filterEstado === "RECIBIDA" ? "Confirmadas" : filterEstado}</span>
+              <span>Estado: {filterEstado === "RECIBIDA" ? "Confirmadas" : filterEstado === "EN_ESPERA" ? "En espera" : filterEstado}</span>
               <button
                 type="button"
                 onClick={() => setFilterEstado("Todos")}
@@ -335,6 +483,8 @@ export function GestionCompras() {
           compras={filteredCompras}
           onViewDetail={handleViewDetail}
           onCancelar={canCancel ? handleCancelar : null}
+          onConfirmarRecepcion={canCancel ? handleConfirmarRecepcion : null}
+          onConfirmarReembolso={canCancel ? handleConfirmarReembolso : null}
           procesandoId={procesandoId}
           currentPage={currentPage}
           pageSize={pageSize}

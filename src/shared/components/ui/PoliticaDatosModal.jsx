@@ -157,7 +157,7 @@ export function PoliticaDatosModal({
                   4. Cambios, devoluciones y reembolsos
                 </h4>
                 <p>
-                  En caso de novedad comprobable con el pedido (producto incompleto, error de preparación o daño en transporte), el cliente puede reportarlo a través de los canales oficiales de atención de Chazin Food el mismo día de la entrega para gestionar reposición o devolución/reembolso conforme a la normativa de protección al consumidor (Ley 1480 de 2011).
+                  En caso de novedad comprobable con el pedido por <strong>Comida en mal estado</strong> o <strong>Pedido incorrecto</strong>, el cliente puede reportarlo a través de los canales oficiales de atención o desde su perfil en Chazin Food hasta <strong>2 días (48 horas) posteriores a la entrega</strong> para gestionar cambio de producto y/o devolución del dinero conforme a la normativa de protección al consumidor (Ley 1480 de 2011).
                 </p>
               </section>
             </>

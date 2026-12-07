@@ -8,11 +8,11 @@ export const comprasService = {
     if (params.estado && params.estado !== "Todos") query.append("estado", params.estado);
     if (params.search && String(params.search).trim()) query.append("search", String(params.search).trim());
     const qs = query.toString();
-    return await apiClient.get(`/compras${qs ? `?${qs}` : ""}`);
+    return await apiClient.get(`/compras${qs ? `?${qs}` : ""}`, { noCache: true });
   },
 
   getCompraById: async (id) => {
-    return await apiClient.get(`/compras/${id}`);
+    return await apiClient.get(`/compras/${id}`, { noCache: true });
   },
 
   createCompra: async (data) => {
@@ -29,5 +29,13 @@ export const comprasService = {
 
   cancelarCompra: async (id, cancelData = {}) => {
     return await apiClient.put(`/compras/${id}/cancelar`, cancelData);
+  },
+
+  confirmarRecepcionDevolucion: async (id, data = {}) => {
+    return await apiClient.put(`/compras/${id}/confirmar-recepcion`, data);
+  },
+
+  confirmarReembolsoDevolucion: async (id, data = {}) => {
+    return await apiClient.put(`/compras/${id}/confirmar-reembolso`, data);
   }
 };

@@ -23,6 +23,7 @@ export function Proveedores() {
     papeleraProveedores,
     filteredProveedores,
     loading,
+    procesandoId,
     searchTerm,
     setSearchTerm,
     filterEstado,
@@ -401,6 +402,7 @@ export function Proveedores() {
               onEdit={handleOpenEdit}
               onDelete={deleteProveedor}
               onToggleEstado={toggleEstadoProveedor}
+              procesandoId={procesandoId}
               canEdit={canEdit}
               canDelete={canDelete}
             />

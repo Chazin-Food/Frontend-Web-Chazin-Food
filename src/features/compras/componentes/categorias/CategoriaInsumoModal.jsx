@@ -40,6 +40,7 @@ export function CategoriaInsumoModal({ isOpen, onClose, onSave, categoria = null
   const [submitted, setSubmitted] = useState(false);
 
   const [uploading, setUploading] = useState(false);
+  const submittingRef = useRef(false);
   const [fileToUpload, setFileToUpload] = useState(null);
   const [previewIcon, setPreviewIcon] = useState("bread");
   const fileInputRef = useRef(null);
@@ -163,6 +164,7 @@ export function CategoriaInsumoModal({ isOpen, onClose, onSave, categoria = null
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current || uploading) return;
     setSubmitted(true);
     const errNombre = validateField("nombre", nombre);
     const errDesc = validateField("descripcion", descripcion);
@@ -172,10 +174,11 @@ export function CategoriaInsumoModal({ isOpen, onClose, onSave, categoria = null
     setErrors(errs);
     setTouched({ nombre: true, descripcion: true });
 
-    if (Object.keys(errs).length > 0 || uploading) {
+    if (Object.keys(errs).length > 0) {
       return;
     }
 
+    submittingRef.current = true;
     try {
       setUploading(true);
       let finalIcon = icon || "bread";
@@ -202,6 +205,7 @@ export function CategoriaInsumoModal({ isOpen, onClose, onSave, categoria = null
         : rawMsg || "No se pudo procesar la solicitud en este momento.";
       notifyError("Atención", friendlyMsg);
     } finally {
+      submittingRef.current = false;
       setUploading(false);
     }
   };

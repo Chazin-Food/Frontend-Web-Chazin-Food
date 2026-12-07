@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { proveedoresService } from "../servicios/proveedoresService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { apiClient } from "@/shared/api/apiClient";
@@ -30,6 +30,8 @@ export function useProveedores() {
   // Traceability State from backend
   const [eventos, setEventos] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const actionLockRef = useRef(new Set());
+  const [procesandoId, setProcesandoId] = useState(null);
 
   const fetchTrazabilidad = useCallback(async () => {
     try {
@@ -67,7 +69,7 @@ export function useProveedores() {
   }, [fetchProveedores]);
 
   // Active suppliers (estado === "Activo" or estado === 1)
-  const activosProveedores = proveedores.filter((p) => p.estado === "Activo" || p.estado === 1);
+  const activosProveedores = proveedores.filter((p) => p.estado === "Activo" || p.estado === 1 || p.estado === "1" || p.estado === true);
 
   const filteredProveedores = useMemo(() => {
     const hasSearch = Boolean(searchTerm && searchTerm.trim());
@@ -181,6 +183,8 @@ export function useProveedores() {
   }, [proveedores, searchTerm, filterEstado, filterTipo]);
 
   const createProveedor = async (data) => {
+    if (actionLockRef.current.has("create")) return false;
+    actionLockRef.current.add("create");
     try {
       await proveedoresService.createProveedor(data);
       notify.success("Proveedor creado", "El proveedor se registró exitosamente");
@@ -189,36 +193,62 @@ export function useProveedores() {
     } catch (err) {
       notify.error("Error", err.message || "No se pudo crear el proveedor");
       return false;
+    } finally {
+      actionLockRef.current.delete("create");
     }
   };
 
   const updateProveedor = async (id, data) => {
+    const key = `update:${id}`;
+    if (actionLockRef.current.has(key)) return false;
+    actionLockRef.current.add(key);
     try {
-      await proveedoresService.updateProveedor(id, data);
+      const updated = await proveedoresService.updateProveedor(id, data);
+      if (updated && (updated.idProveedor || updated.id)) {
+        setProveedores((prev) =>
+          prev.map((item) =>
+            String(item.idProveedor || item.id) === String(id) ? { ...item, ...updated } : item
+          )
+        );
+      }
       notify.success("Proveedor actualizado", "Se guardaron los cambios correctamente");
       await fetchProveedores();
       return true;
     } catch (err) {
       notify.error("Error", err.message || "No se pudo actualizar el proveedor");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
     }
   };
 
   // #68 – Inactivar / Activar proveedor desde la tabla llamando a PUT /proveedores/:id/estado
   const toggleEstadoProveedor = async (item) => {
     const id = item.id || item.idProveedor;
-    const isActivo = item.estado === "Activo" || item.estado === 1;
+    const key = `toggle:${id}`;
+    if (actionLockRef.current.has(key)) return false;
+
+    const isActivo = item.estado === "Activo" || item.estado === 1 || item.estado === "1" || item.estado === true;
     const nuevoEstado = isActivo ? "Inactivo" : "Activo";
-    const confirmed = await notify.confirmAction(
-      isActivo ? "¿Inactivar proveedor?" : "¿Activar proveedor?",
-      isActivo
-        ? `¿Estás seguro de que deseas inactivar a "${item.nombre}"? No estará disponible para nuevas compras hasta que sea activado nuevamente.`
-        : `¿Deseas activar nuevamente a "${item.nombre}"? Volverá a estar disponible para nuevas compras.`,
-      isActivo ? "Sí, inactivar" : "Sí, activar"
-    );
-    if (!confirmed) return false;
+    actionLockRef.current.add(key);
     try {
-      await proveedoresService.toggleEstadoProveedor(id, nuevoEstado);
+      const confirmed = await notify.confirmAction(
+        isActivo ? "¿Inactivar proveedor?" : "¿Activar proveedor?",
+        isActivo
+          ? `¿Estás seguro de que deseas inactivar a "${item.nombre}"? No estará disponible para nuevas compras hasta que sea activado nuevamente.`
+          : `¿Deseas activar nuevamente a "${item.nombre}"? Volverá a estar disponible para nuevas compras.`,
+        isActivo ? "Sí, inactivar" : "Sí, activar"
+      );
+      if (!confirmed) return false;
+      setProcesandoId(id);
+      const updated = await proveedoresService.toggleEstadoProveedor(id, nuevoEstado);
+      setProveedores((prev) =>
+        prev.map((p) =>
+          String(p.idProveedor || p.id) === String(id)
+            ? { ...p, ...(updated && typeof updated === "object" ? updated : {}), estado: updated?.estado || nuevoEstado }
+            : p
+        )
+      );
       await fetchProveedores();
       notify.success(
         nuevoEstado === "Activo" ? "Proveedor activado" : "Proveedor inactivado",
@@ -228,10 +258,15 @@ export function useProveedores() {
     } catch (err) {
       notify.error("Error al cambiar estado", err.message || "No se pudo actualizar el estado del proveedor");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
+      setProcesandoId((cur) => (String(cur) === String(id) ? null : cur));
     }
   };
 
   const deleteProveedor = async (id, nombre, item = null) => {
+    const key = `delete:${id}`;
+    if (actionLockRef.current.has(key)) return false;
     if (item?.tieneCompras || (item?.comprasCount && item.comprasCount > 0)) {
       notify.error(
         "Proveedor con compras",
@@ -240,12 +275,14 @@ export function useProveedores() {
       return false;
     }
 
-    const confirmed = await notify.confirmDelete(
-      "¿Mover a la papelera?",
-      `¿Deseas enviar a "${nombre}" a la papelera (inactivar)?`
-    );
-    if (!confirmed) return false;
+    actionLockRef.current.add(key);
     try {
+      const confirmed = await notify.confirmDelete(
+        "¿Mover a la papelera?",
+        `¿Deseas enviar a "${nombre}" a la papelera (inactivar)?`
+      );
+      if (!confirmed) return false;
+      setProcesandoId(id);
       await proveedoresService.deleteProveedor(id);
       notify.success("Proveedor inactivado", `"${nombre}" fue movido a la papelera.`);
       await fetchProveedores();
@@ -253,12 +290,19 @@ export function useProveedores() {
     } catch (err) {
       notify.error("Error al inactivar", err.response?.data?.mensaje || err.message || "No se pudo inactivar el proveedor");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
+      setProcesandoId((cur) => (String(cur) === String(id) ? null : cur));
     }
   };
 
   const restoreProveedor = async (item) => {
     const id = item.id || item.idProveedor;
     const nombre = item.nombre;
+    const key = `restore:${id}`;
+    if (actionLockRef.current.has(key)) return false;
+    actionLockRef.current.add(key);
+    setProcesandoId(id);
     try {
       await proveedoresService.restoreProveedor(id);
       notify.success("Proveedor restaurado", `"${nombre}" volvió a estar activo.`);
@@ -274,10 +318,15 @@ export function useProveedores() {
         notify.error("Error al restaurar", innerErr.message || "No se pudo restaurar el proveedor");
         return false;
       }
+    } finally {
+      actionLockRef.current.delete(key);
+      setProcesandoId((cur) => (String(cur) === String(id) ? null : cur));
     }
   };
 
   const deleteDefinitivoProveedor = async (id, nombre, item = null) => {
+    const key = `deletePerm:${id}`;
+    if (actionLockRef.current.has(key)) return false;
     if (item?.tieneCompras || (item?.comprasCount && item.comprasCount > 0)) {
       notify.error(
         "Proveedor con compras",
@@ -286,13 +335,14 @@ export function useProveedores() {
       return false;
     }
 
-    const confirmed = await notify.confirmDelete(
-      "¿Eliminar definitivamente?",
-      `Esta acción eliminará permanentemente al proveedor "${nombre}" de la base de datos y no se podrá recuperar.`
-    );
-    if (!confirmed) return false;
-
+    actionLockRef.current.add(key);
     try {
+      const confirmed = await notify.confirmDelete(
+        "¿Eliminar definitivamente?",
+        `Esta acción eliminará permanentemente al proveedor "${nombre}" de la base de datos y no se podrá recuperar.`
+      );
+      if (!confirmed) return false;
+      setProcesandoId(id);
       await proveedoresService.deletePermanenteProveedor(id);
       notify.success("Eliminado permanente", `El proveedor "${nombre}" fue eliminado por completo.`);
       await fetchProveedores();
@@ -300,6 +350,9 @@ export function useProveedores() {
     } catch (err) {
       notify.error("Error al eliminar", err.response?.data?.mensaje || err.message || "No se pudo eliminar permanentemente");
       return false;
+    } finally {
+      actionLockRef.current.delete(key);
+      setProcesandoId((cur) => (String(cur) === String(id) ? null : cur));
     }
   };
 
@@ -329,6 +382,7 @@ export function useProveedores() {
     papeleraProveedores,
     filteredProveedores,
     loading,
+    procesandoId,
     searchTerm,
     setSearchTerm,
     filterEstado,

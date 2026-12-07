@@ -1,13 +1,30 @@
-import { useState, useEffect } from "react";
-import { X, Building, User, AlertCircle, Lock } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { X, Building, User, AlertCircle, Lock, Loader2 } from "lucide-react";
 import { validateEmail } from "@/shared/utils/validationUtils";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
 const TIPOS_PROVEEDOR = [
   { id: 1, nombre: "Mayorista" },
   { id: 2, nombre: "Distribuidor" },
-  { id: 3, nombre: "Fabricante" }
+  { id: 3, nombre: "Fabricante" },
+  { id: 4, nombre: "Proveedor" }
 ];
+
+function resolveTipoProveedorOption(proveedor) {
+  if (!proveedor) return TIPOS_PROVEEDOR[0];
+  const rawLabel = Array.isArray(proveedor.clasificacion) && proveedor.clasificacion.length > 0
+    ? proveedor.clasificacion[0]
+    : (Array.isArray(proveedor.tiposProveedor) && proveedor.tiposProveedor.length > 0
+      ? proveedor.tiposProveedor[0]
+      : (proveedor.tipoProveedor || proveedor.tipoProveedorNombre || ""));
+  const low = String(rawLabel).toLowerCase();
+  if (low.includes("distrib")) return TIPOS_PROVEEDOR[1];
+  if (low.includes("fabri")) return TIPOS_PROVEEDOR[2];
+  if (low.includes("prov")) return TIPOS_PROVEEDOR[3];
+  if (low.includes("mayo")) return TIPOS_PROVEEDOR[0];
+  const byId = TIPOS_PROVEEDOR.find((t) => t.id === Number(proveedor.idTipoProveedor));
+  return byId || TIPOS_PROVEEDOR[0];
+}
 
 const getInputCls = (hasError) =>
   `w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:border-transparent transition-colors text-base dark:bg-gray-800 dark:text-gray-100 ${
@@ -45,30 +62,31 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
+    submittingRef.current = false;
+    setSubmitting(false);
     if (proveedor) {
       const isJuridica =
         proveedor.tipoPersona === "Jurídica" ||
         proveedor.idTipoDocumento === 3 ||
         (proveedor.tipoDocumento && String(proveedor.tipoDocumento).toUpperCase() === "NIT");
 
-      let parsedTipoProv = Number(proveedor.idTipoProveedor);
-      if (!parsedTipoProv || isNaN(parsedTipoProv)) {
-        if (proveedor.tipoProveedor === "Distribuidor") parsedTipoProv = 2;
-        else if (proveedor.tipoProveedor === "Fabricante") parsedTipoProv = 3;
-        else parsedTipoProv = 1;
-      }
+      const tipoOpt = resolveTipoProveedorOption(proveedor);
 
       // Sanitizar documento y teléfono eliminando caracteres no numéricos
       const rawDoc = proveedor.nit || proveedor.numeroDocumento || "";
       const cleanNit = String(rawDoc).replace(/\D/g, "");
       const cleanTel = String(proveedor.telefono || "").replace(/\D/g, "");
+      const isAct = proveedor.estado === "Activo" || proveedor.estado === 1 || proveedor.estado === "1" || proveedor.estado === true;
 
       setForm({
         tipoPersona: isJuridica ? "Jurídica" : "Natural",
-        idTipoProveedor: parsedTipoProv,
-        tipoProveedor: proveedor.tipoProveedor || (parsedTipoProv === 2 ? "Distribuidor" : parsedTipoProv === 3 ? "Fabricante" : "Mayorista"),
+        idTipoProveedor: tipoOpt.id,
+        tipoProveedor: tipoOpt.nombre,
+        tiposProveedor: [tipoOpt.nombre],
         idTipoDocumento: proveedor.idTipoDocumento || (isJuridica ? 3 : 1),
         nombre: proveedor.nombre || "",
         nit: cleanNit,
@@ -76,13 +94,14 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
         email: proveedor.email || proveedor.correo || "",
         telefono: cleanTel,
         direccion: proveedor.direccion || "",
-        estado: proveedor.estado || "Activo",
+        estado: isAct ? "Activo" : "Inactivo",
       });
     } else {
       setForm({
         tipoPersona: "Jurídica",
         idTipoProveedor: 1,
         tipoProveedor: "Mayorista",
+        tiposProveedor: ["Mayorista"],
         idTipoDocumento: 3,
         nombre: "",
         nit: "",
@@ -253,8 +272,10 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
 
   // ── Submit ─────────────────────────────────────────────────────────────────
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current || submitting) return;
+
     setSubmitted(true);
     setTouched({
       nombre: true,
@@ -269,18 +290,31 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
 
     if (Object.keys(errs).length > 0) return;
 
-    // Sanitizar antes de guardar
     const cleanDoc = String(form.nit || "").replace(/\D/g, "");
     const cleanTel = String(form.telefono || "").replace(/\D/g, "");
+    const tpOpt = TIPOS_PROVEEDOR.find((t) => t.id === Number(form.idTipoProveedor)) || TIPOS_PROVEEDOR[0];
 
-    onSave({
-      ...form,
-      nit: cleanDoc,
-      numeroDocumento: cleanDoc,
-      telefono: cleanTel,
-      nombreContacto: form.contacto,
-      correo: form.email,
-    });
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await Promise.resolve(
+        onSave({
+          ...form,
+          idTipoProveedor: tpOpt.id,
+          tipoProveedor: tpOpt.nombre,
+          tiposProveedor: [tpOpt.nombre],
+          clasificacion: [tpOpt.nombre],
+          nit: cleanDoc,
+          numeroDocumento: cleanDoc,
+          telefono: cleanTel,
+          nombreContacto: form.contacto,
+          correo: form.email,
+        })
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -444,11 +478,12 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
                 value={form.idTipoProveedor}
                 onChange={(e) => {
                   const val = Number(e.target.value);
-                  const tpObj = TIPOS_PROVEEDOR.find((t) => t.id === val);
+                  const tpObj = TIPOS_PROVEEDOR.find((t) => t.id === val) || TIPOS_PROVEEDOR[0];
                   const newForm = {
                     ...form,
                     idTipoProveedor: val,
-                    tipoProveedor: tpObj?.nombre || "Mayorista"
+                    tipoProveedor: tpObj.nombre,
+                    tiposProveedor: [tpObj.nombre]
                   };
                   setForm(newForm);
                   if (submitted) setErrors(validate(newForm));
@@ -567,15 +602,18 @@ export function ProveedorModal({ isOpen, onClose, onSave, proveedor = null, prov
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors cursor-pointer"
+              disabled={submitting}
+              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-medium text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-colors shadow-xs cursor-pointer"
+              disabled={submitting}
+              className="px-5 py-2 text-sm font-medium text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-colors shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-2"
             >
-              {isEditing ? "Guardar Cambios" : "Crear Proveedor"}
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{submitting ? "Guardando..." : isEditing ? "Guardar Cambios" : "Crear Proveedor"}</span>
             </button>
           </div>
         </form>

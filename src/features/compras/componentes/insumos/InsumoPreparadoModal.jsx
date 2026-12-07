@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { X, FlaskConical, AlertCircle, CheckCircle2 } from "lucide-react";
 import { FichaTecnicaInsumo } from "@/features/fichas-tecnicas/componentes/FichaTecnicaInsumo";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
@@ -31,6 +31,8 @@ export function InsumoPreparadoModal({
   const [fichaTecnica, setFichaTecnica] = useState(null);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -123,8 +125,9 @@ export function InsumoPreparadoModal({
     setErrors((prev) => ({ ...prev, [field]: err }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current || submitting) return;
     setTouched({ nombre: true, precio: true });
 
     const nombreErr = validateField("nombre", nombre);
@@ -190,28 +193,37 @@ export function InsumoPreparadoModal({
       return;
     }
 
-    onSave({
-      nombre: nombre.trim(),
-      descripcion: descripcion.trim(),
-      precio: Number(precio) || 0,
-      unidadMedida,
-      tipo: "Preparado",
-      estado,
-      fichaTecnica: {
-        ...ft,
-        procedimiento: ft.procedimiento.trim(),
-        tiempoPreparacion: Number(ft.tiempoPreparacion) || 1,
-        rendimiento: ft.rendimiento.trim(),
-        especificaciones: ft.especificaciones.trim(),
-        caracteristicas: ft.caracteristicas.trim(),
-        informacionNutricional: ft.informacionNutricional.trim(),
-        condicionesAlmacenamiento: ft.condicionesAlmacenamiento.trim(),
-        vidaUtil: ft.vidaUtil.trim(),
-        observaciones: (ft.observaciones || "").trim(),
-        detalles: ingredientes
-      },
-      ingredientes
-    });
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await Promise.resolve(
+        onSave({
+          nombre: nombre.trim(),
+          descripcion: descripcion.trim(),
+          precio: Number(precio) || 0,
+          unidadMedida,
+          tipo: "Preparado",
+          estado,
+          fichaTecnica: {
+            ...ft,
+            procedimiento: ft.procedimiento.trim(),
+            tiempoPreparacion: Number(ft.tiempoPreparacion) || 1,
+            rendimiento: ft.rendimiento.trim(),
+            especificaciones: ft.especificaciones.trim(),
+            caracteristicas: ft.caracteristicas.trim(),
+            informacionNutricional: ft.informacionNutricional.trim(),
+            condicionesAlmacenamiento: ft.condicionesAlmacenamiento.trim(),
+            vidaUtil: ft.vidaUtil.trim(),
+            observaciones: (ft.observaciones || "").trim(),
+            detalles: ingredientes
+          },
+          ingredientes
+        })
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -405,16 +417,18 @@ export function InsumoPreparadoModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors cursor-pointer"
+              disabled={submitting}
+              className="px-5 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 text-sm font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center gap-2"
+              disabled={submitting}
+              className="px-6 py-2.5 text-sm font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <FlaskConical className="w-4 h-4" />
-              <span>{isEditing ? "Guardar Cambios" : "Crear Insumo Preparado"}</span>
+              <span>{submitting ? "Guardando..." : isEditing ? "Guardar Cambios" : "Crear Insumo Preparado"}</span>
             </button>
           </div>
         </form>
