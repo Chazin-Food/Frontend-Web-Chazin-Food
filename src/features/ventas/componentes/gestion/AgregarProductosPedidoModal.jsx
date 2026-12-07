@@ -16,7 +16,8 @@ import {
   FileText,
   Receipt,
   Clock,
-  ChevronLeft
+  ChevronLeft,
+  Check
 } from "lucide-react";
 import { productosService } from "../../servicios/productosService";
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
@@ -27,6 +28,14 @@ import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
 import { SearchableSelect } from "@/shared/components/ui/SearchableSelect";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import { getDisplayProductVariants } from "@/shared/utils/productVariantUtils";
+
+const QUICK_KITCHEN_NOTES = ["Sin cebolla", "Salsas aparte", "Bien cocida", "Sin salsas"];
+
+function formatToppingLabel(name = "") {
+  const clean = String(name || "").trim();
+  if (!clean) return "Adición";
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
 
 function normalizeText(str = "") {
   return String(str || "")
@@ -433,6 +442,30 @@ export function AgregarProductosPedidoModal({
   const handleChangeObs = (itemKey, value) => {
     setSelectedItems((prev) =>
       prev.map((it) => (it.key === itemKey ? { ...it, observaciones: value.slice(0, 140) } : it))
+    );
+  };
+
+  const handleClearAdiciones = (itemKey) => {
+    setSelectedItems((prev) =>
+      prev.map((it) => (it.key === itemKey ? { ...it, adiciones: [] } : it))
+    );
+  };
+
+  const handleToggleQuickNote = (itemKey, tag) => {
+    setSelectedItems((prev) =>
+      prev.map((it) => {
+        if (it.key !== itemKey) return it;
+        const parts = String(it.observaciones || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const tagNorm = normalizeText(tag);
+        const existsIdx = parts.findIndex((p) => normalizeText(p) === tagNorm);
+        const nextParts = existsIdx >= 0
+          ? parts.filter((_, idx) => idx !== existsIdx)
+          : [...parts, tag];
+        return { ...it, observaciones: nextParts.join(", ").slice(0, 140) };
+      })
     );
   };
 
@@ -1043,47 +1076,62 @@ export function AgregarProductosPedidoModal({
                         </span>
                       </button>
 
-                      {/* Panel expandido de Toppings y Nota */}
+                      {/* Panel expandido de Toppings y Nota (Diseño UX/UI estructurado) */}
                       {isExpanded && (
-                        <div className="pt-2.5 border-t border-gray-100 dark:border-gray-800 space-y-2.5 animate-in fade-in duration-150">
+                        <div className="pt-3 border-t border-gray-100 dark:border-gray-800 space-y-3 animate-in fade-in duration-150">
                           {adicionesCatalogo.length > 0 && (
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                  Adiciones / Toppings
-                                </span>
-                                {it.adiciones.length > 0 && (
-                                  <span className="text-[10px] font-bold text-[#bf3742] dark:text-rose-300">
-                                    {it.adiciones.length} seleccionadas
+                            <div className="rounded-2xl bg-gray-50/80 dark:bg-gray-800/50 border border-gray-200/80 dark:border-gray-700/80 p-3 space-y-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5">
+                                  <Sparkles className="w-3.5 h-3.5 text-[#d2414c]" />
+                                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-800 dark:text-gray-200">
+                                    Adiciones / Toppings
                                   </span>
-                                )}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {it.adiciones.length > 0 && (
+                                    <>
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 tabular-nums">
+                                        {it.adiciones.length} · +${addsSum.toLocaleString("es-CO")}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleClearAdiciones(it.key)}
+                                        className="text-[10.5px] font-bold text-gray-400 hover:text-[#d2414c] transition cursor-pointer"
+                                      >
+                                        Quitar
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
                               </div>
 
-                              {adicionesCatalogo.length > 6 && (
+                              {adicionesCatalogo.length > 5 && (
                                 <div className="relative">
-                                  <Search className="w-3 h-3 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                  <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                   <input
                                     type="text"
                                     value={toppingSearch}
                                     onChange={(e) => setToppingSearch(e.target.value)}
-                                    placeholder="Filtrar toppings..."
-                                    className="w-full pl-7 pr-7 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[11px] text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
+                                    placeholder="Buscar topping o adición..."
+                                    className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/15 transition"
                                   />
                                   {toppingSearch && (
                                     <button
                                       type="button"
                                       onClick={() => setToppingSearch("")}
-                                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
+                                      aria-label="Limpiar búsqueda de toppings"
+                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
                                     >
-                                      <X className="w-3 h-3" />
+                                      <X className="w-3.5 h-3.5" />
                                     </button>
                                   )}
                                 </div>
                               )}
 
-                              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto custom-modal-scrollbar pr-0.5">
+                              <div className="space-y-1.5 max-h-56 overflow-y-auto custom-modal-scrollbar pr-1">
                                 {filteredToppings.length === 0 ? (
-                                  <p className="text-[11px] text-gray-400 py-2">
+                                  <p className="text-xs text-gray-400 text-center py-4 bg-white/70 dark:bg-gray-900/50 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
                                     Sin toppings que coincidan con &ldquo;{toppingSearch}&rdquo;.
                                   </p>
                                 ) : (
@@ -1096,54 +1144,104 @@ export function AgregarProductosPedidoModal({
                                       ad.agotado ||
                                       (ad.controlarStock !== false && ad.stock !== undefined && Number(ad.stock) <= 0)
                                     );
+                                    const unitPrice = Number(ad.precio || 0);
+                                    const displayName = formatToppingLabel(ad.nombre);
+
                                     return (
                                       <div
                                         key={adId}
-                                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition ${
+                                        className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border transition ${
                                           isAdSoldOut && !active
-                                            ? "bg-gray-100/80 dark:bg-gray-800/50 text-gray-400 border-gray-200 dark:border-gray-700 opacity-65"
+                                            ? "bg-gray-100/70 dark:bg-gray-800/40 border-gray-200/80 dark:border-gray-700/70 opacity-60"
                                             : active
-                                              ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
-                                              : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] hover:bg-[#fff7f7]/60 dark:hover:bg-rose-950/20"
+                                              ? "bg-[#fff7f7] dark:bg-rose-950/30 border-[#d2414c]/70 dark:border-rose-700 shadow-2xs"
+                                              : "bg-white dark:bg-gray-900/80 border-gray-200/80 dark:border-gray-700/80 hover:border-[#fbdce0] dark:hover:border-rose-800/70"
                                         }`}
                                       >
                                         <button
                                           type="button"
                                           disabled={isAdSoldOut && !active}
                                           onClick={() => handleToggleAdicion(it.key, ad)}
-                                          className={isAdSoldOut && !active ? "cursor-not-allowed text-left flex items-center gap-1.5" : "cursor-pointer text-left"}
+                                          className={`flex items-center gap-2.5 min-w-0 flex-1 text-left ${
+                                            isAdSoldOut && !active ? "cursor-not-allowed" : "cursor-pointer"
+                                          }`}
                                         >
-                                          <span>
-                                            {active ? "✓ " : isAdSoldOut ? "" : "+ "}
-                                            {ad.nombre} (+${Number(ad.precio || 0).toLocaleString("es-CO")})
+                                          <span
+                                            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition ${
+                                              active
+                                                ? "bg-[#d2414c] border-[#d2414c] text-white"
+                                                : isAdSoldOut
+                                                  ? "bg-gray-200 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-400"
+                                                  : "bg-gray-50 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-400"
+                                            }`}
+                                          >
+                                            {active ? <Check className="w-3 h-3 stroke-[3]" /> : <Plus className="w-3 h-3" />}
                                           </span>
-                                          {isAdSoldOut && !active && (
-                                            <span className="px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[9px] font-black uppercase">
+                                          <div className="min-w-0 flex-1">
+                                            <span
+                                              className={`block text-xs font-bold leading-snug truncate ${
+                                                isAdSoldOut && !active
+                                                  ? "text-gray-500 dark:text-gray-400 line-through"
+                                                  : active
+                                                    ? "text-[#9f1d28] dark:text-rose-200"
+                                                    : "text-gray-800 dark:text-gray-100"
+                                              }`}
+                                              title={displayName}
+                                            >
+                                              {displayName}
+                                            </span>
+                                          </div>
+                                        </button>
+
+                                        <div className="flex items-center gap-2 shrink-0">
+                                          <span
+                                            className={`text-xs font-extrabold tabular-nums ${
+                                              isAdSoldOut && !active
+                                                ? "text-gray-400"
+                                                : active
+                                                  ? "text-[#d2414c] dark:text-rose-300"
+                                                  : "text-gray-700 dark:text-gray-300"
+                                            }`}
+                                          >
+                                            +${(active ? unitPrice * adQty : unitPrice).toLocaleString("es-CO")}
+                                          </span>
+
+                                          {isAdSoldOut && !active ? (
+                                            <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[9.5px] font-black uppercase">
                                               Agotado
                                             </span>
+                                          ) : active ? (
+                                            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-white dark:bg-gray-900 border border-[#fbdce0] dark:border-rose-800/70">
+                                              <button
+                                                type="button"
+                                                onClick={() => handleChangeAdicionQty(it.key, ad, -1)}
+                                                aria-label={`Quitar una porción de ${displayName}`}
+                                                className="w-5 h-5 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[#bf3742] dark:text-rose-300 flex items-center justify-center cursor-pointer transition"
+                                              >
+                                                <Minus className="w-3 h-3" />
+                                              </button>
+                                              <span className="min-w-[18px] text-center text-[11px] font-black text-gray-900 dark:text-white tabular-nums">
+                                                {adQty}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleChangeAdicionQty(it.key, ad, 1)}
+                                                aria-label={`Agregar otra porción de ${displayName}`}
+                                                className="w-5 h-5 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[#bf3742] dark:text-rose-300 flex items-center justify-center cursor-pointer transition"
+                                              >
+                                                <Plus className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() => handleToggleAdicion(it.key, ad)}
+                                              className="px-2 py-1 rounded-lg bg-[#feeff0] hover:bg-[#d2414c] text-[#bf3742] hover:text-white dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-[#d2414c] text-[10.5px] font-bold transition cursor-pointer"
+                                            >
+                                              Añadir
+                                            </button>
                                           )}
-                                        </button>
-                                        {active && (
-                                          <div className="inline-flex items-center gap-0.5 ml-1 pl-1.5 border-l border-white/30">
-                                            <button
-                                              type="button"
-                                              onClick={() => handleChangeAdicionQty(it.key, ad, -1)}
-                                              className="w-4 h-4 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
-                                              title="Menos"
-                                            >
-                                              -
-                                            </button>
-                                            <span className="px-1 text-[10px] font-bold tabular-nums">{adQty}</span>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleChangeAdicionQty(it.key, ad, 1)}
-                                              className="w-4 h-4 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
-                                              title="Más"
-                                            >
-                                              +
-                                            </button>
-                                          </div>
-                                        )}
+                                        </div>
                                       </div>
                                     );
                                   })
@@ -1152,18 +1250,57 @@ export function AgregarProductosPedidoModal({
                             </div>
                           )}
 
-                          <div className="space-y-1">
-                            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                              <span>Nota para cocina</span>
-                              <span className="tabular-nums font-medium">{(it.observaciones || "").length}/140</span>
+                          {/* Nota para cocina con etiquetas rápidas */}
+                          <div className="rounded-2xl bg-gray-50/80 dark:bg-gray-800/50 border border-gray-200/80 dark:border-gray-700/80 p-3 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-gray-700 dark:text-gray-200">
+                                <FileText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                                Nota para cocina
+                              </span>
+                              <span className="text-[10.5px] text-gray-400 tabular-nums font-semibold">
+                                {(it.observaciones || "").length}/140
+                              </span>
                             </div>
-                            <input
-                              type="text"
-                              value={it.observaciones}
-                              onChange={(e) => handleChangeObs(it.key, e.target.value)}
-                              placeholder="Ej. Sin cebolla, salsas aparte, bien cocida..."
-                              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
-                            />
+                            <div className="flex flex-wrap gap-1.5">
+                              {QUICK_KITCHEN_NOTES.map((tag) => {
+                                const hasTag = String(it.observaciones || "")
+                                  .split(",")
+                                  .some((p) => normalizeText(p) === normalizeText(tag));
+                                return (
+                                  <button
+                                    key={tag}
+                                    type="button"
+                                    onClick={() => handleToggleQuickNote(it.key, tag)}
+                                    className={`px-2 py-0.5 rounded-lg text-[10.5px] font-semibold border transition cursor-pointer ${
+                                      hasTag
+                                        ? "bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700"
+                                        : "bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-amber-300"
+                                    }`}
+                                  >
+                                    {hasTag ? `✓ ${tag}` : `+ ${tag}`}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="relative">
+                              <input
+                                type="text"
+                                value={it.observaciones}
+                                onChange={(e) => handleChangeObs(it.key, e.target.value)}
+                                placeholder="Escribe una indicación opcional (ej. sin tomate, término medio)..."
+                                className="w-full px-3 py-2 pr-8 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/15 transition"
+                              />
+                              {it.observaciones && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleChangeObs(it.key, "")}
+                                  aria-label="Borrar nota"
+                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       )}
@@ -1196,7 +1333,16 @@ export function AgregarProductosPedidoModal({
                 <div className="mt-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-1.5">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
                   <span>
-                    El valor adicional (<strong>${addedNetTotal.toLocaleString("es-CO")} COP</strong>) quedará registrado como saldo adicional por cancelar.
+                    {allowWompiPay ? (
+                      <>
+                        Al confirmar se abrirá la pasarela de pago segura por el valor adicional de{" "}
+                        <strong>${addedNetTotal.toLocaleString("es-CO")} COP</strong>.
+                      </>
+                    ) : (
+                      <>
+                        El valor adicional (<strong>${addedNetTotal.toLocaleString("es-CO")} COP</strong>) quedará registrado como saldo adicional por cancelar.
+                      </>
+                    )}
                   </span>
                 </div>
               )}
@@ -1229,42 +1375,37 @@ export function AgregarProductosPedidoModal({
             >
               Cancelar
             </button>
-            <button
-              type="button"
-              disabled={submitting || selectedItems.length === 0}
-              onClick={() => handleConfirm(false)}
-              className={`px-4 py-2 rounded-xl disabled:opacity-50 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
-                allowWompiPay && isAlreadyPaid && addedNetTotal > 0
-                  ? "bg-[#fff7f7] hover:bg-[#feeff0] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800"
-                  : "bg-[#d2414c] hover:bg-[#bf3742] text-white shadow-xs"
-              }`}
-            >
-              {submitting ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4" />
-              )}
-              <span>
-                {submitting
-                  ? "Procesando..."
-                  : allowWompiPay && isAlreadyPaid && addedNetTotal > 0
-                  ? "Agregar (pagar después)"
-                  : "Agregar al pedido"}
-              </span>
-            </button>
-            {allowWompiPay && isAlreadyPaid && addedNetTotal > 0 && (
+            {allowWompiPay && isAlreadyPaid && addedNetTotal > 0 ? (
               <button
                 type="button"
-                disabled={submitting}
+                disabled={submitting || selectedItems.length === 0}
                 onClick={() => handleConfirm(true)}
-                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs transition cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-50 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition cursor-pointer"
               >
                 {submitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <CreditCard className="w-4 h-4" />
                 )}
-                <span>Agregar y Pagar (${addedNetTotal.toLocaleString("es-CO")})</span>
+                <span>
+                  {submitting
+                    ? "Procesando..."
+                    : `Agregar y Pagar ($${addedNetTotal.toLocaleString("es-CO")})`}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={submitting || selectedItems.length === 0}
+                onClick={() => handleConfirm(false)}
+                className="px-5 py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-50 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs transition cursor-pointer"
+              >
+                {submitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" />
+                )}
+                <span>{submitting ? "Procesando..." : "Agregar al pedido"}</span>
               </button>
             )}
           </div>
