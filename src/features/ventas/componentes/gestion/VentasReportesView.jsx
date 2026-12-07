@@ -223,12 +223,11 @@ export function VentasReportesView({
   ventas = [],
   devoluciones = [],
   selectedPeriod = "personalizado",
-  filterFecha,
   filterFechaInicio,
   filterFechaFin,
-  onFilterFechaChange,
   onFilterFechaInicioChange,
   onFilterFechaFinChange,
+  onFilterDateRangeChange,
   onClearDateFilters,
   loading = false
 }) {
@@ -252,34 +251,17 @@ export function VentasReportesView({
   const todayISO = getColombiaDateISO();
   const yesterdayISO = useMemo(() => getYesterdayColombiaISO(), [todayISO]);
 
-  // Fechas específicas sincronizadas con el padre/backend (con fallback local si se monta aislado)
+  // Rango de fechas (Inicio / Fin) sincronizado con el padre/backend (con fallback local si se monta aislado)
   const isDateControlled =
-    typeof onFilterFechaChange === "function" ||
     typeof onFilterFechaInicioChange === "function" ||
-    typeof onFilterFechaFinChange === "function";
+    typeof onFilterFechaFinChange === "function" ||
+    typeof onFilterDateRangeChange === "function";
 
-  const [localFechaUnica, setLocalFechaUnica] = useState("");
   const [localFechaInicio, setLocalFechaInicio] = useState("");
   const [localFechaFin, setLocalFechaFin] = useState("");
 
-  const fechaUnica = isDateControlled ? (filterFecha || "") : localFechaUnica;
   const fechaInicio = isDateControlled ? (filterFechaInicio || "") : localFechaInicio;
   const fechaFin = isDateControlled ? (filterFechaFin || "") : localFechaFin;
-
-  const setFechaUnica = useCallback(
-    (v) => {
-      if (isDateControlled) {
-        onFilterFechaChange?.(v);
-      } else {
-        setLocalFechaUnica(v);
-        if (v) {
-          setLocalFechaInicio("");
-          setLocalFechaFin("");
-        }
-      }
-    },
-    [isDateControlled, onFilterFechaChange]
-  );
 
   const setFechaInicio = useCallback(
     (v) => {
@@ -287,7 +269,6 @@ export function VentasReportesView({
         onFilterFechaInicioChange?.(v);
       } else {
         setLocalFechaInicio(v);
-        if (v) setLocalFechaUnica("");
       }
     },
     [isDateControlled, onFilterFechaInicioChange]
@@ -299,24 +280,39 @@ export function VentasReportesView({
         onFilterFechaFinChange?.(v);
       } else {
         setLocalFechaFin(v);
-        if (v) setLocalFechaUnica("");
       }
     },
     [isDateControlled, onFilterFechaFinChange]
+  );
+
+  const setDateRange = useCallback(
+    (inicio, fin) => {
+      if (isDateControlled) {
+        if (typeof onFilterDateRangeChange === "function") {
+          onFilterDateRangeChange(inicio, fin);
+        } else {
+          onFilterFechaInicioChange?.(inicio);
+          onFilterFechaFinChange?.(fin);
+        }
+      } else {
+        setLocalFechaInicio(inicio);
+        setLocalFechaFin(fin);
+      }
+    },
+    [isDateControlled, onFilterDateRangeChange, onFilterFechaInicioChange, onFilterFechaFinChange]
   );
 
   const clearDates = useCallback(() => {
     if (isDateControlled && typeof onClearDateFilters === "function") {
       onClearDateFilters();
     } else {
-      setFechaUnica("");
       setFechaInicio("");
       setFechaFin("");
     }
-  }, [isDateControlled, onClearDateFilters, setFechaUnica, setFechaInicio, setFechaFin]);
+  }, [isDateControlled, onClearDateFilters, setFechaInicio, setFechaFin]);
 
-  const effectiveFechaInicio = fechaUnica || fechaInicio;
-  const effectiveFechaFin = fechaUnica || fechaFin;
+  const effectiveFechaInicio = fechaInicio;
+  const effectiveFechaFin = fechaFin;
   const hasCustomDates = Boolean(effectiveFechaInicio || effectiveFechaFin);
 
   const [origen, setOrigen] = useState("Todos");
@@ -332,7 +328,6 @@ export function VentasReportesView({
   // En modo no controlado, limpiar el rango interno al cambiar el período global
   useEffect(() => {
     if (!isDateControlled) {
-      setLocalFechaUnica("");
       setLocalFechaInicio("");
       setLocalFechaFin("");
     }
@@ -352,12 +347,11 @@ export function VentasReportesView({
     () =>
       buildReportPeriodLabel({
         selectedPeriod,
-        fechaUnica,
         fechaInicio,
         fechaFin,
         periodLabels: PERIOD_LABELS
       }),
-    [selectedPeriod, fechaUnica, fechaInicio, fechaFin]
+    [selectedPeriod, fechaInicio, fechaFin]
   );
 
   const productosDisponibles = useMemo(
@@ -483,13 +477,7 @@ export function VentasReportesView({
 
   const activeFilterChips = useMemo(() => {
     const chips = [];
-    if (fechaUnica) {
-      chips.push({
-        key: "fechas",
-        label: `Día específico: ${formatIsoDateShort(fechaUnica)}`,
-        clear: clearDates
-      });
-    } else if (fechaInicio || fechaFin) {
+    if (fechaInicio || fechaFin) {
       chips.push({
         key: "fechas",
         label: `Rango: ${fechaInicio ? formatIsoDateShort(fechaInicio) : "Inicio"} → ${fechaFin ? formatIsoDateShort(fechaFin) : "Hoy"}`,
@@ -560,7 +548,6 @@ export function VentasReportesView({
     }
     return chips;
   }, [
-    fechaUnica,
     fechaInicio,
     fechaFin,
     clearDates,
@@ -626,7 +613,6 @@ export function VentasReportesView({
   const handleExportExcel = async () => {
     const periodSubtitle = activePeriodLabel;
     const dateSuffix = buildReportFileDateSuffix({
-      fechaUnica,
       fechaInicio,
       fechaFin,
       fallbackIso: getColombiaDateISO()
@@ -1322,19 +1308,19 @@ export function VentasReportesView({
 
         {filtersOpen && (
           <div className="p-4 space-y-3.5">
-            {/* Filtro dedicado por fechas específicas (sincronizado con backend) */}
+            {/* Filtro dedicado por rango de fechas (sincronizado con backend) */}
             <div className="p-3 rounded-xl bg-white dark:bg-gray-900/80 border border-gray-200/80 dark:border-gray-700/80 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-100">
                   <Calendar className="w-3.5 h-3.5 text-[#d2414c]" />
-                  <span>Consulta por Fecha Específica o Rango de Fechas</span>
+                  <span>Consulta por Rango de Fechas</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setFechaUnica(todayISO)}
+                    onClick={() => setDateRange(todayISO, todayISO)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
-                      fechaUnica === todayISO
+                      fechaInicio === todayISO && fechaFin === todayISO
                         ? "bg-[#d2414c] text-white border-[#d2414c]"
                         : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#d2414c]/60 hover:text-[#d2414c]"
                     }`}
@@ -1343,9 +1329,9 @@ export function VentasReportesView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFechaUnica(yesterdayISO)}
+                    onClick={() => setDateRange(yesterdayISO, yesterdayISO)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
-                      fechaUnica === yesterdayISO
+                      fechaInicio === yesterdayISO && fechaFin === yesterdayISO
                         ? "bg-[#d2414c] text-white border-[#d2414c]"
                         : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#d2414c]/60 hover:text-[#d2414c]"
                     }`}
@@ -1364,32 +1350,17 @@ export function VentasReportesView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* Día específico */}
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
-                    Día específico (fecha exacta)
-                  </label>
-                  <input
-                    type="date"
-                    value={fechaUnica}
-                    max={todayISO}
-                    aria-label="Filtrar reporte por día específico"
-                    onChange={(e) => setFechaUnica(e.target.value)}
-                    className="w-full px-3 py-2 bg-gray-50/70 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
-                  />
-                </div>
-
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Fecha Desde */}
                 <div>
                   <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
-                    Fecha inicio (Desde)
+                    Fecha de inicio (Desde)
                   </label>
                   <input
                     type="date"
                     value={fechaInicio}
                     max={fechaFin || todayISO}
-                    aria-label="Fecha inicio del reporte"
+                    aria-label="Fecha de inicio del reporte"
                     onChange={(e) => setFechaInicio(e.target.value)}
                     className="w-full px-3 py-2 bg-gray-50/70 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
                   />
@@ -1398,14 +1369,14 @@ export function VentasReportesView({
                 {/* Fecha Hasta */}
                 <div>
                   <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
-                    Fecha fin (Hasta)
+                    Fecha de fin (Hasta)
                   </label>
                   <input
                     type="date"
                     value={fechaFin}
                     min={fechaInicio || undefined}
                     max={todayISO}
-                    aria-label="Fecha fin del reporte"
+                    aria-label="Fecha de fin del reporte"
                     onChange={(e) => setFechaFin(e.target.value)}
                     className="w-full px-3 py-2 bg-gray-50/70 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
                   />
@@ -1696,7 +1667,7 @@ export function VentasReportesView({
               No se registran movimientos financieros para {activePeriodLabel.toLowerCase()}
             </p>
             <p className="text-[11px] mt-0.5">
-              Prueba seleccionando otra fecha específica o ampliando el rango de consulta.
+              Prueba ampliando o ajustando el rango de fechas de consulta (Fecha de inicio y Fecha de fin).
             </p>
           </div>
         ) : (
@@ -1980,8 +1951,8 @@ export function VentasReportesView({
                     <td className="px-4 py-2.5 font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                       <button
                         type="button"
-                        onClick={() => setFechaUnica(f.fechaKey)}
-                        title="Filtrar solo esta fecha específica"
+                        onClick={() => setDateRange(f.fechaKey, f.fechaKey)}
+                        title="Filtrar este rango de fecha (inicio y fin)"
                         className="hover:text-[#d2414c] hover:underline transition-colors cursor-pointer"
                       >
                         {f.fechaCompleta || f.fecha}

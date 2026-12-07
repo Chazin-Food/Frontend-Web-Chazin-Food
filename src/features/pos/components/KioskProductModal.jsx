@@ -56,17 +56,33 @@ export default function KioskProductModal({
 
   const formatPrice = (val) => `$${Number(val || 0).toLocaleString("es-CO")}`;
 
+  const isAdicionUnavailable = (adicion) => {
+    if (!adicion) return true;
+    const isExpired = Boolean(adicion.vencido || adicion.motivoNoDisponible === "VENCIDO");
+    const isInactive = adicion.estado === 0 || adicion.estado === "0" || String(adicion.estado || "").toLowerCase() === "inactivo";
+    const noCtrl =
+      adicion.controlarStock === false ||
+      String(adicion.descripcion || "").includes("[SIN_CONTROL_STOCK]");
+    const rawStock = Number(adicion.stock ?? adicion.stockVigente ?? 0);
+    return isExpired || isInactive || Boolean(adicion.agotado) || (!noCtrl && rawStock <= 0);
+  };
+
   const toggleAdicion = (adicion) => {
+    const adId = adicion.id || adicion.idAdicion;
+    const alreadySelected = selectedAdiciones.some((a) => (a.id || a.idAdicion) === adId);
+    if (!alreadySelected && isAdicionUnavailable(adicion)) {
+      return;
+    }
     setSelectedAdiciones((prev) => {
-      const exists = prev.some((a) => (a.id || a.idAdicion) === (adicion.id || adicion.idAdicion));
+      const exists = prev.some((a) => (a.id || a.idAdicion) === adId);
       if (exists) {
-        return prev.filter((a) => (a.id || a.idAdicion) !== (adicion.id || adicion.idAdicion));
+        return prev.filter((a) => (a.id || a.idAdicion) !== adId);
       } else {
         return [
           ...prev,
           {
             ...adicion,
-            id: adicion.id || adicion.idAdicion,
+            id: adId,
             idAdicion: adicion.idAdicion || adicion.id,
             cantidad: 1,
             precio: Number(adicion.precio || adicion.precioAdicion || 0)
@@ -158,34 +174,48 @@ export default function KioskProductModal({
                     const adId = adicion.id || adicion.idAdicion;
                     const isSelected = selectedAdiciones.some((a) => (a.id || a.idAdicion) === adId);
                     const adPrice = Number(adicion.precio || adicion.precioAdicion || 0);
+                    const isExpired = Boolean(adicion.vencido || adicion.motivoNoDisponible === "VENCIDO");
+                    const isDisabled = !isSelected && isAdicionUnavailable(adicion);
 
                     return (
                       <button
                         key={adId}
                         type="button"
+                        disabled={isDisabled}
                         onClick={() => toggleAdicion(adicion)}
                         aria-pressed={isSelected}
-                        className={`min-h-[64px] p-3 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-97 ${
-                          isSelected
-                            ? "bg-red-50 border-[#bf3742] shadow-sm ring-2 ring-red-400/40"
-                            : "bg-white border-gray-200 hover:border-gray-300"
+                        className={`min-h-[64px] p-3 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition-all ${
+                          isDisabled
+                            ? "bg-gray-100 border-gray-200 opacity-55 cursor-not-allowed"
+                            : isSelected
+                              ? "bg-red-50 border-[#bf3742] shadow-sm ring-2 ring-red-400/40 cursor-pointer active:scale-97"
+                              : "bg-white border-gray-200 hover:border-gray-300 cursor-pointer active:scale-97"
                         }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
                           <div
-                            className={`w-7 h-7 rounded-xl border-2 flex items-center justify-center transition-colors ${
-                              isSelected
-                                ? "bg-[#bf3742] border-[#bf3742] text-white"
-                                : "border-gray-300 bg-white"
+                            className={`w-7 h-7 rounded-xl border-2 flex items-center justify-center transition-colors shrink-0 ${
+                              isDisabled
+                                ? "border-gray-300 bg-gray-200"
+                                : isSelected
+                                  ? "bg-[#bf3742] border-[#bf3742] text-white"
+                                  : "border-gray-300 bg-white"
                             }`}
                           >
                             {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
                           </div>
-                          <span className="text-sm sm:text-base font-black text-gray-900">
-                            {adicion.nombre}
-                          </span>
+                          <div className="min-w-0">
+                            <span className={`text-sm sm:text-base font-black block truncate ${isDisabled ? "text-gray-400 line-through" : "text-gray-900"}`}>
+                              {adicion.nombre}
+                            </span>
+                            {isDisabled && (
+                              <span className="inline-block mt-0.5 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                                {isExpired ? "Vencido" : "Agotado"}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <span className="text-sm font-extrabold text-[#bf3742] shrink-0">
+                        <span className={`text-sm font-extrabold shrink-0 ${isDisabled ? "text-gray-400" : "text-[#bf3742]"}`}>
                           +{formatPrice(adPrice)}
                         </span>
                       </button>

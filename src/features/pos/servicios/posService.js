@@ -6,8 +6,9 @@ export const posService = {
   },
 
   getProductos: async (params) => {
-    // params can include categoriaId
-    return await apiClient.get("/productos", { params });
+    // params can include categoriaId or refresh
+    const isRefresh = Boolean(params?.refresh);
+    return await apiClient.get("/productos", { params, ...(isRefresh ? { noCache: true } : {}) });
   },
 
   createVenta: async (data) => {

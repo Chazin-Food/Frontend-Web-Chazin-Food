@@ -548,8 +548,14 @@ export function ClienteLanding() {
       return;
     }
     const itemStock = Number(item.stock !== undefined ? item.stock : 0);
-    if (item.agotado || itemStock <= 0 || item.estado === "Inactivo" || item.estado === 0) {
-      warning("Producto agotado por el momento", `Lo sentimos, "${item.nombre}" está agotado en este momento y no está disponible.`);
+    const isItemExpired = Boolean(item.vencido || item.tieneInsumoVencido || item.motivoAgotado === "INSUMO_VENCIDO");
+    if (isItemExpired || item.agotado || itemStock <= 0 || item.estado === "Inactivo" || item.estado === 0) {
+      warning(
+        isItemExpired ? "Insumo vencido — no disponible" : "Producto agotado por el momento",
+        isItemExpired
+          ? `Lo sentimos, "${item.nombre}" depende de un insumo vencido y no está disponible para la venta.`
+          : `Lo sentimos, "${item.nombre}" está agotado en este momento y no está disponible.`
+      );
       return;
     }
     const res = addToCart({
@@ -609,7 +615,7 @@ export function ClienteLanding() {
         categoriaProductosService.getCategorias(),
         productosService.getProductos(forceRefresh ? { refresh: "true" } : null),
         fichasTecnicasService.getFichas(),
-        adicionesService.getAdiciones(),
+        adicionesService.getAdiciones({ forceRefresh }),
         eventosService.getEventos()
       ]);
 
@@ -1447,12 +1453,15 @@ export function ClienteLanding() {
 
   const handleProductClick = async (producto, targetTab = "personalizar", selectedEvento = null) => {
     const prodStock = Number(producto?.stock !== undefined ? producto.stock : (producto?.stockActual !== undefined ? producto.stockActual : 0));
-    const isAgotado = Boolean(producto?.agotado || prodStock <= 0 || producto?.estado === "Inactivo" || producto?.estado === 0);
+    const isExpired = Boolean(producto?.vencido || producto?.tieneInsumoVencido || producto?.motivoAgotado === "INSUMO_VENCIDO");
+    const isAgotado = Boolean(isExpired || producto?.agotado || prodStock <= 0 || producto?.estado === "Inactivo" || producto?.estado === 0);
 
     if (isAgotado && targetTab !== "resenas") {
       warning(
-        "Producto agotado por el momento",
-        `Lo sentimos, "${producto.nombre}" se encuentra agotado en este momento y no está disponible para pedir.`
+        isExpired ? "Insumo vencido — no disponible" : "Producto agotado por el momento",
+        isExpired
+          ? `Lo sentimos, "${producto.nombre}" tiene insumos vencidos y no está disponible para pedir.`
+          : `Lo sentimos, "${producto.nombre}" se encuentra agotado en este momento y no está disponible para pedir.`
       );
       return;
     }
@@ -2711,7 +2720,8 @@ export function ClienteLanding() {
                     getLiveAvailableStock(producto, { variant: v, catalogProducts: activeProductos }).maxOrderable > 0
                 );
               const liveRemainingStock = liveCardMrp.maxOrderable;
-              const isStoreAgotado = Boolean(producto.agotado || prodStock <= 0 || producto.estado === "Inactivo" || producto.estado === 0);
+              const isStoreExpired = Boolean(producto.vencido || producto.tieneInsumoVencido || producto.motivoAgotado === "INSUMO_VENCIDO");
+              const isStoreAgotado = Boolean(isStoreExpired || producto.agotado || prodStock <= 0 || producto.estado === "Inactivo" || producto.estado === 0);
               const isCartExhausted = !isStoreAgotado && liveRemainingStock <= 0 && !hasAvailableVariant;
               const isAgotado = isStoreAgotado || isCartExhausted;
 
@@ -2805,7 +2815,9 @@ export function ClienteLanding() {
                         <span className="px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-[#1b1314]/95 text-[#c81d25] dark:text-[#ff8a92] font-bold text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5 text-center">
                           <Ban className="w-3.5 h-3.5 stroke-[2.2] shrink-0" />
                           <span>
-                            {isCartExhausted
+                            {isStoreExpired
+                              ? "Insumo vencido"
+                              : isCartExhausted
                               ? (liveCardMrp.limitingInsumo?.nombre
                                   ? "Insumo en tu carrito"
                                   : "Stock en tu carrito")
@@ -2904,21 +2916,22 @@ export function ClienteLanding() {
 
                       <button
                         type="button"
+                        disabled={isStoreAgotado}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleProductClick(producto, "personalizar");
                         }}
-                        aria-label={isAgotado ? `${producto.nombre} agotado por el momento` : `Agregar ${producto.nombre} al pedido`}
-                        className={`shrink-0 px-3 py-1.5 sm:px-3.5 sm:py-2 text-white rounded-full transition-all font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
+                        aria-label={isAgotado ? `${producto.nombre} no disponible` : `Agregar ${producto.nombre} al pedido`}
+                        className={`shrink-0 px-3 py-1.5 sm:px-3.5 sm:py-2 text-white rounded-full transition-all font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] ${
                           isAgotado
-                            ? "bg-gray-300 text-gray-500 dark:bg-white/10 dark:text-gray-500 shadow-none"
-                            : "bg-gradient-to-r from-[#d92330] to-[#b81822] hover:from-[#c41c28] hover:to-[#9e131b] shadow-[0_6px_16px_-4px_rgba(200,29,37,0.52)]"
+                            ? "bg-gray-300 text-gray-500 dark:bg-white/10 dark:text-gray-500 shadow-none cursor-not-allowed"
+                            : "bg-gradient-to-r from-[#d92330] to-[#b81822] hover:from-[#c41c28] hover:to-[#9e131b] shadow-[0_6px_16px_-4px_rgba(200,29,37,0.52)] cursor-pointer"
                         }`}
                       >
                         {isAgotado ? (
                           <>
                             <Ban className="w-3.5 h-3.5" />
-                            <span>Agotado</span>
+                            <span>{isStoreExpired ? "Vencido" : "Agotado"}</span>
                           </>
                         ) : (
                           <>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { posService } from "../servicios/posService";
-import { subscribeCatalogUpdates } from "@/shared/utils/secureStorage";
+import { subscribeCatalogUpdates, notifyCatalogUpdated } from "@/shared/utils/secureStorage";
 import { isVariantActive } from "@/shared/utils/productVariantUtils";
 import { getLineKitchenUnits, getOrderableStockLimit } from "@/shared/utils/stockLimitUtils";
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
@@ -839,8 +839,13 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
             is2x1Promo: is2x1,
             precioUnitario: Number(it.precio) || 0,
             subtotal: lineTotal,
-            idAdiciones: (it.adiciones || []).map((a) => a.idAdicion || a.id),
-            adiciones: it.adiciones || [],
+            adiciones: (it.adiciones || []).map((a) => ({
+              idAdicion: a.idAdicion || a.id || a.idInsumo,
+              id: a.idAdicion || a.id || a.idInsumo,
+              nombre: a.nombre,
+              precio: Number(a.precio || 0),
+              cantidad: Math.max(1, Math.floor(Number(a.cantidad || 1)))
+            })),
             observacion: it.observacion || "",
             ingredientesRemovidos: mergedRemoved,
             personalizaciones: it.personalizaciones || {},
@@ -860,6 +865,9 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
           : { codigoPedido: codigoPedidoGenerado, numeroVenta: codigoPedidoGenerado };
       cartRef.current = [];
       setCart([]);
+      // Refrescar inmediatamente el catálogo POS y notificar a otras pestañas para reflejar productos/adiciones agotados
+      notifyCatalogUpdated();
+      fetchCatalogPOS({ silent: true, forceRefresh: true }).catch(() => {});
       return enrichedRes;
     } catch (e) {
       console.error(e);
@@ -898,6 +906,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
     observacionOrden,
     setObservacionOrden,
     submitOrder,
+    refreshCatalog: fetchCatalogPOS,
     loading,
     error
   };

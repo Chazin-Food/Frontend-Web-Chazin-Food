@@ -110,12 +110,21 @@ function convertUnitsLocal(amount, fromUnit, toUnit, adObj = null) {
  */
 export function resolveAdicionMaxPortions(ad) {
   if (!ad) return 0;
-  if (ad.agotado || ad.estado === 0 || ad.estado === "Inactivo" || ad.estado === false) return 0;
+  if (
+    ad.vencido ||
+    ad.motivoNoDisponible === "VENCIDO" ||
+    ad.agotado ||
+    ad.estado === 0 ||
+    ad.estado === "Inactivo" ||
+    ad.estado === false
+  ) {
+    return 0;
+  }
 
   const noControl =
     ad.controlarStock === false ||
     String(ad.descripcion || "").includes("[SIN_CONTROL_STOCK]");
-  if (noControl) return 99;
+  if (noControl) return 999;
 
   if (ad.stockEnPorciones === true && ad.stock !== undefined && ad.stock !== null) {
     return Math.max(0, Math.floor(Number(ad.stock) || 0));
@@ -165,75 +174,41 @@ export function getAdicionQuantityInCart(cart = [], adId, excludeCartItemId = nu
 }
 
 /**
- * Resuelve el límite máximo gastronómico permitido por plato para una adición individual
- * (funciona tanto para las adiciones actuales como para cualquier adición futura creada en administración).
+ * Sin límite gastronómico artificial por adición: el único límite es el stock vigente disponible.
  */
-export function resolveAdicionCulinaryLimit(ad, producto = null) {
-  const explicit = Number(ad?.maxPorPlato ?? ad?.maximoPorPlato ?? ad?.limitePorPlato ?? 0);
-  if (Number.isFinite(explicit) && explicit >= 1 && explicit <= 10) {
-    return Math.floor(explicit);
+export function resolveAdicionCulinaryLimit(ad, _producto = null) {
+  const noCtrl =
+    ad?.controlarStock === false ||
+    String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]");
+  if (ad?.vencido || ad?.motivoNoDisponible === "VENCIDO" || ad?.agotado) {
+    return 0;
   }
-
-  const prodName = normalizeStr(
-    `${producto?.nombre || ""} ${producto?.categoriaNombre || ""} ${producto?.categoria?.nombre || producto?.categoria || ""}`
-  );
-  const isSharedDish =
-    Boolean(producto?.esCombo || producto?.configuracionCombo?.esCombo) ||
-    /\b(combo|pareja|familiar|compartir)\b/.test(prodName);
-  const sharedBonus = isSharedDish ? 1 : 0;
-
-  const name = normalizeStr(ad?.nombre);
-  const desc = normalizeStr(ad?.descripcion);
-  const isLiquidSauce =
-    /\b(salsa|mostaza|mayonesa|mayo|suero|guacamole|tartara|bbq|barbecue|heinz|rosada|aderezo|chimichurri|vinagreta|miel|chipotle|ajo|showy)\b/.test(
-      name
-    ) ||
-    (name.includes("queso") && name.includes("fundido")) ||
-    desc.includes("salsa");
-
-  // 1. Quesos en loncha/tajada/rallado y tocineta/jamón: hasta 4 por plato individual (5 en combos)
-  if (
-    !isLiquidSauce &&
-    /\b(loncha|tajada|queso|cheddar|mozzarella|parmesano|provolone|sabana|suizo|tocineta|bacon|tocino|jamon)\b/.test(
-      name
-    )
-  ) {
-    return 4 + sharedBonus;
+  const stockNum = Number(ad?.stock ?? ad?.porcionesDisponibles ?? (noCtrl ? 999 : 0));
+  if (Number.isFinite(stockNum) && stockNum > 0) {
+    return Math.floor(stockNum);
   }
-
-  // 2. Proteínas enteras, carnes, aves, embutidos (salchicha, chorizo, carne, pollo, huevo),
-  //    acompañamientos, salsas, vegetales y cualquier nueva adición futura creada en el catálogo:
-  //    máximo 3 por plato individual (4 en combos para compartir).
-  return 3 + sharedBonus;
+  return noCtrl ? 999 : 0;
 }
 
 /**
- * Tope máximo combinado de porciones extra (suma de todas las adiciones) en un mismo plato,
- * evitando combinaciones desproporcionadas que impidan empacar o preparar el producto.
+ * Sin tope artificial combinado de adiciones por plato: depende únicamente del stock disponible.
  */
-export function resolveDishTotalAdicionesCap(producto = null) {
-  const prodName = normalizeStr(
-    `${producto?.nombre || ""} ${producto?.categoriaNombre || ""} ${producto?.categoria?.nombre || producto?.categoria || ""}`
-  );
-  const isSharedDish =
-    Boolean(producto?.esCombo || producto?.configuracionCombo?.esCombo) ||
-    /\b(combo|pareja|familiar|compartir)\b/.test(prodName);
-  return isSharedDish ? 12 : 8;
+export function resolveDishTotalAdicionesCap(_producto = null) {
+  return 999;
 }
 
 /**
- * Calcula el máximo efectivo seleccionable para una adición en un plato combinando:
- * 1) Disponibilidad real de inventario (`stockMaxPerDish`),
- * 2) Límite gastronómico individual de esa adición (`culinaryMax`), y
- * 3) Cupo restante de adiciones totales del plato (`remainingDishSlots`).
+ * Calcula el máximo efectivo seleccionable para una adición en un plato
+ * basándose únicamente en la disponibilidad real de inventario vigente (bloqueando vencidos/agotados).
  */
 export function computeEffectiveAdicionMaxPerDish({
   adicion,
   producto = null,
-  stockMaxPerDish = 99,
+  stockMaxPerDish = 999,
   currentAdditions = []
 }) {
-  const culinaryMax = resolveAdicionCulinaryLimit(adicion, producto);
+  const isExpired = Boolean(adicion?.vencido || adicion?.motivoNoDisponible === "VENCIDO");
+  const isUnavailable = Boolean(isExpired || adicion?.agotado);
   const dishTotalCap = resolveDishTotalAdicionesCap(producto);
   const adId = Number(adicion?.idAdicion || adicion?.id || adicion?.idInsumo || 0);
 
@@ -246,16 +221,13 @@ export function computeEffectiveAdicionMaxPerDish({
     0
   );
 
+  const cleanStockMax = isUnavailable
+    ? 0
+    : Math.max(0, Math.floor(Number(stockMaxPerDish ?? 999)));
+  const maxPerDish = cleanStockMax;
+  const culinaryMax = cleanStockMax;
   const remainingDishSlots = Math.max(0, dishTotalCap - otherAdditionsSum);
-  const cleanStockMax = Math.max(0, Math.floor(Number(stockMaxPerDish ?? 99)));
-  const maxPerDish = Math.max(0, Math.min(cleanStockMax, culinaryMax, remainingDishSlots));
-
-  let limitReason = "culinary";
-  if (cleanStockMax <= 0 || (cleanStockMax < culinaryMax && cleanStockMax <= remainingDishSlots)) {
-    limitReason = "stock";
-  } else if (remainingDishSlots < culinaryMax && remainingDishSlots <= cleanStockMax) {
-    limitReason = "dish_total";
-  }
+  const limitReason = isExpired ? "expired" : "stock";
 
   return {
     maxPerDish,
@@ -263,31 +235,27 @@ export function computeEffectiveAdicionMaxPerDish({
     dishTotalCap,
     remainingDishSlots,
     otherAdditionsSum,
-    limitReason
+    limitReason,
+    isExpired
   };
 }
 
 /**
- * Sanea una lista de adiciones de un plato garantizando que ninguna supere su límite
- * gastronómico individual ni el tope combinado de adiciones por plato.
+ * Sanea una lista de adiciones de un plato preservando las cantidades elegidas
+ * (el límite real lo controla el stock vigente de cada insumo).
  */
-export function sanitizeDishAdicionesList(adiciones = [], producto = null) {
+export function sanitizeDishAdicionesList(adiciones = [], _producto = null) {
   if (!Array.isArray(adiciones) || adiciones.length === 0) return [];
-  const dishCap = resolveDishTotalAdicionesCap(producto);
-  let remaining = dishCap;
   const result = [];
 
   for (const rawAd of adiciones) {
-    if (!rawAd || remaining <= 0) continue;
+    if (!rawAd) continue;
+    if (rawAd.vencido || rawAd.motivoNoDisponible === "VENCIDO") continue;
     const rawQty = Math.floor(Number(rawAd.cantidad) || 0);
     if (rawQty <= 0) continue;
-    const perAdMax = resolveAdicionCulinaryLimit(rawAd, producto);
-    const clampedQty = Math.min(rawQty, perAdMax, remaining);
-    if (clampedQty <= 0) continue;
-    remaining -= clampedQty;
     result.push({
       ...rawAd,
-      cantidad: clampedQty
+      cantidad: rawQty
     });
   }
 

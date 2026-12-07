@@ -16,6 +16,7 @@ export function Cart({
   onClose = null
 }) {
   const isEmpty = cart.length === 0;
+  const totalUnits = cart.reduce((sum, it) => sum + (Number(it.cantidad) || 1), 0);
 
   const handleProceed = () => {
     if (onOpenCheckout) {
@@ -27,11 +28,18 @@ export function Cart({
   };
 
   return (
-    <div className="flex h-full flex-col rounded-[24px] border border-[#e7eaee] dark:border-gray-800 bg-[#f8f8f8] dark:bg-gray-900/60 p-4 shadow-sm transition-colors">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="flex h-full flex-col rounded-[24px] border border-[#e7eaee] dark:border-gray-800 bg-[#f6f7f9] dark:bg-gray-900/70 p-4 sm:p-5 shadow-sm transition-colors">
+      <div className="mb-4 pb-3 border-b border-gray-200/80 dark:border-gray-800 flex items-center justify-between gap-2">
         <div>
-          <p className="text-[0.65rem] uppercase tracking-[0.2em] font-bold text-[#7a8698] dark:text-gray-400">PEDIDO</p>
-          <h3 className="text-xl font-black text-[#1f2d3d] dark:text-gray-100">Carrito</h3>
+          <p className="text-[0.65rem] uppercase tracking-[0.2em] font-bold text-[#7a8698] dark:text-gray-400">PEDIDO EN CURSO</p>
+          <div className="flex items-center gap-2 mt-0.5">
+            <h3 className="text-xl font-black text-[#1f2d3d] dark:text-gray-100">Carrito</h3>
+            {!isEmpty && (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[11px] font-extrabold tabular-nums">
+                {cart.length} {cart.length === 1 ? "ítem" : "ítems"} · {totalUnits} und.
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {onClose && (
@@ -56,20 +64,38 @@ export function Cart({
           <p className="mt-1 text-xs text-[#7a8698] dark:text-gray-400 leading-tight">Agrega productos para comenzar la venta</p>
         </div>
       ) : (
-        <div className="flex-1 space-y-2.5 overflow-y-auto pr-1 max-h-[380px]">
+        <div className="flex-1 space-y-3 overflow-y-auto pr-1 max-h-[520px]">
           {cart.map((it, idx) => {
             const additionsUnit = (it.adiciones || []).reduce(
               (s, a) => s + (Number(a.precio) || 0) * (Number(a.cantidad) || 1),
               0
             );
-            const unitPrice = (Number(it.precio) || 0) + additionsUnit;
+            const baseUnit = Number(it.precio) || 0;
+            const unitPrice = baseUnit + additionsUnit;
             const lineTotal = unitPrice * (Number(it.cantidad) || 1);
 
             return (
-              <div key={`${it.productoId}-${it.varianteId}-${idx}`} className="rounded-[18px] border border-[#e8edf4] dark:border-gray-800 bg-white dark:bg-gray-900 p-3 shadow-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-[#1e2b39] dark:text-gray-100 line-clamp-1">{it.nombre}</div>
+              <div key={`${it.productoId}-${it.varianteId}-${idx}`} className="rounded-[20px] border border-[#e4e9f0] dark:border-gray-800 bg-white dark:bg-gray-900 p-3.5 shadow-2xs space-y-2.5">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 tabular-nums">
+                        #{idx + 1}
+                      </span>
+                      <div className="text-xs sm:text-sm font-extrabold text-[#1e2b39] dark:text-gray-100 line-clamp-2 leading-snug">
+                        {it.nombre}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] tabular-nums">
+                      <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-semibold">
+                        Base: ${baseUnit.toLocaleString("es-CO")}
+                      </span>
+                      {additionsUnit > 0 && (
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold">
+                          + Extras: ${additionsUnit.toLocaleString("es-CO")}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <button

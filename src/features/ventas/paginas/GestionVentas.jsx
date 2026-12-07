@@ -64,12 +64,11 @@ export function GestionVentas() {
     setFilterEstado,
     selectedPeriod,
     setSelectedPeriod,
-    filterFecha,
-    setFilterFecha,
     filterFechaInicio,
     setFilterFechaInicio,
     filterFechaFin,
     setFilterFechaFin,
+    setFilterDateRange,
     clearDateFilters,
     filterMetodoPago,
     setFilterMetodoPago,
@@ -165,10 +164,9 @@ export function GestionVentas() {
     este_ano: "Este año",
     personalizado: "Todos los registros"
   };
-  const hasCustomDateRange = Boolean(filterFecha || filterFechaInicio || filterFechaFin);
+  const hasCustomDateRange = Boolean(filterFechaInicio || filterFechaFin);
   const periodText = buildReportPeriodLabel({
     selectedPeriod,
-    fechaUnica: filterFecha,
     fechaInicio: filterFechaInicio,
     fechaFin: filterFechaFin,
     periodLabels: periodLabelMap
@@ -183,9 +181,8 @@ export function GestionVentas() {
       return activeTab === "historial" ? historialVentas : filteredVentas;
     }
     try {
-      const validFechaUnica = /^\d{4}-\d{2}-\d{2}$/.test(filterFecha) ? filterFecha : undefined;
-      const validInicio = validFechaUnica || (/^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined);
-      const validFin = validFechaUnica || (/^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined);
+      const validInicio = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined;
+      const validFin = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined;
       const useCustomDates = Boolean(validInicio || validFin);
       const fullRes = await ventasService.getVentas({
         periodo: useCustomDates ? "personalizado" : selectedPeriod,
@@ -283,9 +280,7 @@ export function GestionVentas() {
       `Vista: ${activeTab === "historial" ? "Historial de Transacciones" : "Todas las Ventas"}`,
       `Período: ${periodText}`
     ];
-    if (filterFecha) {
-      filtrosActivos.push(`Fecha específica: ${formatIsoDateShort(filterFecha)}`);
-    } else if (filterFechaInicio || filterFechaFin) {
+    if (filterFechaInicio || filterFechaFin) {
       filtrosActivos.push(
         `Rango: ${filterFechaInicio ? formatIsoDateShort(filterFechaInicio) : "Inicio"} a ${filterFechaFin ? formatIsoDateShort(filterFechaFin) : "Hoy"}`
       );
@@ -301,7 +296,6 @@ export function GestionVentas() {
     if (searchTerm?.trim()) filtrosActivos.push(`Búsqueda: "${searchTerm.trim()}"`);
 
     const dateFileSuffix = buildReportFileDateSuffix({
-      fechaUnica: filterFecha,
       fechaInicio: filterFechaInicio,
       fechaFin: filterFechaFin,
       fallbackIso: `${selectedPeriod}_${getColombiaDateISO()}`
@@ -397,8 +391,7 @@ export function GestionVentas() {
     const totalNeto = Math.max(0, totalBruto - totalReembolsos);
     const ticketPromedio = exportSource.length > 0 ? Math.round(totalNeto / exportSource.length) : 0;
     const activeFilterList = [
-      filterFecha ? `Fecha específica: ${formatIsoDateShort(filterFecha)}` : null,
-      !filterFecha && (filterFechaInicio || filterFechaFin)
+      (filterFechaInicio || filterFechaFin)
         ? `Rango: ${filterFechaInicio ? formatIsoDateShort(filterFechaInicio) : "Inicio"} a ${filterFechaFin ? formatIsoDateShort(filterFechaFin) : "Hoy"}`
         : null,
       filterEstado && filterEstado !== "Todos" ? `Estado: ${filterEstado}` : null,
@@ -511,8 +504,6 @@ export function GestionVentas() {
     setFilterEstado,
     selectedPeriod,
     setSelectedPeriod,
-    filterFecha,
-    setFilterFecha,
     filterFechaInicio,
     setFilterFechaInicio,
     filterFechaFin,
@@ -683,12 +674,11 @@ export function GestionVentas() {
               ventas={ventas}
               devoluciones={devoluciones}
               selectedPeriod={selectedPeriod}
-              filterFecha={filterFecha}
               filterFechaInicio={filterFechaInicio}
               filterFechaFin={filterFechaFin}
-              onFilterFechaChange={setFilterFecha}
               onFilterFechaInicioChange={setFilterFechaInicio}
               onFilterFechaFinChange={setFilterFechaFin}
+              onFilterDateRangeChange={setFilterDateRange}
               onClearDateFilters={clearDateFilters}
               loading={loading}
             />

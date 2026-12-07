@@ -14,7 +14,6 @@ const VENTAS_URL_DEFAULTS = {
   q: "",
   estado: "Todos",
   periodo: "personalizado",
-  fecha: "",
   desde: "",
   hasta: "",
   pago: "Todos",
@@ -47,7 +46,6 @@ export function useGestionVentas() {
   const searchTerm = filters.q;
   const filterEstado = filters.estado;
   const selectedPeriod = filters.periodo;
-  const filterFecha = filters.fecha;
   const filterFechaInicio = filters.desde;
   const filterFechaFin = filters.hasta;
   const filterMetodoPago = filters.pago;
@@ -64,23 +62,28 @@ export function useGestionVentas() {
   const setSearchTerm = useCallback((v) => setFilter("q", v), [setFilter]);
   const setFilterEstado = useCallback((v) => setFilter("estado", v), [setFilter]);
   const setSelectedPeriod = useCallback(
-    (v) => setFilters({ periodo: v, fecha: "", desde: "", hasta: "", page: 1 }),
-    [setFilters]
-  );
-  const setFilterFecha = useCallback(
-    (v) => setFilters(v ? { fecha: v, periodo: "personalizado", desde: "", hasta: "", page: 1 } : { fecha: "", page: 1 }),
+    (v) => setFilters({ periodo: v, desde: "", hasta: "", page: 1 }),
     [setFilters]
   );
   const setFilterFechaInicio = useCallback(
-    (v) => setFilters(v ? { desde: v, periodo: "personalizado", fecha: "", page: 1 } : { desde: "", page: 1 }),
+    (v) => setFilters(v ? { desde: v, periodo: "personalizado", page: 1 } : { desde: "", page: 1 }),
     [setFilters]
   );
   const setFilterFechaFin = useCallback(
-    (v) => setFilters(v ? { hasta: v, periodo: "personalizado", fecha: "", page: 1 } : { hasta: "", page: 1 }),
+    (v) => setFilters(v ? { hasta: v, periodo: "personalizado", page: 1 } : { hasta: "", page: 1 }),
+    [setFilters]
+  );
+  const setFilterDateRange = useCallback(
+    (inicio, fin) =>
+      setFilters(
+        inicio || fin
+          ? { desde: inicio || "", hasta: fin || "", periodo: "personalizado", page: 1 }
+          : { desde: "", hasta: "", page: 1 }
+      ),
     [setFilters]
   );
   const clearDateFilters = useCallback(
-    () => setFilters({ fecha: "", desde: "", hasta: "", page: 1 }),
+    () => setFilters({ desde: "", hasta: "", page: 1 }),
     [setFilters]
   );
   const setFilterMetodoPago = useCallback((v) => setFilter("pago", v), [setFilter]);
@@ -102,7 +105,6 @@ export function useGestionVentas() {
   // Cuando hay búsqueda activa o filtros exclusivos de cliente, usar searchUtils centralizado sobre todo el periodo (soporta (A)/(M), Aprobar, No aprobado, AM/PM, etc.)
   const hasClientOnlyFilters = Boolean(
     (debouncedSearch && debouncedSearch.trim()) ||
-    filterFecha ||
     filterFidelidad !== "Todos" ||
     montoMin !== "" ||
     montoMax !== ""
@@ -124,9 +126,8 @@ export function useGestionVentas() {
     const reqId = ++requestSeqRef.current;
     try {
       setLoading(true);
-      const validFechaUnica = /^\d{4}-\d{2}-\d{2}$/.test(filterFecha) ? filterFecha : undefined;
-      const validInicio = validFechaUnica || (/^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined);
-      const validFin = validFechaUnica || (/^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined);
+      const validInicio = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined;
+      const validFin = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined;
       const useCustomDates = Boolean(validInicio || validFin);
       const effectiveEstado =
         activeTab === "historial" && serverEstado === "Todos"
@@ -192,7 +193,6 @@ export function useGestionVentas() {
     }
   }, [
     selectedPeriod,
-    filterFecha,
     filterFechaInicio,
     filterFechaFin,
     activeTab,
@@ -216,7 +216,6 @@ export function useGestionVentas() {
     const criteria = {
       searchTerm,
       filterEstado,
-      filterFecha,
       filterFechaInicio,
       filterFechaFin,
       filterMetodoPago,
@@ -233,7 +232,6 @@ export function useGestionVentas() {
     ventas,
     searchTerm,
     filterEstado,
-    filterFecha,
     filterFechaInicio,
     filterFechaFin,
     filterMetodoPago,
@@ -248,7 +246,6 @@ export function useGestionVentas() {
     setFilters({
       q: "",
       estado: "Todos",
-      fecha: "",
       desde: "",
       hasta: "",
       pago: "Todos",
@@ -265,7 +262,6 @@ export function useGestionVentas() {
     return (
       searchTerm.trim() !== "" ||
       filterEstado !== "Todos" ||
-      filterFecha !== "" ||
       filterFechaInicio !== "" ||
       filterFechaFin !== "" ||
       filterMetodoPago !== "Todos" ||
@@ -278,7 +274,6 @@ export function useGestionVentas() {
   }, [
     searchTerm,
     filterEstado,
-    filterFecha,
     filterFechaInicio,
     filterFechaFin,
     filterMetodoPago,
@@ -293,7 +288,6 @@ export function useGestionVentas() {
     let count = 0;
     if (searchTerm.trim() !== "") count++;
     if (filterEstado !== "Todos") count++;
-    if (filterFecha !== "") count++;
     if (filterFechaInicio !== "" || filterFechaFin !== "") count++;
     if (filterMetodoPago !== "Todos") count++;
     if (filterOrigen !== "Todos") count++;
@@ -304,7 +298,6 @@ export function useGestionVentas() {
   }, [
     searchTerm,
     filterEstado,
-    filterFecha,
     filterFechaInicio,
     filterFechaFin,
     filterMetodoPago,
@@ -421,12 +414,11 @@ export function useGestionVentas() {
     setFilterEstado,
     selectedPeriod,
     setSelectedPeriod,
-    filterFecha,
-    setFilterFecha,
     filterFechaInicio,
     setFilterFechaInicio,
     filterFechaFin,
     setFilterFechaFin,
+    setFilterDateRange,
     clearDateFilters,
     filterMetodoPago,
     setFilterMetodoPago,

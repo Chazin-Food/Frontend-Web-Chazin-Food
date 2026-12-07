@@ -41,7 +41,8 @@ import {
 import {
   loadSessionUser,
   getClientMeta,
-  setClientMeta
+  setClientMeta,
+  notifyCatalogUpdated
 } from "@/shared/utils/secureStorage";
 import {
   validateNombre,
@@ -775,8 +776,13 @@ export function ClienteCheckout() {
             cantidad: item.cantidad,
             precioUnitario: Number(item.precio) || 0,
             subtotal: lineTotal,
-            idAdiciones: (item.adiciones || []).map((a) => a.idAdicion || a.id),
-            adiciones: item.adiciones || [],
+            adiciones: (item.adiciones || []).map((a) => ({
+              idAdicion: a.idAdicion || a.id || a.idInsumo,
+              id: a.idAdicion || a.id || a.idInsumo,
+              nombre: a.nombre,
+              precio: Number(a.precio || 0),
+              cantidad: Math.max(1, Math.floor(Number(a.cantidad || 1)))
+            })),
             bebidasDelCombo: Array.isArray(item.bebidasDelCombo) ? item.bebidasDelCombo : [],
             ingredientesRemovidos: mergedRemovedForItem,
             personalizaciones: item.personalizaciones || {},
@@ -898,6 +904,7 @@ export function ClienteCheckout() {
             `Tu pedido ${orderCode} fue aprobado y enviado a cocina. Puedes ver su estado en Mi Perfil.`
           );
           clearCart();
+          notifyCatalogUpdated();
           if (refreshUser) await refreshUser().catch(() => {});
           navigate("/perfil?tab=pedidos", { state: { tab: "pedidos" }, replace: true });
         } else if (verificacion.estado === "PENDING") {
@@ -907,6 +914,7 @@ export function ClienteCheckout() {
             "Tu pago está siendo verificado por tu banco. Puedes seguir su estado en Mi Perfil."
           );
           clearCart();
+          notifyCatalogUpdated();
           if (refreshUser) await refreshUser().catch(() => {});
           navigate("/perfil?tab=pedidos", { state: { tab: "pedidos" }, replace: true });
         } else {

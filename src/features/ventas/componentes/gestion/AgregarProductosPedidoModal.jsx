@@ -5,15 +5,18 @@ import {
   Minus,
   Search,
   ShoppingBag,
-  Sparkles,
   Trash2,
   Loader2,
-  AlertCircle,
   CheckCircle2,
   UtensilsCrossed,
   CreditCard,
   SlidersHorizontal,
-  FileText
+  FileText,
+  Receipt,
+  Ban,
+  Banknote,
+  Smartphone,
+  Building2
 } from "lucide-react";
 import { productosService } from "../../servicios/productosService";
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
@@ -22,7 +25,15 @@ import { wompiService } from "../../servicios/wompiService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
 import { SearchableSelect } from "@/shared/components/ui/SearchableSelect";
+import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 import { getDisplayProductVariants } from "@/shared/utils/productVariantUtils";
+
+const METODOS_PAGO_INMEDIATO = [
+  { id: "Efectivo", label: "Efectivo", icon: Banknote },
+  { id: "Transferencia", label: "Transferencia", icon: Building2 },
+  { id: "Nequi / Daviplata", label: "Nequi / Daviplata", icon: Smartphone },
+  { id: "Tarjeta", label: "Tarjeta", icon: CreditCard }
+];
 
 function normalizeText(str = "") {
   return String(str || "")
@@ -60,6 +71,44 @@ function resolveProductCategoryLabel(prod) {
   return "Otros";
 }
 
+function isProductExpired(prod) {
+  return Boolean(
+    prod?.vencido ||
+      prod?.tieneInsumoVencido ||
+      prod?.motivoAgotado === "INSUMO_VENCIDO"
+  );
+}
+
+function isProductUnavailable(prod) {
+  const stock = Number(prod?.stockDisponible ?? prod?.stock ?? 0);
+  return Boolean(
+    isProductExpired(prod) ||
+      prod?.agotado ||
+      stock <= 0 ||
+      prod?.estado === "Inactivo" ||
+      prod?.estado === 0
+  );
+}
+
+function isAdicionExpired(ad) {
+  return Boolean(ad?.vencido || ad?.motivoNoDisponible === "VENCIDO");
+}
+
+function isAdicionNoStockControl(ad) {
+  return (
+    !isAdicionExpired(ad) &&
+    (ad?.controlarStock === false || String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]"))
+  );
+}
+
+function getAdicionRealStock(ad) {
+  if (!ad || isAdicionExpired(ad)) return 0;
+  if (ad.estado === "Inactivo" || ad.estado === 0 || ad.motivoNoDisponible === "INACTIVO") return 0;
+  if (isAdicionNoStockControl(ad)) return 999;
+  const raw = ad.porcionesDisponibles ?? ad.stock ?? ad.stockDisponible ?? 0;
+  return Math.max(0, Math.floor(Number(raw) || 0));
+}
+
 export function isPedidoEditablePreCocina(venta) {
   if (!venta) return false;
   let obsMeta = {};
@@ -75,6 +124,7 @@ export function isPedidoEditablePreCocina(venta) {
     }
   }
   if (venta.esDevolucion || obsMeta.esDevolucion) return false;
+  if (venta.esAdicionPedido || obsMeta.esAdicionPedido) return false;
 
   const estEntrega = String(venta.estadoEntrega || "").toUpperCase().trim();
   const est = String(venta.estado || "").toUpperCase().trim();
@@ -107,7 +157,9 @@ export function AgregarProductosPedidoModal({
   onClose,
   venta,
   onProductosAgregados,
-  allowWompiPay = false
+  allowWompiPay = false,
+  asPageView = false,
+  backLabel = "Volver a Mis Pedidos"
 }) {
   const notify = useNotifications();
   const [loadingCatalog, setLoadingCatalog] = useState(false);
@@ -119,6 +171,7 @@ export function AgregarProductosPedidoModal({
   const [toppingSearch, setToppingSearch] = useState("");
   const [selectedItems, setSelectedItems] = useState([]);
   const [expandedItemKey, setExpandedItemKey] = useState(null);
+  const [metodoPagoInmediato, setMetodoPagoInmediato] = useState("Efectivo");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -127,6 +180,7 @@ export function AgregarProductosPedidoModal({
     setSelectedCategory("Todas");
     setToppingSearch("");
     setExpandedItemKey(null);
+    setMetodoPagoInmediato("Efectivo");
 
     let cancelled = false;
     setLoadingCatalog(true);
@@ -137,18 +191,33 @@ export function AgregarProductosPedidoModal({
       .then(([prodsRes, addsRes]) => {
         if (cancelled) return;
         const rawProds = Array.isArray(prodsRes) ? prodsRes : (Array.isArray(prodsRes?.data) ? prodsRes.data : []);
-        const activeProds = rawProds.filter((p) => {
-          const isAct = p.estado === "Activo" || p.estado === 1 || p.estado === "1" || p.estado === true;
-          const stock = Number(p.stockDisponible ?? p.stock ?? 0);
-          return isAct && !p.eliminado && stock > 0 && Number(p.precio || 0) > 0;
-        });
+        const catalogProds = rawProds
+          .filter((p) => {
+            const isAct = p.estado === "Activo" || p.estado === 1 || p.estado === "1" || p.estado === true;
+            return isAct && !p.eliminado && Number(p.precio || 0) > 0;
+          })
+          .sort((a, b) => {
+            const aUnavail = isProductUnavailable(a) ? 1 : 0;
+            const bUnavail = isProductUnavailable(b) ? 1 : 0;
+            if (aUnavail !== bUnavail) return aUnavail - bUnavail;
+            return String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+          });
+
         const rawAdds = Array.isArray(addsRes) ? addsRes : (Array.isArray(addsRes?.data) ? addsRes.data : []);
-        const activeAdds = rawAdds.filter((a) => {
-          const isAct = a.estado === "Activo" || a.estado === 1 || a.estado === "1" || a.estado === undefined;
-          return isAct && !a.agotado && Number(a.precio || 0) > 0;
-        });
-        setProductosCatalogo(activeProds);
-        setAdicionesCatalogo(activeAdds);
+        const catalogAdds = rawAdds
+          .filter((a) => {
+            const isAct = a.estado === "Activo" || a.estado === 1 || a.estado === "1" || a.estado === undefined;
+            return isAct && Number(a.precio || 0) > 0;
+          })
+          .sort((a, b) => {
+            const aUnavail = getAdicionRealStock(a) <= 0 ? 1 : 0;
+            const bUnavail = getAdicionRealStock(b) <= 0 ? 1 : 0;
+            if (aUnavail !== bUnavail) return aUnavail - bUnavail;
+            return String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+          });
+
+        setProductosCatalogo(catalogProds);
+        setAdicionesCatalogo(catalogAdds);
       })
       .finally(() => {
         if (!cancelled) setLoadingCatalog(false);
@@ -160,13 +229,13 @@ export function AgregarProductosPedidoModal({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || asPageView) return;
     const onKey = (e) => {
       if (e.key === "Escape" && !e.defaultPrevented && !submitting) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, submitting, onClose]);
+  }, [isOpen, asPageView, submitting, onClose]);
 
   const categoryTabs = useMemo(() => {
     const counts = new Map();
@@ -191,6 +260,18 @@ export function AgregarProductosPedidoModal({
     return map;
   }, [selectedItems]);
 
+  const usedPortionsByAdicion = useMemo(() => {
+    const map = new Map();
+    selectedItems.forEach((it) => {
+      const itemQty = Math.max(1, Number(it.cantidad || 1));
+      (it.adiciones || []).forEach((a) => {
+        const adId = Number(a.idAdicion);
+        map.set(adId, (map.get(adId) || 0) + Math.max(1, Number(a.cantidad || 1)) * itemQty);
+      });
+    });
+    return map;
+  }, [selectedItems]);
+
   const filteredCatalogo = useMemo(() => {
     const q = normalizeText(searchTerm);
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
@@ -204,8 +285,23 @@ export function AgregarProductosPedidoModal({
   }, [productosCatalogo, searchTerm, selectedCategory]);
 
   const handleAddProduct = (prod) => {
+    if (isProductExpired(prod)) {
+      notify.warning(
+        "Insumo vencido — no disponible",
+        `"${prod.nombre}" depende de un insumo vencido y no puede agregarse a la venta.`
+      );
+      return;
+    }
+    const maxStock = Number(prod.stockDisponible ?? prod.stock ?? 0);
+    if (prod.agotado || maxStock <= 0) {
+      notify.warning(
+        "Producto agotado",
+        `"${prod.nombre}" no tiene existencias vigentes disponibles en este momento.`
+      );
+      return;
+    }
+
     const prodId = Number(prod.idProducto || prod.id);
-    const maxStock = Number(prod.stockDisponible ?? prod.stock ?? 99);
     const variantesDisponibles = getDisplayProductVariants(prod);
     const basePrice = Number(prod.precio || 0);
     setSelectedItems((prev) => {
@@ -289,6 +385,27 @@ export function AgregarProductosPedidoModal({
           );
           return prev;
         }
+        // Verificar que las adiciones de esta línea no superen el stock real disponible
+        for (const adSel of target.adiciones || []) {
+          const catAd = adicionesCatalogo.find(
+            (a) => Number(a.idAdicion || a.id || a.idInsumo) === Number(adSel.idAdicion)
+          );
+          if (!catAd || isAdicionNoStockControl(catAd)) continue;
+          const realStock = getAdicionRealStock(catAd);
+          const usedElsewhere = prev
+            .filter((it) => it.key !== key)
+            .reduce((sum, it) => {
+              const found = (it.adiciones || []).find((x) => Number(x.idAdicion) === Number(adSel.idAdicion));
+              return sum + (found ? Number(found.cantidad || 1) * Number(it.cantidad || 1) : 0);
+            }, 0);
+          if (usedElsewhere + Number(adSel.cantidad || 1) * nextQty > realStock) {
+            notify.warning(
+              "Stock insuficiente de adición",
+              `No alcanzan las porciones de "${adSel.nombre}" (stock vigente: ${realStock}) para ${nextQty} unidad(es).`
+            );
+            return prev;
+          }
+        }
       }
       return prev
         .map((it) => (it.key === key ? { ...it, cantidad: nextQty } : it))
@@ -302,24 +419,55 @@ export function AgregarProductosPedidoModal({
 
   const handleToggleAdicion = (itemKey, adicion) => {
     const adId = Number(adicion.idAdicion || adicion.id || adicion.idInsumo);
+    const isExpired = isAdicionExpired(adicion);
+    const realStock = getAdicionRealStock(adicion);
+    const noCtrl = isAdicionNoStockControl(adicion);
+
     setSelectedItems((prev) =>
       prev.map((it) => {
         if (it.key !== itemKey) return it;
         const exists = it.adiciones.some((a) => Number(a.idAdicion) === adId);
+        if (exists) {
+          return {
+            ...it,
+            adiciones: it.adiciones.filter((a) => Number(a.idAdicion) !== adId)
+          };
+        }
+
+        if (isExpired) {
+          notify.warning(
+            "Insumo vencido",
+            `"${adicion.nombre}" tiene su fecha de vencimiento superada y no puede agregarse.`
+          );
+          return it;
+        }
+        const itemQty = Math.max(1, Number(it.cantidad || 1));
+        const usedElsewhere = prev
+          .filter((x) => x.key !== itemKey)
+          .reduce((sum, x) => {
+            const f = (x.adiciones || []).find((a) => Number(a.idAdicion) === adId);
+            return sum + (f ? Number(f.cantidad || 1) * Number(x.cantidad || 1) : 0);
+          }, 0);
+        const remainingForThisItem = noCtrl ? 999 : Math.max(0, realStock - usedElsewhere);
+        if (!noCtrl && remainingForThisItem < itemQty) {
+          notify.warning(
+            "Adición agotada",
+            `No quedan suficientes porciones disponibles de "${adicion.nombre}" en inventario.`
+          );
+          return it;
+        }
+
         return {
           ...it,
-          adiciones: exists
-            ? it.adiciones.filter((a) => Number(a.idAdicion) !== adId)
-            : [
-                ...it.adiciones,
-                {
-                  idAdicion: adId,
-                  nombre: adicion.nombre,
-                  precio: Number(adicion.precio || 0),
-                  maxPorPlato: Number(adicion.maxPorPlato || 4),
-                  cantidad: 1
-                }
-              ]
+          adiciones: [
+            ...it.adiciones,
+            {
+              idAdicion: adId,
+              nombre: adicion.nombre,
+              precio: Number(adicion.precio || 0),
+              cantidad: 1
+            }
+          ]
         };
       })
     );
@@ -327,13 +475,43 @@ export function AgregarProductosPedidoModal({
 
   const handleChangeAdicionQty = (itemKey, adicion, delta) => {
     const adId = Number(adicion.idAdicion || adicion.id || adicion.idInsumo);
-    const maxCap = Math.min(Number(adicion.maxPorPlato || 4), Number(adicion.stock) > 0 ? Number(adicion.stock) : 4);
+    const isExpired = isAdicionExpired(adicion);
+    const realStock = getAdicionRealStock(adicion);
+    const noCtrl = isAdicionNoStockControl(adicion);
+
+    if (delta > 0 && isExpired) {
+      notify.warning(
+        "Insumo vencido",
+        `"${adicion.nombre}" está vencido y no puede agregarse.`
+      );
+      return;
+    }
+
     setSelectedItems((prev) =>
       prev.map((it) => {
         if (it.key !== itemKey) return it;
+        const itemQty = Math.max(1, Number(it.cantidad || 1));
+        const usedElsewhere = prev
+          .filter((x) => x.key !== itemKey)
+          .reduce((sum, x) => {
+            const f = (x.adiciones || []).find((a) => Number(a.idAdicion) === adId);
+            return sum + (f ? Number(f.cantidad || 1) * Number(x.cantidad || 1) : 0);
+          }, 0);
+        // Sin límite artificial por plato: el único tope es el stock real vigente disponible
+        const maxPerDishByStock = noCtrl
+          ? 999
+          : Math.floor(Math.max(0, realStock - usedElsewhere) / itemQty);
+
         const current = it.adiciones.find((a) => Number(a.idAdicion) === adId);
         if (!current) {
           if (delta <= 0) return it;
+          if (maxPerDishByStock < 1) {
+            notify.warning(
+              "Stock insuficiente",
+              `No quedan porciones disponibles de "${adicion.nombre}" en inventario.`
+            );
+            return it;
+          }
           return {
             ...it,
             adiciones: [
@@ -342,7 +520,6 @@ export function AgregarProductosPedidoModal({
                 idAdicion: adId,
                 nombre: adicion.nombre,
                 precio: Number(adicion.precio || 0),
-                maxPorPlato: maxCap,
                 cantidad: 1
               }
             ]
@@ -352,11 +529,17 @@ export function AgregarProductosPedidoModal({
         if (nextQty <= 0) {
           return { ...it, adiciones: it.adiciones.filter((a) => Number(a.idAdicion) !== adId) };
         }
-        const boundedQty = Math.min(maxCap, nextQty);
+        if (nextQty > maxPerDishByStock) {
+          notify.warning(
+            "Límite de stock disponible",
+            `Solo hay ${maxPerDishByStock} porción(es) disponibles por unidad de "${adicion.nombre}" en inventario.`
+          );
+          return it;
+        }
         return {
           ...it,
           adiciones: it.adiciones.map((a) =>
-            Number(a.idAdicion) === adId ? { ...a, cantidad: boundedQty } : a
+            Number(a.idAdicion) === adId ? { ...a, cantidad: nextQty } : a
           )
         };
       })
@@ -383,11 +566,6 @@ export function AgregarProductosPedidoModal({
   const descuentoPct = Number(venta?.descuentoPorcentaje || 0);
   const addedDescuento = descuentoPct > 0 ? Math.round(addedSubtotal * (descuentoPct / 100)) : 0;
   const addedNetTotal = Math.max(0, addedSubtotal - addedDescuento);
-  const estimatedNewTotal = currentTotal + addedNetTotal;
-  const isAlreadyPaid =
-    String(venta?.estadoPago || "").toLowerCase() === "pagado" ||
-    String(venta?.estadoAprobacion || "").toUpperCase() === "APROBADO" ||
-    String(venta?.origen || "").toUpperCase() === "ONLINE";
 
   const filteredToppings = useMemo(() => {
     const q = normalizeText(toppingSearch);
@@ -395,90 +573,115 @@ export function AgregarProductosPedidoModal({
     return adicionesCatalogo.filter((a) => normalizeText(a.nombre).includes(q));
   }, [adicionesCatalogo, toppingSearch]);
 
-  const handleConfirm = async (payWithWompi = false) => {
+  const handleConfirmImmediatePayment = async () => {
     if (selectedItems.length === 0) {
-      notify.warning("Sin productos", "Agrega al menos un producto para continuar.");
+      notify.warning("Sin productos", "Selecciona al menos un producto para continuar.");
       return;
     }
     const ventaId = venta?.idVenta || venta?.id;
     if (!ventaId) return;
 
+    const payload = {
+      productos: selectedItems.map((it) => ({
+        idProducto: it.idProducto,
+        idVariante: it.idVariante || null,
+        varianteId: it.idVariante || null,
+        esVarianteBase: !it.idVariante,
+        varianteNombre: it.varianteNombre || null,
+        nombre: it.varianteNombre ? `${it.nombre} (${it.varianteNombre})` : it.nombre,
+        cantidad: it.cantidad,
+        observaciones: it.observaciones || "",
+        adiciones: (it.adiciones || []).map((a) => ({
+          idAdicion: a.idAdicion,
+          nombre: a.nombre,
+          cantidad: a.cantidad || 1
+        }))
+      }))
+    };
+
     setSubmitting(true);
     try {
-      const payload = {
-        productos: selectedItems.map((it) => ({
-          idProducto: it.idProducto,
-          idVariante: it.idVariante || null,
-          varianteId: it.idVariante || null,
-          esVarianteBase: !it.idVariante,
-          varianteNombre: it.varianteNombre || null,
-          nombre: it.varianteNombre ? `${it.nombre} (${it.varianteNombre})` : it.nombre,
-          cantidad: it.cantidad,
-          observaciones: it.observaciones || "",
-          adiciones: (it.adiciones || []).map((a) => ({
-            idAdicion: a.idAdicion,
-            nombre: a.nombre,
-            cantidad: a.cantidad || 1
-          }))
-        }))
-      };
-      const res = await ventasService.agregarProductosVenta(ventaId, payload);
-      let updatedVenta = res?.venta || res;
-
-      if (payWithWompi && allowWompiPay && addedNetTotal > 0) {
-        try {
-          const intencion = await wompiService.crearIntencionAdicional(ventaId);
-          const txResult = await wompiService.abrirWidget({
-            referencia: intencion.referencia,
-            montoEnCentavos: intencion.montoEnCentavos,
-            moneda: intencion.moneda || "COP",
-            firma: intencion.firma,
-            publicKey: intencion.publicKey
-          });
-          if (txResult && txResult.id) {
-            const verif = await wompiService.verificarTransaccion(txResult.id);
-            if (verif?.aprobado) {
-              notify.success(
-                "¡Adición agregada y pagada!",
-                `Se añadieron los productos y se aprobó el pago adicional de $${addedNetTotal.toLocaleString("es-CO")} COP.`
-              );
-              onProductosAgregados?.(updatedVenta);
-              onClose();
-              return;
-            }
-            if (verif?.estado === "PENDING") {
-              notify.warning(
-                "Productos agregados · Pago en proceso",
-                "Tu banco está validando el pago adicional. Puedes verificar el estado en Mis Pedidos."
-              );
-              onProductosAgregados?.(updatedVenta);
-              onClose();
-              return;
-            }
-          }
-          notify.warning(
-            "Productos agregados · Saldo pendiente",
-            `Tus productos fueron añadidos. Puedes pagar el adicional ($${addedNetTotal.toLocaleString("es-CO")} COP) luego desde Mis Pedidos.`
-          );
-        } catch (wompiErr) {
-          notify.warning(
-            "Productos agregados · Pago adicional pendiente",
-            wompiErr?.message || "Puedes completar el pago adicional desde tu perfil en Mis Pedidos."
-          );
+      if (allowWompiPay) {
+        // Flujo cliente: pago inmediato obligatorio con Wompi (crea factura independiente por el monto exacto)
+        const intencion = await wompiService.crearIntencionAdicional(ventaId, payload);
+        if (!intencion || !intencion.referencia) {
+          throw new Error("No se pudo iniciar la pasarela de pago para la adición.");
         }
-      } else {
-        notify.success(
-          "Productos agregados al pedido",
-          `Se añadieron ${selectedItems.reduce((s, i) => s + i.cantidad, 0)} unidad(es) al pedido ${venta.numeroVenta || venta.codigoPedido || `#${ventaId}`}.`
+
+        const txResult = await wompiService.abrirWidget({
+          referencia: intencion.referencia,
+          montoEnCentavos: intencion.montoEnCentavos,
+          moneda: intencion.moneda || "COP",
+          firma: intencion.firma,
+          publicKey: intencion.publicKey
+        });
+
+        if (!txResult || !txResult.id) {
+          notify.warning(
+            "Pago cancelado",
+            "No se completó el pago en Wompi. No se agregó ningún producto ni se generó factura."
+          );
+          return;
+        }
+
+        const verif = await wompiService.verificarTransaccion(txResult.id);
+        if (verif?.aprobado) {
+          const codigoNuevaFactura =
+            intencion.codigoFacturaAdicional ||
+            verif?.codigoPedido ||
+            `VEN-${String(intencion.idFacturaAdicional || "").padStart(4, "0")}`;
+          notify.success(
+            "¡Pago aprobado y factura generada!",
+            `Se generó la factura independiente ${codigoNuevaFactura} por $${addedNetTotal.toLocaleString("es-CO")} COP.`
+          );
+          onProductosAgregados?.(verif?.venta || venta, {
+            idVenta: intencion.idFacturaAdicional,
+            codigoPedido: codigoNuevaFactura,
+            total: addedNetTotal
+          });
+          onClose();
+          return;
+        }
+
+        if (verif?.estado === "PENDING") {
+          notify.warning(
+            "Pago en verificación bancaria",
+            "Tu banco está validando la transacción. Al aprobarse se emitirá automáticamente tu factura adicional."
+          );
+          onProductosAgregados?.(venta);
+          onClose();
+          return;
+        }
+
+        notify.error(
+          "Pago no aprobado",
+          verif?.mensaje || "La transacción fue rechazada por la entidad financiera. No se agregaron productos."
         );
+        return;
       }
 
-      onProductosAgregados?.(updatedVenta);
+      // Flujo Caja / Administrador / POS: cobro inmediato con factura independiente
+      const res = await ventasService.agregarProductosVenta(ventaId, {
+        ...payload,
+        metodoPago: metodoPagoInmediato
+      });
+      const updatedVenta = res?.venta || res;
+      const facturaAdicional = res?.facturaAdicional || null;
+      const codigoFactura =
+        facturaAdicional?.codigoPedido ||
+        facturaAdicional?.numeroVenta ||
+        (facturaAdicional?.idVenta ? `VEN-${String(facturaAdicional.idVenta).padStart(4, "0")}` : "adicional");
+
+      notify.success(
+        "Factura adicional generada",
+        `Cobro registrado en ${metodoPagoInmediato} · Factura ${codigoFactura} por $${Number(facturaAdicional?.total ?? addedNetTotal).toLocaleString("es-CO")} COP.`
+      );
+      onProductosAgregados?.(updatedVenta, facturaAdicional);
       onClose();
     } catch (err) {
       notify.error(
-        "No se pudieron agregar productos",
-        err?.message || "El pedido pudo haber pasado a producción o no hay stock suficiente."
+        "No se pudo procesar la adición",
+        err?.message || "El pedido pudo haber pasado a cocina o no hay stock vigente suficiente."
       );
     } finally {
       setSubmitting(false);
@@ -495,282 +698,485 @@ export function AgregarProductosPedidoModal({
   const totalUnitsToAdd = selectedItems.reduce((s, i) => s + Number(i.cantidad || 0), 0);
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/65 backdrop-blur-xs"
-      onClick={() => !submitting && onClose()}
+    <ModalOrPageView
+      asPageView={asPageView}
+      onClose={() => !submitting && onClose()}
+      backLabel={backLabel}
+      pageMaxWidthClass="max-w-none"
+      pageCardClassName="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 shadow-sm w-full flex flex-col overflow-hidden"
+      backdropClassName="fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/65 backdrop-blur-xs"
+      backdropOnClick={() => !submitting && onClose()}
+      cardClassName="relative bg-white dark:bg-gray-900 rounded-3xl w-full max-w-6xl h-[92dvh] lg:h-[88dvh] shadow-2xl border border-gray-200/80 dark:border-gray-800 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      cardOnClick={(e) => e.stopPropagation()}
     >
-      <div
-        className="relative bg-white dark:bg-gray-900 rounded-3xl w-full max-w-6xl h-[92dvh] lg:h-[88dvh] shadow-2xl border border-gray-200/80 dark:border-gray-800 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header Panorámico Chazin Food */}
-        <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3 bg-gradient-to-r from-[#fff7f7] via-white to-white dark:from-[#22191b] dark:via-gray-900 dark:to-gray-900 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#feeff0] dark:bg-rose-950/50 text-[#d2414c] dark:text-rose-300 border border-[#fbdce0] dark:border-rose-900/50 flex items-center justify-center shrink-0">
-              <ShoppingBag className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-gray-100 leading-tight">
-                  Agregar productos al pedido {codigo}
-                </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 tabular-nums">
-                  Actual: ${currentTotal.toLocaleString("es-CO")}
-                </span>
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Disponible mientras el pedido no haya iniciado preparación en cocina
-              </p>
-            </div>
+      {/* Header Panorámico con KPIs claros */}
+      <div className="px-5 sm:px-7 lg:px-8 py-5 border-b border-gray-100 dark:border-gray-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-[#fff7f7] via-white to-white dark:from-[#22191b] dark:via-gray-900 dark:to-gray-900 shrink-0">
+        <div className="flex items-start sm:items-center gap-4 min-w-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#feeff0] dark:bg-rose-950/50 text-[#d2414c] dark:text-rose-300 border border-[#fbdce0] dark:border-rose-900/50 flex items-center justify-center shrink-0 shadow-2xs">
+            <ShoppingBag className="w-6 h-6" />
           </div>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            className="p-2 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Body Split-Screen Independiente (7 cols Catálogo | 5 cols Adición) */}
-        <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Columna izquierda: Catálogo buscable + pestañas de categoría */}
-          <div className="lg:col-span-7 flex flex-col gap-3 lg:min-h-0 lg:h-full">
-            {/* Buscador + contador */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Buscar producto o categoría (ej. Hamburguesa, Perro, Coca-Cola)..."
-                  aria-label="Buscar producto del catálogo"
-                  className="w-full pl-10 pr-9 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/20 transition"
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchTerm("")}
-                    aria-label="Limpiar búsqueda"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-[#d2414c] hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              <span className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-[11px] font-bold text-gray-600 dark:text-gray-300 whitespace-nowrap tabular-nums shrink-0">
-                {filteredCatalogo.length} de {productosCatalogo.length}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100 leading-tight tracking-tight">
+                Agregar productos al pedido {codigo}
+              </h2>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50">
+                <Receipt className="w-3.5 h-3.5" />
+                Factura adicional independiente
               </span>
             </div>
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Selecciona los nuevos productos y paga de una vez. Tu factura original ({codigo}) se mantiene intacta y esta adición genera su propia factura.
+            </p>
+          </div>
+        </div>
 
-            {/* Pills de Categoría (escalable a 50-200+ productos) */}
-            {categoryTabs.length > 2 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar shrink-0">
-                {categoryTabs.map((cat) => {
-                  const active = selectedCategory === cat.name;
-                  return (
-                    <button
-                      key={cat.name}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat.name)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 border flex items-center gap-1.5 ${
+        <div className="flex items-center gap-3 shrink-0 flex-wrap">
+          {asPageView && (
+            <>
+              <div className="px-4 py-2 rounded-2xl bg-slate-50 dark:bg-gray-800/80 border border-slate-200/80 dark:border-gray-700 text-right">
+                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-gray-500">
+                  Pedido original (intacto)
+                </span>
+                <span className="text-sm font-black text-slate-800 dark:text-gray-100 tabular-nums">
+                  {codigo} · ${currentTotal.toLocaleString("es-CO")}
+                </span>
+              </div>
+              <div className="px-4 py-2 rounded-2xl bg-[#fff7f7] dark:bg-rose-950/35 border border-[#fbdce0] dark:border-rose-900/60 text-right">
+                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#bf3742]/80 dark:text-rose-300/80">
+                  Nueva factura · {totalUnitsToAdd} {totalUnitsToAdd === 1 ? "und." : "unds."}
+                </span>
+                <span className="text-base sm:text-lg font-black text-[#d2414c] dark:text-rose-300 tabular-nums leading-tight">
+                  ${addedNetTotal.toLocaleString("es-CO")} COP
+                </span>
+              </div>
+            </>
+          )}
+
+          {!asPageView && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="p-2 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Cuerpo panorámico en 2 columnas: 8 cols Catálogo amplio | 4 cols Resumen y Pago Inmediato */}
+      <div
+        className={`flex-1 min-h-0 p-4 sm:p-6 lg:p-7 grid grid-cols-1 xl:grid-cols-12 gap-6 lg:gap-7 ${
+          asPageView ? "items-start" : "overflow-y-auto xl:overflow-hidden"
+        }`}
+      >
+        {/* Columna izquierda: Catálogo amplio buscable + todas las categorías visibles */}
+        <div
+          className={`${asPageView ? "xl:col-span-8" : "xl:col-span-7"} flex flex-col gap-4 ${
+            asPageView ? "" : "xl:min-h-0 xl:h-full"
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Buscar producto o categoría (ej. Hamburguesa, Perro, Salchipapa, Bebida)..."
+                aria-label="Buscar producto del catálogo"
+                className="w-full pl-10 pr-9 py-2.5 sm:py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none focus:border-[#d2414c] focus:ring-2 focus:ring-[#d2414c]/20 transition"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-[#d2414c] hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <span className="inline-flex items-center self-start sm:self-auto px-3.5 py-2.5 rounded-2xl bg-gray-100 dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700 text-xs font-extrabold text-gray-700 dark:text-gray-200 whitespace-nowrap tabular-nums shrink-0">
+              {filteredCatalogo.length} de {productosCatalogo.length} productos
+            </span>
+          </div>
+
+          {/* Pills de Categoría completas y visibles (sin recortes horizontales en vista completa) */}
+          {categoryTabs.length > 2 && (
+            <div
+              className={`flex items-center gap-2 shrink-0 ${
+                asPageView ? "flex-wrap" : "overflow-x-auto pb-1 no-scrollbar"
+              }`}
+            >
+              {categoryTabs.map((cat) => {
+                const active = selectedCategory === cat.name;
+                return (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.name)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 border flex items-center gap-1.5 ${
+                      active
+                        ? "bg-[#d2414c] text-white border-[#d2414c] shadow-xs"
+                        : "bg-gray-50 dark:bg-gray-800/80 text-gray-600 dark:text-gray-300 border-gray-200/80 dark:border-gray-700 hover:border-[#fbdce0] hover:bg-[#fff7f7]/60 hover:text-[#bf3742] dark:hover:text-rose-200"
+                    }`}
+                  >
+                    <span>{cat.name}</span>
+                    <span
+                      className={`text-[10px] font-extrabold px-1.5 py-0.2 rounded-full tabular-nums ${
                         active
-                          ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
-                          : "bg-gray-50 dark:bg-gray-800/80 text-gray-600 dark:text-gray-300 border-gray-200/80 dark:border-gray-700 hover:border-[#fbdce0] hover:text-[#bf3742] dark:hover:text-rose-200"
+                          ? "bg-white/20 text-white"
+                          : "bg-gray-200/80 dark:bg-gray-700 text-gray-500 dark:text-gray-400"
                       }`}
                     >
-                      <span>{cat.name}</span>
-                      <span
-                        className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums ${
-                          active
-                            ? "bg-white/20 text-white"
-                            : "bg-gray-200/70 dark:bg-gray-700 text-gray-500 dark:text-gray-400"
-                        }`}
-                      >
-                        {cat.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Grid de productos con nombres 100% legibles (line-clamp-2, jamás truncados a 1 palabra) */}
-            {loadingCatalog ? (
-              <div className="flex-1 min-h-[220px] flex flex-col items-center justify-center gap-2 text-gray-400 text-xs">
-                <Loader2 className="w-6 h-6 animate-spin text-[#d2414c]" />
-                <span>Cargando catálogo disponible...</span>
-              </div>
-            ) : filteredCatalogo.length === 0 ? (
-              <div className="flex-1 min-h-[220px] flex flex-col items-center justify-center text-center bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-xs text-gray-500 p-6 space-y-2">
-                <UtensilsCrossed className="w-7 h-7 text-gray-300 dark:text-gray-600" />
-                <p className="font-semibold">No hay productos disponibles con ese criterio.</p>
-                {(searchTerm || selectedCategory !== "Todas") && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchTerm("");
-                      setSelectedCategory("Todas");
-                    }}
-                    className="text-xs font-bold text-[#d2414c] hover:underline cursor-pointer"
-                  >
-                    Mostrar todo el catálogo ({productosCatalogo.length})
+                      {cat.count}
+                    </span>
                   </button>
-                )}
-              </div>
-            ) : (
-              <div className="lg:flex-1 lg:min-h-0 overflow-y-auto custom-modal-scrollbar pr-1.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-1">
-                  {filteredCatalogo.map((prod) => {
-                    const prodId = Number(prod.idProducto || prod.id);
-                    const stock = Number(prod.stockDisponible ?? prod.stock ?? 0);
-                    const usedQty = usedQtyByProduct.get(prodId) || 0;
-                    const remaining = Math.max(0, stock - usedQty);
-                    const isMaxed = remaining <= 0;
-                    const variantsCount = getDisplayProductVariants(prod).length;
+                );
+              })}
+            </div>
+          )}
 
+          {/* Grid de productos */}
+          {loadingCatalog ? (
+            <div className="min-h-[300px] flex flex-col items-center justify-center gap-2 text-gray-400 text-xs">
+              <Loader2 className="w-6 h-6 animate-spin text-[#d2414c]" />
+              <span>Cargando catálogo disponible...</span>
+            </div>
+          ) : filteredCatalogo.length === 0 ? (
+            <div className="min-h-[300px] flex flex-col items-center justify-center text-center bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-xs text-gray-500 p-6 space-y-2">
+              <UtensilsCrossed className="w-7 h-7 text-gray-300 dark:text-gray-600" />
+              <p className="font-semibold">No hay productos con ese criterio.</p>
+              {(searchTerm || selectedCategory !== "Todas") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setSelectedCategory("Todas");
+                  }}
+                  className="text-xs font-bold text-[#d2414c] hover:underline cursor-pointer"
+                >
+                  Mostrar todo el catálogo ({productosCatalogo.length})
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className={asPageView ? "" : "xl:flex-1 xl:min-h-0 overflow-y-auto custom-modal-scrollbar pr-1.5"}>
+              <div
+                className={
+                  asPageView
+                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 pb-2"
+                    : "grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-1"
+                }
+              >
+                {filteredCatalogo.map((prod) => {
+                  const prodId = Number(prod.idProducto || prod.id);
+                  const expired = isProductExpired(prod);
+                  const stock = expired ? 0 : Number(prod.stockDisponible ?? prod.stock ?? 0);
+                  const usedQty = usedQtyByProduct.get(prodId) || 0;
+                  const remaining = Math.max(0, stock - usedQty);
+                  const isDisabled = expired || Boolean(prod.agotado) || remaining <= 0;
+                  const variantsCount = getDisplayProductVariants(prod).length;
+                  const catLabel = resolveProductCategoryLabel(prod);
+                  const isDrinkCard = catLabel === "Bebidas";
+
+                  if (asPageView) {
                     return (
-                      <button
+                      <div
                         key={prodId}
-                        type="button"
-                        disabled={isMaxed}
-                        onClick={() => handleAddProduct(prod)}
-                        title={prod.nombre}
-                        className={`relative flex items-center gap-3 p-3 rounded-2xl border text-left transition group ${
-                          isMaxed
-                            ? "border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/30 opacity-60 cursor-not-allowed"
+                        role="button"
+                        tabIndex={isDisabled ? -1 : 0}
+                        aria-disabled={isDisabled}
+                        onClick={() => !isDisabled && handleAddProduct(prod)}
+                        onKeyDown={(e) => {
+                          if (!isDisabled && (e.key === "Enter" || e.key === " ")) {
+                            e.preventDefault();
+                            handleAddProduct(prod);
+                          }
+                        }}
+                        title={expired ? "Producto con insumo vencido" : prod.nombre}
+                        className={`group relative flex flex-col justify-between rounded-2xl border overflow-hidden text-left transition-all select-none ${
+                          isDisabled
+                            ? "border-gray-200 dark:border-gray-800 bg-gray-50/90 dark:bg-gray-800/30 opacity-65 cursor-not-allowed"
                             : usedQty > 0
-                            ? "border-[#fbdce0] dark:border-rose-800/70 bg-[#fff7f7]/70 dark:bg-rose-950/20 hover:border-[#d2414c] cursor-pointer shadow-2xs"
-                            : "border-gray-200/85 dark:border-gray-800 bg-white dark:bg-gray-800/50 hover:border-[#d2414c]/60 dark:hover:border-rose-700 hover:bg-[#fff7f7]/40 dark:hover:bg-rose-950/15 cursor-pointer"
+                            ? "border-[#e5636b] dark:border-rose-600/80 bg-[#fffafa] dark:bg-rose-950/20 ring-1 ring-[#feeff0] dark:ring-rose-500/20 hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
+                            : "border-gray-200/85 dark:border-gray-800 bg-white dark:bg-gray-800/60 hover:border-[#d2414c]/60 dark:hover:border-rose-700 hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
                         }`}
                       >
-                        {prod.imagen ? (
-                          <img
-                            src={prod.imagen}
-                            alt={prod.nombre}
-                            width="52"
-                            height="52"
-                            loading="lazy"
-                            decoding="async"
-                            className="w-13 h-13 rounded-xl object-cover shrink-0 border border-gray-100 dark:border-gray-700 bg-gray-50"
-                          />
-                        ) : (
-                          <FoodIconBadge name={prod.nombre} size="sm" />
-                        )}
+                        {/* Media visual amplia */}
+                        <div
+                          className={`relative w-full aspect-[16/10] overflow-hidden flex items-center justify-center border-b border-gray-100 dark:border-gray-800 ${
+                            isDrinkCard
+                              ? "bg-gradient-to-b from-[#faf8f8] to-white dark:from-gray-800/90 dark:to-gray-900"
+                              : "bg-[#faf8f8] dark:bg-gray-800/80"
+                          }`}
+                        >
+                          {prod.imagen ? (
+                            <img
+                              src={prod.imagen}
+                              alt={prod.nombre}
+                              width="320"
+                              height="200"
+                              loading="lazy"
+                              decoding="async"
+                              className={`w-full h-full transition-transform duration-300 ${
+                                !isDisabled ? "group-hover:scale-105" : "grayscale"
+                              } ${isDrinkCard ? "object-contain p-3" : "object-cover"}`}
+                            />
+                          ) : (
+                            <FoodIconBadge name={prod.nombre} size="lg" />
+                          )}
 
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <p className="font-bold text-xs sm:text-[13px] text-gray-900 dark:text-gray-100 leading-snug line-clamp-2">
-                            {prod.nombre}
-                          </p>
-                          <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5">
-                            <span className="text-xs sm:text-[13px] font-extrabold text-[#d2414c] dark:text-rose-400 tabular-nums">
+                          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/90 dark:bg-gray-900/90 text-[10px] font-bold text-gray-600 dark:text-gray-300 border border-gray-200/80 dark:border-gray-700 backdrop-blur-xs">
+                            {catLabel}
+                          </span>
+
+                          {usedQty > 0 && !isDisabled && (
+                            <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[10.5px] font-black tabular-nums shadow-xs">
+                              {usedQty} en adición
+                            </span>
+                          )}
+
+                          {isDisabled && (
+                            <div className="absolute inset-0 bg-black/50 backdrop-blur-[1.5px] flex items-center justify-center p-2">
+                              <span className="px-3 py-1 rounded-full bg-white/95 text-[#bf3742] font-extrabold text-[11px] uppercase tracking-wider inline-flex items-center gap-1 shadow-md">
+                                <Ban className="w-3.5 h-3.5" />
+                                <span>{expired ? "Insumo vencido" : "Agotado"}</span>
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Cuerpo de la tarjeta */}
+                        <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                          <div className="space-y-1.5">
+                            <p className="font-extrabold text-sm text-gray-900 dark:text-gray-100 leading-snug line-clamp-2 min-h-[2.5rem] group-hover:text-[#bf3742] dark:group-hover:text-rose-300 transition-colors">
+                              {prod.nombre}
+                            </p>
+                            <div className="flex items-center flex-wrap gap-1.5 text-[11px]">
+                              {!isDisabled && (
+                                <span
+                                  className={`font-semibold tabular-nums ${
+                                    remaining <= 5
+                                      ? "text-amber-600 dark:text-amber-400"
+                                      : "text-gray-500 dark:text-gray-400"
+                                  }`}
+                                >
+                                  Stock: {remaining}
+                                </span>
+                              )}
+                              {variantsCount > 0 && !isDisabled && (
+                                <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300 text-[10px] font-bold">
+                                  {variantsCount} {variantsCount === 1 ? "variante" : "variantes"}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="pt-2.5 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2">
+                            <span className="text-base font-black text-gray-900 dark:text-white tabular-nums">
                               ${Number(prod.precio || 0).toLocaleString("es-CO")}
                             </span>
                             <span
-                              className={`text-[10.5px] font-semibold tabular-nums ${
+                              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                                isDisabled
+                                  ? "bg-gray-200 dark:bg-gray-700 text-gray-400"
+                                  : "bg-[#d2414c] group-hover:bg-[#bf3742] text-white shadow-2xs"
+                              }`}
+                            >
+                              {isDisabled ? (
+                                <>
+                                  <Ban className="w-3.5 h-3.5" />
+                                  <span>{expired ? "Vencido" : "Agotado"}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  <span>Agregar</span>
+                                </>
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={prodId}
+                      type="button"
+                      disabled={isDisabled}
+                      onClick={() => handleAddProduct(prod)}
+                      title={expired ? "Producto con insumo vencido" : prod.nombre}
+                      className={`relative flex items-center gap-3.5 p-3.5 rounded-2xl border text-left transition group ${
+                        isDisabled
+                          ? "border-gray-200 dark:border-gray-800 bg-gray-50/90 dark:bg-gray-800/30 opacity-60 cursor-not-allowed"
+                          : usedQty > 0
+                          ? "border-[#fbdce0] dark:border-rose-800/70 bg-[#fff7f7]/70 dark:bg-rose-950/20 hover:border-[#d2414c] cursor-pointer shadow-2xs"
+                          : "border-gray-200/85 dark:border-gray-800 bg-white dark:bg-gray-800/50 hover:border-[#d2414c]/60 dark:hover:border-rose-700 hover:bg-[#fff7f7]/40 dark:hover:bg-rose-950/15 cursor-pointer"
+                      }`}
+                    >
+                      {prod.imagen ? (
+                        <img
+                          src={prod.imagen}
+                          alt={prod.nombre}
+                          width="56"
+                          height="56"
+                          loading="lazy"
+                          decoding="async"
+                          className={`w-14 h-14 rounded-xl object-cover shrink-0 border border-gray-100 dark:border-gray-700 bg-gray-50 ${
+                            isDisabled ? "grayscale" : ""
+                          }`}
+                        />
+                      ) : (
+                        <FoodIconBadge name={prod.nombre} size="sm" />
+                      )}
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100 leading-snug line-clamp-2">
+                          {prod.nombre}
+                        </p>
+                        <div className="flex items-center flex-wrap gap-x-2 gap-y-1">
+                          <span className="text-xs sm:text-sm font-extrabold text-[#d2414c] dark:text-rose-400 tabular-nums">
+                            ${Number(prod.precio || 0).toLocaleString("es-CO")}
+                          </span>
+                          {expired ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300">
+                              <Ban className="w-2.5 h-2.5" />
+                              Insumo vencido
+                            </span>
+                          ) : Boolean(prod.agotado) || stock <= 0 ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">
+                              <Ban className="w-2.5 h-2.5" />
+                              Agotado
+                            </span>
+                          ) : (
+                            <span
+                              className={`text-[11px] font-semibold tabular-nums ${
                                 remaining <= 5
                                   ? "text-amber-600 dark:text-amber-400"
                                   : "text-gray-400 dark:text-gray-500"
                               }`}
                             >
-                              {isMaxed ? "Máx. stock" : `Stock: ${remaining}`}
-                            </span>
-                            {variantsCount > 0 && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-gray-100 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300">
-                                {variantsCount} {variantsCount === 1 ? "variante" : "variantes"}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          {usedQty > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] font-black tabular-nums leading-none">
-                              {usedQty}
+                              {remaining <= 0 ? "Máx. stock" : `Stock: ${remaining}`}
                             </span>
                           )}
-                          <span
-                            className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${
-                              isMaxed
-                                ? "bg-gray-200 dark:bg-gray-700 text-gray-400"
-                                : "bg-[#feeff0] dark:bg-rose-950/60 text-[#d2414c] dark:text-rose-300 group-hover:bg-[#d2414c] group-hover:text-white"
-                            }`}
-                          >
-                            <Plus className="w-4 h-4" />
-                          </span>
+                          {variantsCount > 0 && !isDisabled && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300">
+                              {variantsCount} {variantsCount === 1 ? "variante" : "variantes"}
+                            </span>
+                          )}
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        {usedQty > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#d2414c] text-white text-[10px] font-black tabular-nums leading-none">
+                            {usedQty}
+                          </span>
+                        )}
+                        <span
+                          className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${
+                            isDisabled
+                              ? "bg-gray-200 dark:bg-gray-700 text-gray-400"
+                              : "bg-[#feeff0] dark:bg-rose-950/60 text-[#d2414c] dark:text-rose-300 group-hover:bg-[#d2414c] group-hover:text-white"
+                          }`}
+                        >
+                          {isDisabled ? <Ban className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
+            </div>
+          )}
+        </div>
+
+        {/* Columna derecha: Selección, personalización y pago inmediato de la nueva factura */}
+        <div
+          className={`${asPageView ? "xl:col-span-4 xl:sticky xl:top-24" : "xl:col-span-5 xl:min-h-0 xl:h-full"} flex flex-col gap-4 bg-[#faf8f8] dark:bg-gray-800/45 rounded-2xl p-5 border border-gray-200/80 dark:border-gray-800 shadow-2xs`}
+        >
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-200/80 dark:border-gray-700/70 shrink-0">
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200">
+                Detalle de la nueva adición
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 tabular-nums">
+                {totalUnitsToAdd} {totalUnitsToAdd === 1 ? "und." : "unds."}
+              </span>
+            </div>
+            {selectedItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedItems([])}
+                className="text-xs font-bold text-gray-500 hover:text-[#d2414c] transition cursor-pointer"
+              >
+                Limpiar lista
+              </button>
             )}
           </div>
 
-          {/* Columna derecha: Productos seleccionados para añadir + Personalización + Resumen */}
-          <div className="lg:col-span-5 flex flex-col gap-3 bg-[#faf8f8] dark:bg-gray-800/40 rounded-2xl p-4 border border-gray-200/80 dark:border-gray-800 lg:min-h-0 lg:h-full">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-gray-200/70 dark:border-gray-700/70 shrink-0">
-              <div className="flex items-center gap-2">
-                <h4 className="text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200">
-                  Productos por agregar
-                </h4>
-                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 tabular-nums">
-                  {totalUnitsToAdd} {totalUnitsToAdd === 1 ? "und." : "unds."}
-                </span>
+          {selectedItems.length === 0 ? (
+            <div className="min-h-[200px] flex-1 flex flex-col items-center justify-center text-center text-xs text-gray-400 px-6 space-y-2.5">
+              <div className="w-12 h-12 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 flex items-center justify-center text-gray-300 dark:text-gray-600">
+                <Plus className="w-5 h-5" />
               </div>
-              {selectedItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedItems([])}
-                  className="text-[11px] font-bold text-gray-500 hover:text-[#d2414c] transition cursor-pointer"
-                >
-                  Limpiar lista
-                </button>
-              )}
+              <p className="font-bold text-gray-600 dark:text-gray-300 text-sm">
+                Aún no has seleccionado productos
+              </p>
+              <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                Elige uno o más productos del catálogo para armar tu adición. Podrás agregar toppings según disponibilidad real de inventario y notas para cocina.
+              </p>
             </div>
+          ) : (
+            <div
+              className={`space-y-3 pr-1 ${
+                asPageView ? "max-h-[46vh] overflow-y-auto custom-modal-scrollbar" : "xl:flex-1 xl:min-h-0 overflow-y-auto custom-modal-scrollbar"
+              }`}
+            >
+              {selectedItems.map((it) => {
+                const addsSum = (it.adiciones || []).reduce(
+                  (s, a) => s + Number(a.precio || 0) * Number(a.cantidad || 1),
+                  0
+                );
+                const lineTotal = (it.precioUnitario + addsSum) * it.cantidad;
+                const isExpanded = expandedItemKey === it.key;
+                const variantOptions = Array.isArray(it.variantesDisponibles)
+                  ? it.variantesDisponibles.map((v) => ({
+                      value: String(v.idVariante || v.id),
+                      label: v.nombre,
+                      badge: `$${Number(v.precio || it.precioBaseUnitario).toLocaleString("es-CO")}`
+                    }))
+                  : [];
 
-            {selectedItems.length === 0 ? (
-              <div className="flex-1 min-h-[180px] flex flex-col items-center justify-center text-center text-xs text-gray-400 px-6 space-y-2">
-                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 flex items-center justify-center text-gray-300 dark:text-gray-600">
-                  <Plus className="w-5 h-5" />
-                </div>
-                <p className="font-semibold text-gray-500 dark:text-gray-400">
-                  Aún no has seleccionado productos
-                </p>
-                <p className="text-[11px] leading-relaxed">
-                  Toca cualquier producto del catálogo a la izquierda para añadirlo y personalizar su variante, toppings o nota de cocina.
-                </p>
-              </div>
-            ) : (
-              <div className="lg:flex-1 lg:min-h-0 overflow-y-auto custom-modal-scrollbar pr-1 space-y-2.5">
-                {selectedItems.map((it) => {
-                  const addsSum = (it.adiciones || []).reduce(
-                    (s, a) => s + Number(a.precio || 0) * Number(a.cantidad || 1),
-                    0
-                  );
-                  const lineTotal = (it.precioUnitario + addsSum) * it.cantidad;
-                  const isExpanded = expandedItemKey === it.key;
-                  const variantOptions = Array.isArray(it.variantesDisponibles)
-                    ? it.variantesDisponibles.map((v) => ({
-                        value: String(v.idVariante || v.id),
-                        label: v.nombre,
-                        badge: `$${Number(v.precio || it.precioBaseUnitario).toLocaleString("es-CO")}`
-                      }))
-                    : [];
-
-                  return (
-                    <div
-                      key={it.key}
-                      className="p-3.5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200/85 dark:border-gray-700/80 space-y-2.5 shadow-2xs"
-                    >
-                      {/* Fila superior: Nombre legible + Stepper + Eliminar */}
-                      <div className="flex items-start justify-between gap-2.5">
+                return (
+                  <div
+                    key={it.key}
+                    className="p-3.5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200/85 dark:border-gray-700/80 space-y-2.5 shadow-2xs"
+                  >
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        {it.imagen ? (
+                          <img
+                            src={it.imagen}
+                            alt={it.nombre}
+                            width="44"
+                            height="44"
+                            className="w-11 h-11 rounded-xl object-cover shrink-0 border border-gray-100 dark:border-gray-700 bg-gray-50"
+                          />
+                        ) : (
+                          <FoodIconBadge name={it.nombre} size="sm" />
+                        )}
                         <div className="min-w-0 flex-1">
                           <p
-                            className="font-bold text-xs sm:text-[13px] text-gray-900 dark:text-gray-100 leading-snug line-clamp-2"
+                            className="font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100 leading-snug line-clamp-2"
                             title={`${it.nombre}${it.varianteNombre ? ` (${it.varianteNombre})` : ""}`}
                           >
                             {it.nombre}
@@ -780,329 +1186,353 @@ export function AgregarProductosPedidoModal({
                               </span>
                             )}
                           </p>
-                          <p className="text-xs font-extrabold text-[#d2414c] dark:text-rose-400 mt-0.5 tabular-nums">
-                            ${lineTotal.toLocaleString("es-CO")} COP
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateQty(it.key, -1)}
-                            aria-label="Disminuir cantidad"
-                            className="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <span className="text-xs font-black min-w-[22px] text-center tabular-nums">
-                            {it.cantidad}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateQty(it.key, 1)}
-                            aria-label="Aumentar cantidad"
-                            className="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveItem(it.key)}
-                            aria-label="Quitar producto"
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-[#d2414c] hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer ml-0.5 transition"
-                            title="Quitar"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                            <span className="text-[11px] text-gray-500 dark:text-gray-400 tabular-nums">
+                              Unit: ${(it.precioUnitario + addsSum).toLocaleString("es-CO")}
+                            </span>
+                            <span className="text-gray-300 dark:text-gray-600">·</span>
+                            <span className="text-xs sm:text-sm font-extrabold text-[#d2414c] dark:text-rose-400 tabular-nums">
+                              ${lineTotal.toLocaleString("es-CO")} COP
+                            </span>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Selector de Variantes (Combobox portal Chazin — cero <select> azul del SO) */}
-                      {variantOptions.length > 0 && (
-                        <div className="space-y-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                            Presentación / Variante
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateQty(it.key, -1)}
+                          aria-label="Disminuir cantidad"
+                          className="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-xs font-black min-w-[24px] text-center tabular-nums">
+                          {it.cantidad}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateQty(it.key, 1)}
+                          aria-label="Aumentar cantidad"
+                          className="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveItem(it.key)}
+                          aria-label="Quitar producto"
+                          className="p-1.5 rounded-lg text-gray-400 hover:text-[#d2414c] hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer ml-0.5 transition"
+                          title="Quitar"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {variantOptions.length > 0 && (
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                          Presentación / Variante
+                        </span>
+                        <SearchableSelect
+                          value={it.idVariante ? String(it.idVariante) : ""}
+                          onChange={(val) => handleChangeVariante(it.key, val)}
+                          options={variantOptions}
+                          allOptionValue=""
+                          allOptionLabel="Presentación estándar"
+                          allOptionBadge={`$${it.precioBaseUnitario.toLocaleString("es-CO")}`}
+                          showGroupHeaders={false}
+                          minSearchItems={4}
+                          searchPlaceholder="Buscar variante..."
+                          emptyMessage="Ninguna variante coincide"
+                          ariaLabel={`Variante para ${it.nombre}`}
+                          triggerClassName="py-1.5"
+                        />
+                      </div>
+                    )}
+
+                    {it.adiciones.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {it.adiciones.map((a) => (
+                          <span
+                            key={a.idAdicion}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/50"
+                          >
+                            <span>
+                              + {Number(a.cantidad || 1) > 1 ? `${a.cantidad}x ` : ""}
+                              {a.nombre} (${(Number(a.precio || 0) * Number(a.cantidad || 1)).toLocaleString("es-CO")})
+                            </span>
                           </span>
-                          <SearchableSelect
-                            value={it.idVariante ? String(it.idVariante) : ""}
-                            onChange={(val) => handleChangeVariante(it.key, val)}
-                            options={variantOptions}
-                            allOptionValue=""
-                            allOptionLabel="Presentación estándar"
-                            allOptionBadge={`$${it.precioBaseUnitario.toLocaleString("es-CO")}`}
-                            showGroupHeaders={false}
-                            minSearchItems={4}
-                            searchPlaceholder="Buscar variante..."
-                            emptyMessage="Ninguna variante coincide"
-                            ariaLabel={`Variante para ${it.nombre}`}
-                            triggerClassName="py-1.5"
+                        ))}
+                      </div>
+                    )}
+
+                    {!isExpanded && it.observaciones && (
+                      <div className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/40 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+                        <FileText className="w-3 h-3 shrink-0 text-amber-600" />
+                        <span className="truncate italic">{it.observaciones}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExpandedItemKey(isExpanded ? null : it.key);
+                        setToppingSearch("");
+                      }}
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                        isExpanded
+                          ? "bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60"
+                          : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200/80 dark:border-gray-700 hover:border-[#fbdce0] hover:text-[#bf3742]"
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3 h-3" />
+                      <span>
+                        {isExpanded
+                          ? "Ocultar toppings y nota"
+                          : `Toppings y nota${
+                              it.adiciones.length > 0 || it.observaciones
+                                ? ` (${it.adiciones.length}${it.observaciones ? " + nota" : ""})`
+                                : ""
+                            }`}
+                      </span>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="pt-2.5 border-t border-gray-100 dark:border-gray-800 space-y-2.5 animate-in fade-in duration-150">
+                        {adicionesCatalogo.length > 0 && (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                Adiciones / Toppings (según stock vigente)
+                              </span>
+                              {it.adiciones.length > 0 && (
+                                <span className="text-[10px] font-bold text-[#bf3742] dark:text-rose-300">
+                                  {it.adiciones.reduce((s, a) => s + Number(a.cantidad || 1), 0)} porciones
+                                </span>
+                              )}
+                            </div>
+
+                            {adicionesCatalogo.length > 6 && (
+                              <div className="relative">
+                                <Search className="w-3 h-3 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  type="text"
+                                  value={toppingSearch}
+                                  onChange={(e) => setToppingSearch(e.target.value)}
+                                  placeholder="Filtrar toppings..."
+                                  className="w-full pl-7 pr-7 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[11px] text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
+                                />
+                                {toppingSearch && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setToppingSearch("")}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto custom-modal-scrollbar pr-0.5">
+                              {filteredToppings.length === 0 ? (
+                                <p className="text-[11px] text-gray-400 py-2">
+                                  Sin toppings que coincidan con &ldquo;{toppingSearch}&rdquo;.
+                                </p>
+                              ) : (
+                                filteredToppings.map((ad) => {
+                                  const adId = Number(ad.idAdicion || ad.id || ad.idInsumo);
+                                  const selObj = it.adiciones.find((x) => Number(x.idAdicion) === adId);
+                                  const active = Boolean(selObj);
+                                  const adQty = Number(selObj?.cantidad || 0);
+                                  const expired = isAdicionExpired(ad);
+                                  const noCtrl = isAdicionNoStockControl(ad);
+                                  const realStock = getAdicionRealStock(ad);
+                                  const usedAll = usedPortionsByAdicion.get(adId) || 0;
+                                  const remainingGlobal = noCtrl ? 999 : Math.max(0, realStock - usedAll);
+                                  const isUnavailable = (expired || (!noCtrl && realStock <= 0)) && !active;
+
+                                  return (
+                                    <div
+                                      key={adId}
+                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition ${
+                                        active
+                                          ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
+                                          : isUnavailable
+                                            ? "bg-gray-100 dark:bg-gray-800/50 text-gray-400 border-gray-200 dark:border-gray-700 opacity-60 cursor-not-allowed"
+                                            : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] hover:bg-[#fff7f7]/60 dark:hover:bg-rose-950/20"
+                                      }`}
+                                    >
+                                      <button
+                                        type="button"
+                                        disabled={isUnavailable}
+                                        onClick={() => !isUnavailable && handleToggleAdicion(it.key, ad)}
+                                        className={isUnavailable ? "cursor-not-allowed text-left" : "cursor-pointer text-left"}
+                                      >
+                                        {active ? "✓ " : isUnavailable ? "" : "+ "}
+                                        {ad.nombre} (+${Number(ad.precio || 0).toLocaleString("es-CO")})
+                                        {isUnavailable && (
+                                          <span className="ml-1 text-[9.5px] font-bold uppercase text-rose-500">
+                                            · {expired ? "Vencido" : "Agotado"}
+                                          </span>
+                                        )}
+                                        {!isUnavailable && !active && !noCtrl && (
+                                          <span className="ml-1 text-[9.5px] text-gray-400 tabular-nums">
+                                            ({remainingGlobal} disp.)
+                                          </span>
+                                        )}
+                                      </button>
+                                      {active && (
+                                        <div className="inline-flex items-center gap-0.5 ml-1 pl-1.5 border-l border-white/30">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleChangeAdicionQty(it.key, ad, -1)}
+                                            className="w-4 h-4 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
+                                            title="Menos"
+                                          >
+                                            -
+                                          </button>
+                                          <span className="px-1 text-[10px] font-bold tabular-nums">{adQty}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleChangeAdicionQty(it.key, ad, 1)}
+                                            className="w-4 h-4 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
+                                            title="Más"
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            <span>Nota para cocina</span>
+                            <span className="tabular-nums font-medium">{(it.observaciones || "").length}/140</span>
+                          </div>
+                          <input
+                            type="text"
+                            value={it.observaciones}
+                            onChange={(e) => handleChangeObs(it.key, e.target.value)}
+                            placeholder="Ej. Sin cebolla, salsas aparte, bien cocida..."
+                            className="w-full px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
                           />
                         </div>
-                      )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-                      {/* Resumen compacto de toppings y nota cuando está colapsado */}
-                      {it.adiciones.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {it.adiciones.map((a) => (
-                            <span
-                              key={a.idAdicion}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/50"
-                            >
-                              <span>
-                                + {Number(a.cantidad || 1) > 1 ? `${a.cantidad}x ` : ""}
-                                {a.nombre} (${(Number(a.precio || 0) * Number(a.cantidad || 1)).toLocaleString("es-CO")})
-                              </span>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {!isExpanded && it.observaciones && (
-                        <div className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/40 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
-                          <FileText className="w-3 h-3 shrink-0 text-amber-600" />
-                          <span className="truncate italic">{it.observaciones}</span>
-                        </div>
-                      )}
-
-                      {/* Botón expandir / colapsar toppings y nota */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setExpandedItemKey(isExpanded ? null : it.key);
-                          setToppingSearch("");
-                        }}
-                        className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
-                          isExpanded
-                            ? "bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border-[#fbdce0] dark:border-rose-800/60"
-                            : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200/80 dark:border-gray-700 hover:border-[#fbdce0] hover:text-[#bf3742]"
-                        }`}
-                      >
-                        <SlidersHorizontal className="w-3 h-3" />
-                        <span>
-                          {isExpanded
-                            ? "Ocultar toppings y nota"
-                            : `Toppings y nota${
-                                it.adiciones.length > 0 || it.observaciones
-                                  ? ` (${it.adiciones.length}${it.observaciones ? " + nota" : ""})`
-                                  : ""
-                              }`}
-                        </span>
-                      </button>
-
-                      {/* Panel expandido de Toppings y Nota */}
-                      {isExpanded && (
-                        <div className="pt-2.5 border-t border-gray-100 dark:border-gray-800 space-y-2.5 animate-in fade-in duration-150">
-                          {adicionesCatalogo.length > 0 && (
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                  Adiciones / Toppings
-                                </span>
-                                {it.adiciones.length > 0 && (
-                                  <span className="text-[10px] font-bold text-[#bf3742] dark:text-rose-300">
-                                    {it.adiciones.length} seleccionadas
-                                  </span>
-                                )}
-                              </div>
-
-                              {adicionesCatalogo.length > 6 && (
-                                <div className="relative">
-                                  <Search className="w-3 h-3 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                  <input
-                                    type="text"
-                                    value={toppingSearch}
-                                    onChange={(e) => setToppingSearch(e.target.value)}
-                                    placeholder="Filtrar toppings..."
-                                    className="w-full pl-7 pr-7 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[11px] text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
-                                  />
-                                  {toppingSearch && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setToppingSearch("")}
-                                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d2414c] cursor-pointer"
-                                    >
-                                      <X className="w-3 h-3" />
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-
-                              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto custom-modal-scrollbar pr-0.5">
-                                {filteredToppings.length === 0 ? (
-                                  <p className="text-[11px] text-gray-400 py-2">
-                                    Sin toppings que coincidan con &ldquo;{toppingSearch}&rdquo;.
-                                  </p>
-                                ) : (
-                                  filteredToppings.map((ad) => {
-                                    const adId = Number(ad.idAdicion || ad.id || ad.idInsumo);
-                                    const selObj = it.adiciones.find((x) => Number(x.idAdicion) === adId);
-                                    const active = Boolean(selObj);
-                                    const adQty = Number(selObj?.cantidad || 0);
-                                    return (
-                                      <div
-                                        key={adId}
-                                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition ${
-                                          active
-                                            ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
-                                            : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] hover:bg-[#fff7f7]/60 dark:hover:bg-rose-950/20"
-                                        }`}
-                                      >
-                                        <button
-                                          type="button"
-                                          onClick={() => handleToggleAdicion(it.key, ad)}
-                                          className="cursor-pointer text-left"
-                                        >
-                                          {active ? "✓ " : "+ "}
-                                          {ad.nombre} (+${Number(ad.precio || 0).toLocaleString("es-CO")})
-                                        </button>
-                                        {active && (
-                                          <div className="inline-flex items-center gap-0.5 ml-1 pl-1.5 border-l border-white/30">
-                                            <button
-                                              type="button"
-                                              onClick={() => handleChangeAdicionQty(it.key, ad, -1)}
-                                              className="w-4 h-4 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
-                                              title="Menos"
-                                            >
-                                              -
-                                            </button>
-                                            <span className="px-1 text-[10px] font-bold tabular-nums">{adQty}</span>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleChangeAdicionQty(it.key, ad, 1)}
-                                              className="w-4 h-4 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
-                                              title="Más"
-                                            >
-                                              +
-                                            </button>
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="space-y-1">
-                            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                              <span>Nota para cocina</span>
-                              <span className="tabular-nums font-medium">{(it.observaciones || "").length}/140</span>
-                            </div>
-                            <input
-                              type="text"
-                              value={it.observaciones}
-                              onChange={(e) => handleChangeObs(it.key, e.target.value)}
-                              placeholder="Ej. Sin cebolla, salsas aparte, bien cocida..."
-                              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
+          {/* Selector de método de pago inmediato para Caja / Admin */}
+          {!allowWompiPay && selectedItems.length > 0 && (
+            <div className="pt-3 border-t border-gray-200/80 dark:border-gray-700 space-y-2 shrink-0">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-300 block">
+                Método de pago inmediato (esta factura)
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {METODOS_PAGO_INMEDIATO.map((m) => {
+                  const Icon = m.icon;
+                  const active = metodoPagoInmediato === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMetodoPagoInmediato(m.id)}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+                        active
+                          ? "bg-[#d2414c] text-white border-[#d2414c] shadow-xs"
+                          : "bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{m.label}</span>
+                    </button>
                   );
                 })}
               </div>
-            )}
-
-            {/* Resumen financiero siempre fijo en la base de la columna derecha */}
-            <div className="mt-auto pt-3 border-t border-gray-200/80 dark:border-gray-700 space-y-1.5 text-xs shrink-0">
-              <div className="flex justify-between text-gray-500 dark:text-gray-400">
-                <span>Total actual del pedido</span>
-                <span className="font-bold text-gray-800 dark:text-gray-200 tabular-nums">
-                  ${currentTotal.toLocaleString("es-CO")} COP
-                </span>
-              </div>
-              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-bold">
-                <span>Adición actual {descuentoPct > 0 ? `(-${descuentoPct}% dto.)` : ""}</span>
-                <span className="tabular-nums">+${addedNetTotal.toLocaleString("es-CO")} COP</span>
-              </div>
-              <div className="flex justify-between text-sm font-black text-gray-900 dark:text-gray-100 pt-1.5 border-t border-gray-200 dark:border-gray-700">
-                <span>Nuevo total estimado</span>
-                <span className="text-[#d2414c] dark:text-rose-400 tabular-nums">
-                  ${estimatedNewTotal.toLocaleString("es-CO")} COP
-                </span>
-              </div>
-
-              {isAlreadyPaid && addedNetTotal > 0 && (
-                <div className="mt-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
-                  <span>
-                    El valor adicional (<strong>${addedNetTotal.toLocaleString("es-CO")} COP</strong>) quedará registrado como saldo adicional por cancelar.
-                  </span>
-                </div>
-              )}
             </div>
-          </div>
-        </div>
+          )}
 
-        {/* Footer limpio con resumen a la izquierda y acciones a la derecha */}
-        <div className="px-5 py-3.5 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-            {selectedItems.length > 0 ? (
-              <span>
-                <strong className="text-gray-900 dark:text-gray-100">{totalUnitsToAdd}</strong>{" "}
-                {totalUnitsToAdd === 1 ? "unidad" : "unidades"} por añadir ·{" "}
-                <strong className="text-emerald-700 dark:text-emerald-400 tabular-nums">
-                  +${addedNetTotal.toLocaleString("es-CO")} COP
-                </strong>
+          {/* Resumen financiero: muestra ÚNICAMENTE el monto de esta nueva factura independiente */}
+          <div className="mt-auto pt-3.5 border-t border-gray-200/80 dark:border-gray-700 space-y-2 text-xs shrink-0">
+            <div className="flex items-center justify-between text-gray-500 dark:text-gray-400">
+              <span>Pedido vinculado (factura original intacta)</span>
+              <span className="font-bold text-gray-700 dark:text-gray-300 tabular-nums">
+                {codigo} · ${currentTotal.toLocaleString("es-CO")}
               </span>
-            ) : (
-              <span>Selecciona productos del catálogo para sumarlos a {codigo}</span>
+            </div>
+            <div className="flex justify-between text-gray-600 dark:text-gray-300">
+              <span>Subtotal nueva adición</span>
+              <span className="font-bold tabular-nums">
+                ${addedSubtotal.toLocaleString("es-CO")} COP
+              </span>
+            </div>
+            {addedDescuento > 0 && (
+              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
+                <span>Descuento aplicado (-{descuentoPct}%)</span>
+                <span className="tabular-nums">-${addedDescuento.toLocaleString("es-CO")} COP</span>
+              </div>
             )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-bold transition cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={submitting || selectedItems.length === 0}
-              onClick={() => handleConfirm(false)}
-              className={`px-4 py-2 rounded-xl disabled:opacity-50 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
-                allowWompiPay && isAlreadyPaid && addedNetTotal > 0
-                  ? "bg-[#fff7f7] hover:bg-[#feeff0] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800"
-                  : "bg-[#d2414c] hover:bg-[#bf3742] text-white shadow-xs"
-              }`}
-            >
-              {submitting ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4" />
-              )}
-              <span>
-                {submitting
-                  ? "Procesando..."
-                  : allowWompiPay && isAlreadyPaid && addedNetTotal > 0
-                  ? "Agregar (pagar después)"
-                  : "Agregar al pedido"}
+            <div className="flex justify-between items-baseline text-sm font-black text-gray-900 dark:text-gray-100 pt-2 border-t border-gray-200 dark:border-gray-700">
+              <span>Total a pagar (nueva factura)</span>
+              <span className="text-lg text-[#d2414c] dark:text-rose-400 tabular-nums">
+                ${addedNetTotal.toLocaleString("es-CO")} COP
               </span>
-            </button>
-            {allowWompiPay && isAlreadyPaid && addedNetTotal > 0 && (
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 text-[11px] text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
+              <Receipt className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+              <span>
+                El pago se realiza <strong>de una vez</strong> y genera su <strong>propia factura independiente</strong> únicamente por <strong>${addedNetTotal.toLocaleString("es-CO")} COP</strong>, sin sumarse al comprobante anterior.
+              </span>
+            </div>
+
+            <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => handleConfirm(true)}
-                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs transition cursor-pointer"
+                onClick={onClose}
+                className="px-4 py-2.5 rounded-xl bg-white hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-bold transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={submitting || selectedItems.length === 0 || addedNetTotal <= 0}
+                onClick={handleConfirmImmediatePayment}
+                className="flex-1 px-5 py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
               >
                 {submitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
+                ) : allowWompiPay ? (
                   <CreditCard className="w-4 h-4" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" />
                 )}
-                <span>Agregar y Pagar (${addedNetTotal.toLocaleString("es-CO")})</span>
+                <span>
+                  {submitting
+                    ? "Procesando pago..."
+                    : allowWompiPay
+                    ? `Pagar ahora · $${addedNetTotal.toLocaleString("es-CO")}`
+                    : `Cobrar y facturar · $${addedNetTotal.toLocaleString("es-CO")}`}
+                </span>
               </button>
-            )}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </ModalOrPageView>
   );
 }
 

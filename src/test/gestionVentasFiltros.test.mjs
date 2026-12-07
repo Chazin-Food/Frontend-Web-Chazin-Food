@@ -18,16 +18,16 @@ test("ventasService desactiva caché cliente (noCache: true) en getVentas, getSt
   assert.match(src, /if\s*\(params\.metodoPago\s*&&\s*params\.metodoPago\s*!==\s*"Todos"\)\s*query\.append\("metodoPago"/);
 });
 
-test("useGestionVentas sincroniza período vs fechas específicas (día único y rango) con backend en todas las pestañas", () => {
+test("useGestionVentas sincroniza período vs rango de fechas (inicio y fin) con backend en todas las pestañas", () => {
   const src = fs.readFileSync(path.join(rootDir, "features", "ventas", "hooks", "useGestionVentas.js"), "utf8");
-  // Cambiar período limpia fecha/desde/hasta para no ocultar ventas de Hoy
-  assert.match(src, /setSelectedPeriod[\s\S]*?periodo:\s*v,\s*fecha:\s*"",\s*desde:\s*"",\s*hasta:\s*""/);
-  // Elegir día único, desde o hasta activa periodo personalizado automáticamente
-  assert.match(src, /setFilterFecha[\s\S]*?fecha:\s*v,\s*periodo:\s*"personalizado"/);
+  // Cambiar período limpia desde/hasta para no ocultar ventas de Hoy
+  assert.match(src, /setSelectedPeriod[\s\S]*?periodo:\s*v,\s*desde:\s*"",\s*hasta:\s*""/);
+  // Elegir desde o hasta activa periodo personalizado automáticamente (sin filtro de día específico)
+  assert.doesNotMatch(src, /setFilterFecha\b/);
   assert.match(src, /setFilterFechaInicio[\s\S]*?desde:\s*v,\s*periodo:\s*"personalizado"/);
   assert.match(src, /setFilterFechaFin[\s\S]*?hasta:\s*v,\s*periodo:\s*"personalizado"/);
-  // useCustomDates aplica también en la pestaña reportes y cubre filterFecha (día específico)
-  assert.match(src, /validFechaUnica[\s\S]*?useCustomDates\s*=\s*Boolean\(validInicio\s*\|\|\s*validFin\)/);
+  // useCustomDates aplica también en la pestaña reportes y cubre únicamente desde/hasta
+  assert.match(src, /validInicio[\s\S]*?useCustomDates\s*=\s*Boolean\(validInicio\s*\|\|\s*validFin\)/);
   assert.doesNotMatch(src, /useCustomDates\s*=\s*activeTab\s*!==\s*"reportes"/);
   // Protección anti race-condition con secuencia monotónica
   assert.match(src, /requestSeqRef/);
@@ -53,15 +53,17 @@ test("GestionVentas, VentasBuscadorMulticriterio y VentasReportesView mantienen 
   assert.match(gestionSrc, /resolveFullExportSource[\s\S]*?fechaInicio:\s*validInicio[\s\S]*?fechaFin:\s*validFin/);
   assert.match(gestionSrc, /getRefundForVenta[\s\S]*?NO_VALIDO/);
   assert.match(gestionSrc, /handleExportPDF[\s\S]*?class="kpi-grid"/);
-  // Pasa fechas controladas del backend a VentasReportesView
-  assert.match(gestionSrc, /<VentasReportesView[\s\S]*?filterFecha=\{filterFecha\}[\s\S]*?onFilterFechaChange=\{setFilterFecha\}/);
+  // Pasa rango de fechas controlado del backend a VentasReportesView (sin filtro de día específico)
+  assert.match(gestionSrc, /<VentasReportesView[\s\S]*?filterFechaInicio=\{filterFechaInicio\}[\s\S]*?onFilterFechaInicioChange=\{setFilterFechaInicio\}/);
 
   // Quick chips Domicilios y Venta Online (Wompi) limpian ambos filtros al desactivar
   assert.match(buscadorSrc, /if \(filterTipoEntrega === "Domicilio" \|\| filterOrigen === "ONLINE"\)\s*\{\s*setFilterTipoEntrega\("Todos"\);\s*setFilterOrigen\("Todos"\);/);
   assert.match(buscadorSrc, /if \(filterOrigen === "ONLINE" \|\| filterMetodoPago === "Wompi"\)\s*\{\s*setFilterOrigen\("Todos"\);\s*setFilterMetodoPago\("Todos"\);/);
 
-  // VentasReportesView soporta día específico, impide fechas futuras, muestra desglose diario y lo exporta a Excel y PDF
-  assert.match(reportesSrc, /Día específico \(fecha exacta\)/);
+  // VentasReportesView deja únicamente Fecha de inicio y Fecha de fin (sin "Día específico"), impide fechas futuras, muestra desglose diario y lo exporta a Excel y PDF
+  assert.doesNotMatch(reportesSrc, /Día específico \(fecha exacta\)/);
+  assert.match(reportesSrc, /Fecha de inicio \(Desde\)/);
+  assert.match(reportesSrc, /Fecha de fin \(Hasta\)/);
   assert.match(reportesSrc, /max=\{todayISO\}/);
   assert.match(reportesSrc, /if \(hasCustomDates \|\| selectedPeriod === "este_mes" \|\| selectedPeriod === "hoy"\)\s*\{\s*setVistaTemporal\("fechas"\);/);
   assert.match(reportesSrc, /sheetName:\s*"Detalle por Fecha"/);

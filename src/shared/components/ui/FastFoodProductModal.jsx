@@ -2205,7 +2205,14 @@ export function FastFoodProductModal({
     ? Math.min(stockMaxByFood, maxCombosByDrinks)
     : stockMaxByFood;
   const activeStateTarget = isDrink ? (effectiveDrinkProduct || producto) : producto;
+  const isModalExpired = Boolean(
+    activeStateTarget?.vencido ||
+      activeStateTarget?.tieneInsumoVencido ||
+      activeStateTarget?.motivoAgotado === "INSUMO_VENCIDO" ||
+      (isDrink && (selectedSizeObj?.vencido || selectedSizeObj?.tieneInsumoVencido))
+  );
   const isModalSoldOut =
+    isModalExpired ||
     stockMax <= 0 ||
     isComboDrinksExhausted ||
     Boolean(isDrink && selectedSizeObj?.agotado) ||
@@ -2262,39 +2269,41 @@ export function FastFoodProductModal({
     if (stockMax > 0) setQuantity(stockMax);
   };
 
-  // Ajustar automáticamente adiciones seleccionadas si superan el stock o el límite gastronómico por plato
+  // Ajustar automáticamente adiciones seleccionadas únicamente según stock real vigente (sin vencidos)
   useEffect(() => {
     if (selectedAdditions.length === 0) return;
     setSelectedAdditions((prev) => {
       let changed = false;
-      const dishCap = resolveDishTotalAdicionesCap(producto);
-      let remainingDishSlots = dishCap;
       const next = prev
         .map((a) => {
-          if (remainingDishSlots <= 0) {
+          const adId = a.idAdicion || a.id;
+          const catalogAd = filteredAdiciones.find((x) => Number(x.idAdicion || x.id) === Number(adId)) || a;
+          const isExpiredOrInactive = Boolean(
+            catalogAd?.vencido ||
+              catalogAd?.motivoNoDisponible === "VENCIDO" ||
+              catalogAd?.motivoNoDisponible === "INACTIVO" ||
+              catalogAd?.estado === "Inactivo" ||
+              catalogAd?.estado === 0
+          );
+          if (isExpiredOrInactive) {
             changed = true;
             return null;
           }
-          const adId = a.idAdicion || a.id;
-          const catalogAd = filteredAdiciones.find((x) => Number(x.idAdicion || x.id) === Number(adId)) || a;
-          const culinaryMax = resolveAdicionCulinaryLimit(catalogAd, producto);
           const noCtrl = catalogAd?.controlarStock === false || String(catalogAd?.descripcion || "").includes("[SIN_CONTROL_STOCK]");
-          const totalPortions = noCtrl ? 99 : resolveAdicionMaxPortions(catalogAd);
+          const totalPortions = noCtrl ? 999 : resolveAdicionMaxPortions(catalogAd);
           const inCartPortions =
             noCtrl || (mode === "pos" && !hasExternalCart)
               ? 0
               : getAdicionQuantityInCart(cartItems, adId, editingExcludeCartId);
           const stockMaxPerDish = noCtrl
-            ? 99
+            ? 999
             : Math.floor(Math.max(0, totalPortions - inCartPortions) / Math.max(1, quantity));
-          const maxPerDish = Math.min(stockMaxPerDish, culinaryMax, remainingDishSlots);
-          if (maxPerDish <= 0) {
+          if (stockMaxPerDish <= 0) {
             changed = true;
             return null;
           }
           const currQty = Math.max(1, Number(a.cantidad || 1));
-          const finalQty = Math.min(currQty, maxPerDish);
-          remainingDishSlots -= finalQty;
+          const finalQty = Math.min(currQty, stockMaxPerDish);
           if (finalQty !== currQty) {
             changed = true;
             return { ...a, cantidad: finalQty };
@@ -2317,14 +2326,16 @@ export function FastFoodProductModal({
   const getAdditionMaxPerDish = useCallback(
     (ad, additionsSnapshot = selectedAdditions) => {
       const adId = ad?.idAdicion || ad?.id;
-      const noCtrl = ad?.controlarStock === false || String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]");
-      const totalPortions = noCtrl ? 99 : resolveAdicionMaxPortions(ad);
+      const isExpired = Boolean(ad?.vencido || ad?.motivoNoDisponible === "VENCIDO");
+      const isInactive = Boolean(ad?.motivoNoDisponible === "INACTIVO" || ad?.estado === "Inactivo" || ad?.estado === 0);
+      const noCtrl = !isExpired && !isInactive && (ad?.controlarStock === false || String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]"));
+      const totalPortions = isExpired || isInactive ? 0 : (noCtrl ? 999 : resolveAdicionMaxPortions(ad));
       const inCartPortions =
-        noCtrl || (mode === "pos" && !hasExternalCart)
+        isExpired || isInactive || noCtrl || (mode === "pos" && !hasExternalCart)
           ? 0
           : getAdicionQuantityInCart(cartItems, adId, editingExcludeCartId);
-      const availableBeforeThis = noCtrl ? 99 : Math.max(0, totalPortions - inCartPortions);
-      const stockMaxPerDish = noCtrl ? 99 : Math.floor(availableBeforeThis / Math.max(1, quantity));
+      const availableBeforeThis = isExpired || isInactive ? 0 : (noCtrl ? 999 : Math.max(0, totalPortions - inCartPortions));
+      const stockMaxPerDish = isExpired || isInactive ? 0 : (noCtrl ? 999 : Math.floor(availableBeforeThis / Math.max(1, quantity)));
       const limitInfo = computeEffectiveAdicionMaxPerDish({
         adicion: ad,
         producto,
@@ -2335,7 +2346,9 @@ export function FastFoodProductModal({
         ...limitInfo,
         stockMaxPerDish,
         availableBeforeThis,
-        noCtrl
+        noCtrl,
+        isExpired,
+        isInactive
       };
     },
     [cartItems, mode, quantity, editingExcludeCartId, producto, selectedAdditions]
@@ -2349,12 +2362,12 @@ export function FastFoodProductModal({
       if (exists) {
         return prev.filter((a) => (a.idAdicion || a.id) !== adId);
       }
-      const { maxPerDish, dishTotalCap, limitReason } = getAdditionMaxPerDish(ad, prev);
+      const { maxPerDish, limitReason, isExpired } = getAdditionMaxPerDish(ad, prev);
       if (maxPerDish <= 0) {
-        if (limitReason === "dish_total") {
+        if (isExpired || limitReason === "expired") {
           warning(
-            "Límite de adiciones por plato",
-            `Por calidad de preparación, puedes agregar máximo ${dishTotalCap} porciones de extras en total por plato.`
+            "Insumo vencido",
+            `"${ad.nombre}" tiene su fecha de vencimiento superada y no puede agregarse a la venta.`
           );
         } else {
           warning("Adición agotada", `No quedan más porciones disponibles de "${ad.nombre}".`);
@@ -4004,11 +4017,10 @@ export function FastFoodProductModal({
               </div>
             )}
 
-            {/* ─── TAB 2: ADICIONES GOURMET (TOPPINGS & EXTRAS CON UNIDAD, LÍMITE CULINARIO Y STOCK EN VIVO) ─── */}
+            {/* ─── TAB 2: ADICIONES GOURMET (SIN LÍMITE ARTIFICIAL — CONTROLADAS POR STOCK VIGENTE REAL) ─── */}
             {!isDrink && activeTab === "adiciones" && (
               <div className="space-y-3.5 animate-in fade-in duration-150">
                 {(() => {
-                  const dishCap = resolveDishTotalAdicionesCap(producto);
                   const totalAddsSelected = selectedAdditions.reduce(
                     (sum, x) => sum + Math.max(1, Number(x.cantidad || 1)),
                     0
@@ -4021,15 +4033,15 @@ export function FastFoodProductModal({
                           <span>Toppings y Extras Gourmet</span>
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-gray-400">
-                          Cada adición tiene su unidad y límite por plato para garantizar la mejor preparación:
+                          Agrega todas las porciones que desees según disponibilidad vigente en inventario:
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11px] font-extrabold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 border border-slate-200/80 dark:border-gray-700 px-2.5 py-1 rounded-full tabular-nums">
-                          {totalAddsSelected > 0
-                            ? `${totalAddsSelected}/${dishCap} extras en plato`
-                            : `Máx. ${dishCap} extras por plato`}
-                        </span>
+                        {totalAddsSelected > 0 && (
+                          <span className="text-[11px] font-extrabold text-[#d2414c] dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200/80 dark:border-red-900/60 px-2.5 py-1 rounded-full tabular-nums">
+                            {totalAddsSelected} {totalAddsSelected === 1 ? "extra elegido" : "extras elegidos"}
+                          </span>
+                        )}
                         <span className="text-[11px] font-extrabold text-slate-500 dark:text-gray-400 bg-slate-100 dark:bg-gray-800 px-2.5 py-1 rounded-full">
                           {filteredAdiciones.length} opciones
                         </span>
@@ -4052,27 +4064,26 @@ export function FastFoodProductModal({
                       const unitMeta = resolveAdicionUnitMeta(ad, itemQty, producto);
                       const {
                         maxPerDish,
-                        culinaryMax,
-                        dishTotalCap,
                         stockMaxPerDish,
                         availableBeforeThis,
                         noCtrl,
-                        limitReason
+                        isExpired,
+                        isInactive
                       } = getAdditionMaxPerDish(ad);
                       const consumedPortions = isSelected ? itemQty * Math.max(1, quantity) : 0;
                       const liveRemaining = Math.max(0, availableBeforeThis - consumedPortions);
-                      const isAdSoldOut = !noCtrl && stockMaxPerDish <= 0 && !isSelected;
-                      const isDishCapReached = !isAdSoldOut && maxPerDish <= 0 && !isSelected;
+                      const isAdUnavailable = (isExpired || isInactive || Boolean(ad.agotado) || (!noCtrl && stockMaxPerDish <= 0)) && !isSelected;
+                      const unavailableLabel = isExpired ? "Vencido" : isInactive ? "No disp." : "Agotado";
 
                       return (
                         <div
                           key={adId}
-                          onClick={() => !isSelected && !isAdSoldOut && toggleAddition(ad)}
+                          onClick={() => !isSelected && !isAdUnavailable && toggleAddition(ad)}
                           className={`p-3 rounded-2xl border text-xs flex flex-col justify-between gap-2.5 transition-all select-none ${
                             isSelected
                               ? "border-[#d2414c] bg-red-50/45 dark:bg-red-950/25 shadow-2xs ring-1 ring-[#d2414c]/20"
-                              : isAdSoldOut || isDishCapReached
-                                ? "border-slate-200 dark:border-gray-800 bg-slate-50/70 dark:bg-gray-900/50 opacity-65"
+                              : isAdUnavailable
+                                ? "border-slate-200 dark:border-gray-800 bg-slate-50/70 dark:bg-gray-900/50 opacity-60 cursor-not-allowed"
                                 : "border-slate-200/90 dark:border-gray-700/80 bg-white dark:bg-gray-800/80 hover:border-slate-300 dark:hover:border-gray-600 cursor-pointer"
                           }`}
                         >
@@ -4083,7 +4094,7 @@ export function FastFoodProductModal({
                                 toggleAddition(ad);
                               }
                             }}
-                            className={`flex items-start gap-3 min-w-0 ${isSelected || !isAdSoldOut ? "cursor-pointer" : ""}`}
+                            className={`flex items-start gap-3 min-w-0 ${isSelected || !isAdUnavailable ? "cursor-pointer" : "cursor-not-allowed"}`}
                           >
                             <AdicionAvatar adicion={ad} size="md" />
                             <div className="min-w-0 flex-1">
@@ -4093,9 +4104,6 @@ export function FastFoodProductModal({
                               <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-200/80 dark:border-gray-700 text-[10.5px] font-bold">
                                   {unitMeta.badge}
-                                </span>
-                                <span className="text-[10px] font-semibold text-slate-500 dark:text-gray-400 tabular-nums">
-                                  · Máx. {culinaryMax}/plato
                                 </span>
                                 {isSelected && itemQty > 1 && (
                                   <span className="text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-400">
@@ -4113,8 +4121,10 @@ export function FastFoodProductModal({
                               </span>
                               <span
                                 className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full tabular-nums whitespace-nowrap ${
-                                  isAdSoldOut
-                                    ? "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400"
+                                  isAdUnavailable
+                                    ? isExpired
+                                      ? "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300"
+                                      : "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400"
                                     : noCtrl
                                       ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400"
                                       : liveRemaining === 0
@@ -4124,8 +4134,8 @@ export function FastFoodProductModal({
                                           : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
                                 }`}
                               >
-                                {isAdSoldOut
-                                  ? "Agotado"
+                                {isAdUnavailable
+                                  ? unavailableLabel
                                   : noCtrl
                                     ? "Disponible"
                                     : `${liveRemaining} disp.`}
@@ -4142,42 +4152,28 @@ export function FastFoodProductModal({
                                 onChange={(val) => setAdditionExactQty(ad, val)}
                                 onRemove={() => toggleAddition(ad)}
                                 onMaxReached={(limit) => {
-                                  if (limitReason === "dish_total") {
-                                    warning(
-                                      "Límite de adiciones en el plato",
-                                      `Puedes agregar máximo ${dishTotalCap} porciones de extras en total por plato.`
-                                    );
-                                  } else if (limitReason === "culinary") {
-                                    warning(
-                                      "Máximo por plato alcanzado",
-                                      `Por estándar de cocina, puedes agregar hasta ${culinaryMax} ${culinaryMax === 1 ? unitMeta.singular : unitMeta.plural} de "${ad.nombre}" por plato.`
-                                    );
-                                  } else {
-                                    warning(
-                                      "Límite de stock disponible",
-                                      `Solo quedan ${limit} ${limit === 1 ? unitMeta.singular : unitMeta.plural} disponibles de "${ad.nombre}".`
-                                    );
-                                  }
+                                  warning(
+                                    "Límite de stock disponible",
+                                    `Solo quedan ${limit} ${limit === 1 ? unitMeta.singular : unitMeta.plural} disponibles de "${ad.nombre}" en inventario.`
+                                  );
                                 }}
                               />
                             ) : (
                               <button
                                 type="button"
-                                disabled={isAdSoldOut}
+                                disabled={isAdUnavailable}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  toggleAddition(ad);
+                                  if (!isAdUnavailable) toggleAddition(ad);
                                 }}
                                 className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1 active:scale-95 shrink-0 ${
-                                  isAdSoldOut
+                                  isAdUnavailable
                                     ? "bg-slate-100 dark:bg-gray-800 text-slate-400 cursor-not-allowed"
-                                    : isDishCapReached
-                                      ? "bg-slate-100 dark:bg-gray-800 text-slate-500 cursor-pointer"
-                                      : "bg-slate-100 dark:bg-gray-800 hover:bg-[#d2414c] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
+                                    : "bg-slate-100 dark:bg-gray-800 hover:bg-[#d2414c] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
                                 }`}
                               >
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>{isAdSoldOut ? "Agotado" : isDishCapReached ? "Tope plato" : "Agregar"}</span>
+                                {!isAdUnavailable && <Plus className="w-3.5 h-3.5" />}
+                                <span>{isAdUnavailable ? unavailableLabel : "Agregar"}</span>
                               </button>
                             )}
                           </div>
@@ -4261,7 +4257,9 @@ export function FastFoodProductModal({
                     const itemQty = Number(selectedObj?.cantidad || 1);
                     const maxDrinkSelectable = getDrinkMaxSelectable(drink);
                     const liveRemainingDrink = Math.max(0, maxDrinkSelectable - (isSelected ? itemQty : 0));
-                    const isDrinkSoldOut = maxDrinkSelectable <= 0 && !isSelected;
+                    const isDrinkExpired = Boolean(drink.vencido || drink.tieneInsumoVencido || drink.motivoAgotado === "INSUMO_VENCIDO");
+                    const isDrinkSoldOut = (isDrinkExpired || Boolean(drink.agotado) || maxDrinkSelectable <= 0) && !isSelected;
+                    const drinkUnavailableLabel = isDrinkExpired ? "Vencido" : "Agotado";
                     const imgUrl = getOptimizedImageUrl(resolveDrinkImage(drink), 120);
                     const drinkUnitLabel = resolveDrinkUnitBadge(drink);
 
@@ -4334,7 +4332,7 @@ export function FastFoodProductModal({
                                       : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
                               }`}
                             >
-                              {isDrinkSoldOut ? "Agotado" : `${liveRemainingDrink} disp.`}
+                              {isDrinkSoldOut ? drinkUnavailableLabel : `${liveRemainingDrink} disp.`}
                             </span>
                           </div>
 
@@ -5531,7 +5529,9 @@ export function FastFoodProductModal({
                 >
                   <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />
                   <span>
-                    {isComboDrinksExhausted
+                    {isModalExpired
+                      ? "Insumo vencido · No disponible"
+                      : isComboDrinksExhausted
                       ? "Agotado · Sin bebidas disponibles"
                       : isSoldOut
                       ? "Agotado por el momento"
@@ -5677,7 +5677,9 @@ export function FastFoodProductModal({
           >
             <ShoppingCart className="w-4 h-4 stroke-[2.5]" />
             <span>
-              {isComboDrinksExhausted
+              {isModalExpired
+                ? "Insumo vencido · No disponible"
+                : isComboDrinksExhausted
                 ? "Agotado · Sin bebidas disponibles"
                 : isModalSoldOut
                 ? "Agotado por el momento"

@@ -64,10 +64,11 @@ export const wompiService = {
   },
 
   /**
-   * Solicita al backend crear una intención de pago Wompi para saldo adicional pendiente
+   * Solicita al backend crear una intención de pago Wompi para productos adicionales
+   * (genera una factura adicional independiente que cobra únicamente el nuevo monto)
    */
-  async crearIntencionAdicional(ventaId) {
-    return await apiClient.post(`/wompi/intencion-adicional/${ventaId}`, {});
+  async crearIntencionAdicional(ventaId, payload = {}) {
+    return await apiClient.post(`/wompi/intencion-adicional/${ventaId}`, payload || {});
   },
 
   /**

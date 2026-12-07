@@ -29,16 +29,16 @@ const CLIENT_INVALIDATION_RULES = [
   { prefix: '/insumos', targets: ['/insumos', '/insumos-preparados', '/adiciones', '/productos', '/fichas-tecnicas', '/categorias-insumo', '/categories', '/dashboard', '/trazabilidad'] },
   { prefix: '/proveedores', targets: ['/proveedores', '/compras', '/insumos', '/trazabilidad'] },
   { prefix: '/compras', targets: ['/compras', '/insumos', '/adiciones', '/productos', '/proveedores', '/dashboard', '/trazabilidad'] },
-  { prefix: '/ventas', targets: ['/ventas', '/pedidos', '/orders', '/productos', '/adiciones', '/clientes', '/dashboard', '/produccion', '/devoluciones'] },
-  { prefix: '/pedidos', targets: ['/ventas', '/pedidos', '/orders', '/productos', '/adiciones', '/clientes', '/dashboard', '/produccion', '/devoluciones'] },
-  { prefix: '/orders', targets: ['/ventas', '/pedidos', '/orders', '/productos', '/adiciones', '/clientes', '/dashboard', '/produccion', '/devoluciones'] },
+  { prefix: '/ventas', targets: ['/ventas', '/pedidos', '/orders', '/productos', '/adiciones', '/insumos', '/clientes', '/dashboard', '/produccion', '/devoluciones'] },
+  { prefix: '/pedidos', targets: ['/ventas', '/pedidos', '/orders', '/productos', '/adiciones', '/insumos', '/clientes', '/dashboard', '/produccion', '/devoluciones'] },
+  { prefix: '/orders', targets: ['/ventas', '/pedidos', '/orders', '/productos', '/adiciones', '/insumos', '/clientes', '/dashboard', '/produccion', '/devoluciones'] },
   { prefix: '/produccion', targets: ['/produccion', '/ventas', '/pedidos', '/productos', '/insumos', '/dashboard'] },
   { prefix: '/devoluciones', targets: ['/devoluciones', '/ventas', '/pedidos', '/productos', '/insumos', '/dashboard', '/produccion', '/clientes'] },
   { prefix: '/clientes', targets: ['/clientes', '/ventas', '/dashboard', '/usuarios'] },
   { prefix: '/empleados', targets: ['/empleados', '/roles', '/usuarios', '/dashboard'] },
   { prefix: '/resenas', targets: ['/resenas', '/productos', '/dashboard'] },
   { prefix: '/trazabilidad', targets: ['/trazabilidad', '/insumos', '/proveedores'] },
-  { prefix: '/wompi', targets: ['/ventas', '/pedidos', '/productos', '/dashboard', '/produccion', '/clientes'] }
+  { prefix: '/wompi', targets: ['/ventas', '/pedidos', '/productos', '/adiciones', '/insumos', '/dashboard', '/produccion', '/clientes'] }
 ];
 
 function clonePayload(value) {

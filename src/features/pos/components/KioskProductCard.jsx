@@ -13,9 +13,13 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
 
   const cleanName = sanitizeBrandProductName(stripEmojis(producto.nombre));
   const prodStock = Number(producto.stock !== undefined ? producto.stock : 0);
-  const isAgotado = Boolean(
-    producto.agotado || prodStock <= 0 || producto.estado === "Inactivo" || producto.estado === 0
+  const isVencido = Boolean(
+    producto.vencido || producto.tieneInsumoVencido || producto.motivoAgotado === "INSUMO_VENCIDO"
   );
+  const isAgotado = Boolean(
+    isVencido || producto.agotado || prodStock <= 0 || producto.estado === "Inactivo" || producto.estado === 0
+  );
+  const unavailableLabel = isVencido ? "Vencido" : "Agotado";
   const variantSummary = getProductVariantSummary(producto);
   const isDrink = isDrinkProduct(producto);
 
@@ -70,6 +74,15 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
       : "";
 
   const handleCardClick = () => {
+    if (isAgotado) {
+      onSelect({
+        ...producto,
+        nombre: cleanName,
+        vencido: isVencido,
+        agotado: true
+      });
+      return;
+    }
     onSelect({
       ...producto,
       nombre: cleanName,
@@ -93,10 +106,12 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
           handleCardClick();
         }
       }}
-      className={`group relative flex flex-col justify-between rounded-2xl transition-all cursor-pointer select-none overflow-hidden bg-white dark:bg-gray-900 border shadow-[0_1px_2px_rgba(28,25,26,0.04)] hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] ${
-        inCartQty > 0 && !isAgotado
-          ? "border-[#e5636b] ring-1 ring-[#feeff0] dark:border-rose-500/80 dark:ring-rose-500/20"
-          : "border-gray-200/80 dark:border-gray-800 hover:border-[#f6b9c0] dark:hover:border-gray-700"
+      className={`group relative flex flex-col justify-between rounded-2xl transition-all select-none overflow-hidden bg-white dark:bg-gray-900 border shadow-[0_1px_2px_rgba(28,25,26,0.04)] ${
+        isAgotado
+          ? "opacity-65 border-gray-200/80 dark:border-gray-800 cursor-not-allowed"
+          : inCartQty > 0
+            ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] border-[#e5636b] ring-1 ring-[#feeff0] dark:border-rose-500/80 dark:ring-rose-500/20"
+            : "cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] border-gray-200/80 dark:border-gray-800 hover:border-[#f6b9c0] dark:hover:border-gray-700"
       }`}
     >
       {/* Imagen full-bleed limpia */}
@@ -144,10 +159,10 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
         )}
 
         {isAgotado && (
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-2">
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2">
             <span className="px-2.5 py-1 rounded-full bg-white/95 text-[#bf3742] font-bold text-[11px] uppercase tracking-wider flex items-center gap-1 shadow-md">
               <Ban className="w-3 h-3" />
-              <span>Agotado</span>
+              <span>{isVencido ? "Insumo vencido" : "Agotado"}</span>
             </span>
           </div>
         )}
@@ -209,7 +224,7 @@ export default function KioskProductCard({ producto, inCartQty = 0, onSelect }) 
             {isAgotado ? (
               <>
                 <Ban className="w-3 h-3 shrink-0" />
-                <span>Agotado</span>
+                <span>{unavailableLabel}</span>
               </>
             ) : (
               <>

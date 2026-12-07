@@ -303,7 +303,8 @@ export function CartDrawer({
     return productosCatalogo.filter((p) => {
       if (!isDrinkProduct?.(p)) return false;
       const st = Number(p?.stock !== undefined ? p.stock : p?.stockActual ?? 0);
-      const inactive = p?.agotado || st <= 0 || p?.estado === "Inactivo" || p?.estado === 0;
+      const expired = Boolean(p?.vencido || p?.tieneInsumoVencido || p?.motivoAgotado === "INSUMO_VENCIDO");
+      const inactive = expired || p?.agotado || st <= 0 || p?.estado === "Inactivo" || p?.estado === 0;
       return !inactive;
     });
   }, [productosCatalogo, isDrinkProduct]);
@@ -313,7 +314,8 @@ export function CartDrawer({
     return productosCatalogo.filter((p) => {
       if (isDrinkProduct?.(p)) return false;
       const st = Number(p?.stock !== undefined ? p.stock : p?.stockActual ?? 0);
-      const inactive = p?.agotado || st <= 0 || p?.estado === "Inactivo" || p?.estado === 0;
+      const expired = Boolean(p?.vencido || p?.tieneInsumoVencido || p?.motivoAgotado === "INSUMO_VENCIDO");
+      const inactive = expired || p?.agotado || st <= 0 || p?.estado === "Inactivo" || p?.estado === 0;
       return !inactive;
     });
   }, [productosCatalogo, isDrinkProduct]);
@@ -351,35 +353,40 @@ export function CartDrawer({
     >
       <aside
         aria-label="Tu Carrito de Compras"
-        className={`bg-[#faf8f8] dark:bg-gray-950 w-full ${
+        className={`bg-[#f6f7f9] dark:bg-gray-950 w-full ${
           cart.length > 0
-            ? "sm:max-w-2xl lg:max-w-[1080px] xl:max-w-[1260px] 2xl:max-w-[1380px]"
+            ? "sm:max-w-[96vw] lg:max-w-[1240px] xl:max-w-[1420px] 2xl:max-w-[1540px]"
             : "max-w-lg"
         } h-[100dvh] pb-safe shadow-2xl flex flex-col border-l border-slate-200/80 dark:border-gray-800 animate-in slide-in-from-right duration-300 cursor-default transition-[max-width]`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ═══ 1. ENCABEZADO AMPLIO Y RESPIRABLE ═══ */}
-        <header className="px-4 sm:px-6 lg:px-7 py-2.5 sm:py-3 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-4 shrink-0">
+        {/* ═══ 1. ENCABEZADO AMPLIO, CLARO Y CON JERARQUÍA ═══ */}
+        <header className="px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 bg-white dark:bg-gray-900 border-b border-slate-200/80 dark:border-gray-800 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#d2414c]/10 dark:bg-red-950/60 text-[#d2414c] dark:text-red-400 flex items-center justify-center shrink-0">
-              <ShoppingCart className="w-5 h-5 stroke-[2.25]" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#d2414c]/10 dark:bg-red-950/60 text-[#d2414c] dark:text-red-400 border border-[#d2414c]/15 flex items-center justify-center shrink-0">
+              <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.25]" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-lg sm:text-xl lg:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                   {isPosMode ? "Pedido en Mostrador" : "Tu Carrito de Compras"}
                 </h2>
                 {totalUnits > 0 && (
-                  <span className="text-xs bg-slate-900 dark:bg-[#d2414c] text-white font-extrabold px-3 py-0.5 rounded-full shrink-0">
-                    {totalUnits} {totalUnits === 1 ? "producto" : "productos"}
+                  <span className="text-xs bg-slate-900 dark:bg-[#d2414c] text-white font-extrabold px-3 py-0.5 rounded-full shrink-0 tabular-nums">
+                    {cart.length} {cart.length === 1 ? "ítem" : "ítems"} · {totalUnits} {totalUnits === 1 ? "und." : "unds."}
+                  </span>
+                )}
+                {totalUnits > 0 && (
+                  <span className="hidden md:inline-flex items-center text-xs bg-red-50 dark:bg-red-950/40 text-[#d2414c] dark:text-red-300 border border-red-200/80 dark:border-red-900/50 font-extrabold px-3 py-0.5 rounded-full shrink-0 tabular-nums">
+                    Total actual: {formatCOP(totalCheckout)}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-600 dark:text-gray-400 hidden sm:block mt-0.5">
+              <p className="text-xs sm:text-[13px] text-slate-500 dark:text-gray-400 hidden sm:block mt-0.5">
                 {totalUnits > 0
                   ? isPosMode
-                    ? "Ajusta presentaciones, separa unidades o personaliza toppings e ingredientes para cocina"
-                    : "Ajusta presentaciones, separa unidades individuales o personaliza toppings sin salir del carrito"
+                    ? "Revisa cantidades, precios unitarios, subtotales y personalizaciones antes de cobrar en caja"
+                    : "Revisa tus platos, precios unitarios, toppings y subtotales en una vista clara antes de pagar"
                   : isPosMode
                     ? "Agrega productos desde el catálogo del mostrador"
                     : "Tu orden artesanal comienza aquí"}
@@ -505,7 +512,15 @@ export function CartDrawer({
             {/* ══════════════════════════════════════════════════════════════════
                 COLUMNA IZQUIERDA (LG: 8 COLS): LIENZO AMPLIO DE PLATOS Y TOPPINGS
                ══════════════════════════════════════════════════════════════════ */}
-            <div className="flex-1 lg:col-span-7 xl:col-span-8 overflow-y-auto px-4 sm:px-6 py-3.5 sm:py-4 space-y-3 scrollbar-thin">
+            <div className="flex-1 lg:col-span-7 xl:col-span-8 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4 scrollbar-thin">
+              {/* Barra de columnas y contexto visual en escritorio */}
+              <div className="hidden sm:flex items-center justify-between px-4 py-2 rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-gray-400">
+                <span>Producto, precio unitario y personalización</span>
+                <div className="flex items-center gap-6">
+                  <span>Cantidad y acciones</span>
+                  <span className="min-w-[100px] text-right">Subtotal línea</span>
+                </div>
+              </div>
               {/* Banner contextual de conflictos de ingredientes compartidos (solo visible cuando el carrito excede stock real) */}
               {cartSharedConflicts.hasConflicts && (
                 <div
@@ -1075,26 +1090,34 @@ export function CartDrawer({
                   );
                 };
 
-                // Stock y límites para adiciones exclusivas dentro de "Separar 1 diferente"
+                // Stock y límites para adiciones exclusivas dentro de "Separar 1 diferente" (sin tope artificial, solo stock vigente)
                 const getSplitToppingStockInfo = (ad) => {
                   const adId = Number(ad?.idAdicion || ad?.id || ad?.idInsumo);
+                  const isExpired = Boolean(ad?.vencido || ad?.motivoNoDisponible === "VENCIDO");
+                  const isInactive = Boolean(
+                    ad?.motivoNoDisponible === "INACTIVO" || ad?.estado === "Inactivo" || ad?.estado === 0
+                  );
                   const noCtrl =
-                    ad?.controlarStock === false ||
-                    String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]");
-                  const totalPortions = noCtrl ? 99 : resolveAdicionMaxPortions(ad);
-                  const usedInOtherLines = noCtrl
+                    !isExpired &&
+                    !isInactive &&
+                    (ad?.controlarStock === false ||
+                      String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]"));
+                  const totalPortions = isExpired || isInactive ? 0 : (noCtrl ? 999 : resolveAdicionMaxPortions(ad));
+                  const usedInOtherLines = isExpired || isInactive || noCtrl
                     ? 0
                     : getAdicionQuantityInCart(cart, adId, item.cartItemId);
                   const keptOriginalUnits = Math.max(1, Number(item.cantidad || 2) - 1);
                   const oldAdInOriginal = currentAdds.find(
                     (x) => Number(x.idAdicion || x.id) === adId
                   );
-                  const usedByRemainingOriginal = noCtrl
+                  const usedByRemainingOriginal = isExpired || isInactive || noCtrl
                     ? 0
                     : keptOriginalUnits * Number(oldAdInOriginal?.cantidad || 0);
-                  const availableForSplitUnit = noCtrl
-                    ? 99
-                    : Math.max(0, totalPortions - usedInOtherLines - usedByRemainingOriginal);
+                  const availableForSplitUnit = isExpired || isInactive
+                    ? 0
+                    : noCtrl
+                      ? 999
+                      : Math.max(0, totalPortions - usedInOtherLines - usedByRemainingOriginal);
                   const limitInfo = computeEffectiveAdicionMaxPerDish({
                     adicion: ad,
                     producto: item,
@@ -1105,7 +1128,9 @@ export function CartDrawer({
                     ...limitInfo,
                     stockMaxPerDish: availableForSplitUnit,
                     availableBeforeThisLine: availableForSplitUnit,
-                    noCtrl
+                    noCtrl,
+                    isExpired,
+                    isInactive
                   };
                 };
 
@@ -1119,17 +1144,17 @@ export function CartDrawer({
                   if (!exists) {
                     const {
                       maxPerDish,
-                      dishTotalCap: cap,
                       noCtrl,
                       stockMaxPerDish,
+                      isExpired,
                       limitReason
                     } = getSplitToppingStockInfo(ad);
+                    if (isExpired || limitReason === "expired") {
+                      setToppingLimitHint(`"${ad.nombre}" está vencido y no puede agregarse.`);
+                      return;
+                    }
                     if (maxPerDish <= 0) {
-                      if (limitReason === "dish_total") {
-                        setToppingLimitHint(
-                          `Máximo ${cap} porciones de adiciones en total por plato.`
-                        );
-                      } else if (!noCtrl && stockMaxPerDish <= 0) {
+                      if (!noCtrl && stockMaxPerDish <= 0) {
                         onStockLimitError?.(ad.nombre, 0);
                       }
                       return;
@@ -1455,25 +1480,33 @@ export function CartDrawer({
                   return updateItemAdiciones?.(item.uiLineId || item.cartItemId, nextAdds);
                 };
 
-                const dishTotalCap = resolveDishTotalAdicionesCap(item);
-
                 const getToppingStockInfo = (ad) => {
                   const adId = Number(ad?.idAdicion || ad?.id || ad?.idInsumo);
+                  const isExpired = Boolean(ad?.vencido || ad?.motivoNoDisponible === "VENCIDO");
+                  const isInactive = Boolean(
+                    ad?.motivoNoDisponible === "INACTIVO" || ad?.estado === "Inactivo" || ad?.estado === 0
+                  );
                   const noCtrl =
-                    ad?.controlarStock === false ||
-                    String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]");
-                  const totalPortions = noCtrl ? 99 : resolveAdicionMaxPortions(ad);
-                  const usedInOtherLines = noCtrl
+                    !isExpired &&
+                    !isInactive &&
+                    (ad?.controlarStock === false ||
+                      String(ad?.descripcion || "").includes("[SIN_CONTROL_STOCK]"));
+                  const totalPortions = isExpired || isInactive ? 0 : (noCtrl ? 999 : resolveAdicionMaxPortions(ad));
+                  const usedInOtherLines = isExpired || isInactive || noCtrl
                     ? 0
                     : getAdicionQuantityInCart(cart, adId, item.cartItemId);
-                  const availableBeforeThisLine = noCtrl
-                    ? 99
-                    : Math.max(0, totalPortions - usedInOtherLines);
-                  const stockMaxPerDish = noCtrl
-                    ? 99
-                    : Math.floor(
-                        availableBeforeThisLine / Math.max(1, Number(item.cantidad || 1))
-                      );
+                  const availableBeforeThisLine = isExpired || isInactive
+                    ? 0
+                    : noCtrl
+                      ? 999
+                      : Math.max(0, totalPortions - usedInOtherLines);
+                  const stockMaxPerDish = isExpired || isInactive
+                    ? 0
+                    : noCtrl
+                      ? 999
+                      : Math.floor(
+                          availableBeforeThisLine / Math.max(1, Number(item.cantidad || 1))
+                        );
                   const limitInfo = computeEffectiveAdicionMaxPerDish({
                     adicion: ad,
                     producto: item,
@@ -1484,7 +1517,9 @@ export function CartDrawer({
                     ...limitInfo,
                     stockMaxPerDish,
                     availableBeforeThisLine,
-                    noCtrl
+                    noCtrl,
+                    isExpired,
+                    isInactive
                   };
                 };
 
@@ -1500,15 +1535,17 @@ export function CartDrawer({
                   if (!exists) {
                     const {
                       maxPerDish,
-                      dishTotalCap: cap,
                       noCtrl,
                       stockMaxPerDish,
+                      isExpired,
                       limitReason
                     } = getToppingStockInfo(ad);
+                    if (isExpired || limitReason === "expired") {
+                      showLimitNotice(`"${ad.nombre}" tiene su fecha de vencimiento superada y no puede agregarse.`);
+                      return;
+                    }
                     if (maxPerDish <= 0) {
-                      if (limitReason === "dish_total") {
-                        showLimitNotice(`Máximo ${cap} porciones de adiciones en total por plato.`);
-                      } else if (!noCtrl && stockMaxPerDish <= 0) {
+                      if (!noCtrl && stockMaxPerDish <= 0) {
                         onStockLimitError?.(ad.nombre, 0);
                       }
                       return;
@@ -1627,20 +1664,20 @@ export function CartDrawer({
                       </div>
                     )}
                     {/* ── ZONA PRINCIPAL DE LA TARJETA: AMPLITUD VISUAL Y JERARQUÍA CLARA ── */}
-                    <div className="p-4 sm:p-5 lg:p-6 flex items-start gap-4">
+                    <div className="p-4 sm:p-5 lg:p-6 flex items-start gap-4 sm:gap-5">
                       {optimizedItemImg ? (
                         <div
-                          className={`w-16 h-16 sm:w-18 sm:h-18 rounded-2xl shrink-0 border border-slate-200/75 dark:border-gray-800 overflow-hidden flex items-center justify-center ${
+                          className={`w-18 h-18 sm:w-22 sm:h-22 rounded-2xl shrink-0 border border-slate-200/80 dark:border-gray-800 overflow-hidden flex items-center justify-center shadow-2xs ${
                             isItemDrink
-                              ? "p-1.5 bg-gradient-to-b from-slate-50 to-slate-100/70 dark:from-gray-800 dark:to-gray-900"
+                              ? "p-2 bg-gradient-to-b from-slate-50 to-slate-100/70 dark:from-gray-800 dark:to-gray-900"
                               : "bg-slate-100 dark:bg-gray-800"
                           }`}
                         >
                           <img
                             src={optimizedItemImg}
                             alt={item.nombre}
-                            width="72"
-                            height="72"
+                            width="88"
+                            height="88"
                             loading="lazy"
                             decoding="async"
                             className={`w-full h-full transition-transform duration-200 ${
@@ -1653,9 +1690,12 @@ export function CartDrawer({
                       )}
 
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0 space-y-1.5">
                             <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[10.5px] font-black px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400 tabular-nums">
+                                #{index + 1}
+                              </span>
                               <h3 className="font-black text-base sm:text-lg text-slate-900 dark:text-white leading-snug break-words">
                                 {cardDisplayTitle}
                               </h3>
@@ -1678,47 +1718,67 @@ export function CartDrawer({
                               )}
                             </div>
 
-                            <p className="text-xs sm:text-[13px] text-slate-600 dark:text-gray-300 font-medium mt-1 tabular-nums">
+                            {/* Desglose claro de precio unitario */}
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
                               {isItemDrink ? (
-                                <>
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100/90 dark:bg-gray-800 text-slate-700 dark:text-gray-300 font-semibold">
                                   {activeDrinkSizeMeta
                                     ? `${activeDrinkSizeMeta.label} (${activeDrinkSizeMeta.servings}) · ${formatCOP(baseItemPrice)} c/u`
                                     : `Presentación personal · ${formatCOP(baseItemPrice)} c/u`}
-                                </>
+                                </span>
                               ) : (
                                 <>
-                                  Precio base {formatCOP(baseItemPrice)}
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100/90 dark:bg-gray-800 text-slate-700 dark:text-gray-300 font-semibold">
+                                    Base: {formatCOP(baseItemPrice)}
+                                  </span>
                                   {additionsUnit > 0 && (
-                                    <span className="text-emerald-700 dark:text-emerald-400 font-bold">
-                                      {" "}
-                                      + extras {formatCOP(additionsUnit)}
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 font-bold">
+                                      + Extras: {formatCOP(additionsUnit)}
                                     </span>
                                   )}
-                                  {item.cantidad > 1 && ` · ${formatCOP(unitPriceWithAdds)} c/u`}
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-red-50/70 dark:bg-red-950/30 text-[#bf3742] dark:text-red-300 font-extrabold">
+                                    Unitario: {formatCOP(unitPriceWithAdds)}
+                                  </span>
                                 </>
                               )}
-                            </p>
+                            </div>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (isEditingThisItem) {
-                                setEditingCartToppingsLineId(null);
-                                setToppingSearch("");
-                              }
-                              if (isEditingDishInline) {
-                                setEditingCartDishLineId(null);
-                                setSplitDishDraft(null);
-                              }
-                              removeFromCart?.(item.uiLineId || item.cartItemId || item.id);
-                            }}
-                            aria-label={`Eliminar ${item.nombre} del carrito`}
-                            className="w-9 h-9 -mt-1 -mr-1 rounded-xl text-slate-400 hover:text-[#d2414c] hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center transition cursor-pointer shrink-0"
-                            title="Eliminar producto del carrito"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="flex items-start gap-2.5 shrink-0">
+                            <div className="hidden sm:block text-right px-3.5 py-2 rounded-2xl bg-slate-50 dark:bg-gray-800/70 border border-slate-200/80 dark:border-gray-700/80">
+                              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-gray-500">
+                                Subtotal línea
+                              </span>
+                              <span className="block text-lg font-black text-[#d2414c] dark:text-red-400 tabular-nums leading-tight">
+                                {formatCOP(lineTotalPrice)}
+                              </span>
+                              {Number(item.cantidad || 1) > 1 && (
+                                <span className="block text-[10.5px] font-semibold text-slate-500 dark:text-gray-400 tabular-nums mt-0.5">
+                                  {item.cantidad} × {formatCOP(unitPriceWithAdds)}
+                                </span>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isEditingThisItem) {
+                                  setEditingCartToppingsLineId(null);
+                                  setToppingSearch("");
+                                }
+                                if (isEditingDishInline) {
+                                  setEditingCartDishLineId(null);
+                                  setSplitDishDraft(null);
+                                }
+                                removeFromCart?.(item.uiLineId || item.cartItemId || item.id);
+                              }}
+                              aria-label={`Eliminar ${item.nombre} del carrito`}
+                              className="w-9 h-9 rounded-xl text-slate-400 hover:text-[#d2414c] hover:bg-red-50 dark:hover:bg-red-950/30 border border-transparent hover:border-red-200/80 dark:hover:border-red-900/50 flex items-center justify-center transition cursor-pointer shrink-0"
+                              title="Eliminar producto del carrito"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
 
                         {/* Confirmación inmediata de cambios UX */}
@@ -2031,8 +2091,8 @@ export function CartDrawer({
                           </div>
                         )}
 
-                        {/* Fila inferior ergonómica: Stepper + Stock vivo + Acciones contextuales + Subtotal */}
-                        <div className="flex items-center justify-between gap-3 mt-4 pt-3 border-t border-slate-100 dark:border-gray-800/80">
+                        {/* Barra inferior ergonómica: Cantidad + Stock + Acciones contextuales (+ Subtotal en móvil) */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 mt-4 px-3.5 py-2.5 rounded-2xl bg-slate-50/90 dark:bg-gray-800/45 border border-slate-200/70 dark:border-gray-800">
                           <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
                             {(() => {
                               const is2x1Line = Boolean(item.is2x1Promo);
@@ -2317,11 +2377,11 @@ export function CartDrawer({
                             )}
                           </div>
 
-                          <div className="text-right shrink-0">
-                            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">
+                          <div className="sm:hidden text-right shrink-0 ml-auto">
+                            <span className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">
                               Subtotal ítem
                             </span>
-                            <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white tabular-nums tracking-tight">
+                            <span className="text-base font-black text-[#d2414c] dark:text-red-400 tabular-nums tracking-tight">
                               {formatCOP(lineTotalPrice)}
                             </span>
                           </div>
@@ -2950,9 +3010,11 @@ export function CartDrawer({
                                 <span className="text-xs font-black text-slate-900 dark:text-white">
                                   Adiciones exclusivas de esta unidad separada
                                 </span>
-                                <span className="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 tabular-nums">
-                                  {splitToppingsUnitsCount}/{dishTotalCap} máx.
-                                </span>
+                                {splitToppingsUnitsCount > 0 && (
+                                  <span className="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300 tabular-nums">
+                                    {splitToppingsUnitsCount} {splitToppingsUnitsCount === 1 ? "extra" : "extras"}
+                                  </span>
+                                )}
                                 {splitAdditionsUnit > 0 && (
                                   <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
                                     +{formatCOP(splitAdditionsUnit)}
@@ -3047,13 +3109,13 @@ export function CartDrawer({
                                 const unitMeta = resolveAdicionUnitMeta(ad, selectedQty, item);
                                 const {
                                   maxPerDish,
-                                  culinaryMax,
-                                  dishTotalCap: itemCap,
                                   stockMaxPerDish,
                                   noCtrl,
-                                  limitReason
+                                  isExpired,
+                                  isInactive
                                 } = getSplitToppingStockInfo(ad);
-                                const isSoldOut = !noCtrl && stockMaxPerDish <= 0 && !isSelected;
+                                const isSoldOut = (isExpired || isInactive || Boolean(ad.agotado) || (!noCtrl && stockMaxPerDish <= 0)) && !isSelected;
+                                const splitUnavailableLabel = isExpired ? "Vencido" : isInactive ? "No disp." : "Agotado";
 
                                 return (
                                   <div
@@ -3065,7 +3127,7 @@ export function CartDrawer({
                                       isSelected
                                         ? "bg-white dark:bg-gray-900 border-[#d2414c] ring-1 ring-[#d2414c]/20 shadow-xs"
                                         : isSoldOut
-                                          ? "bg-white/60 dark:bg-gray-900/50 border-slate-200/70 opacity-60"
+                                          ? "bg-white/60 dark:bg-gray-900/50 border-slate-200/70 opacity-60 cursor-not-allowed"
                                           : "bg-white dark:bg-gray-900 border-slate-200/85 dark:border-gray-700 hover:border-slate-300 cursor-pointer"
                                     }`}
                                   >
@@ -3076,7 +3138,7 @@ export function CartDrawer({
                                           {ad.nombre}
                                         </p>
                                         <span className="text-[10.5px] font-semibold text-slate-500 dark:text-gray-400">
-                                          {unitMeta.badge} · Máx. {culinaryMax}
+                                          {unitMeta.badge}{!isSoldOut && !noCtrl ? ` · ${stockMaxPerDish} disp.` : ""}
                                         </span>
                                       </div>
                                     </div>
@@ -3097,16 +3159,10 @@ export function CartDrawer({
                                             handleSetSplitDraftToppingQty(ad, val)
                                           }
                                           onRemove={() => handleToggleSplitDraftTopping(ad)}
-                                          onMaxReached={() => {
-                                            if (limitReason === "dish_total") {
-                                              setToppingLimitHint(
-                                                `Alcanzaste el máximo de ${itemCap} adiciones en esta unidad.`
-                                              );
-                                            } else {
-                                              setToppingLimitHint(
-                                                `Máximo ${culinaryMax} de "${ad.nombre}" por plato.`
-                                              );
-                                            }
+                                          onMaxReached={(limit) => {
+                                            setToppingLimitHint(
+                                              `Solo quedan ${limit} porción(es) disponibles de "${ad.nombre}" en inventario.`
+                                            );
                                           }}
                                         />
                                       ) : (
@@ -3115,12 +3171,16 @@ export function CartDrawer({
                                           disabled={isSoldOut}
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            handleToggleSplitDraftTopping(ad);
+                                            if (!isSoldOut) handleToggleSplitDraftTopping(ad);
                                           }}
-                                          className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-[#d2414c] hover:text-white dark:bg-gray-800 text-xs font-extrabold text-slate-800 dark:text-gray-200 transition cursor-pointer inline-flex items-center gap-1"
+                                          className={`px-2.5 py-1 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-1 ${
+                                            isSoldOut
+                                              ? "bg-slate-100 dark:bg-gray-800 text-slate-400 cursor-not-allowed"
+                                              : "bg-slate-100 hover:bg-[#d2414c] hover:text-white dark:bg-gray-800 text-slate-800 dark:text-gray-200 cursor-pointer"
+                                          }`}
                                         >
-                                          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                                          <span>{isSoldOut ? "Agotado" : "Agregar"}</span>
+                                          {!isSoldOut && <Plus className="w-3.5 h-3.5 stroke-[2.5]" />}
+                                          <span>{isSoldOut ? splitUnavailableLabel : "Agregar"}</span>
                                         </button>
                                       )}
                                     </div>
@@ -3478,9 +3538,11 @@ export function CartDrawer({
                             <span className="text-sm font-black text-slate-900 dark:text-white">
                               Personaliza tus toppings y salsas
                             </span>
-                            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-700 text-slate-600 dark:text-gray-300 tabular-nums">
-                              {totalToppingsUnits}/{dishTotalCap} máx. por plato
-                            </span>
+                            {totalToppingsUnits > 0 && (
+                              <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-700 text-slate-600 dark:text-gray-300 tabular-nums">
+                                {totalToppingsUnits} {totalToppingsUnits === 1 ? "extra elegido" : "extras elegidos"}
+                              </span>
+                            )}
                             {totalToppingsUnits > 0 && (
                               <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
                                 · +{formatCOP(additionsUnit)}
@@ -3661,12 +3723,11 @@ export function CartDrawer({
                               const unitMeta = resolveAdicionUnitMeta(ad, selectedQty, item);
                               const {
                                 maxPerDish,
-                                culinaryMax,
-                                dishTotalCap: itemCap,
                                 stockMaxPerDish,
                                 availableBeforeThisLine,
                                 noCtrl,
-                                limitReason
+                                isExpired,
+                                isInactive
                               } = getToppingStockInfo(ad);
                               const consumedHere = isSelected
                                 ? selectedQty * Math.max(1, Number(item.cantidad || 1))
@@ -3675,9 +3736,8 @@ export function CartDrawer({
                                 0,
                                 availableBeforeThisLine - consumedHere
                               );
-                              const isSoldOut = !noCtrl && stockMaxPerDish <= 0 && !isSelected;
-                              const isDishCapReached =
-                                !isSoldOut && maxPerDish <= 0 && !isSelected;
+                              const isSoldOut = (isExpired || isInactive || Boolean(ad.agotado) || (!noCtrl && stockMaxPerDish <= 0)) && !isSelected;
+                              const unavailableText = isExpired ? "Vencido" : isInactive ? "No disp." : "Agotado";
 
                               return (
                                 <div
@@ -3688,8 +3748,8 @@ export function CartDrawer({
                                   className={`p-3 rounded-2xl border flex flex-col justify-between gap-2.5 transition-all select-none ${
                                     isSelected
                                       ? "bg-white dark:bg-gray-900 border-[#d2414c] ring-1 ring-[#d2414c]/20 shadow-xs"
-                                      : isSoldOut || isDishCapReached
-                                        ? "bg-white/60 dark:bg-gray-900/50 border-slate-200/70 dark:border-gray-800 opacity-65"
+                                      : isSoldOut
+                                        ? "bg-white/60 dark:bg-gray-900/50 border-slate-200/70 dark:border-gray-800 opacity-60 cursor-not-allowed"
                                         : "bg-white dark:bg-gray-900/90 border-slate-200/85 dark:border-gray-700/80 hover:border-slate-300 dark:hover:border-gray-600 cursor-pointer"
                                   }`}
                                 >
@@ -3701,7 +3761,7 @@ export function CartDrawer({
                                       }
                                     }}
                                     className={`flex items-start gap-3 min-w-0 ${
-                                      isSelected || !isSoldOut ? "cursor-pointer" : ""
+                                      isSelected || !isSoldOut ? "cursor-pointer" : "cursor-not-allowed"
                                     }`}
                                   >
                                     <AdicionAvatar adicion={ad} size="md" />
@@ -3712,9 +3772,6 @@ export function CartDrawer({
                                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                         <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-200/80 dark:border-gray-700 text-[11px] font-semibold">
                                           {unitMeta.badge}
-                                        </span>
-                                        <span className="text-[11px] font-medium text-slate-600 dark:text-gray-400 tabular-nums">
-                                          · Máx. {culinaryMax}/plato
                                         </span>
                                         {isSelected && selectedQty > 1 && (
                                           <span className="text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-400">
@@ -3733,7 +3790,9 @@ export function CartDrawer({
                                       <span
                                         className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full tabular-nums whitespace-nowrap ${
                                           isSoldOut
-                                            ? "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400"
+                                            ? isExpired
+                                              ? "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300"
+                                              : "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400"
                                             : noCtrl
                                               ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400"
                                               : liveRemaining === 0
@@ -3744,7 +3803,7 @@ export function CartDrawer({
                                         }`}
                                       >
                                         {isSoldOut
-                                          ? "Agotado"
+                                          ? unavailableText
                                           : noCtrl
                                             ? "Disponible"
                                             : `${liveRemaining} disp.`}
@@ -3761,21 +3820,7 @@ export function CartDrawer({
                                         onChange={(val) => handleSetToppingExactQty(ad, val)}
                                         onRemove={() => handleToggleOrAddTopping(ad)}
                                         onMaxReached={(limit) => {
-                                          if (limitReason === "dish_total") {
-                                            showLimitNotice(
-                                              `Alcanzaste el máximo de ${itemCap} porciones de adiciones en este plato.`
-                                            );
-                                          } else if (limitReason === "culinary") {
-                                            showLimitNotice(
-                                              `Por calidad de preparación, puedes agregar máximo ${culinaryMax} ${
-                                                culinaryMax === 1
-                                                  ? unitMeta.singular
-                                                  : unitMeta.plural
-                                              } de "${ad.nombre}" por plato.`
-                                            );
-                                          } else {
-                                            onStockLimitError?.(ad.nombre, limit);
-                                          }
+                                          onStockLimitError?.(ad.nombre, limit);
                                         }}
                                       />
                                     ) : (
@@ -3784,25 +3829,17 @@ export function CartDrawer({
                                         disabled={isSoldOut}
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          handleToggleOrAddTopping(ad);
+                                          if (!isSoldOut) handleToggleOrAddTopping(ad);
                                         }}
                                         aria-label={`Agregar ${ad.nombre}`}
                                         className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 transition shrink-0 active:scale-95 ${
                                           isSoldOut
                                             ? "bg-slate-100 dark:bg-gray-800 text-slate-400 cursor-not-allowed"
-                                            : isDishCapReached
-                                              ? "bg-slate-100 dark:bg-gray-800 text-slate-500 cursor-pointer"
-                                              : "bg-slate-100 dark:bg-gray-800 hover:bg-[#d2414c] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
+                                            : "bg-slate-100 dark:bg-gray-800 hover:bg-[#d2414c] hover:text-white text-slate-800 dark:text-gray-200 cursor-pointer"
                                         }`}
                                       >
-                                        <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                                        <span>
-                                          {isSoldOut
-                                            ? "Agotado"
-                                            : isDishCapReached
-                                              ? "Tope plato"
-                                              : "Agregar"}
-                                        </span>
+                                        {!isSoldOut && <Plus className="w-3.5 h-3.5 stroke-[2.5]" />}
+                                        <span>{isSoldOut ? unavailableText : "Agregar"}</span>
                                       </button>
                                     )}
                                   </div>
@@ -3930,18 +3967,50 @@ export function CartDrawer({
                 </div>
               )}
 
-              {/* 2. Resumen del Pedido + Domicilio Transparente + CTA Principal */}
+              {/* 2. Resumen del Pedido (con desglose rápido por ítem) + Domicilio + CTA Principal */}
               <div
-                className={`px-4 sm:px-5 ${
+                className={`px-4 sm:px-6 ${
                   isAnyStudioOpen
-                    ? "py-2.5 lg:py-4 space-y-2 lg:space-y-3"
-                    : "py-3.5 lg:py-4 space-y-3"
+                    ? "py-3 lg:py-5 space-y-2.5 lg:space-y-3.5"
+                    : "py-4 lg:py-5 space-y-3.5"
                 } mt-auto bg-white dark:bg-gray-900`}
               >
                 <div className="space-y-2.5">
-                  <h3 className="hidden lg:block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-gray-300">
-                    Resumen de tu pedido
-                  </h3>
+                  <div className="hidden lg:flex items-center justify-between">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-gray-200">
+                      Resumen de tu pedido
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-gray-400 tabular-nums">
+                      {cart.length} {cart.length === 1 ? "línea" : "líneas"} · {totalUnits} und.
+                    </span>
+                  </div>
+
+                  {/* Desglose rápido por producto en escritorio para verificación inmediata */}
+                  {cart.length > 0 && (
+                    <div className="hidden lg:block p-3 rounded-2xl bg-slate-50/90 dark:bg-gray-800/50 border border-slate-200/75 dark:border-gray-800 space-y-1.5 max-h-40 overflow-y-auto scrollbar-thin">
+                      {cart.map((summaryItem, sIdx) => {
+                        const sAdds = (Array.isArray(summaryItem.adiciones) ? summaryItem.adiciones : []).reduce(
+                          (acc, a) => acc + (Number(a.precio) || 0) * (Number(a.cantidad) || 1),
+                          0
+                        );
+                        const sLineTotal = ((Number(summaryItem.precio) || 0) + sAdds) * (Number(summaryItem.cantidad) || 1);
+                        return (
+                          <div
+                            key={summaryItem.uiLineId || summaryItem.cartItemId || `${summaryItem.id}-${sIdx}`}
+                            className="flex items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="text-slate-700 dark:text-gray-300 truncate">
+                              <strong className="text-slate-900 dark:text-white tabular-nums">{summaryItem.cantidad}×</strong>{" "}
+                              {sanitizeBrandProductName(summaryItem.nombre)}
+                            </span>
+                            <span className="font-bold text-slate-900 dark:text-gray-100 tabular-nums shrink-0">
+                              {formatCOP(sLineTotal)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {promoSavingsTotal > 0 ? (
                     <>

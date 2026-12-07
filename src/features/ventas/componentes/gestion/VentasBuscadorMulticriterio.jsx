@@ -22,8 +22,6 @@ export function VentasBuscadorMulticriterio({
   setFilterEstado,
   selectedPeriod,
   setSelectedPeriod,
-  filterFecha,
-  setFilterFecha,
   filterFechaInicio,
   setFilterFechaInicio,
   filterFechaFin,
@@ -488,20 +486,6 @@ export function VentasBuscadorMulticriterio({
                 type="button"
                 onClick={() => setFilterEstado("Todos")}
                 className="hover:text-blue-900 cursor-pointer"
-                title="Quitar"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          )}
-
-          {filterFecha && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 shadow-2xs">
-              <span>Fecha: {filterFecha}</span>
-              <button
-                type="button"
-                onClick={() => setFilterFecha("")}
-                className="hover:text-emerald-900 cursor-pointer"
                 title="Quitar"
               >
                 <X className="w-3 h-3" />

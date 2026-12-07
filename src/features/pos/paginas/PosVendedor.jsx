@@ -29,6 +29,7 @@ import { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFo
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
+import { subscribeCatalogUpdates } from "@/shared/utils/secureStorage";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
@@ -65,6 +66,7 @@ export default function PosVendedor() {
     descuento,
     total,
     submitOrder,
+    refreshCatalog,
     loading
   } = usePOS({
     onStockLimit: ({ nombre, maxAllowed, attempted, is2x1Promo }) =>
@@ -115,11 +117,24 @@ export default function PosVendedor() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [kioskStep]);
 
-  // Precargar adiciones y todas las fichas técnicas en paralelo (una sola petición cacheada, cero cascadas)
+  const refreshAdiciones = useCallback(async ({ forceRefresh = false } = {}) => {
+    try {
+      const list = await adicionesService.getAdiciones({ forceRefresh });
+      if (Array.isArray(list)) {
+        setAllAdiciones(
+          list.filter((a) => a.estado === 1 || a.estado === "Activo" || a.estado === undefined)
+        );
+      }
+    } catch (_) {
+      // mantener adiciones previas
+    }
+  }, []);
+
+  // Precargar adiciones y todas las fichas técnicas en paralelo + sincronización en vivo tras cada venta
   useEffect(() => {
     let active = true;
     Promise.allSettled([
-      adicionesService.getAdiciones(),
+      adicionesService.getAdiciones({ forceRefresh: true }),
       fichasTecnicasService.getFichas()
     ]).then(([adicRes, fichasRes]) => {
       if (!active) return;
@@ -142,10 +157,14 @@ export default function PosVendedor() {
       }
       setFichasLoaded(true);
     });
+    const unsubAdics = subscribeCatalogUpdates(() => {
+      if (active) refreshAdiciones({ forceRefresh: true });
+    });
     return () => {
       active = false;
+      unsubAdics();
     };
-  }, []);
+  }, [refreshAdiciones]);
 
   // Cerrar popover de confirmar vaciado al hacer clic fuera
   useEffect(() => {
@@ -283,8 +302,8 @@ export default function PosVendedor() {
     });
 
     return [...list].sort((a, b) => {
-      const aAgotado = Boolean(a.agotado || Number(a.stock ?? 0) <= 0);
-      const bAgotado = Boolean(b.agotado || Number(b.stock ?? 0) <= 0);
+      const aAgotado = Boolean(a.vencido || a.tieneInsumoVencido || a.agotado || Number(a.stock ?? 0) <= 0);
+      const bAgotado = Boolean(b.vencido || b.tieneInsumoVencido || b.agotado || Number(b.stock ?? 0) <= 0);
       if (aAgotado !== bAgotado) return aAgotado ? 1 : -1;
 
       const aEvts = Array.isArray(a.eventos) ? a.eventos : [];
@@ -299,13 +318,18 @@ export default function PosVendedor() {
 
   const handleOpenCustomize = async (producto) => {
     const prodStock = Number(producto?.stock !== undefined ? producto.stock : 0);
+    const isVencido = Boolean(
+      producto?.vencido || producto?.tieneInsumoVencido || producto?.motivoAgotado === "INSUMO_VENCIDO"
+    );
     const isAgotado = Boolean(
-      producto?.agotado || prodStock <= 0 || producto?.estado === "Inactivo" || producto?.estado === 0
+      isVencido || producto?.agotado || prodStock <= 0 || producto?.estado === "Inactivo" || producto?.estado === 0
     );
     if (isAgotado) {
       warning(
-        "Producto agotado por el momento",
-        `El producto "${sanitizeBrandProductName(producto?.nombre || "seleccionado")}" está agotado en este momento.`
+        isVencido ? "Insumo vencido — no disponible" : "Producto agotado por el momento",
+        isVencido
+          ? `El producto "${sanitizeBrandProductName(producto?.nombre || "seleccionado")}" depende de insumos vencidos y no puede venderse.`
+          : `El producto "${sanitizeBrandProductName(producto?.nombre || "seleccionado")}" está agotado en este momento.`
       );
       return;
     }
@@ -479,6 +503,9 @@ export default function PosVendedor() {
       setLastOrderData(checkoutData);
       setIsDrawerOpen(false);
       setKioskStep("confirmation");
+      // Actualizar stock real de productos y adiciones inmediatamente tras el cobro
+      refreshCatalog?.({ silent: true, forceRefresh: true });
+      refreshAdiciones({ forceRefresh: true });
     } catch (err) {
       console.error("Error al registrar venta en POS:", err);
       const msg = err?.response?.data?.message || err?.message || "No se pudo registrar la venta.";
@@ -497,7 +524,9 @@ export default function PosVendedor() {
     setLastOrderData(null);
     setIsDrawerOpen(false);
     setConfirmClearSidebar(false);
-  }, [clearCart, setSearchTerm]);
+    refreshCatalog?.({ silent: true, forceRefresh: true });
+    refreshAdiciones({ forceRefresh: true });
+  }, [clearCart, setSearchTerm, refreshCatalog, refreshAdiciones]);
 
   if (kioskStep === "confirmation") {
     const orderNumber =

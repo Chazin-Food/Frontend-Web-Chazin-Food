@@ -196,27 +196,29 @@ export function PosCheckoutModal({
       : Number(descuento || 0);
   const finalTotal = Math.max(0, Number(subtotal || 0) - calculatedDescuento);
 
+  const LIMITE_CAMBIO_SUGERIDO = 15000;
   const montoPagaNum = Number(efectivoPaga) || 0;
   const vueltoEfectivo = montoPagaNum >= finalTotal ? montoPagaNum - finalTotal : 0;
 
-  const isEfectivoValid = montoPagaNum >= finalTotal && vueltoEfectivo <= 100000;
+  // Límite sugerido informativo ($15.000); acepta pagos con $100.000 o montos superiores sin bloquear la operación
+  const isEfectivoValid = montoPagaNum >= finalTotal;
   const isClientValid = Boolean(clienteNombre && clienteNombre.trim().length >= 2);
   const isFormValid = isClientValid && isEfectivoValid && obsValidation.isValid;
 
   const totalUnitsCount = safeCart.reduce((a, b) => a + (Number(b.cantidad) || 1), 0);
 
-  // Botones rápidos de billetes válidos para cobro veloz en mostrador
+  // Botones rápidos de billetes válidos para cobro veloz en mostrador (incluye $100.000 sin restricción de cambio)
   const quickCashOptions = (() => {
-    const bills = [10000, 20000, 50000, 100000];
+    const bills = [10000, 15000, 20000, 50000, 100000];
     const nextRound10k = Math.ceil(finalTotal / 10000) * 10000;
     const set = new Set([finalTotal]);
-    if (nextRound10k > finalTotal && nextRound10k - finalTotal <= 100000) {
+    if (nextRound10k > finalTotal) {
       set.add(nextRound10k);
     }
     for (const b of bills) {
-      if (b >= finalTotal && b - finalTotal <= 100000) set.add(b);
+      if (b >= finalTotal) set.add(b);
     }
-    return Array.from(set).sort((a, b) => a - b).slice(0, 4);
+    return Array.from(set).sort((a, b) => a - b).slice(0, 5);
   })();
 
   const filteredClientes = clientSearchTerm.trim()
@@ -303,16 +305,6 @@ export function PosCheckoutModal({
       warning(
         "Monto insuficiente",
         `El cliente debe pagar mínimo el total de la orden (${formatCOP(finalTotal)}).`
-      );
-      return;
-    }
-    const vuelto = Number(efectivoPaga) - finalTotal;
-    const MAX_CAMBIO_PERMITIDO = 100000;
-    if (vuelto > MAX_CAMBIO_PERMITIDO) {
-      setPagoTouched(true);
-      warning(
-        "Límite de cambio de caja",
-        `Por políticas de arqueo y seguridad de caja, el cambio máximo permitido es de ${formatCOP(MAX_CAMBIO_PERMITIDO)}. Solicita un monto más cercano al total.`
       );
       return;
     }
@@ -911,7 +903,7 @@ export function PosCheckoutModal({
                   </label>
                   <div
                     className={`flex items-center bg-white dark:bg-gray-900 border rounded-xl px-3.5 py-2 transition ${
-                      pagoTouched && (!efectivoPaga || montoPagaNum < finalTotal || vueltoEfectivo > 100000)
+                      pagoTouched && (!efectivoPaga || montoPagaNum < finalTotal)
                         ? "border-red-500"
                         : isEfectivoValid
                           ? "border-emerald-500"
@@ -971,22 +963,25 @@ export function PosCheckoutModal({
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                     <span>Faltan {formatCOP(finalTotal - montoPagaNum)} para cubrir el total.</span>
                   </div>
-                ) : vueltoEfectivo > 100000 ? (
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/30 p-2 rounded-xl border border-red-200 dark:border-red-900/50">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      El cambio ({formatCOP(vueltoEfectivo)}) excede el límite de caja ($100.000 COP).
-                    </span>
-                  </div>
                 ) : (
-                  <div className="flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
-                    <span className="flex items-center gap-1.5">
-                      <Check className="w-4 h-4 text-emerald-600" />
-                      <span>Cambio a devolver:</span>
-                    </span>
-                    <span className="text-base font-black tabular-nums">
-                      {formatCOP(vueltoEfectivo)}
-                    </span>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
+                      <span className="flex items-center gap-1.5">
+                        <Check className="w-4 h-4 text-emerald-600" />
+                        <span>Cambio a devolver:</span>
+                      </span>
+                      <span className="text-base font-black tabular-nums">
+                        {formatCOP(vueltoEfectivo)}
+                      </span>
+                    </div>
+                    {vueltoEfectivo > LIMITE_CAMBIO_SUGERIDO && (
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/30 px-2.5 py-1.5 rounded-xl border border-amber-200/80 dark:border-amber-800/50">
+                        <Info className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+                        <span>
+                          Cambio superior al límite sugerido ({formatCOP(LIMITE_CAMBIO_SUGERIDO)}). Puedes procesar el pago sin restricción verificando devuelta en caja.
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>

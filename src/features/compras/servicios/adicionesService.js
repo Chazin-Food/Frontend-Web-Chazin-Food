@@ -19,9 +19,9 @@ const ADICIONES_CONTINUITY_FALLBACK = [
 ];
 
 export const adicionesService = {
-  getAdiciones: async () => {
+  getAdiciones: async ({ forceRefresh = false } = {}) => {
     try {
-      const res = await apiClient.get('/adiciones');
+      const res = await apiClient.get('/adiciones', forceRefresh ? { params: { refresh: 'true' }, noCache: true } : { noCache: true });
       if (Array.isArray(res) && res.length > 0) return res;
       if (Array.isArray(res?.data) && res.data.length > 0) return res.data;
       return Array.isArray(res) ? res : ADICIONES_CONTINUITY_FALLBACK;

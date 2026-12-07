@@ -105,7 +105,8 @@ import {
   RotateCcw,
   Plus,
   Store,
-  Search
+  Search,
+  Printer
 
 } from "lucide-react";
 
@@ -133,6 +134,8 @@ import { devolucionesService } from "@/features/ventas/servicios/devolucionesSer
 import { SolicitarDevolucionModal } from "@/features/ventas/componentes/devoluciones/SolicitarDevolucionModal";
 import { ClientePedidoDevolucionDetalle } from "@/features/ventas/componentes/devoluciones/ClienteDevolucionResumen";
 import { isPedidoEditablePreCocina } from "@/features/ventas/componentes/gestion/AgregarProductosPedidoModal";
+import { escapeHtml } from "@/shared/utils/htmlSanitizer";
+import { buildBrandTicketLogoHtml } from "@/shared/utils/reportBranding";
 const AgregarProductosPedidoModal = lazy(() => import("@/features/ventas/componentes/gestion/AgregarProductosPedidoModal").then((m) => ({ default: m.AgregarProductosPedidoModal })));
 
 import { wompiService } from "@/features/ventas/servicios/wompiService";
@@ -362,7 +365,6 @@ export function ClientePerfil() {
 
   const [pedidoParaDevolucion, setPedidoParaDevolucion] = useState(null);
   const [pedidoParaAgregarProductos, setPedidoParaAgregarProductos] = useState(null);
-  const [pagandoAdicionalId, setPagandoAdicionalId] = useState(null);
 
   const [misDevoluciones, setMisDevoluciones] = useState([]);
 
@@ -674,7 +676,13 @@ export function ClientePerfil() {
             estadoEntrega: matched.estadoEntrega || null,
             estadoCocina: matched.estadoCocina || matchedObs.estadoCocina || null,
             origen: matched.origen || matchedObs.origen || null,
-            saldoPendienteAdicional: Number(matched.saldoPendienteAdicional ?? matchedObs.saldoPendienteAdicional ?? 0),
+            esAdicionPedido: Boolean(matched.esAdicionPedido || matchedObs.esAdicionPedido || localOrd.esAdicionPedido),
+            idVentaOriginal: matched.idVentaOriginal || matchedObs.idVentaOriginal || localOrd.idVentaOriginal || null,
+            facturasAdicionales: Array.isArray(matched.facturasAdicionales)
+              ? matched.facturasAdicionales
+              : Array.isArray(matchedObs.facturasAdicionales)
+              ? matchedObs.facturasAdicionales
+              : [],
             pagosAdicionales: Array.isArray(matched.pagosAdicionales) ? matched.pagosAdicionales : (matchedObs.pagosAdicionales || []),
 
             metodoPago: matched.metodoPago || matchedObs.metodoPago || localOrd.metodoPago || "Wompi",
@@ -907,7 +915,13 @@ export function ClientePerfil() {
             estadoEntrega: o.estadoEntrega || null,
             estadoCocina: o.estadoCocina || oObs.estadoCocina || null,
             origen: o.origen || oObs.origen || null,
-            saldoPendienteAdicional: Number(o.saldoPendienteAdicional ?? oObs.saldoPendienteAdicional ?? 0),
+            esAdicionPedido: Boolean(o.esAdicionPedido || oObs.esAdicionPedido),
+            idVentaOriginal: o.idVentaOriginal || oObs.idVentaOriginal || null,
+            facturasAdicionales: Array.isArray(o.facturasAdicionales)
+              ? o.facturasAdicionales
+              : Array.isArray(oObs.facturasAdicionales)
+              ? oObs.facturasAdicionales
+              : [],
             pagosAdicionales: Array.isArray(o.pagosAdicionales) ? o.pagosAdicionales : (oObs.pagosAdicionales || []),
 
             metodoPago: o.metodoPago || oObs.metodoPago || "Wompi",
@@ -1141,67 +1155,101 @@ export function ClientePerfil() {
     }
   };
 
-  const handlePagarSaldoAdicional = async (ped) => {
-    const orderId = ped?.idVenta || ped?.id;
-    const saldo = Math.round(Number(ped?.saldoPendienteAdicional || 0));
-    if (!orderId || !(saldo > 0)) return;
+  const handlePrintFacturaCliente = (facturaObj, parentCodigo = null) => {
+    if (!facturaObj) return;
+    const printWin = window.open("", "_blank", "width=420,height=650");
+    if (!printWin) return;
 
-    setPagandoAdicionalId(orderId);
-    try {
-      const intencion = await wompiService.crearIntencionAdicional(orderId);
-      let txResult = null;
-      try {
-        txResult = await wompiService.abrirWidget({
-          referencia: intencion.referencia,
-          montoEnCentavos: intencion.montoEnCentavos,
-          moneda: intencion.moneda || "COP",
-          firma: intencion.firma,
-          publicKey: intencion.publicKey
-        });
-      } catch (widgetErr) {
-        console.warn("Widget Wompi adicional no disponible, usando enlace directo:", widgetErr);
-        const directUrl = wompiService.generarUrlDirecta({
-          referencia: intencion.referencia,
-          montoEnCentavos: intencion.montoEnCentavos,
-          moneda: intencion.moneda || "COP",
-          firma: intencion.firma,
-          publicKey: intencion.publicKey,
-          redirectUrl: `${window.location.origin}/mi-perfil?tab=pedidos`
-        });
-        window.location.href = directUrl;
-        return;
-      }
+    const invCodigo =
+      facturaObj.numeroVenta ||
+      facturaObj.codigoPedido ||
+      `VEN-${String(facturaObj.idVenta || facturaObj.id || "").padStart(4, "0")}`;
+    const invFecha =
+      facturaObj.fecha && !String(facturaObj.fecha).includes("T")
+        ? facturaObj.fecha
+        : formatDateTime12h(facturaObj.fechaVenta || facturaObj.fecha, "Reciente");
+    const invTotal = Number(facturaObj.total || 0);
+    const invSubtotal = Number(facturaObj.subtotal ?? invTotal);
+    const invDescuento = Number(facturaObj.descuentoAplicado || 0);
+    const invIva = Math.round(invTotal - invTotal / 1.19);
+    const invMetodo = facturaObj.metodoPago || "Wompi";
+    const refBase = parentCodigo || (facturaObj.esAdicionPedido ? facturaObj.codigoVentaOriginal : null);
+    const rawItems = Array.isArray(facturaObj.items)
+      ? facturaObj.items
+      : Array.isArray(facturaObj.productos)
+      ? facturaObj.productos
+      : [];
 
-      if (txResult && txResult.id) {
-        const verif = await wompiService.verificarTransaccion(txResult.id);
-        if (verif?.aprobado) {
-          success("¡Pago adicional aprobado!", `Se pagaron ${saldo.toLocaleString("es-CO")} COP del pedido ${ped.numeroVenta || "#" + orderId}.`);
-          setPedidos((prev) =>
-            prev.map((item) =>
-              String(item.idVenta || item.id) === String(orderId)
-                ? { ...item, saldoPendienteAdicional: Number(verif.saldoPendienteAdicional ?? 0) }
-                : item
-            )
-          );
-          setSelectedPedidoDetalle((prev) =>
-            prev && String(prev.idVenta || prev.id) === String(orderId)
-              ? { ...prev, saldoPendienteAdicional: Number(verif.saldoPendienteAdicional ?? 0) }
-              : prev
-          );
-        } else if (verif?.estado === "PENDING") {
-          warning("Pago en validación", "Tu banco está procesando el pago adicional. Recarga en unos instantes.");
-        } else {
-          notifyError("Pago no aprobado", `La transacción adicional quedó en estado ${verif?.estado || "rechazado"}. Tu pedido original sigue activo.`);
-        }
-        fetchMyOrders();
-      } else {
-        info("Pago adicional pendiente", `Puedes completar el pago de ${saldo.toLocaleString("es-CO")} COP cuando estés listo.`);
-      }
-    } catch (err) {
-      notifyError("No se pudo iniciar el pago", err?.message || "Inténtalo nuevamente en unos momentos.");
-    } finally {
-      setPagandoAdicionalId(null);
-    }
+    const itemsHtml = rawItems
+      .map((it) => {
+        const cant = Number(it.cantidad || 1);
+        const unit = Number(it.precioUnitario ?? it.precio ?? 0);
+        const adcs = Array.isArray(it.adiciones) ? it.adiciones : [];
+        const addsUnit = adcs.reduce(
+          (s, a) => s + (typeof a === "object" ? Number(a.precio || 0) * Number(a.cantidad || 1) : 0),
+          0
+        );
+        const lineTotal = Number(it.total) > 0 ? Number(it.total) : (unit + addsUnit) * cant;
+        const adcsHtml = adcs
+          .map((a) => {
+            const name = typeof a === "object" ? a.nombre : String(a);
+            const qty = typeof a === "object" && Number(a.cantidad || 1) > 1 ? `${a.cantidad}x ` : "";
+            const price =
+              typeof a === "object" && Number(a.precio) > 0
+                ? ` (+$${(Number(a.precio) * Number(a.cantidad || 1)).toLocaleString("es-CO")})`
+                : "";
+            return `<div style="font-size:10px;color:#444;padding-left:8px;">+ ${escapeHtml(qty)}${escapeHtml(name)}${escapeHtml(price)}</div>`;
+          })
+          .join("");
+        return `
+          <div style="margin-bottom:6px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;">
+              <span>${escapeHtml(cant)}x ${escapeHtml(it.nombre || "Producto")}</span>
+              <span style="font-weight:bold;">$${escapeHtml(lineTotal.toLocaleString("es-CO"))}</span>
+            </div>
+            ${adcsHtml}
+          </div>
+        `;
+      })
+      .join("");
+
+    const ticketHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Factura ${escapeHtml(invCodigo)} - Chazin Food</title><style>
+      @page { size: 80mm auto; margin: 4mm; }
+      body { font-family: 'Courier New', Courier, monospace; width: 72mm; margin: 0 auto; padding: 6px; color: #000; font-size: 11px; line-height: 1.3; }
+      .text-center { text-align: center; } .bold { font-weight: bold; }
+      .divider { border-top: 1px dashed #000; margin: 6px 0; } .double-divider { border-top: 2px solid #000; margin: 8px 0; }
+      .row { display: flex; justify-content: space-between; margin: 2px 0; }
+      h1 { font-size: 15px; margin: 0; } h2 { font-size: 11px; margin: 2px 0; font-weight: normal; }
+    </style></head><body>
+      <div class="text-center">
+        ${buildBrandTicketLogoHtml(48)}
+        <h1>CHAZIN FOOD</h1>
+        <h2>NIT: 901.458.789-2</h2>
+        <div class="divider"></div>
+        <div class="bold" style="font-size:12px;">${refBase ? "FACTURA ADICIONAL INDEPENDIENTE" : "FACTURA DE COMPRA"}</div>
+        <div class="bold" style="font-size:13px;">${escapeHtml(invCodigo)}</div>
+        ${refBase ? `<div style="font-size:10px;">Vinculada al pedido: ${escapeHtml(refBase)}</div>` : ""}
+        <div style="font-size:10px;">${escapeHtml(invFecha)}</div>
+      </div>
+      <div class="divider"></div>
+      <div class="row"><span>Cliente:</span><span class="bold">${escapeHtml(user?.nombre || "Cliente")}</span></div>
+      <div class="row"><span>Pago:</span><span>${escapeHtml(invMetodo)}</span></div>
+      <div class="divider"></div>
+      ${itemsHtml}
+      <div class="divider"></div>
+      <div class="row"><span>Subtotal:</span><span>$${escapeHtml(invSubtotal.toLocaleString("es-CO"))}</span></div>
+      ${invDescuento > 0 ? `<div class="row"><span>Descuento:</span><span>-$${escapeHtml(invDescuento.toLocaleString("es-CO"))}</span></div>` : ""}
+      <div class="row"><span>IVA (19% inc.):</span><span>$${escapeHtml(invIva.toLocaleString("es-CO"))}</span></div>
+      <div class="double-divider"></div>
+      <div class="row" style="font-size:13px;"><span class="bold">TOTAL ESTA FACTURA:</span><span class="bold">$${escapeHtml(invTotal.toLocaleString("es-CO"))} COP</span></div>
+      <div class="double-divider"></div>
+      <div class="text-center" style="font-size:9px;margin-top:8px;"><div>¡Gracias por tu compra en Chazin Food!</div></div>
+      <script>window.onload=function(){window.focus();window.print();};</script>
+    </body></html>`;
+
+    printWin.opener = null;
+    printWin.document.write(ticketHtml);
+    printWin.document.close();
   };
 
   // Sincronizar y verificar retorno de transacción Wompi si viene en los query params
@@ -2509,6 +2557,29 @@ export function ClientePerfil() {
 
       {/* ── Main Content Container ── */}
 
+      {pedidoParaAgregarProductos ? (
+        <main className="w-full flex-1 pb-10">
+          <Suspense
+            fallback={
+              <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-gray-500">
+                Cargando vista para agregar productos...
+              </div>
+            }
+          >
+            <AgregarProductosPedidoModal
+              isOpen={true}
+              asPageView={true}
+              backLabel="Volver a Mis Pedidos"
+              onClose={() => setPedidoParaAgregarProductos(null)}
+              venta={pedidoParaAgregarProductos}
+              allowWompiPay={true}
+              onProductosAgregados={() => {
+                fetchMyOrders();
+              }}
+            />
+          </Suspense>
+        </main>
+      ) : (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full flex-1 space-y-6">
 
         {/* ── Hero Profile & Loyalty Card ── */}
@@ -3556,9 +3627,15 @@ export function ClientePerfil() {
                                 Domicilio: se paga por aparte
                               </span>
                             )}
-                            {Number(ped.saldoPendienteAdicional || 0) > 0 && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                                Saldo adic. por pagar: ${Number(ped.saldoPendienteAdicional).toLocaleString("es-CO")}
+                            {ped.esAdicionPedido && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                <Receipt className="w-3 h-3" />
+                                Factura adicional{ped.codigoVentaOriginal ? ` · Pedido ${ped.codigoVentaOriginal}` : ""}
+                              </span>
+                            )}
+                            {Array.isArray(ped.facturasAdicionales) && ped.facturasAdicionales.length > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                +{ped.facturasAdicionales.length} {ped.facturasAdicionales.length === 1 ? "factura adicional" : "facturas adicionales"}
                               </span>
                             )}
                             <span className="text-xs text-gray-400 font-medium">{ped.fecha}</span>
@@ -3734,27 +3811,21 @@ export function ClientePerfil() {
                                 type="button"
                                 onClick={() => setPedidoParaAgregarProductos(ped)}
                                 className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/70 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
-                                title="Aún no ha pasado a cocina: puedes añadir más productos a este pedido"
+                                title="Aún no ha pasado a cocina: puedes abrir la vista para añadir productos y pagar de una vez"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                                 <span>Agregar productos</span>
                               </button>
                             )}
-                            {Number(ped.saldoPendienteAdicional || 0) > 0 && String(ped.estado || "").toLowerCase() !== "anulada" && (
-                              <button
-                                type="button"
-                                disabled={pagandoAdicionalId === (ped.idVenta || ped.id)}
-                                onClick={() => handlePagarSaldoAdicional(ped)}
-                                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
-                              >
-                                <CreditCard className="w-3.5 h-3.5" />
-                                <span>
-                                  {pagandoAdicionalId === (ped.idVenta || ped.id)
-                                    ? "Abriendo..."
-                                    : `Pagar adicional ($${Number(ped.saldoPendienteAdicional).toLocaleString("es-CO")})`}
-                                </span>
-                              </button>
-                            )} 
+                            <button
+                              type="button"
+                              onClick={() => handlePrintFacturaCliente(ped)}
+                              className="px-3 py-1.5 rounded-xl bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                              title="Imprimir factura de este pago"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>Factura</span>
+                            </button> 
 
                             <button
 
@@ -5106,7 +5177,7 @@ export function ClientePerfil() {
           const totalPed = parseFloat(ped.total) || 0;
           const subtotalPed = parseFloat(ped.subtotal || ped.total) || 0;
           const descuentoPed = parseFloat(ped.descuentoAplicado) || 0;
-          const saldoAdicPed = Number(ped.saldoPendienteAdicional || 0);
+          const facturasAdicPed = Array.isArray(ped.facturasAdicionales) ? ped.facturasAdicionales : [];
           const isDomicilioPed = String(ped.tipoEntrega || "").toLowerCase().includes("domicilio");
           const cleanSpecs = extractCleanSpecifications(ped.especificaciones);
 
@@ -5169,8 +5240,13 @@ export function ClientePerfil() {
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#feeff0] dark:bg-rose-950/60 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-900/50">
-                          Detalle del Pedido
+                          {ped.esAdicionPedido ? "Factura Adicional Independiente" : "Detalle del Pedido"}
                         </span>
+                        {ped.esAdicionPedido && ped.codigoVentaOriginal && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                            Pedido base: {ped.codigoVentaOriginal}
+                          </span>
+                        )}
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${estadoToneCls}`}>
                           <Clock className="w-3 h-3" />
                           <span>{ped.estado}</span>
@@ -5253,27 +5329,39 @@ export function ClientePerfil() {
                         </p>
                       )}
 
-                      {saldoAdicPed > 0 && (
-                        <div className="pt-2.5 mt-1 border-t border-indigo-200 dark:border-indigo-800/60 space-y-2">
-                          <div className="flex justify-between items-center text-xs font-black text-indigo-700 dark:text-indigo-300">
-                            <span>Saldo adicional pendiente</span>
-                            <span className="tabular-nums">+${saldoAdicPed.toLocaleString("es-CO")} COP</span>
+                      {facturasAdicPed.length > 0 && (
+                        <div className="pt-2.5 mt-1 border-t border-emerald-200 dark:border-emerald-800/60 space-y-2">
+                          <div className="flex justify-between items-center text-xs font-black text-emerald-800 dark:text-emerald-300">
+                            <span>Facturas adicionales pagadas ({facturasAdicPed.length})</span>
                           </div>
-                          {String(ped.estado || "").toLowerCase() !== "anulada" && (
-                            <button
-                              type="button"
-                              disabled={pagandoAdicionalId === (ped.idVenta || ped.id)}
-                              onClick={() => handlePagarSaldoAdicional(ped)}
-                              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
-                            >
-                              <CreditCard className="w-4 h-4" />
-                              <span>
-                                {pagandoAdicionalId === (ped.idVenta || ped.id)
-                                  ? "Iniciando Wompi..."
-                                  : `Pagar Adicional con Wompi ($${saldoAdicPed.toLocaleString("es-CO")})`}
-                              </span>
-                            </button>
-                          )}
+                          <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-snug">
+                            Cada pago adicional cuenta con su propia factura independiente sin alterar el total original.
+                          </p>
+                          <div className="space-y-1.5">
+                            {facturasAdicPed.map((fa, idxFa) => (
+                              <div
+                                key={fa.idVenta || fa.codigoPedido || idxFa}
+                                className="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-emerald-200/80 dark:border-emerald-800/50 flex items-center justify-between gap-2"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-xs font-extrabold text-gray-900 dark:text-gray-100">
+                                    {fa.codigoPedido || `VEN-${String(fa.idVenta || "").padStart(4, "0")}`}
+                                  </p>
+                                  <p className="text-[11px] font-bold text-[#d2414c] dark:text-rose-400 tabular-nums">
+                                    ${Number(fa.total || 0).toLocaleString("es-CO")} COP · {fa.metodoPago || "Wompi"}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handlePrintFacturaCliente(fa, ped.numeroVenta)}
+                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition cursor-pointer"
+                                >
+                                  <Printer className="w-3.5 h-3.5" />
+                                  <span>Imprimir</span>
+                                </button>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -5597,6 +5685,15 @@ export function ClientePerfil() {
 
                     <button
                       type="button"
+                      onClick={() => handlePrintFacturaCliente(ped)}
+                      className="px-4 py-2 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] text-white font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <Printer className="w-4 h-4" />
+                      <span>Imprimir Factura</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => setSelectedPedidoDetalle(null)}
                       className="px-5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold text-xs sm:text-sm transition cursor-pointer"
                     >
@@ -5628,19 +5725,9 @@ export function ClientePerfil() {
           onSubmit={handleCrearDevolucionCliente}
 
         />
-        {Boolean(pedidoParaAgregarProductos) && (
-          <Suspense fallback={null}>
-            <AgregarProductosPedidoModal
-              isOpen={Boolean(pedidoParaAgregarProductos)}
-              onClose={() => setPedidoParaAgregarProductos(null)}
-              venta={pedidoParaAgregarProductos}
-              allowWompiPay={true}
-              onProductosAgregados={() => { fetchMyOrders(); }}
-            />
-          </Suspense>
-        )}
 
       </main>
+      )}
 
     </div>
 

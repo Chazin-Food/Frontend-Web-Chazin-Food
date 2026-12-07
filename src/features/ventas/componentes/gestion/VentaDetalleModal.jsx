@@ -147,26 +147,9 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
   const [tiempoActualizadoMsg, setTiempoActualizadoMsg] = useState(false);
   const [tiempoValidationTouched, setTiempoValidationTouched] = useState(false);
   const [agregarProductosOpen, setAgregarProductosOpen] = useState(false);
-  const [metodoPagoAdic, setMetodoPagoAdic] = useState("Efectivo");
-  const [registrandoPagoAdic, setRegistrandoPagoAdic] = useState(false);
   const [prodSearch, setProdSearch] = useState("");
 
   const editablePreCocina = useMemo(() => isPedidoEditablePreCocina(venta), [venta]);
-
-  const handleRegistrarPagoAdicional = async () => {
-    const ventaId = venta?.id || venta?.idVenta;
-    if (!ventaId) return;
-    setRegistrandoPagoAdic(true);
-    try {
-      const res = await ventasService.registrarPagoAdicional(ventaId, { metodoPago: metodoPagoAdic });
-      const updated = res?.venta || res;
-      if (updated && onVentaUpdated) onVentaUpdated(updated);
-    } catch (e) {
-      console.error("Error registrando pago adicional:", e);
-    } finally {
-      setRegistrandoPagoAdic(false);
-    }
-  };
 
   const tiempoValidation = useMemo(() => validateTiempoEstimado(tiempoEstimado), [tiempoEstimado]);
 
@@ -324,20 +307,53 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
     descuentoPorcentaje: descuentoPorcentaje
   };
 
-  const handlePrintComprobante = () => {
+  const esAdicionPedido = Boolean(venta.esAdicionPedido || obsMeta.esAdicionPedido);
+  const codigoVentaOriginal = venta.codigoVentaOriginal || obsMeta.codigoVentaOriginal || null;
+  const facturasAdicionales = Array.isArray(venta.facturasAdicionales)
+    ? venta.facturasAdicionales
+    : Array.isArray(obsMeta.facturasAdicionales)
+    ? obsMeta.facturasAdicionales
+    : [];
+
+  const handlePrintComprobante = (facturaIndependiente = null) => {
     const printWin = window.open("", "_blank", "width=420,height=650");
     if (!printWin) return;
 
-    const productosHtml = productos.map((p) => {
+    const isExtraInvoice = Boolean(facturaIndependiente);
+    const invCodigo = isExtraInvoice
+      ? (facturaIndependiente.codigoPedido || `VEN-${String(facturaIndependiente.idVenta || "").padStart(4, "0")}`)
+      : codigo;
+    const invFecha = isExtraInvoice
+      ? (facturaIndependiente.fecha ? new Date(facturaIndependiente.fecha).toLocaleDateString("es-CO") : fecha)
+      : fecha;
+    const invHora = isExtraInvoice
+      ? (facturaIndependiente.fecha ? formatTime12h(facturaIndependiente.fecha) : horario)
+      : horario;
+    const invMetodoPago = isExtraInvoice ? (facturaIndependiente.metodoPago || metodoPago) : metodoPago;
+    const invProductos = isExtraInvoice
+      ? (Array.isArray(facturaIndependiente.productos) ? facturaIndependiente.productos : [])
+      : productos;
+    const invTotal = isExtraInvoice ? Number(facturaIndependiente.total || 0) : total;
+    const invSubtotal = isExtraInvoice ? Number(facturaIndependiente.subtotal ?? invTotal) : subtotal;
+    const invDescuento = isExtraInvoice ? Number(facturaIndependiente.descuentoAplicado || 0) : descuentoMonto;
+    const invIva = isExtraInvoice ? Math.round(invTotal - invTotal / 1.19) : iva;
+    const invRefPedidoBase = isExtraInvoice ? codigo : (esAdicionPedido ? codigoVentaOriginal : null);
+
+    const productosHtml = invProductos.map((p) => {
       const pNombre = p.nombre || p.observaciones || "Platillo";
       const pCant = Number(p.cantidad) || 1;
       const pPrecioUnit = Number(p.precioUnitario || p.precio || 0);
-      const pTotal = pPrecioUnit * pCant;
       const itemAdiciones = Array.isArray(p.adiciones) ? p.adiciones : [];
+      const addsSumUnit = itemAdiciones.reduce(
+        (sum, adc) => sum + (typeof adc === "object" ? Number(adc.precio || 0) * Number(adc.cantidad || 1) : 0),
+        0
+      );
+      const pTotal = Number(p.total) > 0 ? Number(p.total) : (pPrecioUnit + addsSumUnit) * pCant;
       const adicionesHtml = itemAdiciones.map(adc => {
         const aName = typeof adc === "object" ? adc.nombre : String(adc);
-        const aPrice = typeof adc === "object" && Number(adc.precio) > 0 ? ` (+${Number(adc.precio).toLocaleString("es-CO")})` : "";
-        return `<div style="font-size: 10px; color: #444; padding-left: 8px;">+ ${escapeHtml(aName)}${escapeHtml(aPrice)}</div>`;
+        const aQty = typeof adc === "object" && Number(adc.cantidad || 1) > 1 ? `${adc.cantidad}x ` : "";
+        const aPrice = typeof adc === "object" && Number(adc.precio) > 0 ? ` (+$${(Number(adc.precio) * Number(adc.cantidad || 1)).toLocaleString("es-CO")})` : "";
+        return `<div style="font-size: 10px; color: #444; padding-left: 8px;">+ ${escapeHtml(aQty)}${escapeHtml(aName)}${escapeHtml(aPrice)}</div>`;
       }).join("");
 
       return `
@@ -356,7 +372,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
       <html>
         <head>
           <meta charset="UTF-8" />
-          <title>Comprobante ${escapeHtml(codigo)} - Chazin Food</title>
+          <title>Comprobante ${escapeHtml(invCodigo)} - Chazin Food</title>
           <style>
             @page { size: 80mm auto; margin: 4mm; }
             body {
@@ -386,15 +402,16 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
             <div style="font-size: 9px;">Cl. 21 #80-21, Belén, Medellín</div>
             <div style="font-size: 9px;">Tel: +57 319 202 8562</div>
             <div class="divider"></div>
-            <div class="bold" style="font-size: 12px;">FACTURA / COMPROBANTE POS</div>
-            <div class="bold" style="font-size: 13px;">${escapeHtml(codigo)}</div>
-            <div style="font-size: 10px;">${escapeHtml(fecha)} - ${escapeHtml(horario)}</div>
+            <div class="bold" style="font-size: 12px;">${invRefPedidoBase ? "FACTURA ADICIONAL INDEPENDIENTE" : "FACTURA / COMPROBANTE POS"}</div>
+            <div class="bold" style="font-size: 13px;">${escapeHtml(invCodigo)}</div>
+            ${invRefPedidoBase ? `<div style="font-size: 10px;">Vinculada a pedido: ${escapeHtml(invRefPedidoBase)}</div>` : ""}
+            <div style="font-size: 10px;">${escapeHtml(invFecha)} - ${escapeHtml(invHora)}</div>
           </div>
 
           <div class="divider"></div>
           <div class="row"><span>Cliente:</span><span class="bold">${escapeHtml(cliente)}</span></div>
           <div class="row"><span>Tipo:</span><span>${escapeHtml(tipoEntrega)}</span></div>
-          <div class="row"><span>Pago:</span><span>${escapeHtml(metodoPago)}</span></div>
+          <div class="row"><span>Pago:</span><span>${escapeHtml(invMetodoPago)}</span></div>
           <div class="row"><span>Origen:</span><span>${escapeHtml(origen)}</span></div>
 
           <div class="divider"></div>
@@ -402,15 +419,15 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
           ${productosHtml}
 
           <div class="divider"></div>
-          <div class="row"><span>Subtotal:</span><span>$${escapeHtml(subtotal.toLocaleString("es-CO"))}</span></div>
-          ${descuentoMonto > 0 ? `<div class="row"><span>Descuento (${escapeHtml(descuentoPorcentaje)}%):</span><span>-$${escapeHtml(descuentoMonto.toLocaleString("es-CO"))}</span></div>` : ""}
-          <div class="row"><span>IVA (19% inc.):</span><span>$${escapeHtml(iva.toLocaleString("es-CO"))}</span></div>
-          ${String(tipoEntrega || "").toLowerCase().includes("domicilio") ? `<div class="row"><span>Domicilio:</span><span>Se paga por aparte</span></div>` : ""}
+          <div class="row"><span>Subtotal:</span><span>$${escapeHtml(invSubtotal.toLocaleString("es-CO"))}</span></div>
+          ${invDescuento > 0 ? `<div class="row"><span>Descuento:</span><span>-$${escapeHtml(invDescuento.toLocaleString("es-CO"))}</span></div>` : ""}
+          <div class="row"><span>IVA (19% inc.):</span><span>$${escapeHtml(invIva.toLocaleString("es-CO"))}</span></div>
+          ${!invRefPedidoBase && String(tipoEntrega || "").toLowerCase().includes("domicilio") ? `<div class="row"><span>Domicilio:</span><span>Se paga por aparte</span></div>` : ""}
           
           <div class="double-divider"></div>
           <div class="row" style="font-size: 13px;">
-            <span class="bold">TOTAL:</span>
-            <span class="bold">$${escapeHtml(total.toLocaleString("es-CO"))} COP</span>
+            <span class="bold">TOTAL ESTA FACTURA:</span>
+            <span class="bold">$${escapeHtml(invTotal.toLocaleString("es-CO"))} COP</span>
           </div>
           <div class="double-divider"></div>
 
@@ -465,7 +482,24 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
       ? "bg-blue-500"
       : "bg-emerald-500";
 
-  const saldoAdicional = Number(venta.saldoPendienteAdicional || obsMeta.saldoPendienteAdicional || 0);
+  if (agregarProductosOpen && asPageView) {
+    return (
+      <Suspense fallback={null}>
+        <AgregarProductosPedidoModal
+          isOpen={true}
+          asPageView={true}
+          backLabel={`Volver al detalle de ${codigo}`}
+          onClose={() => setAgregarProductosOpen(false)}
+          venta={venta}
+          onProductosAgregados={(updated) => {
+            if (updated && onVentaUpdated) {
+              onVentaUpdated(updated);
+            }
+          }}
+        />
+      </Suspense>
+    );
+  }
 
   return (
     <ModalOrPageView
@@ -515,6 +549,11 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                 <span className={`w-1.5 h-1.5 rounded-full ${statusDotCls}`} />
                 <span>{estadoLabel}</span>
               </span>
+              {esAdicionPedido && (
+                <span className="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                  Factura Adicional{codigoVentaOriginal ? ` · Pedido ${codigoVentaOriginal}` : ""}
+                </span>
+              )}
               {esDevolucion && (
                 <span className="bg-[#fff7f7] dark:bg-rose-950/50 border border-[#fbdce0] dark:border-rose-800/60 text-[#bf3742] dark:text-rose-200 text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                   Reposición Devolución
@@ -572,7 +611,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
 
             <button
               type="button"
-              onClick={handlePrintComprobante}
+              onClick={() => handlePrintComprobante()}
               className="px-4 py-2.5 rounded-xl bg-[#d2414c] hover:bg-[#bf3742] active:scale-95 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 shadow-xs transition cursor-pointer"
             >
               <Printer className="w-4 h-4" />
@@ -649,45 +688,52 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
                 </div>
               )}
 
-              {saldoAdicional > 0 && (
-                <div className="pt-2.5 border-t border-amber-200/80 dark:border-amber-800/60 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-amber-800 dark:text-amber-300">
-                    <span>Saldo adicional por productos agregados</span>
-                    <span className="tabular-nums">+${saldoAdicional.toLocaleString("es-CO")} COP</span>
+              {facturasAdicionales.length > 0 && (
+                <div className="pt-3 mt-1 border-t border-emerald-200/80 dark:border-emerald-800/60 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                      Facturas adicionales independientes ({facturasAdicionales.length})
+                    </span>
                   </div>
-                  {canEdit && String(venta.estadoEntrega || "").toUpperCase() !== "CANCELADO" && (
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {[
-                          { value: "Efectivo", label: "Efectivo" },
-                          { value: "Transferencia", label: "Transferencia" },
-                          { value: "Tarjeta", label: "Tarjeta" },
-                          { value: "Nequi", label: "Nequi / Daviplata" }
-                        ].map((m) => (
-                          <button
-                            key={m.value}
-                            type="button"
-                            onClick={() => setMetodoPagoAdic(m.value)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
-                              metodoPagoAdic === m.value
-                                ? "bg-amber-600 text-white border-amber-600"
-                                : "bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 border-amber-200 dark:border-amber-800/60 hover:border-amber-400"
-                            }`}
-                          >
-                            {m.label}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        disabled={registrandoPagoAdic}
-                        onClick={handleRegistrarPagoAdicional}
-                        className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer shadow-2xs"
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-snug">
+                    Cada adición fue pagada y facturada por separado sin alterar el total de esta factura original.
+                  </p>
+                  <div className="space-y-2">
+                    {facturasAdicionales.map((fa, fIdx) => (
+                      <div
+                        key={fa.idVenta || fa.codigoPedido || fIdx}
+                        className="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-emerald-200/80 dark:border-emerald-800/50 flex items-center justify-between gap-2.5"
                       >
-                        {registrandoPagoAdic ? "Registrando pago..." : `Registrar pago adicional (${metodoPagoAdic})`}
-                      </button>
-                    </div>
-                  )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-extrabold text-gray-900 dark:text-gray-100">
+                              {fa.codigoPedido || `VEN-${String(fa.idVenta || "").padStart(4, "0")}`}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
+                              {fa.metodoPago || "Pagado"}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-bold text-[#d2414c] dark:text-rose-400 tabular-nums mt-0.5">
+                            ${Number(fa.total || 0).toLocaleString("es-CO")} COP
+                            {Array.isArray(fa.productos) && fa.productos.length > 0 && (
+                              <span className="font-normal text-gray-500 dark:text-gray-400">
+                                {" "}· {fa.productos.reduce((s, p) => s + Number(p.cantidad || 1), 0)} und.
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handlePrintComprobante(fa)}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition cursor-pointer"
+                          title="Imprimir factura independiente de esta adición"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Factura</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
