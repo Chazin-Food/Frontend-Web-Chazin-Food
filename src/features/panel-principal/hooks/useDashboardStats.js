@@ -1,9 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { dashboardService } from "../servicios/dashboardService";
+import { getColombiaDateParts } from "@/shared/utils/dateUtils";
+
+function getCurrentColombiaYear() {
+  return getColombiaDateParts()?.year || new Date().getFullYear();
+}
 
 export function useDashboardStats() {
+  const currentColombiaYear = getCurrentColombiaYear();
   const [periodo, setPeriodoState] = useState("este_mes");
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(currentColombiaYear);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [stats, setStats] = useState({
@@ -27,6 +33,11 @@ export function useDashboardStats() {
     clientesVariacion: 0,
     productosTotal: 0,
     insumosBajoStock: 0,
+    canalesPedidos: {
+      totalPedidos: 0,
+      puntoFisico: { pedidos: 0, ingresos: 0, porcentaje: 0 },
+      onlineDomicilio: { pedidos: 0, ingresos: 0, porcentaje: 0 }
+    },
     divisa: "COP"
   });
   const [ventasChart, setVentasChart] = useState([]);
@@ -42,13 +53,23 @@ export function useDashboardStats() {
   });
   const [loading, setLoading] = useState(true);
   const isFetchingRef = useRef(false);
+  const requestSeqRef = useRef(0);
 
   const setPeriodo = useCallback((nextPeriodo) => {
     setPeriodoState(nextPeriodo);
     if (nextPeriodo !== "personalizado") {
       setStartDate("");
       setEndDate("");
+      setYear(getCurrentColombiaYear());
     }
+  }, []);
+
+  const selectYear = useCallback((nextYear) => {
+    const parsed = Number(nextYear) || getCurrentColombiaYear();
+    setYear(parsed);
+    setStartDate("");
+    setEndDate("");
+    setPeriodoState("este_ano");
   }, []);
 
   const applyCustomDateRange = useCallback((nextStart, nextEnd) => {
@@ -64,6 +85,7 @@ export function useDashboardStats() {
     if (cleanStart || cleanEnd) {
       setPeriodoState("personalizado");
     } else {
+      setYear(getCurrentColombiaYear());
       setPeriodoState("este_mes");
     }
   }, []);
@@ -72,6 +94,7 @@ export function useDashboardStats() {
     if (isSilent && (isFetchingRef.current || (typeof document !== "undefined" && document.hidden))) {
       return;
     }
+    const seq = ++requestSeqRef.current;
     isFetchingRef.current = true;
     try {
       if (!isSilent) setLoading(true);
@@ -87,11 +110,14 @@ export function useDashboardStats() {
         dashboardService.getStats(params).catch(() => null),
         dashboardService.getVentasChart(params).catch(() => []),
         dashboardService.getProductosPopulares(params).catch(() => []),
-        dashboardService.getAlertasStock(params).catch(() => []),
-        dashboardService.getVentasRecientes(params).catch(() => []),
+        dashboardService.getAlertasStock().catch(() => []),
+        dashboardService.getVentasRecientes().catch(() => []),
         dashboardService.getComentariosObservaciones(params).catch(() => null),
         dashboardService.getDevolucionesPendientes().catch(() => [])
       ]);
+
+      // Ignorar respuestas obsoletas si el usuario cambió de período/año mientras cargaba
+      if (seq !== requestSeqRef.current) return;
 
       if (statsRes) setStats(statsRes);
       if (Array.isArray(chartRes)) setVentasChart(chartRes);
@@ -110,8 +136,10 @@ export function useDashboardStats() {
     } catch (err) {
       console.error("Error loading dashboard metrics:", err);
     } finally {
-      isFetchingRef.current = false;
-      if (!isSilent) setLoading(false);
+      if (seq === requestSeqRef.current) {
+        isFetchingRef.current = false;
+        if (!isSilent) setLoading(false);
+      }
     }
   }, [periodo, year, startDate, endDate]);
 
@@ -150,6 +178,8 @@ export function useDashboardStats() {
     setPeriodo,
     year,
     setYear,
+    selectYear,
+    currentColombiaYear,
     startDate,
     endDate,
     applyCustomDateRange,

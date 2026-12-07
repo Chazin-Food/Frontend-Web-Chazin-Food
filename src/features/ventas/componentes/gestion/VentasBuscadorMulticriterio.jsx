@@ -89,8 +89,9 @@ export function VentasBuscadorMulticriterio({
           label: "Venta Online (Wompi)",
           isActive: filterOrigen === "ONLINE" || filterMetodoPago === "Wompi",
           apply: () => {
-            if (filterOrigen === "ONLINE") {
+            if (filterOrigen === "ONLINE" || filterMetodoPago === "Wompi") {
               setFilterOrigen("Todos");
+              setFilterMetodoPago("Todos");
             } else {
               setFilterOrigen("ONLINE");
             }
@@ -115,11 +116,16 @@ export function VentasBuscadorMulticriterio({
     : [
         {
           label: "Todos",
-          isActive: filterEstado === "Todos" && filterOrigen === "Todos" && filterTipoEntrega === "Todos",
+          isActive:
+            filterEstado === "Todos" &&
+            filterOrigen === "Todos" &&
+            filterTipoEntrega === "Todos" &&
+            filterMetodoPago === "Todos",
           apply: () => {
             setFilterEstado("Todos");
             setFilterOrigen("Todos");
             setFilterTipoEntrega("Todos");
+            setFilterMetodoPago("Todos");
           }
         },
         {
@@ -146,8 +152,9 @@ export function VentasBuscadorMulticriterio({
           label: "Domicilios",
           isActive: filterTipoEntrega === "Domicilio" || filterOrigen === "ONLINE",
           apply: () => {
-            if (filterTipoEntrega === "Domicilio") {
+            if (filterTipoEntrega === "Domicilio" || filterOrigen === "ONLINE") {
               setFilterTipoEntrega("Todos");
+              setFilterOrigen("Todos");
             } else {
               setFilterTipoEntrega("Domicilio");
             }

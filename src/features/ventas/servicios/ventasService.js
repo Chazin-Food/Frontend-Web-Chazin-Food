@@ -15,7 +15,7 @@ export const ventasService = {
     if (params.limit !== undefined && params.limit !== null) query.append("limit", String(params.limit));
     if (params.misPedidos) query.append("misPedidos", "1");
     const qs = query.toString();
-    return await apiClient.get(`/ventas${qs ? `?${qs}` : ""}`);
+    return await apiClient.get(`/ventas${qs ? `?${qs}` : ""}`, { noCache: true });
   },
 
   getMyOrders: async (currentUser = null) => {
@@ -45,15 +45,18 @@ export const ventasService = {
       : (paramsOrPeriodo || {});
     const query = new URLSearchParams();
     if (params.periodo) query.append("periodo", params.periodo);
-    if (params.estado) query.append("estado", params.estado);
+    if (params.estado && params.estado !== "Todos") query.append("estado", params.estado);
     if (params.fechaInicio) query.append("fechaInicio", params.fechaInicio);
     if (params.fechaFin) query.append("fechaFin", params.fechaFin);
+    if (params.origen && params.origen !== "Todos") query.append("origen", params.origen);
+    if (params.tipoEntrega && params.tipoEntrega !== "Todos") query.append("tipoEntrega", params.tipoEntrega);
+    if (params.metodoPago && params.metodoPago !== "Todos") query.append("metodoPago", params.metodoPago);
     const qs = query.toString();
-    return await apiClient.get(`/ventas/stats${qs ? `?${qs}` : ""}`);
+    return await apiClient.get(`/ventas/stats${qs ? `?${qs}` : ""}`, { noCache: true });
   },
 
   getVentaById: async (id) => {
-    return await apiClient.get(`/ventas/${id}`);
+    return await apiClient.get(`/ventas/${id}`, { noCache: true });
   },
 
   createVenta: async (data) => {

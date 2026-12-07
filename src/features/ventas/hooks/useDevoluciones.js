@@ -107,15 +107,15 @@ export function useDevoluciones() {
         const codigoDev = d.codigoDevolucion || `DEV-${String(d.idDevolucion).padStart(4, "0")}`;
         const codigoVen = d.codigoVenta || (d.idVenta ? `VEN-${String(d.idVenta).padStart(4, "0")}` : "");
 
-        // Fecha de la devolución formateada en varios formatos buscables
+        // Fecha de la devolución formateada en varios formatos buscables (horario Colombia)
         let fechaTexto = "";
         if (d.fecha) {
           const fechaObj = new Date(d.fecha);
           if (!isNaN(fechaObj.getTime())) {
             fechaTexto = [
-              fechaObj.toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" }),
-              fechaObj.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" }),
-              fechaObj.toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" }),
+              fechaObj.toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "short", year: "numeric" }),
+              fechaObj.toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "2-digit", year: "numeric" }),
+              fechaObj.toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "long", year: "numeric" }),
               String(fechaObj.getFullYear()),
               String(fechaObj.getDate()).padStart(2, "0"),
             ].join(" ");

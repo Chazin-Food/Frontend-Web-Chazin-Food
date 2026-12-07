@@ -62,10 +62,22 @@ export function useGestionVentas() {
   const setHistorialViewMode = useCallback((v) => setFilter("vista", v, { resetPage: false }), [setFilter]);
   const setSearchTerm = useCallback((v) => setFilter("q", v), [setFilter]);
   const setFilterEstado = useCallback((v) => setFilter("estado", v), [setFilter]);
-  const setSelectedPeriod = useCallback((v) => setFilter("periodo", v), [setFilter]);
-  const setFilterFecha = useCallback((v) => setFilter("fecha", v), [setFilter]);
-  const setFilterFechaInicio = useCallback((v) => setFilter("desde", v), [setFilter]);
-  const setFilterFechaFin = useCallback((v) => setFilter("hasta", v), [setFilter]);
+  const setSelectedPeriod = useCallback(
+    (v) => setFilters({ periodo: v, fecha: "", desde: "", hasta: "", page: 1 }),
+    [setFilters]
+  );
+  const setFilterFecha = useCallback(
+    (v) => setFilters(v ? { fecha: v, periodo: "personalizado", desde: "", hasta: "", page: 1 } : { fecha: "", page: 1 }),
+    [setFilters]
+  );
+  const setFilterFechaInicio = useCallback(
+    (v) => setFilters(v ? { desde: v, periodo: "personalizado", fecha: "", page: 1 } : { desde: "", page: 1 }),
+    [setFilters]
+  );
+  const setFilterFechaFin = useCallback(
+    (v) => setFilters(v ? { hasta: v, periodo: "personalizado", fecha: "", page: 1 } : { hasta: "", page: 1 }),
+    [setFilters]
+  );
   const setFilterMetodoPago = useCallback((v) => setFilter("pago", v), [setFilter]);
   const setFilterOrigen = useCallback((v) => setFilter("origen", v), [setFilter]);
   const setFilterTipoEntrega = useCallback((v) => setFilter("entrega", v), [setFilter]);
@@ -108,33 +120,39 @@ export function useGestionVentas() {
       setLoading(true);
       const validInicio = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined;
       const validFin = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined;
-      const useCustomDates = selectedPeriod === "personalizado" && (validInicio || validFin);
+      const useCustomDates = activeTab !== "reportes" && Boolean(validInicio || validFin);
       const effectiveEstado =
         activeTab === "historial" && serverEstado === "Todos"
           ? "Completada"
           : serverEstado;
 
       const baseQueryParams = {
-        periodo: selectedPeriod,
+        periodo: useCustomDates ? "personalizado" : selectedPeriod,
         ...(useCustomDates && validInicio ? { fechaInicio: validInicio } : {}),
         ...(useCustomDates && validFin ? { fechaFin: validFin } : {})
       };
 
+      const serverFilterParams = {
+        ...baseQueryParams,
+        ...(effectiveEstado && effectiveEstado !== "Todos" ? { estado: effectiveEstado } : {}),
+        ...(serverOrigen && serverOrigen !== "Todos" ? { origen: serverOrigen } : {}),
+        ...(serverTipoEntrega && serverTipoEntrega !== "Todos" ? { tipoEntrega: serverTipoEntrega } : {}),
+        ...(serverMetodoPago && serverMetodoPago !== "Todos" ? { metodoPago: serverMetodoPago } : {})
+      };
+
       const listParams = shouldUseServerPagination
         ? {
-            ...baseQueryParams,
-            ...(effectiveEstado && effectiveEstado !== "Todos" ? { estado: effectiveEstado } : {}),
-            ...(serverOrigen && serverOrigen !== "Todos" ? { origen: serverOrigen } : {}),
-            ...(serverTipoEntrega && serverTipoEntrega !== "Todos" ? { tipoEntrega: serverTipoEntrega } : {}),
-            ...(serverMetodoPago && serverMetodoPago !== "Todos" ? { metodoPago: serverMetodoPago } : {}),
+            ...serverFilterParams,
             page: serverPage,
             limit: serverLimit
           }
         : baseQueryParams;
 
+      const statsParams = shouldUseServerPagination ? serverFilterParams : baseQueryParams;
+
       const [resList, statsData, devsData] = await Promise.all([
         ventasService.getVentas(listParams),
-        ventasService.getStats(baseQueryParams).catch(() => null),
+        ventasService.getStats(statsParams).catch(() => null),
         canViewDevoluciones ? devolucionesService.getDevoluciones().catch(() => []) : Promise.resolve([])
       ]);
 
@@ -410,6 +428,7 @@ export function useGestionVentas() {
     setMontoMax,
     clearAllFilters,
     hasActiveFilters,
+    hasClientOnlyFilters,
     activeFiltersCount,
     refetch: fetchVentas,
     replaceVentaInState,

@@ -23,6 +23,7 @@ export function DevolucionDetalleModal({
   const [motivoRechazo, setMotivoRechazo] = useState("");
   const [showCompletarInput, setShowCompletarInput] = useState(false);
   const [accionRealizada, setAccionRealizada] = useState("");
+  const [confirmarReembolsoCierre, setConfirmarReembolsoCierre] = useState(false);
   const [reembolsoMode, setReembolsoMode] = useState(null); // "REALIZADO" | "NO_VALIDO" | null
   const [referenciaReembolso, setReferenciaReembolso] = useState("");
   const [motivoReembolsoInvalido, setMotivoReembolsoInvalido] = useState("");
@@ -37,6 +38,7 @@ export function DevolucionDetalleModal({
     setRechazoError("");
     setShowCompletarInput(false);
     setAccionRealizada("");
+    setConfirmarReembolsoCierre(false);
     setEspecificacionesReposicion("");
     setReembolsoMode(null);
     setReferenciaReembolso(devolucion?.referenciaReembolso || "");
@@ -77,11 +79,14 @@ export function DevolucionDetalleModal({
     try {
       setSubmitting(true);
       setReembolsoActionError("");
+      const nextEstado = targetEstadoReembolso === "REALIZADO"
+        ? (estado === "PENDIENTE" ? "APROBADA" : estado)
+        : (estado === "PENDIENTE" && !esCambioProducto ? "RECHAZADA" : estado);
       const payload = {
+        estado: nextEstado,
         estadoReembolso: targetEstadoReembolso,
         ...(targetEstadoReembolso === "REALIZADO"
           ? {
-              estado: estado === "PENDIENTE" ? "APROBADA" : undefined,
               referenciaReembolso: referenciaReembolso.trim(),
               accionRealizada: referenciaReembolso.trim()
                 ? `Reembolso transferido (${referenciaReembolso.trim()})`
@@ -91,10 +96,12 @@ export function DevolucionDetalleModal({
               motivoRechazo: motivoReembolsoInvalido.trim()
             })
       };
-      if (!payload.estado) delete payload.estado;
       await onActualizarReembolso(devolucion.idDevolucion, payload);
       setReembolsoMode(null);
       setMotivoReembolsoInvalido("");
+      if (nextEstado === "RECHAZADA") {
+        onClose();
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -136,22 +143,40 @@ export function DevolucionDetalleModal({
     try {
       setSubmitting(true);
       await onRechazar(devolucion.idDevolucion, motivoRechazo.trim());
-      notify.success("Devolución Rechazada", "La devolución fue rechazada conforme a la política.");
       onClose();
     } catch (err) {
-      notify.error("Error", err.message || "Error al rechazar la devolución");
+      console.error(err);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
+  const requiereConfirmarReembolsoEnCierre = esReembolsoDinero && estadoReembolso !== "REALIZADO";
+  const puedeRechazarAprobada =
+    estado === "APROBADA" &&
+    !devolucion.idVentaReemplazo &&
+    estadoReembolso !== "REALIZADO";
+
   const handleCompletar = async () => {
     if (submittingRef.current || submitting) return;
+    if (requiereConfirmarReembolsoEnCierre && !confirmarReembolsoCierre) {
+      notify.warning(
+        "Confirmación de Reembolso Requerida",
+        "Debes confirmar que el reembolso ya fue realizado antes de completar esta devolución."
+      );
+      return;
+    }
     submittingRef.current = true;
     try {
       setSubmitting(true);
-      await onCompletar(devolucion.idDevolucion, accionRealizada);
+      const extraPayload = requiereConfirmarReembolsoEnCierre
+        ? {
+            estadoReembolso: "REALIZADO",
+            ...(referenciaReembolso.trim() ? { referenciaReembolso: referenciaReembolso.trim() } : {})
+          }
+        : {};
+      await onCompletar(devolucion.idDevolucion, accionRealizada, undefined, extraPayload);
       onClose();
     } catch (err) {
       console.error(err);
@@ -242,7 +267,7 @@ export function DevolucionDetalleModal({
                     Fecha:{" "}
                     <strong>
                       {devolucion.venta?.fechaVenta
-                        ? new Date(devolucion.venta.fechaVenta).toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" })
+                        ? new Date(devolucion.venta.fechaVenta).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "long", year: "numeric" })
                         : "-"}
                     </strong>
                   </span>
@@ -602,7 +627,7 @@ export function DevolucionDetalleModal({
                   </strong>{" "}
                   {devolucion.fechaResolucion && (
                     <span className="text-gray-400">
-                      el {new Date(devolucion.fechaResolucion).toLocaleString("es-CO")}
+                      el {new Date(devolucion.fechaResolucion).toLocaleString("es-CO", { timeZone: "America/Bogota" })}
                     </span>
                   )}
                 </div>
@@ -677,6 +702,28 @@ export function DevolucionDetalleModal({
                 placeholder="Ej: Se entregó hamburguesa de reemplazo y se reembolsaron $5.000 en efectivo"
                 className="w-full text-xs p-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-emerald-500"
               />
+              {requiereConfirmarReembolsoEnCierre && (
+                <div className="p-3 rounded-xl bg-white/90 dark:bg-gray-900/80 border border-emerald-200 dark:border-emerald-800 space-y-2">
+                  <label className="flex items-start gap-2 text-xs text-gray-800 dark:text-gray-100 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={confirmarReembolsoCierre}
+                      onChange={(e) => setConfirmarReembolsoCierre(e.target.checked)}
+                      className="mt-0.5 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span className="font-semibold">
+                      Confirmo que el reembolso por {formatCurrency(devolucion.valorDevuelto)} ya fue transferido o entregado al cliente (estado: REALIZADO).
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    value={referenciaReembolso}
+                    onChange={(e) => setReferenciaReembolso(e.target.value)}
+                    placeholder="Comprobante / referencia de transferencia (opcional)"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-emerald-500"
+                  />
+                </div>
+              )}
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
@@ -687,7 +734,7 @@ export function DevolucionDetalleModal({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting}
+                  disabled={submitting || (requiereConfirmarReembolsoEnCierre && !confirmarReembolsoCierre)}
                   onClick={handleCompletar}
                   className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50"
                 >
@@ -734,16 +781,29 @@ export function DevolucionDetalleModal({
                 </>
               )}
 
-              {estado === "APROBADA" && !showCompletarInput && (
-                <button
-                  type="button"
-                  onClick={() => setShowCompletarInput(true)}
-                  disabled={submitting}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors flex items-center gap-1.5"
-                >
-                  <CheckCheck className="w-3.5 h-3.5" />
-                  Marcar como Completada
-                </button>
+              {estado === "APROBADA" && !showCompletarInput && !showRechazoInput && (
+                <>
+                  {puedeRechazarAprobada && (
+                    <button
+                      type="button"
+                      onClick={() => setShowRechazoInput(true)}
+                      disabled={submitting}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 transition-colors flex items-center gap-1.5"
+                    >
+                      <Ban className="w-3.5 h-3.5" />
+                      Rechazar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowCompletarInput(true)}
+                    disabled={submitting}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors flex items-center gap-1.5"
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" />
+                    Marcar como Completada
+                  </button>
+                </>
               )}
             </div>
           )}

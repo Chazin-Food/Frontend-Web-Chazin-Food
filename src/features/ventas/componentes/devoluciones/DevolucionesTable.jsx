@@ -3,15 +3,25 @@ import { Eye, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, RotateCcw,
 
 export function DevolucionesTable({
   devoluciones = [],
+  currentPage: controlledPage,
+  onPageChange,
+  pageSize: controlledPageSize,
+  onPageSizeChange,
   onViewDetail,
   onResolve,
   canManage = true
 }) {
-  const [pageSize, setPageSize] = useState(5);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [localPageSize, setLocalPageSize] = useState(5);
+  const [localCurrentPage, setLocalCurrentPage] = useState(1);
+
+  const pageSize = controlledPageSize ?? localPageSize;
+  const setPageSize = onPageSizeChange ?? setLocalPageSize;
+  const rawCurrentPage = controlledPage ?? localCurrentPage;
+  const setCurrentPage = onPageChange ?? setLocalCurrentPage;
 
   const totalRecords = devoluciones.length;
   const totalPages = Math.ceil(totalRecords / pageSize) || 1;
+  const currentPage = Math.min(Math.max(1, Number(rawCurrentPage || 1)), totalPages);
   const startIndex = (currentPage - 1) * pageSize;
   const paginatedDevoluciones = devoluciones.slice(startIndex, startIndex + pageSize);
 
@@ -91,7 +101,7 @@ export function DevolucionesTable({
             const badge = getEstadoBadge(d.estado);
             const clienteNombre = d.cliente?.nombre || d.venta?.cliente?.nombre || "Cliente General";
             const fechaStr = d.fecha
-              ? new Date(d.fecha).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })
+              ? new Date(d.fecha).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "short", year: "numeric" })
               : "-";
             const prodsCount = Array.isArray(d.productosDevueltos)
               ? d.productosDevueltos.reduce((acc, p) => acc + Number(p.cantidad || 1), 0)
@@ -210,7 +220,7 @@ export function DevolucionesTable({
                 const badge = getEstadoBadge(d.estado);
                 const clienteNombre = d.cliente?.nombre || d.venta?.cliente?.nombre || "Cliente General";
                 const fechaStr = d.fecha
-                  ? new Date(d.fecha).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })
+                  ? new Date(d.fecha).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "short", year: "numeric" })
                   : "-";
                 const prodsCount = Array.isArray(d.productosDevueltos)
                   ? d.productosDevueltos.reduce((acc, p) => acc + Number(p.cantidad || 1), 0)
@@ -378,7 +388,7 @@ export function DevolucionesTable({
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
-              setCurrentPage(1);
+              if (!onPageSizeChange) setCurrentPage(1);
             }}
             className="px-3 py-1.5 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium outline-none"
           >
@@ -403,7 +413,7 @@ export function DevolucionesTable({
             <ChevronsLeft className="w-4 h-4" />
           </button>
           <button
-            onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+            onClick={() => setCurrentPage(Math.max(currentPage - 1, 1))}
             disabled={currentPage === 1}
             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30 disabled:hover:bg-transparent"
           >
@@ -413,7 +423,7 @@ export function DevolucionesTable({
             {currentPage}
           </span>
           <button
-            onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+            onClick={() => setCurrentPage(Math.min(currentPage + 1, totalPages))}
             disabled={currentPage === totalPages}
             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30 disabled:hover:bg-transparent"
           >

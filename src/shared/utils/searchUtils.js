@@ -1302,7 +1302,7 @@ export function matchVentaMultiCriteria(venta, criteria = {}) {
       } else if (target === "listo") {
         if (!estadoStr.includes("list") && !estadoEntrega.includes("list")) return false;
       } else if (target === "completada" || target === "entregado") {
-        if (!estadoStr.includes("complet") && !estadoStr.includes("entreg") && !estadoEntrega.includes("entreg") && !estadoEntrega.includes("list")) return false;
+        if (!estadoStr.includes("complet") && !estadoStr.includes("entreg") && !estadoEntrega.includes("entreg")) return false;
       } else if (target === "anulada" || target === "cancelada" || target === "cancelado") {
         if (!estadoStr.includes("anul") && !estadoStr.includes("cancel") && !estadoEntrega.includes("cancel")) return false;
       } else {
@@ -1367,19 +1367,30 @@ export function matchVentaMultiCriteria(venta, criteria = {}) {
 
   // 6. Filtro por Origen / Canal
   if (filterOrigen && filterOrigen !== "Todos") {
-    const vOrigen = String(
-      venta.origen || (String(venta.tipoEntrega || "").toLowerCase().includes("domicilio") ? "ONLINE" : "PUNTO_FISICO")
-    ).toUpperCase();
-
-    if (filterOrigen === "ONLINE" && !vOrigen.includes("ONLINE")) return false;
-    if (filterOrigen === "PUNTO_FISICO" && !vOrigen.includes("PUNTO") && !vOrigen.includes("FISICO")) return false;
+    const isOnlineSale = Boolean(
+      String(venta.origen || "").toUpperCase().includes("ONLINE") ||
+      String(venta.tipoVenta || "").toUpperCase() === "DOMICILIO" ||
+      String(venta.origenNombre || "").toLowerCase().includes("online")
+    );
+    if (filterOrigen === "ONLINE" && !isOnlineSale) return false;
+    if (filterOrigen === "PUNTO_FISICO" && isOnlineSale) return false;
   }
 
-  // 7. Filtro por Tipo de Entrega
+  // 7. Filtro por Tipo de Entrega (alineado con VentasTable y backend SQL: En Mesa agrupa consumo local, Para Llevar y Recoger)
   if (filterTipoEntrega && filterTipoEntrega !== "Todos") {
     const vTipo = String(venta.tipoEntrega || "").toLowerCase();
+    const isDomicilio =
+      vTipo.includes("domicilio") ||
+      vTipo.includes("delivery") ||
+      String(venta.tipoVenta || "").toUpperCase() === "DOMICILIO";
     const targetTipo = filterTipoEntrega.toLowerCase();
-    if (!vTipo.includes(targetTipo)) return false;
+    if (targetTipo.includes("domicilio") || targetTipo.includes("delivery")) {
+      if (!isDomicilio) return false;
+    } else if (targetTipo.includes("mesa") || targetTipo.includes("local")) {
+      if (isDomicilio) return false;
+    } else if (!vTipo.includes(targetTipo)) {
+      return false;
+    }
   }
 
   // 8. Filtro por Nivel de Fidelidad
@@ -1390,7 +1401,7 @@ export function matchVentaMultiCriteria(venta, criteria = {}) {
   }
 
   // 9. Filtro por Monto Mínimo y Máximo
-  const totalNum = Number(venta.total || venta.subtotal || 0);
+  const totalNum = Number(venta.total ?? venta.subtotal ?? 0);
   if (montoMin !== "" && !isNaN(Number(montoMin))) {
     if (totalNum < Number(montoMin)) return false;
   }

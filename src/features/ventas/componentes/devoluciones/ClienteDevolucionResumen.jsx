@@ -207,6 +207,17 @@ export function ClientePedidoDevolucionDetalle({ devInfo, ped, onSolicitar, deta
             <strong>Motivo rechazo:</strong> {dev.motivoRechazo}
           </p>
         )}
+
+        {!refundMeta && String(dev.estado || "").toUpperCase() === "RECHAZADA" && devInfo.puedeSolicitar && onSolicitar && (
+          <button
+            type="button"
+            onClick={onSolicitar}
+            className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] transition flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Enviar Nueva Solicitud</span>
+          </button>
+        )}
       </>
     );
 

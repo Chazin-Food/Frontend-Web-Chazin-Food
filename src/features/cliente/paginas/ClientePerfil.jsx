@@ -1056,7 +1056,7 @@ export function ClientePerfil() {
 
       aceptaPoliticaDevoluciones,
 
-      puedeSolicitar: aceptaPoliticaDevoluciones && esCompletado && cumplePlazo && (!existing || existing.estado === "RECHAZADA" || existing.estadoReembolso === "NO_VALIDO")
+      puedeSolicitar: aceptaPoliticaDevoluciones && esCompletado && cumplePlazo && (!existing || existing.estado === "RECHAZADA")
 
     };
 

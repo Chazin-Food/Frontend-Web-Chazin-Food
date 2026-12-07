@@ -188,6 +188,20 @@ export function SolicitarDevolucionModal({
     });
 
   const totalCalculado = prodsDevueltos.reduce((acc, p) => acc + p.subtotal, 0);
+  const grossItemsTotal = itemsList.reduce(
+    (acc, it) => acc + (Number(it.subtotal || 0) > 0 ? Number(it.subtotal) : Number(it.precioUnitario || 0) * Number(it.cantidad || 0)),
+    0
+  );
+  const grossBasePedido = Math.max(grossItemsTotal, Number(pedido?.subtotal || 0));
+  const totalPagadoPedido = Math.max(0, Number(pedido?.total || 0));
+  const tieneDescuentoPedido = grossBasePedido > 0 && totalPagadoPedido > 0 && totalPagadoPedido < grossBasePedido;
+  const esResolucionConDinero = requiresDatosReembolso(tipoResolucion);
+  const montoReembolsoEstimado = esResolucionConDinero
+    ? Math.min(
+        totalPagadoPedido || totalCalculado,
+        Math.round(tieneDescuentoPedido ? totalCalculado * (totalPagadoPedido / grossBasePedido) : totalCalculado)
+      )
+    : 0;
 
   const formatCurrency = (val) => {
     return new Intl.NumberFormat("es-CO", {
@@ -250,16 +264,14 @@ export function SolicitarDevolucionModal({
         motivo,
         tipoResolucion,
         productosDevueltos: prodsDevueltos,
-        valorDevuelto: totalCalculado,
+        valorDevuelto: montoReembolsoEstimado,
         descripcion: descripcion.trim(),
         ...(payloadReembolso ? { datosReembolso: payloadReembolso } : {})
       });
-      notify.success("Solicitud Enviada", "Tu solicitud de devolución fue registrada con éxito.");
       onClose();
     } catch (err) {
       const msg = err.message || "Error al enviar la solicitud de devolución";
       setError(msg);
-      notify.error("Error", msg);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -419,10 +431,14 @@ export function SolicitarDevolucionModal({
             </div>
 
             {prodsDevueltos.length > 0 && (
-              <div className="flex items-center justify-between text-xs px-2 pt-1 font-semibold text-gray-700 dark:text-gray-300">
-                <span>Total a devolver:</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-2 pt-1 font-semibold text-gray-700 dark:text-gray-300">
+                <span>
+                  {esResolucionConDinero
+                    ? (tieneDescuentoPedido ? "Reembolso estimado (ajustado por descuento):" : "Reembolso estimado:")
+                    : "Reposición sin costo:"}
+                </span>
                 <strong className="text-red-600 dark:text-red-400 text-xs">
-                  {formatCurrency(totalCalculado)}
+                  {esResolucionConDinero ? formatCurrency(montoReembolsoEstimado) : "$0 COP"}
                 </strong>
               </div>
             )}

@@ -1,13 +1,22 @@
 import { TrendingUp, Users, ShoppingBag, Layers } from "lucide-react";
 import { getColombiaDateISO, getColombiaDateParts } from "@/shared/utils/dateUtils";
 
-export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null, selectedPeriod = "personalizado" }) {
+export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null, selectedPeriod = "personalizado", filterEstado = "Todos" }) {
+  const estadoFiltroNorm = String(filterEstado || "").toLowerCase().trim();
+  const includeNonApprovedByExplicitFilter =
+    estadoFiltroNorm === "anulada" ||
+    estadoFiltroNorm === "cancelada" ||
+    estadoFiltroNorm === "pendiente" ||
+    estadoFiltroNorm === "pendientes";
+
   const validVentasFallback = ventas.filter((v) => {
     if (!v || v.esDevolucion) return false;
-    const entrega = String(v.estadoEntrega || v.estado || "").toUpperCase().trim();
-    if (entrega === "CANCELADO" || entrega === "RECHAZADO" || entrega === "ANULADA") return false;
-    const aprob = String(v.estadoAprobacion || "").toUpperCase().trim();
-    if (aprob === "PENDIENTE" || aprob === "RECHAZADO") return false;
+    if (!includeNonApprovedByExplicitFilter) {
+      const entrega = String(v.estadoEntrega || v.estado || "").toUpperCase().trim();
+      if (entrega === "CANCELADO" || entrega === "RECHAZADO" || entrega === "ANULADA") return false;
+      const aprob = String(v.estadoAprobacion || "").toUpperCase().trim();
+      if (aprob === "PENDIENTE" || aprob === "RECHAZADO") return false;
+    }
     return true;
   });
 
@@ -19,7 +28,8 @@ export function VentasStatsCards({ ventas = [], devoluciones = [], stats = null,
       (Array.isArray(devoluciones) ? devoluciones : [])
         .filter((d) => {
           const est = String(d?.estado || "").toUpperCase();
-          const isMoney = String(d?.tipoResolucion || "").toLowerCase().includes("dinero");
+          const estReemb = String(d?.estadoReembolso || "").toUpperCase();
+          const isMoney = String(d?.tipoResolucion || "").toLowerCase().includes("dinero") && estReemb !== "NO_VALIDO";
           return (est === "APROBADA" || est === "COMPLETADA") && isMoney && validVentaIdSet.has(Number(d.idVenta || 0));
         })
         .reduce((acc, d) => acc + Math.max(0, Number(d.valorDevuelto || 0)), 0)

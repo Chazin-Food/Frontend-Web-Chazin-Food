@@ -216,6 +216,12 @@ export function VentasReportesView({
   const [montoMin, setMontoMin] = useState("");
   const [montoMax, setMontoMax] = useState("");
 
+  // Al cambiar el período global (Hoy, 7 días, Este mes, Este año, Histórico), limpiar el rango interno para no ocultar ventas del nuevo período
+  useEffect(() => {
+    setFechaInicio("");
+    setFechaFin("");
+  }, [selectedPeriod]);
+
   useEffect(() => {
     if (selectedPeriod === "7_dias" || selectedPeriod === "hoy") {
       setVistaTemporal("semanal");

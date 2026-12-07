@@ -42,7 +42,7 @@ import {
   Cell
 } from "recharts";
 import { useDashboardStats } from "../hooks/useDashboardStats";
-import { formatTime12h, getColombiaDateISO } from "@/shared/utils/dateUtils";
+import { formatDateSafe, formatTime12h, getColombiaDateISO, parseDateOnlySafe } from "@/shared/utils/dateUtils";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { hasPrivilege } from "@/shared/utils/privilegiosUtils";
 import { HelpTooltip } from "@/shared/components/ui/HelpTooltip";
@@ -152,7 +152,8 @@ function CustomProductoTooltip({ active, payload }) {
         )}
         {pct > 0 && (
           <p className="text-amber-600 dark:text-amber-400 text-xs font-semibold">
-            Representación: {pct}% del total de platos vendidos
+            Representación: {pct}% de los platos vendidos
+            {Number(data.porcentajeIngresos || 0) > 0 ? ` · ${data.porcentajeIngresos}% de ingresos` : ""}
           </p>
         )}
       </div>
@@ -179,16 +180,19 @@ export function Dashboard() {
     ventasRecientes,
     devolucionesPendientes,
     comentariosObservaciones,
+    loading,
     periodo,
     setPeriodo,
     year,
-    setYear,
+    selectYear,
+    currentColombiaYear,
     startDate,
     endDate,
     applyCustomDateRange
   } = useDashboardStats();
   const todayISO = getColombiaDateISO();
   const isCustomRangeActive = periodo === "personalizado" && Boolean(startDate || endDate);
+  const isPastYearActive = periodo === "este_ano" && year !== currentColombiaYear;
   const pendingDevoluciones = Array.isArray(devolucionesPendientes) ? devolucionesPendientes : [];
 
   const axisColor = isDark ? "#e0ecf8" : "#374151";
@@ -281,6 +285,7 @@ export function Dashboard() {
   });
 
   const finalAlertas = Array.isArray(alertasStock) && alertasStock.length > 0 ? alertasStock : defaultAlertasStock;
+  const totalAlertasStock = Math.max(Number(stats.insumosBajoStock || 0), finalAlertas.length);
 
   // Balance Operativo (Ventas - Compras en COP) con escala equilibrada alrededor de $0
   const balanceOperativoData = finalVentasData.map((row) => {
@@ -335,46 +340,35 @@ export function Dashboard() {
     };
   })();
 
-  // Distribución de pedidos por canal (Punto Físico / Mesa vs. Online / Domicilio)
+  // Distribución exacta de pedidos por canal sobre TODAS las ventas válidas del período (Punto Físico vs Online/Domicilio)
   const canalesPedidosData = (() => {
-    const list = Array.isArray(ventasRecientes) ? ventasRecientes : [];
-    let onlineDomicilio = 0;
-    let puntoFisico = 0;
-    let ingresosOnline = 0;
-    let ingresosFisico = 0;
-
-    list.forEach((v) => {
-      const st = String(v.estado || "").toLowerCase();
-      if (st.includes("anul") || st.includes("cancel")) return;
-      const isOnline =
-        String(v.origen || "").toUpperCase() === "ONLINE" ||
-        String(v.tipoVenta || "").toLowerCase().includes("online") ||
-        String(v.tipoEntrega || "").toLowerCase().includes("domicilio");
-      const monto = Number(v.total || v.monto || 0);
-      if (isOnline) {
-        onlineDomicilio += 1;
-        ingresosOnline += monto;
-      } else {
-        puntoFisico += 1;
-        ingresosFisico += monto;
-      }
-    });
-
-    const total = onlineDomicilio + puntoFisico;
+    const canales = stats?.canalesPedidos;
+    if (!canales || typeof canales !== "object") return [];
+    const pfPedidos = Number(canales.puntoFisico?.pedidos || 0);
+    const pfIngresos = Number(canales.puntoFisico?.ingresos || 0);
+    const onPedidos = Number(canales.onlineDomicilio?.pedidos || 0);
+    const onIngresos = Number(canales.onlineDomicilio?.ingresos || 0);
+    const total = pfPedidos + onPedidos;
     if (total === 0) return [];
+    const onlinePct = Number.isFinite(Number(canales.onlineDomicilio?.porcentaje))
+      ? Number(canales.onlineDomicilio.porcentaje)
+      : Math.round((onPedidos / total) * 100);
+    const fisicoPct = Number.isFinite(Number(canales.puntoFisico?.porcentaje))
+      ? Number(canales.puntoFisico.porcentaje)
+      : (100 - onlinePct);
     return [
       {
         name: "Punto Físico / Mesa",
-        value: puntoFisico,
-        ingresos: ingresosFisico,
-        pct: Math.round((puntoFisico / total) * 100),
+        value: pfPedidos,
+        ingresos: pfIngresos,
+        pct: pfPedidos > 0 ? fisicoPct : 0,
         color: "#5d82a8"
       },
       {
         name: "Online / Domicilio",
-        value: onlineDomicilio,
-        ingresos: ingresosOnline,
-        pct: Math.round((onlineDomicilio / total) * 100),
+        value: onPedidos,
+        ingresos: onIngresos,
+        pct: onPedidos > 0 ? onlinePct : 0,
         color: "#3d9a72"
       }
     ].filter((d) => d.value > 0);
@@ -414,7 +408,9 @@ export function Dashboard() {
           {/* Selector de Período Rápido (Segmented Control limpio) */}
           <div className="bg-white dark:bg-gray-900 p-1 rounded-xl border border-gray-200/85 dark:border-gray-800 shadow-[0_1px_2px_rgba(28,25,26,0.03)] inline-flex items-center gap-0.5 overflow-x-auto no-scrollbar max-w-full self-start lg:self-auto">
             {periods.map((p) => {
-              const isSelected = periodo === p.id;
+              const isSelected = p.id === "este_ano"
+                ? (periodo === "este_ano" && year === currentColombiaYear)
+                : periodo === p.id;
               return (
                 <button
                   key={p.id}
@@ -439,30 +435,41 @@ export function Dashboard() {
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(28,25,26,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           {/* Izquierda: Selector de Año */}
           <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#faf8f8] dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700">
+            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border transition-colors ${
+              isPastYearActive
+                ? "bg-[#fff7f7] dark:bg-rose-950/30 border-[#fbdce0] dark:border-rose-900/50"
+                : "bg-[#faf8f8] dark:bg-gray-800 border-gray-200/80 dark:border-gray-700"
+            }`}>
               <Calendar className="w-3.5 h-3.5 text-[#d2414c] dark:text-rose-300 shrink-0" />
               <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">Año</span>
               <select
                 id="select-filter-year"
                 value={year}
-                onChange={(e) => {
-                  const selectedYear = Number(e.target.value);
-                  setYear(selectedYear);
-                  setPeriodo("este_ano");
-                }}
+                onChange={(e) => selectYear(Number(e.target.value))}
                 aria-label="Filtrar por año"
                 className="bg-transparent text-xs font-bold text-gray-800 dark:text-gray-100 pr-1 border-0 outline-none cursor-pointer"
               >
-                {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2, new Date().getFullYear() - 3].map((y) => (
+                {[currentColombiaYear, currentColombiaYear - 1, currentColombiaYear - 2, currentColombiaYear - 3].map((y) => (
                   <option key={y} value={y}>{y}</option>
                 ))}
               </select>
             </div>
             <span className="text-[11px] text-gray-400 dark:text-gray-500 hidden md:inline">
               {isCustomRangeActive
-                ? "Mostrando rango personalizado"
-                : `Vista activa: ${periods.find((p) => p.id === periodo)?.label || "Este mes"}`}
+                ? (startDate && endDate
+                    ? `Rango: ${formatDateSafe(startDate)} — ${formatDateSafe(endDate)}`
+                    : startDate
+                      ? `Desde ${formatDateSafe(startDate)}`
+                      : `Hasta ${formatDateSafe(endDate)}`)
+                : isPastYearActive
+                  ? `Vista activa: Año ${year}`
+                  : `Vista activa: ${periods.find((p) => p.id === periodo)?.label || "Este mes"}`}
             </span>
+            {loading && (
+              <span className="text-[11px] font-medium text-[#bf3742] dark:text-rose-300 animate-pulse">
+                Actualizando...
+              </span>
+            )}
           </div>
 
           {/* Derecha: Selector de Rango de Fechas Exactas (Desde / Hasta) */}
@@ -771,8 +778,10 @@ export function Dashboard() {
               const codigoVen = dev.codigoVenta || (dev.idVenta ? `VEN-${String(dev.idVenta).padStart(4, "0")}` : "");
               const clienteLabel = dev.clienteNombre || "Cliente General";
               const valorDev = Number(dev.valorDevuelto || 0);
-              const fechaTexto = dev.fecha
-                ? `${new Date(dev.fecha).toLocaleDateString("es-CO", {
+              const parsedDevDate = dev.fecha ? parseDateOnlySafe(dev.fecha) : null;
+              const fechaTexto = parsedDevDate
+                ? `${parsedDevDate.toLocaleDateString("es-CO", {
+                    timeZone: "America/Bogota",
                     day: "2-digit",
                     month: "short"
                   })} · ${formatTime12h(dev.fecha)}`
@@ -905,9 +914,9 @@ export function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${finalAlertas.length > 0 ? "text-[#bf3742] dark:text-rose-200 bg-[#fff7f7] dark:bg-rose-950/40 border-[#fbdce0] dark:border-rose-800/60" : "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-800/60"}`}>
-                {finalAlertas.length > 0
-                  ? `${finalAlertas.length} ${finalAlertas.length === 1 ? "alerta" : "alertas"}`
+              <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${totalAlertasStock > 0 ? "text-[#bf3742] dark:text-rose-200 bg-[#fff7f7] dark:bg-rose-950/40 border-[#fbdce0] dark:border-rose-800/60" : "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-800/60"}`}>
+                {totalAlertasStock > 0
+                  ? `${totalAlertasStock} ${totalAlertasStock === 1 ? "alerta" : "alertas"}`
                   : "Al día"}
               </span>
               <Link
@@ -963,7 +972,21 @@ export function Dashboard() {
                 })}
               </div>
 
-              {finalAlertas.length <= 2 && (
+              {totalAlertasStock > finalAlertas.length && (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#faf8f8] dark:bg-gray-800/40 rounded-xl border border-gray-200/75 dark:border-gray-800 text-[11px] text-gray-500 dark:text-gray-400">
+                  <span>
+                    Mostrando los <strong className="text-gray-700 dark:text-gray-200">{finalAlertas.length}</strong> más críticos de <strong className="text-[#bf3742] dark:text-rose-300">{totalAlertasStock}</strong> en alerta.
+                  </span>
+                  <Link
+                    to="/compras/insumos"
+                    className="font-semibold text-[#bf3742] dark:text-rose-300 hover:underline whitespace-nowrap shrink-0"
+                  >
+                    Ver todos
+                  </Link>
+                </div>
+              )}
+
+              {totalAlertasStock <= 2 && (
                 <div className="flex items-center gap-3 p-3 bg-emerald-50/40 dark:bg-emerald-950/15 rounded-xl border border-dashed border-emerald-200/80 dark:border-emerald-900/40">
                   <div className="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center shrink-0">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -973,7 +996,7 @@ export function Dashboard() {
                       Resto del inventario en niveles óptimos
                     </p>
                     <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                      Solo {finalAlertas.length === 1 ? "este insumo requiere" : `estos ${finalAlertas.length} insumos requieren`} reposición prioritaria.
+                      Solo {totalAlertasStock === 1 ? "este insumo requiere" : `estos ${totalAlertasStock} insumos requieren`} reposición prioritaria.
                     </p>
                   </div>
                 </div>
@@ -1430,15 +1453,15 @@ export function Dashboard() {
                 </h3>
                 <HelpTooltip
                   title="Canales de Venta"
-                  content="Compara los pedidos recientes recibidos en punto físico / mesa frente a pedidos online y a domicilio para orientar el personal de salón y despachos."
+                  content="Compara todos los pedidos válidos del período en punto físico / mesa frente a pedidos online y a domicilio (ingresos netos tras reembolsos) para orientar el personal de salón y despachos."
                 />
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Participación entre punto físico (POS) y tienda online / domicilio
+                Participación entre punto físico (POS) y tienda online / domicilio en el período
               </p>
             </div>
             <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 bg-[#faf8f8] dark:bg-gray-800 border border-gray-200/75 dark:border-gray-700 px-2.5 py-0.5 rounded-full whitespace-nowrap">
-              {totalPedidosCanales} {totalPedidosCanales === 1 ? "pedido reciente" : "pedidos recientes"}
+              {totalPedidosCanales} {totalPedidosCanales === 1 ? "pedido" : "pedidos"}
             </span>
           </div>
 
@@ -1519,7 +1542,7 @@ export function Dashboard() {
             </div>
           ) : (
             <div className="flex items-center justify-center h-[220px] text-gray-400 dark:text-gray-600 text-sm">
-              Sin pedidos recientes para analizar distribución por canal
+              Sin pedidos registrados en este período para analizar distribución por canal
             </div>
           )}
         </div>
@@ -1634,15 +1657,19 @@ export function Dashboard() {
                               Calificación registrada sin comentario escrito.
                             </p>
                           )}
-                          {rev.fecha && (
-                            <p className="text-[10.5px] text-gray-400 font-medium">
-                              {new Date(rev.fecha).toLocaleDateString("es-CO", {
-                                year: "numeric",
-                                month: "short",
-                                day: "numeric"
-                              })}
-                            </p>
-                          )}
+                          {rev.fecha && (() => {
+                            const parsedRevDate = parseDateOnlySafe(rev.fecha);
+                            return parsedRevDate ? (
+                              <p className="text-[10.5px] text-gray-400 font-medium">
+                                {parsedRevDate.toLocaleDateString("es-CO", {
+                                  timeZone: "America/Bogota",
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "numeric"
+                                })}
+                              </p>
+                            ) : null;
+                          })()}
                         </div>
                       );
                     })}

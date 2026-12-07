@@ -32,6 +32,10 @@ export default function Devoluciones() {
     setFiltroMotivo,
     filtroResolucion,
     setFiltroResolucion,
+    currentPage,
+    setCurrentPage,
+    itemsPerPage,
+    setItemsPerPage,
     filteredDevoluciones,
     activeFilters,
     clearAllFilters,
@@ -274,6 +278,10 @@ export default function Devoluciones() {
       ) : (
         <DevolucionesTable
           devoluciones={filteredDevoluciones}
+          currentPage={currentPage}
+          onPageChange={setCurrentPage}
+          pageSize={itemsPerPage}
+          onPageSizeChange={setItemsPerPage}
           onViewDetail={handleOpenDetail}
           onResolve={handleOpenResolve}
           canManage={canManage}

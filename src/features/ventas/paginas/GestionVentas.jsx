@@ -81,6 +81,7 @@ export function GestionVentas() {
     setMontoMax,
     clearAllFilters,
     hasActiveFilters,
+    hasClientOnlyFilters,
     activeFiltersCount,
     replaceVentaInState,
     refetch,
@@ -121,7 +122,7 @@ export function GestionVentas() {
     const stEnt = String(v?.estadoEntrega || "").toLowerCase();
     if (st.includes("anul") || st.includes("cancel") || stEnt.includes("cancel")) return false;
     if (st.includes("pend") || st.includes("prepar") || stEnt.includes("pend") || stEnt.includes("prepar")) return false;
-    return st.includes("complet") || st.includes("entreg") || st.includes("list") || stEnt.includes("entreg") || stEnt.includes("list");
+    return st.includes("complet") || st.includes("entreg") || stEnt.includes("entreg");
   };
 
   const normalizeOnlineWompi = (v) => {
@@ -171,8 +172,13 @@ export function GestionVentas() {
       return activeTab === "historial" ? historialVentas : filteredVentas;
     }
     try {
+      const validInicio = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined;
+      const validFin = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined;
+      const useCustomDates = Boolean(validInicio || validFin);
       const fullRes = await ventasService.getVentas({
-        periodo: selectedPeriod,
+        periodo: useCustomDates ? "personalizado" : selectedPeriod,
+        ...(useCustomDates && validInicio ? { fechaInicio: validInicio } : {}),
+        ...(useCustomDates && validFin ? { fechaFin: validFin } : {}),
         ...(filterEstado && filterEstado !== "Todos" ? { estado: filterEstado } : (activeTab === "historial" ? { estado: "Completada" } : {})),
         ...(filterOrigen && filterOrigen !== "Todos" ? { origen: filterOrigen } : {}),
         ...(filterTipoEntrega && filterTipoEntrega !== "Todos" ? { tipoEntrega: filterTipoEntrega } : {}),
@@ -500,7 +506,13 @@ export function GestionVentas() {
       </div>
 
       {/* Top 4 Stats Cards */}
-      <VentasStatsCards ventas={ventas} devoluciones={devoluciones} stats={stats} selectedPeriod={selectedPeriod} />
+      <VentasStatsCards
+        ventas={hasClientOnlyFilters && !serverPaginated ? (activeTab === "historial" ? historialVentas : filteredVentas) : ventas}
+        devoluciones={devoluciones}
+        stats={hasClientOnlyFilters && !serverPaginated ? null : stats}
+        selectedPeriod={filterFechaInicio || filterFechaFin ? "personalizado" : selectedPeriod}
+        filterEstado={filterEstado}
+      />
 
       {/* Main Navigation Container */}
       <div className="bg-white dark:bg-gray-900 rounded-3xl p-3 sm:p-4 lg:p-5 border border-gray-100 dark:border-gray-800 shadow-xs space-y-5">
@@ -685,7 +697,7 @@ export function GestionVentas() {
               {...buscadorProps}
               isHistorial={true}
               totalRecords={historialTotalCount}
-              filteredRecords={historialVentas.length}
+              filteredRecords={serverPaginated ? pagination.total : historialVentas.length}
             />
 
             {/* Visualización de Resultados en Historial (Solo ventas completadas) */}

@@ -426,7 +426,8 @@ export function computeSalesReportMetrics({
     saleConfirmedDevs.forEach((dev) => {
       const devItemsRaw = parseJsonSafe(dev.productosDevueltos, []);
       const devItemsList = Array.isArray(devItemsRaw) ? devItemsRaw : [];
-      const devIsMoney = isDineroResolution(dev.tipoResolucion);
+      const estReembRaw = String(dev.estadoReembolso || "").toUpperCase().trim();
+      const devIsMoney = isDineroResolution(dev.tipoResolucion) && estReembRaw !== "NO_VALIDO";
       const rawValorDevuelto = devIsMoney ? Math.max(0, Number(dev.valorDevuelto || 0)) : 0;
 
       // Resolver cada ítem devuelto contra los ítems de la venta para empatar nombre exacto y subtotal base

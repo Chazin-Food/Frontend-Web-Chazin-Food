@@ -207,6 +207,20 @@ export function NuevaDevolucionModal({
     });
 
   const totalCalculado = prodsDevueltos.reduce((acc, p) => acc + p.subtotal, 0);
+  const grossProdsTotal = (ventaInfo?.productos || []).reduce(
+    (acc, p) => acc + (Number(p.subtotal || 0) > 0 ? Number(p.subtotal) : Number(p.precioUnitario || 0) * Number(p.cantidadOriginal || 0)),
+    0
+  );
+  const grossBaseVenta = Math.max(grossProdsTotal, Number(ventaInfo?.subtotalVenta || 0));
+  const totalPagadoVenta = Math.max(0, Number(ventaInfo?.totalVenta || 0));
+  const tieneDescuentoVenta = grossBaseVenta > 0 && totalPagadoVenta < grossBaseVenta;
+  const esResolucionConDinero = requiresDatosReembolso(tipoResolucion);
+  const montoReembolsoEstimado = esResolucionConDinero
+    ? Math.min(
+        totalPagadoVenta,
+        Math.round(tieneDescuentoVenta ? totalCalculado * (totalPagadoVenta / grossBaseVenta) : totalCalculado)
+      )
+    : 0;
 
   const formatCurrency = (val) => {
     return new Intl.NumberFormat("es-CO", {
@@ -223,6 +237,13 @@ export function NuevaDevolucionModal({
     if (!ventaInfo) {
       setVentaError("Debe seleccionar y verificar una venta antes de continuar.");
       notify.warning("Venta Requerida", "Debes buscar y verificar una venta antes de registrar la devolución.");
+      return;
+    }
+
+    if (!ventaInfo.elegible) {
+      const msg = ventaInfo.politicaInfo?.razon || "Esta venta no es elegible para registrar una devolución.";
+      setVentaError(msg);
+      notify.warning("Venta No Elegible", msg);
       return;
     }
 
@@ -259,7 +280,7 @@ export function NuevaDevolucionModal({
         motivo,
         tipoResolucion,
         productosDevueltos: prodsDevueltos,
-        valorDevuelto: totalCalculado,
+        valorDevuelto: montoReembolsoEstimado,
         descripcion: descripcion.trim(),
         ...(payloadReembolso ? { datosReembolso: payloadReembolso } : {})
       });
@@ -267,7 +288,6 @@ export function NuevaDevolucionModal({
     } catch (err) {
       const msg = err.message || "Error al registrar la devolución.";
       setVentaError(msg);
-      notify.error("Error al Registrar", msg);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -395,7 +415,7 @@ export function NuevaDevolucionModal({
                     Orden: {ventaInfo.codigoVenta || `#${ventaInfo.idVenta}`}
                   </span>
                   <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                    Fecha de compra: {new Date(ventaInfo.fechaVenta).toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" })}
+                    Fecha de compra: {new Date(ventaInfo.fechaVenta).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "long", year: "numeric" })}
                   </span>
                 </div>
                 <div className="text-right">
@@ -432,7 +452,11 @@ export function NuevaDevolucionModal({
                     ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200"
                     : "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200"
                 }`}>
-                  {ventaInfo.elegible ? "Dentro de Política" : "Fuera de Plazo"}
+                  {ventaInfo.elegible
+                    ? "Dentro de Política"
+                    : ventaInfo.tieneDevolucionActiva
+                      ? "Ya Devuelta"
+                      : "No Elegible"}
                 </span>
               </div>
 
@@ -531,10 +555,14 @@ export function NuevaDevolucionModal({
                 </div>
 
                 {prodsDevueltos.length > 0 && (
-                  <div className="flex items-center justify-between text-xs px-2 pt-1 font-semibold text-gray-700 dark:text-gray-300 bg-red-50/60 dark:bg-red-950/20 p-2 rounded-xl border border-red-100 dark:border-red-900/30">
-                    <span>Compensación estimada total:</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-2 pt-1 font-semibold text-gray-700 dark:text-gray-300 bg-red-50/60 dark:bg-red-950/20 p-2 rounded-xl border border-red-100 dark:border-red-900/30">
+                    <span>
+                      {esResolucionConDinero
+                        ? (tieneDescuentoVenta ? "Reembolso neto estimado (ajustado por descuento):" : "Reembolso estimado total:")
+                        : "Reposición sin costo (valor referencial productos):"}
+                    </span>
                     <strong className="text-red-600 dark:text-red-400 text-sm">
-                      {formatCurrency(totalCalculado)}
+                      {esResolucionConDinero ? formatCurrency(montoReembolsoEstimado) : `$0 COP (ref. ${formatCurrency(totalCalculado)})`}
                     </strong>
                   </div>
                 )}
@@ -633,7 +661,7 @@ export function NuevaDevolucionModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || !ventaInfo || prodsDevueltos.length === 0}
+              disabled={submitting || !ventaInfo || !ventaInfo.elegible || prodsDevueltos.length === 0}
               className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-50 transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               {submitting ? "Registrando..." : "Registrar Devolución"}
