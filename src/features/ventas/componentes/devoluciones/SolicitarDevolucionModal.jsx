@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   ArrowLeftRight,
   Banknote,
-  Layers,
   Receipt,
   Clock,
   ShieldCheck,
@@ -51,12 +50,6 @@ const RESOLUCIONES_CLIENTE = [
     title: "Solo reembolso de dinero",
     desc: "Devolución exacta del valor pagado de los ítems seleccionados.",
     icon: Banknote
-  },
-  {
-    value: "Cambio de producto y devolución de dinero",
-    title: "Ambos (cambio y reembolso)",
-    desc: "Eliges un reemplazo de menor valor y te reembolsamos la diferencia.",
-    icon: Layers
   }
 ];
 
@@ -606,12 +599,12 @@ export function SolicitarDevolucionModal({
                 </div>
               </div>
 
-              {/* 3 Tarjetas interactivas de Compensación */}
+              {/* 2 Tarjetas interactivas de Compensación */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block">
                   Compensación deseada <span className="text-red-500">*</span>
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {RESOLUCIONES_CLIENTE.map((opt) => {
                     const IconComp = opt.icon;
                     const active = tipoResolucion === opt.value;
