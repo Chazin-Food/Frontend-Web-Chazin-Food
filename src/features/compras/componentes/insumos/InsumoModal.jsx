@@ -103,6 +103,8 @@ export function InsumoModal({
     unidadMedida: "",
     tamanioPaquete: "1x5",
     precioUnitario: 0,
+    precioVenta: 0,
+    esProducto: false,
     stock: 0,
     stockMinimo: 5,
     stockMaximo: 100,
@@ -191,6 +193,8 @@ export function InsumoModal({
         unidadMedida: insumo.unidadMedida || (isPrep ? "und — unidad" : "Kg"),
         tamanioPaquete: savedPaquete,
         precioUnitario: insumo.precioUnitario || insumo.costo || insumo.precio || 0,
+        precioVenta: Number(insumo.precioVenta ?? insumo.precio_venta ?? 0),
+        esProducto: Boolean(insumo.esProducto === 1 || insumo.esProducto === true || insumo.esProducto === "1" || insumo.es_producto === 1 || insumo.es_producto === true),
         idProveedor: insumo.idProveedor || "",
         proveedor: insumo.proveedor || insumo.proveedorNombre || "",
         stock: Math.max(0, Number(insumo.stock || 0)),
@@ -284,6 +288,8 @@ export function InsumoModal({
         unidadMedida: "",
         tamanioPaquete: "1x5",
         precioUnitario: 0,
+        precioVenta: 0,
+        esProducto: false,
         stock: 0,
         stockMinimo: 5,
         stockMaximo: 100,
@@ -326,6 +332,8 @@ export function InsumoModal({
       nombre: form.nombre,
       descripcion: form.descripcion,
       precioUnitario: form.precioUnitario,
+      precioVenta: form.precioVenta,
+      esProducto: form.esProducto,
       stock: form.stock,
       stockMinimo: form.stockMinimo,
       stockMaximo: form.stockMaximo,
@@ -382,8 +390,15 @@ export function InsumoModal({
       const res = validateRequerido(val, "unidad de medida");
       if (!res.isValid) err = res.error;
     } else if (field === "precioUnitario") {
-      const res = validateMoneda(val, "precio o costo", { allowZero: true });
+      const res = validateMoneda(val, "precio de compra", { allowZero: true });
       if (!res.isValid) err = res.error;
+    } else if (field === "precioVenta" && tipo === "Base") {
+      const res = validateMoneda(val, "precio de venta", { allowZero: !currentForm.esProducto });
+      if (!res.isValid) {
+        err = currentForm.esProducto && (val === "" || Number(val) <= 0)
+          ? 'Al marcar "También es producto", el precio de venta debe ser mayor a $0.'
+          : res.error;
+      }
     } else if (field === "stock" && tipo === "Base" && currentForm.controlarStock !== false) {
       const res = validateNumeroPositivo(val, "stock actual", { min: 0, allowZero: true });
       if (!res.isValid) {
@@ -563,6 +578,19 @@ export function InsumoModal({
         if (form.precioUnitario === "" || form.precioUnitario === null || form.precioUnitario === undefined || Number(form.precioUnitario) < 0) {
           editErrors.precioUnitario = "El precio de compra debe ser mayor o igual a $0.";
         }
+      }
+
+      if (tipo === "Base") {
+        touchedFields.precioVenta = true;
+        const pvEdit = form.precioVenta === "" || form.precioVenta === null || form.precioVenta === undefined ? 0 : Number(form.precioVenta);
+        if (isNaN(pvEdit) || pvEdit < 0) {
+          editErrors.precioVenta = "El precio de venta debe ser un número válido mayor o igual a $0.";
+        } else if (form.esProducto && pvEdit <= 0) {
+          editErrors.precioVenta = 'Si marcas el insumo como "También es producto", debes ingresar un precio de venta mayor a $0.';
+        }
+      }
+
+      if (tipo === "Base" && form.controlarStock !== false) {
 
         if (form.stockMinimo === "" || form.stockMinimo === null || form.stockMinimo === undefined) {
           editErrors.stockMinimo = "El stock mínimo es requerido.";
@@ -758,6 +786,8 @@ export function InsumoModal({
           unidadMedida: tipo === "Base" && !bloquearUnidadEdicion ? form.unidadMedida : insumo.unidadMedida,
           tamanioPaquete: tipo === "Base" && form.unidadMedida === "Paquete" ? (form.tamanioPaquete || "1x5") : null,
           precioUnitario: tipo === "Base" ? (Number(form.precioUnitario) || 0) : (Number(form.precioUnitario) || Number(insumo.precioUnitario) || 0),
+          precioVenta: tipo === "Base" ? Math.max(0, Number(form.precioVenta) || 0) : 0,
+          esProducto: tipo === "Base" ? (form.esProducto ? 1 : 0) : 0,
           stockMinimo: minVal,
           stockMaximo: maxVal,
           descripcion: (form.descripcion || "").trim(),
@@ -782,7 +812,7 @@ export function InsumoModal({
 
     const fieldsToValidate = ["nombre", "unidadMedida"];
     if (tipo === "Base") {
-      fieldsToValidate.push("idCategoriaInsumo", "precioUnitario");
+      fieldsToValidate.push("idCategoriaInsumo", "precioUnitario", "precioVenta");
       if (form.controlarStock !== false) {
         fieldsToValidate.push("stockMinimo", "stockMaximo");
       }
@@ -966,6 +996,8 @@ export function InsumoModal({
           idProveedor: defaultProvId,
           tamanioPaquete: form.unidadMedida === "Paquete" ? (form.tamanioPaquete || "1x5") : null,
           precioUnitario: Math.max(0, form.precioUnitario === "" ? 0 : Number(form.precioUnitario)),
+          precioVenta: Math.max(0, form.precioVenta === "" ? 0 : Number(form.precioVenta)),
+          esProducto: form.esProducto ? 1 : 0,
           controlarStock: form.controlarStock !== false,
           stock: 0, // El stock inicial siempre es 0; solo se actualiza por compras
           stockMinimo: form.controlarStock !== false ? Math.max(0, form.stockMinimo === "" ? 0 : Number(form.stockMinimo)) : 0,
@@ -1042,7 +1074,7 @@ export function InsumoModal({
                     {estaEnPreparado ? (
                       <>Este insumo está asociado a un <strong>insumo preparado</strong>, por lo que su <strong>categoría</strong> y <strong>unidad de medida</strong> están bloqueadas.</>
                     ) : (
-                      <>Puedes editar <strong>categoría</strong>, <strong>unidad de medida</strong> (si no tiene stock ni lotes activos), <strong>precio de compra</strong>, <strong>stock mín/máx</strong>, <strong>adición</strong> e <strong>IVA</strong>.</>
+                      <>Puedes editar <strong>categoría</strong>, <strong>unidad de medida</strong> (si no tiene stock ni lotes activos), <strong>precio de compra y venta</strong>, <strong>también es producto</strong>, <strong>stock mín/máx</strong>, <strong>adición</strong> e <strong>IVA</strong>.</>
                     )}
                   </>
                 )}
@@ -1316,6 +1348,86 @@ export function InsumoModal({
                         <span>{errors.precioUnitario}</span>
                       </p>
                     )}
+                  </div>
+
+                  <div className="lg:col-span-3">
+                    <label className={labelCls}>
+                      Precio Venta ({form.unidadMedida ? `/ ${getUnitShort(form.unidadMedida)}` : "COP"}) {form.esProducto && <span className="text-red-500">*</span>}
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-500 font-bold text-base pointer-events-none">$</span>
+                      <NumberInput
+                        min="0"
+                        step="500"
+                        formatThousands={true}
+                        value={form.precioVenta}
+                        onChange={(e) => handleNumberInput("precioVenta", e.target.value)}
+                        onBlur={() => handleBlur("precioVenta")}
+                        className={`${baseInputCls} pl-8 pr-16 ${touched.precioVenta && errors.precioVenta
+                          ? "border-red-500 bg-red-50/30 text-red-900 focus:ring-2 focus:ring-red-400"
+                          : touched.precioVenta && Number(form.precioVenta) > 0 && !errors.precioVenta
+                            ? "border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-50/10 focus:ring-2 focus:ring-emerald-400"
+                            : "border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-[#d2414c]"
+                          }`}
+                        placeholder="Ej: 4.500"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase pointer-events-none">
+                        / {getUnitShort(form.unidadMedida)}
+                      </span>
+                    </div>
+                    {touched.precioVenta && errors.precioVenta ? (
+                      <p className="text-xs text-red-500 mt-0.5 font-medium flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{errors.precioVenta}</span>
+                      </p>
+                    ) : Number(form.precioVenta) > 0 && Number(form.precioUnitario) > 0 ? (
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-medium">
+                        Margen estimado: {Math.round(((Number(form.precioVenta) - Number(form.precioUnitario)) / Number(form.precioVenta)) * 100)}% (+${(Number(form.precioVenta) - Number(form.precioUnitario)).toLocaleString("es-CO")})
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {/* Control seleccionable "También es producto" */}
+                  <div className="lg:col-span-6">
+                    <label className={labelCls}>Venta directa sin preparación</label>
+                    <label
+                      htmlFor="insumo-es-producto"
+                      className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                        form.esProducto
+                          ? "border-emerald-400 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30"
+                          : "border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/40 hover:border-gray-300"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <span className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                          <span>También es producto</span>
+                          {form.esProducto && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">
+                              Venta directa
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[11px] text-gray-500 dark:text-gray-400 block leading-snug">
+                          Ideal para gaseosas, papitas de limón o snacks sin receta. Sugiere su precio al crear productos.
+                        </span>
+                      </div>
+                      <input
+                        id="insumo-es-producto"
+                        type="checkbox"
+                        checked={Boolean(form.esProducto)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          const updated = { ...form, esProducto: checked };
+                          setForm(updated);
+                          setTouched((prev) => ({ ...prev, precioVenta: true }));
+                          setErrors((prev) => ({
+                            ...prev,
+                            precioVenta: validateField("precioVenta", updated.precioVenta, updated)
+                          }));
+                        }}
+                        className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+                      />
+                    </label>
                   </div>
 
                   {form.controlarStock !== false && (

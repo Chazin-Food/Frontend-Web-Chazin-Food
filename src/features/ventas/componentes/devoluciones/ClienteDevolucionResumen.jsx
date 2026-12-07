@@ -131,6 +131,29 @@ export function ClientePedidoDevolucionDetalle({ devInfo, ped, onSolicitar, deta
 
     const innerDetails = (
       <>
+        {Array.isArray(dev.productosReemplazo) && dev.productosReemplazo.length > 0 && (
+          <div className="p-2.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 text-[11px] text-sky-900 dark:text-sky-200 space-y-1">
+            <strong className="block">Producto(s) de reemplazo elegido(s):</strong>
+            {dev.productosReemplazo.map((r, rIdx) => (
+              <div key={rIdx}>
+                • <strong>{r.cantidad}x</strong> {r.nombre}
+                {Array.isArray(r.adiciones) && r.adiciones.length > 0 && (
+                  <span> (+ {r.adiciones.map((a) => a.nombre).join(", ")})</span>
+                )}
+                {Array.isArray(r.ingredientesRemovidos) && r.ingredientesRemovidos.length > 0 && (
+                  <span> (Sin {r.ingredientesRemovidos.join(", ")})</span>
+                )}
+                {r.notas && <span> · {r.notas}</span>}
+              </div>
+            ))}
+            {dev.ajusteValor?.resumen && (
+              <p className="text-[10.5px] font-semibold text-sky-800 dark:text-sky-300 pt-1 border-t border-sky-200/60 dark:border-sky-800/50">
+                {dev.ajusteValor.resumen}
+              </p>
+            )}
+          </div>
+        )}
+
         {dev.codigoVentaReemplazo && (
           <div className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 text-[11px] text-sky-900 dark:text-sky-200 flex items-start gap-2">
             <MapPin className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
@@ -222,7 +245,8 @@ export function ClientePedidoDevolucionDetalle({ devInfo, ped, onSolicitar, deta
     );
 
     if (detailsOnly) {
-      if (!dev.codigoVentaReemplazo && !refundMeta && !dev.motivoRechazo) return null;
+      const hasReemplazo = Array.isArray(dev.productosReemplazo) && dev.productosReemplazo.length > 0;
+      if (!dev.codigoVentaReemplazo && !hasReemplazo && !refundMeta && !dev.motivoRechazo) return null;
       return <div className="space-y-2 mt-1.5">{innerDetails}</div>;
     }
 

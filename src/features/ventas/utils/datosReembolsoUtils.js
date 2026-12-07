@@ -2,6 +2,7 @@ export const BANCO_OPTIONS = [
   "Bancolombia",
   "Nequi",
   "Daviplata",
+  "Reversión Tarjeta / Wompi",
   "Banco de Bogotá",
   "Davivienda",
   "BBVA",
@@ -24,6 +25,14 @@ export function requiresDatosReembolso(tipoResolucion) {
   return String(tipoResolucion || "").toLowerCase().includes("dinero");
 }
 
+export function isCambioProductoResolucion(tipoResolucion) {
+  return String(tipoResolucion || "").toLowerCase().includes("cambio");
+}
+
+export function isSoloReembolsoResolucion(tipoResolucion) {
+  return requiresDatosReembolso(tipoResolucion) && !isCambioProductoResolucion(tipoResolucion);
+}
+
 /**
  * Valida y normaliza los datos bancarios / billetera para solicitudes de reembolso,
  * alineado con devolucionService.validateAndNormalizeDatosReembolso en backend.
@@ -34,6 +43,7 @@ export function validateDatosReembolso(raw = {}, { allowCash = false } = {}) {
   const bancoOtro = String(raw.bancoOtro || "").trim();
   const bancoFinal = banco.toLowerCase() === "otro" ? bancoOtro : banco;
   const esEfectivoPos = allowCash && /efectivo|caja/i.test(bancoFinal);
+  const esReversionPasarela = /wompi|tarjeta|reversi[oó]n/i.test(bancoFinal);
   const esBilletera = /nequi|daviplata/i.test(bancoFinal);
   const numeroClean = String(raw.numeroCuenta || "").replace(/[\s-]+/g, "").trim();
   const titularNombre = String(raw.titularNombre || "").trim();
@@ -43,7 +53,7 @@ export function validateDatosReembolso(raw = {}, { allowCash = false } = {}) {
     errors.banco = "Selecciona el banco o medio para recibir tu reembolso.";
   }
 
-  if (!esEfectivoPos) {
+  if (!esEfectivoPos && !esReversionPasarela) {
     if (!numeroClean) {
       errors.numeroCuenta = esBilletera
         ? `Ingresa el número celular de ${bancoFinal}.`
@@ -65,9 +75,11 @@ export function validateDatosReembolso(raw = {}, { allowCash = false } = {}) {
 
   const tipoCuenta = esEfectivoPos
     ? "Caja / POS"
-    : esBilletera
-      ? "Billetera Digital / Celular"
-      : String(raw.tipoCuenta || "Ahorros").trim();
+    : esReversionPasarela
+      ? "Reversión Pasarela / Tarjeta"
+      : esBilletera
+        ? "Billetera Digital / Celular"
+        : String(raw.tipoCuenta || "Ahorros").trim();
 
   return {
     valid: Object.keys(errors).length === 0,
@@ -76,7 +88,11 @@ export function validateDatosReembolso(raw = {}, { allowCash = false } = {}) {
       banco: bancoFinal,
       bancoOtro,
       tipoCuenta,
-      numeroCuenta: esEfectivoPos ? "Efectivo en Caja" : numeroClean,
+      numeroCuenta: esEfectivoPos
+        ? "Efectivo en Caja"
+        : esReversionPasarela
+          ? (numeroClean || "Reversión método original")
+          : numeroClean,
       titularNombre,
       titularTipoDocumento: String(raw.titularTipoDocumento || "CC").trim().toUpperCase(),
       titularDocumento: titularDoc,

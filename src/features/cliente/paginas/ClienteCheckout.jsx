@@ -87,7 +87,7 @@ function parseStoredAddress(rawDir) {
 export function ClienteCheckout() {
   const navigate = useNavigate();
   const { user, isAuthenticated, refreshUser, updateProfile } = useAuth();
-  const { cart, clearCart, getTotalItems, getSubtotal, autoFitCartToStock } = useCart();
+  const { cart, clearCart, getTotalItems, getSubtotal, autoFitCartToStock, syncCartWithCatalog } = useCart();
   const [darkMode, toggleDarkMode] = useDarkMode();
   const { success, error } = useNotifications();
 
@@ -991,7 +991,10 @@ export function ClienteCheckout() {
     if (isAdjustingStock || typeof autoFitCartToStock !== "function") return;
     setIsAdjustingStock(true);
     try {
-      const freshResp = await apiClient.get("/productos", { noCache: true });
+      const [freshResp, freshAdsResp] = await Promise.all([
+        apiClient.get("/productos", { noCache: true }),
+        apiClient.get("/adiciones", { noCache: true }).catch(() => [])
+      ]);
       const freshList = Array.isArray(freshResp)
         ? freshResp
         : Array.isArray(freshResp?.productos)
@@ -999,6 +1002,14 @@ export function ClienteCheckout() {
           : Array.isArray(freshResp?.data)
             ? freshResp.data
             : [];
+      const freshAds = Array.isArray(freshAdsResp)
+        ? freshAdsResp
+        : Array.isArray(freshAdsResp?.data)
+          ? freshAdsResp.data
+          : [];
+      if (typeof syncCartWithCatalog === "function") {
+        syncCartWithCatalog(freshList, freshAds);
+      }
       const res = autoFitCartToStock(freshList);
       setStockConflictAlert(null);
       if (res.changed) {

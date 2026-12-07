@@ -156,10 +156,32 @@ export function ComprasTable({
 
                 <div className="flex items-center justify-between pt-1">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Total</span>
-                    <span className="text-base font-black text-gray-900 dark:text-gray-100">
+                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Compra / Venta Ref.</span>
+                    <span className="text-base font-black text-gray-900 dark:text-gray-100 block">
                       ${Number(c.total || 0).toLocaleString("es-CO")}
                     </span>
+                    {(() => {
+                      const dets = Array.isArray(c.detalles) ? c.detalles : [];
+                      const ventaRefTotal = dets.reduce((acc, d) => {
+                        const pv = Number(d.insumo?.precioVenta || 0);
+                        return acc + (pv > 0 ? pv * Number(d.cantidad || 1) : 0);
+                      }, 0);
+                      if (dets.length === 1 && Number(dets[0]?.insumo?.precioVenta || 0) > 0) {
+                        return (
+                          <span className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 block">
+                            C: ${Number(dets[0].precioUnitario || 0).toLocaleString("es-CO")} · V: ${Number(dets[0].insumo.precioVenta).toLocaleString("es-CO")}
+                          </span>
+                        );
+                      }
+                      if (ventaRefTotal > 0) {
+                        return (
+                          <span className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 block">
+                            Venta ref.: ${Math.round(ventaRefTotal).toLocaleString("es-CO")}
+                          </span>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap justify-end">
                     {flags.esperaRecepcion && onConfirmarRecepcion && (
@@ -220,7 +242,7 @@ export function ComprasTable({
               <th className="px-3 py-3.5 w-[24%]">Proveedor</th>
               <th className="px-3 py-3.5 w-[14%]">Fecha</th>
               <th className="px-2.5 py-3.5 text-center w-[10%]">Ítems</th>
-              <th className="px-3 py-3.5 w-[13%]">Total</th>
+              <th className="px-3 py-3.5 w-[15%]">Compra / Venta Ref.</th>
               <th className="px-2.5 py-3.5 text-center w-[10%]">Estado</th>
               <th className="px-2.5 py-3.5 text-center w-[8%]">Acciones</th>
             </tr>
@@ -299,8 +321,51 @@ export function ComprasTable({
                         <span className="text-xs text-gray-400">—</span>
                       )}
                     </td>
-                    <td className="px-3.5 sm:px-4 py-3.5 font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                      ${Number(c.total || 0).toLocaleString("es-CO")}
+                    <td className="px-3.5 sm:px-4 py-3.5 whitespace-nowrap">
+                      <div className="leading-tight">
+                        <span className="font-bold text-gray-900 dark:text-gray-100 block">
+                          ${Number(c.total || 0).toLocaleString("es-CO")}
+                        </span>
+                        {(() => {
+                          const dets = Array.isArray(c.detalles) ? c.detalles : [];
+                          if (dets.length === 1) {
+                            const d0 = dets[0];
+                            const pc = Number(d0.precioUnitario || 0);
+                            const pv = Number(d0.insumo?.precioVenta || 0);
+                            return (
+                              <span
+                                className="text-[10.5px] font-semibold text-gray-500 dark:text-gray-400 block"
+                                title={`Compra unit.: $${pc.toLocaleString("es-CO")} | Venta unit.: ${pv > 0 ? `$${pv.toLocaleString("es-CO")}` : "Sin definir"}`}
+                              >
+                                C: ${pc.toLocaleString("es-CO")} ·{" "}
+                                <span className={pv > 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-gray-400"}>
+                                  V: {pv > 0 ? `$${pv.toLocaleString("es-CO")}` : "—"}
+                                </span>
+                              </span>
+                            );
+                          }
+                          const ventaRefTotal = dets.reduce((acc, d) => {
+                            const pv = Number(d.insumo?.precioVenta || 0);
+                            return acc + (pv > 0 ? pv * Number(d.cantidad || 1) : 0);
+                          }, 0);
+                          if (ventaRefTotal > 0) {
+                            const tooltipList = dets
+                              .map((d) => `${d.insumo?.nombre || `#${d.idInsumo}`}: Compra $${Number(d.precioUnitario || 0).toLocaleString("es-CO")} / Venta ${Number(d.insumo?.precioVenta || 0) > 0 ? `$${Number(d.insumo.precioVenta).toLocaleString("es-CO")}` : "—"}`)
+                              .join("\n");
+                            return (
+                              <span
+                                className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 block"
+                                title={tooltipList}
+                              >
+                                Vta ref.: ${Math.round(ventaRefTotal).toLocaleString("es-CO")}
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="text-[10px] text-gray-400 block">Vta ref.: —</span>
+                          );
+                        })()}
+                      </div>
                     </td>
                     <td className="px-3.5 sm:px-4 py-3.5 text-center">
                       <div className="flex flex-col items-center gap-0.5">

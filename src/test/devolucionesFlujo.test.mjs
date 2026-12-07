@@ -63,7 +63,8 @@ test("ClienteDevolucionResumen y ClientePerfil permiten reenviar tras rechazo si
     "utf8"
   );
   assert.match(resumenSrc, /Enviar Nueva Solicitud/);
-  assert.match(perfilSrc, /\(!existing \|\| existing\.estado === "RECHAZADA"\)/);
+  assert.match(perfilSrc, /String\(d\.estado \|\| ""\)\.toUpperCase\(\) !== "RECHAZADA"/);
+  assert.match(perfilSrc, /puedeSolicitar:.*tieneUnidadesDisponibles/);
 });
 
 test("computeSalesReportMetrics no descuenta dinero cuando estadoReembolso es NO_VALIDO", () => {

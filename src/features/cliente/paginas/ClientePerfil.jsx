@@ -1001,11 +1001,44 @@ export function ClientePerfil() {
 
     const idVenta = ped.idVenta || ped.id;
 
-    const existing = misDevoluciones.find(
-
+    const devolucionesVenta = misDevoluciones.filter(
       (d) => Number(d.idVenta) === Number(idVenta) || (d.venta && Number(d.venta.idVenta) === Number(idVenta))
-
     );
+    const existing = devolucionesVenta[0] || null;
+
+    // Verificar si aún quedan unidades disponibles para solicitar devolución parcial por otro producto
+    const activeDevs = devolucionesVenta.filter((d) => String(d.estado || "").toUpperCase() !== "RECHAZADA");
+    const detallesPed = Array.isArray(ped.detalles) ? ped.detalles : [];
+    let tieneUnidadesDisponibles = true;
+    if (activeDevs.length > 0) {
+      if (detallesPed.length === 0) {
+        tieneUnidadesDisponibles = false;
+      } else {
+        const returnedByDetalle = {};
+        let hasUnitemized = false;
+        activeDevs.forEach((d) => {
+          const prods = Array.isArray(d.productosDevueltos) ? d.productosDevueltos : [];
+          if (prods.length === 0) {
+            hasUnitemized = true;
+          } else {
+            prods.forEach((p) => {
+              const key = p.idDetalleVenta ? `d:${p.idDetalleVenta}` : `v:${p.idVariante || p.idProducto || p.nombre}`;
+              returnedByDetalle[key] = (returnedByDetalle[key] || 0) + Number(p.cantidad || 0);
+            });
+          }
+        });
+        tieneUnidadesDisponibles =
+          !hasUnitemized &&
+          detallesPed.some((det) => {
+            const qtyOrig = Number(det.cantidad || 0);
+            const qtyRet =
+              returnedByDetalle[`d:${det.idDetalleVenta}`] ||
+              returnedByDetalle[`v:${det.idVariante || det.idProducto || det.nombre}`] ||
+              0;
+            return qtyOrig - qtyRet > 0;
+          });
+      }
+    }
 
     const fechaRaw =
       ped.fechaEntrega ||
@@ -1056,7 +1089,11 @@ export function ClientePerfil() {
 
       aceptaPoliticaDevoluciones,
 
-      puedeSolicitar: aceptaPoliticaDevoluciones && esCompletado && cumplePlazo && (!existing || existing.estado === "RECHAZADA")
+      tieneUnidadesDisponibles,
+
+      devoluciones: devolucionesVenta,
+
+      puedeSolicitar: aceptaPoliticaDevoluciones && esCompletado && cumplePlazo && tieneUnidadesDisponibles
 
     };
 
@@ -5377,7 +5414,7 @@ export function ClientePerfil() {
                       </div>
                     )}
 
-                    {devInfo && !devInfo.existing && devInfo.puedeSolicitar && (
+                    {devInfo && devInfo.puedeSolicitar && (
                       <button
                         type="button"
                         onClick={() => {
@@ -5389,7 +5426,11 @@ export function ClientePerfil() {
                         className="w-full py-2.5 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300/80 dark:border-amber-800 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <RotateCcw className="w-4 h-4" />
-                        <span>Solicitar Devolución (Política de 2 días)</span>
+                        <span>
+                          {devInfo.existing
+                            ? "Solicitar Devolución de Otros Productos"
+                            : "Solicitar Devolución (Política de 2 días)"}
+                        </span>
                       </button>
                     )}
 

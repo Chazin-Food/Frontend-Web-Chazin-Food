@@ -228,6 +228,12 @@ export function sanitizeRecetaInsumos(insumos = [], dbList = [], rendimiento = 1
     }
 
     const unitCost = Number(item.costoUnitario || item.precioUnitario || matchDb?.precioUnitario || matchDb?.costo || 0);
+    const unitSalePrice = Number(item.precioVenta ?? item.insumo?.precioVenta ?? matchDb?.precioVenta ?? 0);
+    const esProductoFlag = Boolean(
+      item.esProducto === 1 || item.esProducto === true ||
+      item.insumo?.esProducto === 1 || item.insumo?.esProducto === true ||
+      matchDb?.esProducto === 1 || matchDb?.esProducto === true
+    );
 
     return {
       ...item,
@@ -236,6 +242,8 @@ export function sanitizeRecetaInsumos(insumos = [], dbList = [], rendimiento = 1
       cantidad: cant > 0 ? cant : 1,
       unidadMedida: uReceta,
       costoUnitario: unitCost,
+      precioVenta: unitSalePrice,
+      esProducto: esProductoFlag,
       insumo: matchDb || item.insumo || null
     };
   });
@@ -347,32 +355,72 @@ export function calculateRecipeTotals(insumos = [], rendimiento = 1) {
       costoTotalBatch: 0,
       porciones: 1,
       costoPorPorcion: 0,
-      precioSugerido: 0
+      precioSugerido: 0,
+      precioSugeridoPorVentaInsumos: 0,
+      tienePrecioVentaInsumos: false,
+      insumosConPrecioVentaCount: 0,
+      origenRecomendacion: "margen_costo"
     };
   }
 
-  const costoTotalBatch = insumos.reduce((acc, item) => {
+  let costoTotalBatch = 0;
+  let precioVentaBatch = 0;
+  let insumosConPrecioVentaCount = 0;
+
+  insumos.forEach((item) => {
     const cant = Number(item.cantidad || 0);
     const unitCost = Number(
       item.costoUnitario || item.precioUnitario || item.insumo?.precioUnitario || item.insumo?.costo || 0
     );
+    const unitSalePrice = Number(
+      item.precioVenta ?? item.insumo?.precioVenta ?? item.insumo?.precio_venta ?? 0
+    );
     const unidadReceta = normalizeUnidadMedida(item.unidadMedida || item.unidad || "und");
     const unidadBase = normalizeUnidadMedida(item.insumo?.unidadMedida || item.unidadMedidaBase || unidadReceta);
+    const tamanioPaq = item.insumo?.tamanioPaquete || item.tamanioPaquete || null;
 
-    return acc + calculateInsumoCost(cant, unidadReceta, unitCost, unidadBase, item.insumo?.tamanioPaquete);
-  }, 0);
+    const itemCost = calculateInsumoCost(cant, unidadReceta, unitCost, unidadBase, tamanioPaq);
+    costoTotalBatch += itemCost;
+
+    if (unitSalePrice > 0) {
+      insumosConPrecioVentaCount += 1;
+      precioVentaBatch += calculateInsumoCost(cant, unidadReceta, unitSalePrice, unidadBase, tamanioPaq);
+    } else {
+      precioVentaBatch += itemCost * 2.5;
+    }
+  });
 
   const porciones = parsePorciones(rendimiento);
   const costoPorPorcion = porciones > 0 ? costoTotalBatch / porciones : costoTotalBatch;
+  const tienePrecioVentaInsumos = insumosConPrecioVentaCount > 0;
 
-  // Margen de ganancia gastronómico estándar (Food Cost ~38-40% -> factor 2.5) redondeado a $500 COP
-  const precioSugerido = costoPorPorcion > 0 ? Math.round((costoPorPorcion * 2.5) / 500) * 500 : 0;
+  // Si existe precio_venta en los insumos asociados (o un único insumo producto directo),
+  // recomendamos coherentemente desde precio_venta; en caso contrario usamos margen Food Cost (~40%, factor 2.5).
+  let precioSugeridoPorVentaInsumos = 0;
+  if (tienePrecioVentaInsumos && precioVentaBatch > 0) {
+    const rawSalePerPortion = porciones > 0 ? precioVentaBatch / porciones : precioVentaBatch;
+    if (insumos.length === 1 && porciones === 1) {
+      precioSugeridoPorVentaInsumos = Math.round(rawSalePerPortion);
+    } else {
+      precioSugeridoPorVentaInsumos = Math.round(rawSalePerPortion / 100) * 100;
+    }
+  }
+
+  const precioSugeridoPorCosto = costoPorPorcion > 0 ? Math.round((costoPorPorcion * 2.5) / 500) * 500 : 0;
+  const precioSugerido =
+    tienePrecioVentaInsumos && precioSugeridoPorVentaInsumos > 0
+      ? precioSugeridoPorVentaInsumos
+      : precioSugeridoPorCosto;
 
   return {
     costoTotalBatch: Math.round(costoTotalBatch),
     porciones,
     costoPorPorcion: Math.round(costoPorPorcion),
-    precioSugerido
+    precioSugerido,
+    precioSugeridoPorVentaInsumos,
+    tienePrecioVentaInsumos,
+    insumosConPrecioVentaCount,
+    origenRecomendacion: tienePrecioVentaInsumos && precioSugeridoPorVentaInsumos > 0 ? "precio_venta_insumos" : "margen_costo"
   };
 }
 

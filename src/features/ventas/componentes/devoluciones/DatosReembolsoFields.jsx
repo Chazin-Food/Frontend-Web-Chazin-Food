@@ -1,24 +1,35 @@
-import { Landmark, Smartphone, AlertCircle, ShieldCheck } from "lucide-react";
+import { Landmark, Smartphone, CreditCard, AlertCircle, ShieldCheck } from "lucide-react";
 import {
   BANCO_OPTIONS,
   INITIAL_DATOS_REEMBOLSO,
   requiresDatosReembolso,
+  isCambioProductoResolucion,
+  isSoloReembolsoResolucion,
   validateDatosReembolso
 } from "../../utils/datosReembolsoUtils";
 
-export { INITIAL_DATOS_REEMBOLSO, requiresDatosReembolso, validateDatosReembolso };
+export {
+  INITIAL_DATOS_REEMBOLSO,
+  requiresDatosReembolso,
+  isCambioProductoResolucion,
+  isSoloReembolsoResolucion,
+  validateDatosReembolso
+};
 
 export function DatosReembolsoFields({
   value = INITIAL_DATOS_REEMBOLSO,
   onChange,
   errors = {},
   allowCash = false,
-  disabled = false
+  disabled = false,
+  referenciaReembolso = "",
+  onReferenciaReembolsoChange = null
 }) {
   const bancos = allowCash ? [...BANCO_OPTIONS, "Efectivo en Caja"] : BANCO_OPTIONS;
   const bancoSeleccionado = value.banco || "Bancolombia";
   const bancoFinal = bancoSeleccionado === "Otro" ? value.bancoOtro || "" : bancoSeleccionado;
   const esEfectivo = allowCash && /efectivo|caja/i.test(bancoFinal);
+  const esReversionPasarela = /wompi|tarjeta|reversi[oó]n/i.test(bancoFinal);
   const esBilletera = /nequi|daviplata/i.test(bancoFinal);
 
   const handleField = (field, nextVal) => {
@@ -28,7 +39,14 @@ export function DatosReembolsoFields({
         next.tipoCuenta = "Billetera Digital / Celular";
       } else if (/efectivo|caja/i.test(nextVal)) {
         next.tipoCuenta = "Caja / POS";
-      } else if (!next.tipoCuenta || next.tipoCuenta === "Billetera Digital / Celular" || next.tipoCuenta === "Caja / POS") {
+      } else if (/wompi|tarjeta|reversi[oó]n/i.test(nextVal)) {
+        next.tipoCuenta = "Reversión Pasarela / Tarjeta";
+      } else if (
+        !next.tipoCuenta ||
+        next.tipoCuenta === "Billetera Digital / Celular" ||
+        next.tipoCuenta === "Caja / POS" ||
+        next.tipoCuenta === "Reversión Pasarela / Tarjeta"
+      ) {
         next.tipoCuenta = "Ahorros";
       }
     }
@@ -40,14 +58,20 @@ export function DatosReembolsoFields({
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-            {esBilletera ? <Smartphone className="w-4 h-4" /> : <Landmark className="w-4 h-4" />}
+            {esBilletera ? (
+              <Smartphone className="w-4 h-4" />
+            ) : esReversionPasarela ? (
+              <CreditCard className="w-4 h-4" />
+            ) : (
+              <Landmark className="w-4 h-4" />
+            )}
           </div>
           <div>
             <h4 className="text-xs font-bold text-emerald-950 dark:text-emerald-100 leading-tight">
               Datos para Reembolso de Dinero
             </h4>
             <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
-              Ingresa la cuenta Bancolombia, Nequi u otro medio válido para validar y transferir tu reembolso.
+              Selecciona el método de devolución (cuenta bancaria, billetera, reversión Wompi o efectivo) y completa los datos del titular.
             </p>
           </div>
         </div>
@@ -59,7 +83,7 @@ export function DatosReembolsoFields({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div className="space-y-1">
           <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-            Banco / Billetera <span className="text-red-500">*</span>
+            Método de devolución / Entidad <span className="text-red-500">*</span>
           </label>
           <select
             value={bancoSeleccionado}
@@ -90,9 +114,13 @@ export function DatosReembolsoFields({
         ) : !esEfectivo ? (
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-              Tipo de cuenta <span className="text-red-500">*</span>
+              Tipo de cuenta {!esReversionPasarela && <span className="text-red-500">*</span>}
             </label>
-            {esBilletera ? (
+            {esReversionPasarela ? (
+              <div className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-white/80 dark:bg-gray-800/80 text-emerald-800 dark:text-emerald-300 font-semibold">
+                Reversión Pasarela / Tarjeta
+              </div>
+            ) : esBilletera ? (
               <div className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-white/80 dark:bg-gray-800/80 text-emerald-800 dark:text-emerald-300 font-semibold">
                 Billetera Digital / Celular
               </div>
@@ -120,16 +148,32 @@ export function DatosReembolsoFields({
         {!esEfectivo && (
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-              {esBilletera ? `Número de celular (${bancoFinal})` : "Número de cuenta"} <span className="text-red-500">*</span>
+              {esReversionPasarela
+                ? "Referencia Wompi / Últimos 4 dígitos (opcional)"
+                : esBilletera
+                  ? `Número de celular (${bancoFinal})`
+                  : "Número de cuenta"}{" "}
+              {!esReversionPasarela && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
-              inputMode="numeric"
+              inputMode={esReversionPasarela ? "text" : "numeric"}
               value={value.numeroCuenta || ""}
-              onChange={(e) => handleField("numeroCuenta", e.target.value.replace(/[^\d\s-]/g, ""))}
+              onChange={(e) =>
+                handleField(
+                  "numeroCuenta",
+                  esReversionPasarela ? e.target.value : e.target.value.replace(/[^\d\s-]/g, "")
+                )
+              }
               disabled={disabled}
-              placeholder={esBilletera ? "Ej: 3001234567" : "Ej: 12345678901"}
-              maxLength={esBilletera ? 12 : 24}
+              placeholder={
+                esReversionPasarela
+                  ? "Ej: Últimos 4 dígitos o ID transacción"
+                  : esBilletera
+                    ? "Ej: 3001234567"
+                    : "Ej: 12345678901"
+              }
+              maxLength={esReversionPasarela ? 40 : esBilletera ? 12 : 24}
               className={`w-full text-xs px-3 py-2 rounded-xl border bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none ${
                 errors.numeroCuenta ? "border-red-500" : "border-gray-200 dark:border-gray-700 focus:border-emerald-500"
               }`}
@@ -200,6 +244,23 @@ export function DatosReembolsoFields({
             </p>
           )}
         </div>
+
+        {typeof onReferenciaReembolsoChange === "function" && (
+          <div className="space-y-1 sm:col-span-2">
+            <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 flex items-center justify-between">
+              <span>Referencia / Comprobante de reembolso</span>
+              <span className="text-[10px] text-gray-400">Opcional (si ya fue procesado)</span>
+            </label>
+            <input
+              type="text"
+              value={referenciaReembolso || ""}
+              onChange={(e) => onReferenciaReembolsoChange(e.target.value)}
+              disabled={disabled}
+              placeholder="Ej: N° transferencia Bancolombia, comprobante Nequi o recibo de caja..."
+              className="w-full text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-emerald-500"
+            />
+          </div>
+        )}
 
         <div className="space-y-1 sm:col-span-2">
           <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 flex items-center justify-between">

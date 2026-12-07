@@ -813,7 +813,7 @@ export function CartDrawer({
 
                 // ── Acciones de Bebidas Inline ──
                 const handleSelectDrinkSizeInline = (opt) => {
-                  if (!opt) return;
+                  if (!opt || opt.agotado || (opt.stock !== undefined && Number(opt.stock) <= 0)) return;
                   if (opt.id === currentDrinkSizeId && !shouldSplitDrink) return;
                   const updatedDrink = buildUpdatedDrinkCartItem(
                     item,
@@ -935,7 +935,7 @@ export function CartDrawer({
                 };
 
                 const handleSelectFoodVariantInline = (varOpt) => {
-                  if (!varOpt) return;
+                  if (!varOpt || varOpt.agotado || (varOpt.stock !== undefined && Number(varOpt.stock) <= 0)) return;
                   if (isSplitFoodMode) {
                     setSplitDishDraft((prev) => ({
                       ...prev,
@@ -1786,17 +1786,21 @@ export function CartDrawer({
                             >
                               {drinkSizeOptions.map((opt) => {
                                 const isActiveSize = opt.id === currentDrinkSizeId;
+                                const isOptSoldOut = Boolean(opt.agotado || (opt.stock !== undefined && Number(opt.stock) <= 0));
                                 return (
                                   <button
                                     key={opt.id}
                                     type="button"
                                     role="radio"
                                     aria-checked={isActiveSize}
-                                    onClick={() => handleSelectDrinkSizeInline(opt)}
-                                    className={`relative p-2.5 sm:px-3 sm:py-2.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-[0.98] flex flex-col justify-between min-h-[68px] ${
-                                      isActiveSize
-                                        ? "bg-slate-900 border-slate-900 text-white dark:bg-[#d2414c] dark:border-[#d2414c] shadow-sm ring-2 ring-slate-900/10 dark:ring-[#d2414c]/25"
-                                        : "bg-slate-50/85 hover:bg-white dark:bg-gray-800/65 dark:hover:bg-gray-800 border-slate-200/90 hover:border-[#d2414c]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100"
+                                    disabled={isOptSoldOut}
+                                    onClick={() => !isOptSoldOut && handleSelectDrinkSizeInline(opt)}
+                                    className={`relative p-2.5 sm:px-3 sm:py-2.5 rounded-2xl border text-left transition-all flex flex-col justify-between min-h-[68px] ${
+                                      isOptSoldOut
+                                        ? "bg-slate-100/80 dark:bg-gray-900/50 border-slate-200 dark:border-gray-800 text-slate-400 opacity-60 cursor-not-allowed"
+                                        : isActiveSize
+                                          ? "bg-slate-900 border-slate-900 text-white dark:bg-[#d2414c] dark:border-[#d2414c] shadow-sm ring-2 ring-slate-900/10 dark:ring-[#d2414c]/25 cursor-pointer active:scale-[0.98]"
+                                          : "bg-slate-50/85 hover:bg-white dark:bg-gray-800/65 dark:hover:bg-gray-800 border-slate-200/90 hover:border-[#d2414c]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100 cursor-pointer active:scale-[0.98]"
                                     }`}
                                   >
                                     <div className="flex items-center justify-between gap-1 w-full">
@@ -1805,7 +1809,7 @@ export function CartDrawer({
                                           name="drink"
                                           size={opt.iconSize || 15}
                                           className={`shrink-0 ${
-                                            isActiveSize
+                                            isActiveSize && !isOptSoldOut
                                               ? "text-white"
                                               : "text-[#d2414c] dark:text-red-400"
                                           }`}
@@ -1815,7 +1819,11 @@ export function CartDrawer({
                                         </span>
                                       </span>
 
-                                      {isActiveSize ? (
+                                      {isOptSoldOut ? (
+                                        <span className="text-[9.5px] font-black uppercase px-1.5 py-0.2 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
+                                          Agotado
+                                        </span>
+                                      ) : isActiveSize ? (
                                         <span className="w-4 h-4 rounded-full bg-emerald-500 dark:bg-white text-white dark:text-[#d2414c] flex items-center justify-center shrink-0">
                                           <Check className="w-2.5 h-2.5 stroke-[3.25]" />
                                         </span>
@@ -2070,7 +2078,7 @@ export function CartDrawer({
                                         is2x1Promo: is2x1Line
                                       })
                                     )
-                                  : 99;
+                                  : 0;
                               const foodMaxLineStock = mrpLineInfo
                                 ? Math.max(
                                     Number(item.cantidad || 1),
@@ -2794,6 +2802,7 @@ export function CartDrawer({
                                     const isCurrentVar = isSplitFoodMode
                                       ? splitDishDraft.variantKey === vOpt.key
                                       : isCartVariantOptionActive(item, vOpt);
+                                    const isVarSoldOut = Boolean(vOpt.agotado || (vOpt.stock !== undefined && Number(vOpt.stock) <= 0));
                                     const vDelta = formatPriceDelta(
                                       Number(vOpt.precio || 0) - baseItemPrice
                                     );
@@ -2801,28 +2810,38 @@ export function CartDrawer({
                                       <button
                                         key={vOpt.key}
                                         type="button"
-                                        onClick={() => handleSelectFoodVariantInline(vOpt)}
-                                        className={`p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition cursor-pointer active:scale-[0.99] ${
-                                          isCurrentVar
-                                            ? "bg-slate-900 border-slate-900 text-white dark:bg-[#d2414c] dark:border-[#d2414c] shadow-xs"
-                                            : "bg-white hover:bg-red-50/40 dark:bg-gray-900 border-slate-200/90 hover:border-[#d2414c]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100"
+                                        disabled={isVarSoldOut}
+                                        onClick={() => !isVarSoldOut && handleSelectFoodVariantInline(vOpt)}
+                                        className={`p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition ${
+                                          isVarSoldOut
+                                            ? "bg-slate-100/80 dark:bg-gray-900/50 border-slate-200 dark:border-gray-800 text-slate-400 opacity-60 cursor-not-allowed"
+                                            : isCurrentVar
+                                              ? "bg-slate-900 border-slate-900 text-white dark:bg-[#d2414c] dark:border-[#d2414c] shadow-xs cursor-pointer active:scale-[0.99]"
+                                              : "bg-white hover:bg-red-50/40 dark:bg-gray-900 border-slate-200/90 hover:border-[#d2414c]/45 dark:border-gray-700 text-slate-900 dark:text-gray-100 cursor-pointer active:scale-[0.99]"
                                         }`}
                                       >
                                         <div className="min-w-0">
-                                          <p className="text-xs sm:text-[13px] font-extrabold leading-snug line-clamp-2">
-                                            {vOpt.nombre}
-                                          </p>
+                                          <div className="flex items-center gap-1.5 flex-wrap">
+                                            <p className="text-xs sm:text-[13px] font-extrabold leading-snug line-clamp-2">
+                                              {vOpt.nombre}
+                                            </p>
+                                            {isVarSoldOut && (
+                                              <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black uppercase bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                                Agotado
+                                              </span>
+                                            )}
+                                          </div>
                                           <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                                             <span
                                               className={`text-xs font-black tabular-nums ${
-                                                isCurrentVar
+                                                isCurrentVar && !isVarSoldOut
                                                   ? "text-white"
                                                   : "text-[#d2414c] dark:text-red-400"
                                               }`}
                                             >
                                               {formatCOP(vOpt.precio)}
                                             </span>
-                                            {!isCurrentVar && (
+                                            {!isCurrentVar && !isVarSoldOut && (
                                               <span className="text-[10.5px] font-semibold text-slate-500 dark:text-gray-400">
                                                 ({vDelta.label})
                                               </span>
@@ -2832,12 +2851,12 @@ export function CartDrawer({
 
                                         <span
                                           className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                                            isCurrentVar
+                                            isCurrentVar && !isVarSoldOut
                                               ? "bg-emerald-500 border-emerald-500 dark:bg-white dark:border-white text-white dark:text-[#d2414c]"
                                               : "border-slate-300 dark:border-gray-600"
                                           }`}
                                         >
-                                          {isCurrentVar && (
+                                          {isCurrentVar && !isVarSoldOut && (
                                             <Check className="w-3 h-3 stroke-[3]" />
                                           )}
                                         </span>
@@ -4061,14 +4080,25 @@ export function CartDrawer({
 
                 <button
                   type="button"
-                  onClick={onProceedToCheckout}
+                  disabled={cartSharedConflicts.hasConflicts}
+                  onClick={() => !cartSharedConflicts.hasConflicts && onProceedToCheckout?.()}
                   className={`w-full ${
                     isAnyStudioOpen ? "py-3 lg:py-4" : "py-4"
-                  } px-5 bg-[#d2414c] hover:bg-[#bf3742] text-white font-extrabold rounded-2xl text-sm sm:text-base shadow-lg shadow-[#d2414c]/25 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-between gap-3`}
+                  } px-5 font-extrabold rounded-2xl text-sm sm:text-base transition-all flex items-center justify-between gap-3 ${
+                    cartSharedConflicts.hasConflicts
+                      ? "bg-slate-400 dark:bg-gray-700 text-white/90 cursor-not-allowed opacity-80"
+                      : "bg-[#d2414c] hover:bg-[#bf3742] text-white shadow-lg shadow-[#d2414c]/25 active:scale-[0.99] cursor-pointer"
+                  }`}
                 >
                   <span className="flex items-center gap-2">
                     <Lock className="w-4 h-4 opacity-90" />
-                    <span>{isPosMode ? "Cobrar / Finalizar Venta" : "Continuar al Pago"}</span>
+                    <span>
+                      {cartSharedConflicts.hasConflicts
+                        ? "Ajusta el stock agotado para continuar"
+                        : isPosMode
+                          ? "Cobrar / Finalizar Venta"
+                          : "Continuar al Pago"}
+                    </span>
                   </span>
                   <span className="inline-flex items-center gap-1.5 bg-black/15 px-3.5 py-1 rounded-xl font-black tabular-nums text-sm">
                     <span>{formatCOP(totalCheckout)}</span>

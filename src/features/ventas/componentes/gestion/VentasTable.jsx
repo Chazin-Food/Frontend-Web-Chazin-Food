@@ -151,8 +151,16 @@ export function VentasTable({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-black text-sm text-gray-900 dark:text-gray-100">{codigoPedido}</span>
                       {v.esDevolucion && (
-                        <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
-                          Reposición
+                        <span
+                          className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800"
+                          title={v.codigoVentaOriginal ? `Reposición de ${v.codigoVentaOriginal}` : "Orden de reposición por devolución"}
+                        >
+                          Reposición{v.codigoDevolucionAsociada ? ` · ${v.codigoDevolucionAsociada}` : ""}
+                        </span>
+                      )}
+                      {!v.esDevolucion && Array.isArray(v.devolucionesAsociadas) && v.devolucionesAsociadas.length > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          {v.devolucionesAsociadas.length === 1 ? "Con devolución" : `${v.devolucionesAsociadas.length} devoluciones`}
                         </span>
                       )}
                     </div>
@@ -240,8 +248,23 @@ export function VentasTable({
                     <div className="font-bold text-gray-900 dark:text-gray-100 flex flex-col items-start gap-0.5 min-w-0">
                       <span className="truncate max-w-full text-xs xl:text-sm" title={codigoPedido}>{codigoPedido}</span>
                       {v.esDevolucion && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 truncate max-w-full">
-                          Reposición
+                        <span
+                          className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 truncate max-w-full"
+                          title={
+                            v.codigoVentaOriginal
+                              ? `Orden de cambio de ${v.codigoVentaOriginal}${v.codigoDevolucionAsociada ? ` (${v.codigoDevolucionAsociada})` : ""}`
+                              : "Orden de reposición por devolución"
+                          }
+                        >
+                          Reposición{v.codigoDevolucionAsociada ? ` · ${v.codigoDevolucionAsociada}` : ""}
+                        </span>
+                      )}
+                      {!v.esDevolucion && Array.isArray(v.devolucionesAsociadas) && v.devolucionesAsociadas.length > 0 && (
+                        <span
+                          className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 truncate max-w-full"
+                          title={`Venta original intacta con ${v.devolucionesAsociadas.length} devolución(es) vinculada(s)`}
+                        >
+                          {v.devolucionesAsociadas.length === 1 ? "Con devolución" : `${v.devolucionesAsociadas.length} dev.`}
                         </span>
                       )}
                     </div>

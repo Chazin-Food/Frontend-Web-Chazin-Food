@@ -609,6 +609,15 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                 const prod = productos.find(
                   (p) => String(p.id || p.idProducto) === String(evt.idProducto)
                 );
+                const targetProd = prod || evt.producto || null;
+                const isEvtSoldOut = Boolean(
+                  targetProd && (
+                    targetProd.agotado === true ||
+                    targetProd.estado === 0 ||
+                    targetProd.estado === "Inactivo" ||
+                    (targetProd.stock !== undefined && targetProd.stock !== null && Number(targetProd.stock) <= 0)
+                  )
+                );
                 const origPrice = evt.precioOriginal || (prod ? Number(prod.precio) : 25000);
                 const curPrice = evt.nuevoPrecio || (prod ? Number(prod.precio) : 20000);
                 const saveAmount = Math.max(0, origPrice - curPrice);
@@ -696,12 +705,17 @@ export function EventosCarousel({ eventos = [], productos = [], ratingsMap = {},
                       <div className="pt-1 flex flex-wrap items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
-                          className="px-6 py-3 rounded-full font-bold text-sm inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#e02431] to-[#b81822] hover:from-[#c91c28] hover:to-[#9e131b] text-white shadow-[0_12px_28px_-6px_rgba(224,36,49,0.6)] transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                          disabled={isEvtSoldOut}
+                          onClick={() => !isEvtSoldOut && onSelectEvento && onSelectEvento(evt, prod || evt.producto)}
+                          className={`px-6 py-3 rounded-full font-bold text-sm inline-flex items-center justify-center gap-2.5 transition-all ${
+                            isEvtSoldOut
+                              ? "bg-slate-400 dark:bg-gray-700 text-white/90 cursor-not-allowed opacity-80"
+                              : "bg-gradient-to-r from-[#e02431] to-[#b81822] hover:from-[#c91c28] hover:to-[#9e131b] text-white shadow-[0_12px_28px_-6px_rgba(224,36,49,0.6)] hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                          }`}
                         >
                           <ShoppingCart className="w-4 h-4 shrink-0" />
-                          <span>{evt.esProductoAleatorio ? "Pedir Ahora" : "Ver y Pedir Oferta"}</span>
-                          <ArrowRight className="w-4 h-4 shrink-0" />
+                          <span>{isEvtSoldOut ? "Agotado" : evt.esProductoAleatorio ? "Pedir Ahora" : "Ver y Pedir Oferta"}</span>
+                          {!isEvtSoldOut && <ArrowRight className="w-4 h-4 shrink-0" />}
                         </button>
 
                         {totalSlides > 1 && (

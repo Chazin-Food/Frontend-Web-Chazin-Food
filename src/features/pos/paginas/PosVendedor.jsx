@@ -28,6 +28,7 @@ const FastFoodProductModal = lazy(() => import("@/shared/components/ui/FastFoodP
 import { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
+import { subscribeCatalogUpdates } from "@/shared/utils/secureStorage";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
@@ -115,9 +116,23 @@ export default function PosVendedor() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [kioskStep]);
 
-  // Precargar adiciones y todas las fichas técnicas en paralelo (una sola petición cacheada, cero cascadas)
+  // Precargar y mantener sincronizadas adiciones y fichas técnicas (incluye actualizaciones en vivo tras ventas o vencimientos)
   useEffect(() => {
     let active = true;
+    const refreshAdiciones = () => {
+      adicionesService
+        .getAdiciones()
+        .then((res) => {
+          if (!active || !Array.isArray(res)) return;
+          setAllAdiciones(
+            res.filter(
+              (a) => a.estado === 1 || a.estado === "Activo" || a.estado === undefined
+            )
+          );
+        })
+        .catch(() => {});
+    };
+
     Promise.allSettled([
       adicionesService.getAdiciones(),
       fichasTecnicasService.getFichas()
@@ -142,8 +157,17 @@ export default function PosVendedor() {
       }
       setFichasLoaded(true);
     });
+
+    const unsubscribe = subscribeCatalogUpdates(() => {
+      refreshAdiciones();
+    });
+    const onFocus = () => refreshAdiciones();
+    window.addEventListener("focus", onFocus);
+
     return () => {
       active = false;
+      if (typeof unsubscribe === "function") unsubscribe();
+      window.removeEventListener("focus", onFocus);
     };
   }, []);
 

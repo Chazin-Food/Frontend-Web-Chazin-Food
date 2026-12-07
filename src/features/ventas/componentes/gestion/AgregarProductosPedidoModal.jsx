@@ -137,16 +137,27 @@ export function AgregarProductosPedidoModal({
       .then(([prodsRes, addsRes]) => {
         if (cancelled) return;
         const rawProds = Array.isArray(prodsRes) ? prodsRes : (Array.isArray(prodsRes?.data) ? prodsRes.data : []);
-        const activeProds = rawProds.filter((p) => {
-          const isAct = p.estado === "Activo" || p.estado === 1 || p.estado === "1" || p.estado === true;
-          const stock = Number(p.stockDisponible ?? p.stock ?? 0);
-          return isAct && !p.eliminado && stock > 0 && Number(p.precio || 0) > 0;
-        });
+        const activeProds = rawProds
+          .filter((p) => {
+            const isAct = p.estado === "Activo" || p.estado === 1 || p.estado === "1" || p.estado === true;
+            return isAct && !p.eliminado && Number(p.precio || 0) > 0;
+          })
+          .sort((a, b) => {
+            const aSoldOut = Boolean(a.agotado || Number(a.stockDisponible ?? a.stock ?? 0) <= 0);
+            const bSoldOut = Boolean(b.agotado || Number(b.stockDisponible ?? b.stock ?? 0) <= 0);
+            return Number(aSoldOut) - Number(bSoldOut);
+          });
         const rawAdds = Array.isArray(addsRes) ? addsRes : (Array.isArray(addsRes?.data) ? addsRes.data : []);
-        const activeAdds = rawAdds.filter((a) => {
-          const isAct = a.estado === "Activo" || a.estado === 1 || a.estado === "1" || a.estado === undefined;
-          return isAct && !a.agotado && Number(a.precio || 0) > 0;
-        });
+        const activeAdds = rawAdds
+          .filter((a) => {
+            const isAct = a.estado === "Activo" || a.estado === 1 || a.estado === "1" || a.estado === undefined;
+            return isAct && Number(a.precio || 0) > 0;
+          })
+          .sort((a, b) => {
+            const aSoldOut = Boolean(a.agotado || (a.controlarStock !== false && a.stock !== undefined && Number(a.stock) <= 0));
+            const bSoldOut = Boolean(b.agotado || (b.controlarStock !== false && b.stock !== undefined && Number(b.stock) <= 0));
+            return Number(aSoldOut) - Number(bSoldOut);
+          });
         setProductosCatalogo(activeProds);
         setAdicionesCatalogo(activeAdds);
       })
@@ -205,7 +216,14 @@ export function AgregarProductosPedidoModal({
 
   const handleAddProduct = (prod) => {
     const prodId = Number(prod.idProducto || prod.id);
-    const maxStock = Number(prod.stockDisponible ?? prod.stock ?? 99);
+    const maxStock = Number(prod.stockDisponible ?? prod.stock ?? 0);
+    if (prod.agotado || maxStock <= 0) {
+      notify.warning(
+        "Producto agotado",
+        `"${prod.nombre}" no está disponible porque uno o más insumos están agotados o vencidos.`
+      );
+      return;
+    }
     const variantesDisponibles = getDisplayProductVariants(prod);
     const basePrice = Number(prod.precio || 0);
     setSelectedItems((prev) => {
@@ -263,11 +281,26 @@ export function AgregarProductosPedidoModal({
           (v) => String(v.idVariante || v.id) === String(varianteIdRaw)
         );
         if (!found) return it;
+        const varSoldOut = Boolean(
+          found.agotado ||
+          found.estado === 0 ||
+          (found.stock !== undefined && found.stock !== null && Number(found.stock) <= 0)
+        );
+        if (varSoldOut) {
+          notify.warning("Variante agotada", `La variante "${found.nombre}" está agotada en este momento.`);
+          return it;
+        }
+        const nextStock =
+          found.stock !== undefined && found.stock !== null
+            ? Math.max(0, Number(found.stock))
+            : it.stock;
         return {
           ...it,
           idVariante: Number(found.idVariante || found.id),
           varianteNombre: found.nombre,
-          precioUnitario: Number(found.precio || it.precioBaseUnitario)
+          precioUnitario: Number(found.precio || it.precioBaseUnitario),
+          stock: nextStock,
+          cantidad: Math.min(Number(it.cantidad || 1), Math.max(1, nextStock))
         };
       })
     );
@@ -302,10 +335,22 @@ export function AgregarProductosPedidoModal({
 
   const handleToggleAdicion = (itemKey, adicion) => {
     const adId = Number(adicion.idAdicion || adicion.id || adicion.idInsumo);
+    const isAdSoldOut = Boolean(
+      adicion.agotado ||
+      (adicion.controlarStock !== false && adicion.stock !== undefined && Number(adicion.stock) <= 0)
+    );
     setSelectedItems((prev) =>
       prev.map((it) => {
         if (it.key !== itemKey) return it;
         const exists = it.adiciones.some((a) => Number(a.idAdicion) === adId);
+        if (!exists && isAdSoldOut) {
+          notify.warning("Adición agotada", `"${adicion.nombre}" está agotada por falta de stock vigente.`);
+          return it;
+        }
+        const adStockMax =
+          adicion.controlarStock === false
+            ? Number(adicion.maxPorPlato || 4)
+            : Math.max(0, Math.min(Number(adicion.maxPorPlato || 4), Math.floor(Number(adicion.stock || 0))));
         return {
           ...it,
           adiciones: exists
@@ -316,7 +361,7 @@ export function AgregarProductosPedidoModal({
                   idAdicion: adId,
                   nombre: adicion.nombre,
                   precio: Number(adicion.precio || 0),
-                  maxPorPlato: Number(adicion.maxPorPlato || 4),
+                  maxPorPlato: Math.max(1, adStockMax),
                   cantidad: 1
                 }
               ]
@@ -327,7 +372,19 @@ export function AgregarProductosPedidoModal({
 
   const handleChangeAdicionQty = (itemKey, adicion, delta) => {
     const adId = Number(adicion.idAdicion || adicion.id || adicion.idInsumo);
-    const maxCap = Math.min(Number(adicion.maxPorPlato || 4), Number(adicion.stock) > 0 ? Number(adicion.stock) : 4);
+    const isAdSoldOut = Boolean(
+      adicion.agotado ||
+      (adicion.controlarStock !== false && adicion.stock !== undefined && Number(adicion.stock) <= 0)
+    );
+    if (delta > 0 && isAdSoldOut) {
+      notify.warning("Adición agotada", `"${adicion.nombre}" está agotada.`);
+      return;
+    }
+    const maxCap =
+      adicion.controlarStock === false
+        ? Number(adicion.maxPorPlato || 4)
+        : Math.max(0, Math.min(Number(adicion.maxPorPlato || 4), Math.floor(Number(adicion.stock || 0))));
+    if (delta > 0 && maxCap <= 0) return;
     setSelectedItems((prev) =>
       prev.map((it) => {
         if (it.key !== itemKey) return it;
@@ -627,9 +684,10 @@ export function AgregarProductosPedidoModal({
                   {filteredCatalogo.map((prod) => {
                     const prodId = Number(prod.idProducto || prod.id);
                     const stock = Number(prod.stockDisponible ?? prod.stock ?? 0);
+                    const isAgotadoProd = Boolean(prod.agotado || stock <= 0);
                     const usedQty = usedQtyByProduct.get(prodId) || 0;
-                    const remaining = Math.max(0, stock - usedQty);
-                    const isMaxed = remaining <= 0;
+                    const remaining = isAgotadoProd ? 0 : Math.max(0, stock - usedQty);
+                    const isMaxed = isAgotadoProd || remaining <= 0;
                     const variantsCount = getDisplayProductVariants(prod).length;
 
                     return (
@@ -669,15 +727,21 @@ export function AgregarProductosPedidoModal({
                             <span className="text-xs sm:text-[13px] font-extrabold text-[#d2414c] dark:text-rose-400 tabular-nums">
                               ${Number(prod.precio || 0).toLocaleString("es-CO")}
                             </span>
-                            <span
-                              className={`text-[10.5px] font-semibold tabular-nums ${
-                                remaining <= 5
-                                  ? "text-amber-600 dark:text-amber-400"
-                                  : "text-gray-400 dark:text-gray-500"
-                              }`}
-                            >
-                              {isMaxed ? "Máx. stock" : `Stock: ${remaining}`}
-                            </span>
+                            {isAgotadoProd ? (
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                Agotado
+                              </span>
+                            ) : (
+                              <span
+                                className={`text-[10.5px] font-semibold tabular-nums ${
+                                  remaining <= 5
+                                    ? "text-amber-600 dark:text-amber-400"
+                                    : "text-gray-400 dark:text-gray-500"
+                                }`}
+                              >
+                                {isMaxed ? "Máx. stock" : `Stock: ${remaining}`}
+                              </span>
+                            )}
                             {variantsCount > 0 && (
                               <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-gray-100 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300">
                                 {variantsCount} {variantsCount === 1 ? "variante" : "variantes"}
@@ -754,11 +818,21 @@ export function AgregarProductosPedidoModal({
                   const lineTotal = (it.precioUnitario + addsSum) * it.cantidad;
                   const isExpanded = expandedItemKey === it.key;
                   const variantOptions = Array.isArray(it.variantesDisponibles)
-                    ? it.variantesDisponibles.map((v) => ({
-                        value: String(v.idVariante || v.id),
-                        label: v.nombre,
-                        badge: `$${Number(v.precio || it.precioBaseUnitario).toLocaleString("es-CO")}`
-                      }))
+                    ? it.variantesDisponibles.map((v) => {
+                        const vSoldOut = Boolean(
+                          v.agotado ||
+                          v.estado === 0 ||
+                          (v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0)
+                        );
+                        return {
+                          value: String(v.idVariante || v.id),
+                          label: vSoldOut ? `${v.nombre} (Agotado)` : v.nombre,
+                          badge: vSoldOut
+                            ? "Agotado"
+                            : `$${Number(v.precio || it.precioBaseUnitario).toLocaleString("es-CO")}`,
+                          disabled: vSoldOut
+                        };
+                      })
                     : [];
 
                   return (
@@ -938,22 +1012,36 @@ export function AgregarProductosPedidoModal({
                                     const selObj = it.adiciones.find((x) => Number(x.idAdicion) === adId);
                                     const active = Boolean(selObj);
                                     const adQty = Number(selObj?.cantidad || 0);
+                                    const isAdSoldOut = Boolean(
+                                      ad.agotado ||
+                                      (ad.controlarStock !== false && ad.stock !== undefined && Number(ad.stock) <= 0)
+                                    );
                                     return (
                                       <div
                                         key={adId}
                                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition ${
-                                          active
-                                            ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
-                                            : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] hover:bg-[#fff7f7]/60 dark:hover:bg-rose-950/20"
+                                          isAdSoldOut && !active
+                                            ? "bg-gray-100/80 dark:bg-gray-800/50 text-gray-400 border-gray-200 dark:border-gray-700 opacity-65"
+                                            : active
+                                              ? "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
+                                              : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#fbdce0] hover:bg-[#fff7f7]/60 dark:hover:bg-rose-950/20"
                                         }`}
                                       >
                                         <button
                                           type="button"
+                                          disabled={isAdSoldOut && !active}
                                           onClick={() => handleToggleAdicion(it.key, ad)}
-                                          className="cursor-pointer text-left"
+                                          className={isAdSoldOut && !active ? "cursor-not-allowed text-left flex items-center gap-1.5" : "cursor-pointer text-left"}
                                         >
-                                          {active ? "✓ " : "+ "}
-                                          {ad.nombre} (+${Number(ad.precio || 0).toLocaleString("es-CO")})
+                                          <span>
+                                            {active ? "✓ " : isAdSoldOut ? "" : "+ "}
+                                            {ad.nombre} (+${Number(ad.precio || 0).toLocaleString("es-CO")})
+                                          </span>
+                                          {isAdSoldOut && !active && (
+                                            <span className="px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[9px] font-black uppercase">
+                                              Agotado
+                                            </span>
+                                          )}
                                         </button>
                                         {active && (
                                           <div className="inline-flex items-center gap-0.5 ml-1 pl-1.5 border-l border-white/30">

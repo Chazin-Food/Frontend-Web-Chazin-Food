@@ -10,7 +10,9 @@ import {
   RotateCcw,
   Clock,
   DollarSign,
-  ShieldAlert
+  ShieldAlert,
+  CheckSquare,
+  Square
 } from "lucide-react";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
@@ -18,8 +20,18 @@ import {
   DatosReembolsoFields,
   INITIAL_DATOS_REEMBOLSO,
   requiresDatosReembolso,
+  isCambioProductoResolucion,
+  isSoloReembolsoResolucion,
   validateDatosReembolso
 } from "./DatosReembolsoFields";
+import { ReemplazoProductoSelector } from "./ReemplazoProductoSelector";
+
+const DEFAULT_MOTIVOS = [
+  "Comida en mal estado",
+  "Pedido incorrecto",
+  "Producto faltante o incompleto",
+  "Calidad o temperatura inadecuada"
+];
 
 export function NuevaDevolucionModal({
   isOpen,
@@ -38,10 +50,12 @@ export function NuevaDevolucionModal({
 
   const [selectedItems, setSelectedItems] = useState({}); // { [rowKey]: cantidad }
   const [exchangeSpecs, setExchangeSpecs] = useState({}); // { [rowKey]: { productoEntregado, especificacionesReemplazo } }
+  const [productosReemplazo, setProductosReemplazo] = useState([]);
   const [motivo, setMotivo] = useState(politicas?.MOTIVOS?.[0] || "Comida en mal estado");
   const [tipoResolucion, setTipoResolucion] = useState(politicas?.RESOLUCIONES?.[0] || "Cambio de producto");
   const [descripcion, setDescripcion] = useState("");
   const [descripcionError, setDescripcionError] = useState("");
+  const [referenciaReembolso, setReferenciaReembolso] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [touchedVenta, setTouchedVenta] = useState(false);
@@ -49,6 +63,12 @@ export function NuevaDevolucionModal({
   const [reembolsoErrors, setReembolsoErrors] = useState({});
 
   const getRowKey = (p, idx) => String(p?.idDetalleVenta || `${p?.idVariante || p?.idProducto || "item"}-${idx}`);
+  const getMaxDisponible = (p) => {
+    if (p?.cantidadDisponibleDevolver !== undefined && p?.cantidadDisponibleDevolver !== null) {
+      return Math.max(0, Number(p.cantidadDisponibleDevolver));
+    }
+    return Math.max(0, Number(p?.cantidadOriginal || 0));
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -59,10 +79,12 @@ export function NuevaDevolucionModal({
       setVentaError("");
       setSelectedItems({});
       setExchangeSpecs({});
+      setProductosReemplazo([]);
       setMotivo(politicas?.MOTIVOS?.[0] || "Comida en mal estado");
       setTipoResolucion(politicas?.RESOLUCIONES?.[0] || "Cambio de producto");
       setDescripcion("");
       setDescripcionError("");
+      setReferenciaReembolso("");
       setTouchedVenta(false);
       setDatosReembolso(INITIAL_DATOS_REEMBOLSO);
       setReembolsoErrors({});
@@ -70,6 +92,10 @@ export function NuevaDevolucionModal({
   }, [isOpen, politicas]);
 
   if (!isOpen) return null;
+
+  const esCambio = isCambioProductoResolucion(tipoResolucion);
+  const esResolucionConDinero = requiresDatosReembolso(tipoResolucion);
+  const esSoloReembolso = isSoloReembolsoResolucion(tipoResolucion);
 
   // Validación en vivo del código de venta
   const handleVentaInputChange = (val) => {
@@ -118,6 +144,7 @@ export function NuevaDevolucionModal({
         notify.error("Venta No Encontrada", msg);
       } else {
         setVentaInfo(res);
+        setProductosReemplazo([]);
         const cliNombre = res.cliente?.nombre || "";
         setDatosReembolso({
           ...INITIAL_DATOS_REEMBOLSO,
@@ -161,6 +188,33 @@ export function NuevaDevolucionModal({
     });
   };
 
+  const handleToggleItemCheck = (rowKey, max) => {
+    if (max <= 0) return;
+    setSelectedItems((prev) => {
+      const current = Number(prev[rowKey] || 0);
+      return { ...prev, [rowKey]: current > 0 ? 0 : 1 };
+    });
+  };
+
+  const productosElegibles = (ventaInfo?.productos || []).filter((p) => getMaxDisponible(p) > 0);
+  const todosSeleccionados =
+    productosElegibles.length > 0 &&
+    (ventaInfo?.productos || []).every((p, idx) => {
+      const maxDisp = getMaxDisponible(p);
+      if (maxDisp <= 0) return true;
+      return Number(selectedItems[getRowKey(p, idx)] || 0) === maxDisp;
+    });
+
+  const handleToggleSelectAll = () => {
+    const next = {};
+    (ventaInfo?.productos || []).forEach((p, idx) => {
+      const rk = getRowKey(p, idx);
+      const maxDisp = getMaxDisponible(p);
+      next[rk] = todosSeleccionados ? 0 : maxDisp;
+    });
+    setSelectedItems(next);
+  };
+
   const handleUpdateExchangeSpec = (rowKey, field, val) => {
     setExchangeSpecs((prev) => ({
       ...prev,
@@ -181,45 +235,69 @@ export function NuevaDevolucionModal({
     }
   };
 
-  // Calcular productos a devolver
+  // Calcular productos a devolver (con precios incluyendo adiciones)
   const prodsDevueltos = (ventaInfo?.productos || [])
     .map((p, idx) => ({ p, rk: getRowKey(p, idx) }))
     .filter(({ rk }) => Number(selectedItems[rk] || 0) > 0)
     .map(({ p, rk }) => {
       const cant = Number(selectedItems[rk] || 0);
       const spec = exchangeSpecs[rk] || {};
+      const unitConAdic = Number(p.precioUnitarioConAdiciones ?? p.precioUnitario ?? 0);
       return {
         idDetalleVenta: p.idDetalleVenta,
         idVariante: p.idVariante,
         idProducto: p.idProducto,
         nombre: p.nombre,
         productoPedido: p.nombre,
-        productoEntregado: (spec.productoEntregado || "").trim() || null,
-        especificacionesReemplazo: (spec.especificacionesReemplazo || "").trim() || null,
+        ...(esCambio
+          ? {
+              productoEntregado: (spec.productoEntregado || "").trim() || null,
+              especificacionesReemplazo: (spec.especificacionesReemplazo || "").trim() || null
+            }
+          : {}),
         cantidad: cant,
-        precioUnitario: p.precioUnitario,
-        subtotal: cant * p.precioUnitario,
-        ...(p.adiciones ? { adiciones: p.adiciones } : {}),
+        precioUnitario: unitConAdic,
+        subtotal: Math.round(cant * unitConAdic),
+        ...(Array.isArray(p.adiciones) && p.adiciones.length > 0 ? { adiciones: p.adiciones } : {}),
         ...(p.ingredientesRemovidos ? { ingredientesRemovidos: p.ingredientesRemovidos } : {}),
         ...(p.exclusiones ? { exclusiones: p.exclusiones } : {}),
-        ...(p.especificaciones ? { especificaciones: p.especificaciones } : {})
+        ...(p.especificaciones ? { especificaciones: p.especificaciones } : {}),
+        _montoExactoPagado:
+          p.montoExactoPagadoUnidad !== undefined && p.montoExactoPagadoUnidad !== null
+            ? Math.round(cant * Number(p.montoExactoPagadoUnidad))
+            : null
       };
     });
 
   const totalCalculado = prodsDevueltos.reduce((acc, p) => acc + p.subtotal, 0);
-  const grossProdsTotal = (ventaInfo?.productos || []).reduce(
-    (acc, p) => acc + (Number(p.subtotal || 0) > 0 ? Number(p.subtotal) : Number(p.precioUnitario || 0) * Number(p.cantidadOriginal || 0)),
-    0
-  );
+  const grossProdsTotal = (ventaInfo?.productos || []).reduce((acc, p) => {
+    const unit = Number(p.precioUnitarioConAdiciones ?? p.precioUnitario ?? 0);
+    return acc + (Number(p.subtotal || 0) > 0 ? Number(p.subtotal) : unit * Number(p.cantidadOriginal || 0));
+  }, 0);
   const grossBaseVenta = Math.max(grossProdsTotal, Number(ventaInfo?.subtotalVenta || 0));
   const totalPagadoVenta = Math.max(0, Number(ventaInfo?.totalVenta || 0));
   const tieneDescuentoVenta = grossBaseVenta > 0 && totalPagadoVenta < grossBaseVenta;
-  const esResolucionConDinero = requiresDatosReembolso(tipoResolucion);
+
+  const montoPagadoDevueltos = (() => {
+    const allHaveExact = prodsDevueltos.length > 0 && prodsDevueltos.every((p) => p._montoExactoPagado !== null);
+    if (allHaveExact) {
+      return Math.min(totalPagadoVenta, prodsDevueltos.reduce((acc, p) => acc + p._montoExactoPagado, 0));
+    }
+    return Math.min(
+      totalPagadoVenta,
+      Math.round(tieneDescuentoVenta ? totalCalculado * (totalPagadoVenta / grossBaseVenta) : totalCalculado)
+    );
+  })();
+
+  const valorReemplazoTotal = esCambio
+    ? productosReemplazo.reduce((acc, it) => acc + Number(it.subtotal || Number(it.precioUnitario || 0) * Number(it.cantidad || 1)), 0)
+    : 0;
+
+  const esCambioYDinero = esCambio && esResolucionConDinero;
   const montoReembolsoEstimado = esResolucionConDinero
-    ? Math.min(
-        totalPagadoVenta,
-        Math.round(tieneDescuentoVenta ? totalCalculado * (totalPagadoVenta / grossBaseVenta) : totalCalculado)
-      )
+    ? esCambioYDinero && productosReemplazo.length > 0
+      ? Math.max(0, montoPagadoDevueltos - valorReemplazoTotal)
+      : montoPagadoDevueltos
     : 0;
 
   const formatCurrency = (val) => {
@@ -252,6 +330,14 @@ export function NuevaDevolucionModal({
       return;
     }
 
+    if (esCambioYDinero && productosReemplazo.length > 0 && valorReemplazoTotal >= montoPagadoDevueltos) {
+      notify.warning(
+        "Ajuste de Valor Inválido",
+        "En cambio + reembolso, el producto de reemplazo debe costar menos que lo devuelto para generar un saldo a reembolsar."
+      );
+      return;
+    }
+
     if (descripcion.trim().length > 0 && descripcion.trim().length < 5) {
       setDescripcionError("La descripción debe tener al menos 5 caracteres.");
       notify.warning("Descripción Muy Corta", "Por favor ingresa una descripción más detallada del caso.");
@@ -259,7 +345,7 @@ export function NuevaDevolucionModal({
     }
 
     let payloadReembolso;
-    if (requiresDatosReembolso(tipoResolucion)) {
+    if (esResolucionConDinero) {
       const checkReembolso = validateDatosReembolso(datosReembolso, { allowCash: true });
       if (!checkReembolso.valid) {
         setReembolsoErrors(checkReembolso.errors);
@@ -271,6 +357,11 @@ export function NuevaDevolucionModal({
       setReembolsoErrors({});
     }
 
+    const cleanProdsDevueltos = prodsDevueltos.map(({ _montoExactoPagado, ...rest }) => rest);
+    const cleanProductosReemplazo = esCambio
+      ? productosReemplazo.map(({ _key, ...rest }) => rest)
+      : [];
+
     submittingRef.current = true;
     try {
       setSubmitting(true);
@@ -279,10 +370,16 @@ export function NuevaDevolucionModal({
         idCliente: ventaInfo.cliente?.idCliente || null,
         motivo,
         tipoResolucion,
-        productosDevueltos: prodsDevueltos,
+        productosDevueltos: cleanProdsDevueltos,
+        ...(esCambio && cleanProductosReemplazo.length > 0
+          ? { productosReemplazo: cleanProductosReemplazo }
+          : {}),
         valorDevuelto: montoReembolsoEstimado,
         descripcion: descripcion.trim(),
-        ...(payloadReembolso ? { datosReembolso: payloadReembolso } : {})
+        ...(payloadReembolso ? { datosReembolso: payloadReembolso } : {}),
+        ...(esResolucionConDinero && referenciaReembolso.trim()
+          ? { referenciaReembolso: referenciaReembolso.trim() }
+          : {})
       });
       onClose();
     } catch (err) {
@@ -314,7 +411,7 @@ export function NuevaDevolucionModal({
                 Registrar Devolución
               </h2>
               <p className="text-xs text-gray-600 dark:text-gray-300">
-                Control de devoluciones bajo políticas institucionales de la empresa
+                Devolución por producto individual o total · Trazabilidad sin alterar la venta original
               </p>
             </div>
           </div>
@@ -329,7 +426,7 @@ export function NuevaDevolucionModal({
 
         {/* Form Body con Optimización de Espacios */}
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
-          
+
           {/* Banner Compacto de Políticas en Píldoras Horizontales */}
           <div className="p-3 rounded-2xl bg-gradient-to-r from-amber-50/90 to-orange-50/80 dark:from-amber-950/30 dark:to-orange-950/20 border border-amber-200/60 dark:border-amber-900/40">
             <div className="flex items-center gap-1.5 mb-2">
@@ -349,15 +446,15 @@ export function NuevaDevolucionModal({
               <div className="bg-white/80 dark:bg-gray-800/70 p-2 rounded-xl border border-amber-100 dark:border-amber-900/40 flex items-center gap-2">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                 <div>
-                  <span className="text-[10px] text-gray-500 block leading-none">Motivos Válidos</span>
-                  <strong className="text-gray-800 dark:text-gray-200 text-[11px]">Mal Estado / Incorrecto</strong>
+                  <span className="text-[10px] text-gray-500 block leading-none">Alcance</span>
+                  <strong className="text-gray-800 dark:text-gray-200 text-[11px]">Por ítem o completa</strong>
                 </div>
               </div>
               <div className="bg-white/80 dark:bg-gray-800/70 p-2 rounded-xl border border-amber-100 dark:border-amber-900/40 flex items-center gap-2">
                 <DollarSign className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                 <div>
                   <span className="text-[10px] text-gray-500 block leading-none">Compensación</span>
-                  <strong className="text-gray-800 dark:text-gray-200 text-[11px]">Cambio o Reembolso</strong>
+                  <strong className="text-gray-800 dark:text-gray-200 text-[11px]">Cambio libre o Reembolso</strong>
                 </div>
               </div>
             </div>
@@ -404,6 +501,53 @@ export function NuevaDevolucionModal({
                 <span>{ventaError}</span>
               </p>
             )}
+          </div>
+
+          {/* Parámetros de la Política: Motivo y Resolución en 2 Columnas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                Motivo de Devolución (Política) <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                className="w-full text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 font-medium"
+              >
+                {(politicas?.MOTIVOS || DEFAULT_MOTIVOS).map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                Tipo de Resolución Esperada <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={tipoResolucion}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  setTipoResolucion(nextVal);
+                  if (!isCambioProductoResolucion(nextVal)) {
+                    setProductosReemplazo([]);
+                  }
+                }}
+                className="w-full text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 font-medium"
+              >
+                {(politicas?.RESOLUCIONES || [
+                  "Cambio de producto",
+                  "Devolución de dinero",
+                  "Cambio de producto y devolución de dinero"
+                ]).map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Card Detallada de la Venta (Si fue localizada) */}
@@ -460,49 +604,110 @@ export function NuevaDevolucionModal({
                 </span>
               </div>
 
-              {/* Selección de Productos y Cantidades */}
+              {/* Selección de Productos Individuales y Cantidades */}
               <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                    Productos de la orden a devolver <span className="text-red-500">*</span>
+                    Selecciona uno o varios productos a devolver <span className="text-red-500">*</span>
                   </label>
-                  <span className="text-[11px] text-gray-500">
-                    {prodsDevueltos.length} {prodsDevueltos.length === 1 ? "seleccionado" : "seleccionados"}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-gray-500">
+                      {prodsDevueltos.length} {prodsDevueltos.length === 1 ? "seleccionado" : "seleccionados"}
+                    </span>
+                    {productosElegibles.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleToggleSelectAll}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:border-red-400 cursor-pointer"
+                      >
+                        {todosSeleccionados ? (
+                          <CheckSquare className="w-3.5 h-3.5 text-red-600" />
+                        ) : (
+                          <Square className="w-3.5 h-3.5 text-gray-400" />
+                        )}
+                        <span>{todosSeleccionados ? "Deseleccionar todos" : "Seleccionar toda la orden"}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="divide-y divide-gray-100 dark:divide-gray-700/60 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden max-h-80 overflow-y-auto">
                   {(ventaInfo.productos || []).map((p, idx) => {
                     const rk = getRowKey(p, idx);
+                    const maxDisp = getMaxDisponible(p);
+                    const yaDevueltas = Number(p.cantidadYaDevuelta || 0);
                     const cant = Number(selectedItems[rk] || 0);
                     const spec = exchangeSpecs[rk] || {};
-                    const mostrarCamposCambio = cant > 0 && (String(tipoResolucion || "").toLowerCase().includes("cambio") || motivo === "Pedido incorrecto");
+                    const unitConAdic = Number(p.precioUnitarioConAdiciones ?? p.precioUnitario ?? 0);
+                    // Solo mostrar campos de cambio si el tipo de resolución incluye cambio (NUNCA en solo reembolso de dinero)
+                    const mostrarCamposCambio = cant > 0 && esCambio;
+                    const bloqueado = maxDisp <= 0;
+
                     return (
                       <div
                         key={rk}
-                        className="p-3 space-y-2.5 text-sm hover:bg-gray-50/50 dark:hover:bg-gray-750 transition-colors"
+                        className={`p-3 space-y-2.5 text-sm transition-colors ${
+                          bloqueado ? "opacity-60 bg-gray-50/70 dark:bg-gray-900/40" : "hover:bg-gray-50/50 dark:hover:bg-gray-750"
+                        }`}
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <span className="font-semibold text-gray-900 dark:text-white block truncate">
-                              {p.nombre}
-                            </span>
-                            <span className="text-xs text-gray-600 dark:text-gray-300">
-                              Comprado: <strong>{p.cantidadOriginal} und</strong> · {formatCurrency(p.precioUnitario)} c/u
-                            </span>
-                            {p.especificaciones && (
-                              <span className="block text-xs text-sky-700 dark:text-sky-300 mt-0.5">
-                                Especificación original: {p.especificaciones}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <button
+                              type="button"
+                              disabled={bloqueado}
+                              onClick={() => handleToggleItemCheck(rk, maxDisp)}
+                              className="mt-0.5 text-red-600 disabled:text-gray-300 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                              aria-label={`Seleccionar ${p.nombre}`}
+                            >
+                              {cant > 0 ? (
+                                <CheckSquare className="w-4 h-4" />
+                              ) : (
+                                <Square className="w-4 h-4 text-gray-400" />
+                              )}
+                            </button>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold text-gray-900 dark:text-white truncate">
+                                  {p.nombre}
+                                </span>
+                                {bloqueado && (
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                    Ya devuelto totalmente
+                                  </span>
+                                )}
+                                {!bloqueado && yaDevueltas > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                                    Ya devueltas: {yaDevueltas} · Disp: {maxDisp}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-xs text-gray-600 dark:text-gray-300 block">
+                                Comprado: <strong>{p.cantidadOriginal} und</strong> · {formatCurrency(unitConAdic)} c/u
+                                {p.montoExactoPagadoUnidad !== undefined && p.montoExactoPagadoUnidad !== null && Number(p.montoExactoPagadoUnidad) < unitConAdic && (
+                                  <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                                    {" "}(pagado neto: {formatCurrency(p.montoExactoPagadoUnidad)} c/u)
+                                  </span>
+                                )}
                               </span>
-                            )}
+                              {Array.isArray(p.adiciones) && p.adiciones.length > 0 && (
+                                <span className="block text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                                  Adiciones: {p.adiciones.map((a) => `${a.cantidad > 1 ? `${a.cantidad}x ` : ""}${a.nombre}`).join(", ")}
+                                </span>
+                              )}
+                              {p.especificaciones && (
+                                <span className="block text-xs text-sky-700 dark:text-sky-300 mt-0.5">
+                                  Especificación original: {p.especificaciones}
+                                </span>
+                              )}
+                            </div>
                           </div>
 
                           {/* Cantidad Picker */}
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
-                              onClick={() => handleUpdateQty(rk, -1, p.cantidadOriginal)}
-                              disabled={cant <= 0}
+                              onClick={() => handleUpdateQty(rk, -1, maxDisp)}
+                              disabled={cant <= 0 || bloqueado}
                               className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-700 dark:text-gray-200 flex items-center justify-center disabled:opacity-30 transition-colors cursor-pointer"
                             >
                               <Minus className="w-3.5 h-3.5" />
@@ -512,8 +717,8 @@ export function NuevaDevolucionModal({
                             </span>
                             <button
                               type="button"
-                              onClick={() => handleUpdateQty(rk, 1, p.cantidadOriginal)}
-                              disabled={cant >= p.cantidadOriginal}
+                              onClick={() => handleUpdateQty(rk, 1, maxDisp)}
+                              disabled={cant >= maxDisp || bloqueado}
                               className="w-7 h-7 rounded-lg bg-red-100 dark:bg-red-950/60 hover:bg-red-200 text-red-700 dark:text-red-300 flex items-center justify-center disabled:opacity-30 transition-colors cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />
@@ -525,7 +730,7 @@ export function NuevaDevolucionModal({
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-gray-100 dark:border-gray-700/60 bg-sky-50/50 dark:bg-sky-950/20 p-2.5 rounded-xl">
                             <div>
                               <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
-                                ¿Qué se le entregó en su lugar?
+                                ¿Qué se le entregó en su lugar? (opcional)
                               </label>
                               <input
                                 type="text"
@@ -537,7 +742,7 @@ export function NuevaDevolucionModal({
                             </div>
                             <div>
                               <label className="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">
-                                Especificaciones para la nueva orden
+                                Nota sobre el ítem devuelto (opcional)
                               </label>
                               <input
                                 type="text"
@@ -555,14 +760,18 @@ export function NuevaDevolucionModal({
                 </div>
 
                 {prodsDevueltos.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-2 pt-1 font-semibold text-gray-700 dark:text-gray-300 bg-red-50/60 dark:bg-red-950/20 p-2 rounded-xl border border-red-100 dark:border-red-900/30">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 bg-red-50/60 dark:bg-red-950/20 rounded-xl border border-red-100 dark:border-red-900/30">
                     <span>
-                      {esResolucionConDinero
-                        ? (tieneDescuentoVenta ? "Reembolso neto estimado (ajustado por descuento):" : "Reembolso estimado total:")
-                        : "Reposición sin costo (valor referencial productos):"}
+                      {esSoloReembolso
+                        ? (tieneDescuentoVenta ? "Monto exacto pagado a reembolsar (con descuento aplicado):" : "Monto exacto a reembolsar por los ítems seleccionados:")
+                        : esCambioYDinero
+                          ? "Saldo estimado a reembolsar (tras ajuste por reemplazo):"
+                          : "Reposición sin alterar la venta original (valor referencial devuelto):"}
                     </span>
                     <strong className="text-red-600 dark:text-red-400 text-sm">
-                      {esResolucionConDinero ? formatCurrency(montoReembolsoEstimado) : `$0 COP (ref. ${formatCurrency(totalCalculado)})`}
+                      {esResolucionConDinero
+                        ? formatCurrency(montoReembolsoEstimado)
+                        : `$0 COP (ref. ${formatCurrency(montoPagadoDevueltos)})`}
                     </strong>
                   </div>
                 )}
@@ -570,48 +779,19 @@ export function NuevaDevolucionModal({
             </div>
           )}
 
-          {/* Parámetros de la Política: Motivo y Resolución en 2 Columnas */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                Motivo de Devolución (Política) <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={motivo}
-                onChange={(e) => setMotivo(e.target.value)}
-                className="w-full text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 font-medium"
-              >
-                {(politicas?.MOTIVOS || ["Comida en mal estado", "Pedido incorrecto"]).map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Selector Libre de Producto(s) de Reemplazo — EXCLUSIVO de Cambio o Cambio + Reembolso */}
+          {ventaInfo && ventaInfo.elegible && esCambio && prodsDevueltos.length > 0 && (
+            <ReemplazoProductoSelector
+              value={productosReemplazo}
+              onChange={setProductosReemplazo}
+              valorDevueltoBase={montoPagadoDevueltos}
+              tipoResolucion={tipoResolucion}
+              disabled={submitting}
+            />
+          )}
 
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                Tipo de Resolución Esperada <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={tipoResolucion}
-                onChange={(e) => setTipoResolucion(e.target.value)}
-                className="w-full text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-900/30 font-medium"
-              >
-                {(politicas?.RESOLUCIONES || [
-                  "Cambio de producto",
-                  "Devolución de dinero",
-                  "Cambio de producto y devolución de dinero"
-                ]).map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {requiresDatosReembolso(tipoResolucion) && (
+          {/* Datos para Reembolso — cuando aplica devolución de dinero */}
+          {esResolucionConDinero && (
             <DatosReembolsoFields
               value={datosReembolso}
               onChange={(next) => {
@@ -621,13 +801,15 @@ export function NuevaDevolucionModal({
               errors={reembolsoErrors}
               allowCash={true}
               disabled={submitting}
+              referenciaReembolso={referenciaReembolso}
+              onReferenciaReembolsoChange={setReferenciaReembolso}
             />
           )}
 
           {/* Observaciones con Validación en Vivo */}
           <div className="space-y-1">
             <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center justify-between">
-              <span>Observaciones / Descripción del Caso</span>
+              <span>Observaciones / Detalle del Motivo</span>
               <span className="text-[11px] text-gray-400">Opcional</span>
             </label>
             <textarea
@@ -661,7 +843,13 @@ export function NuevaDevolucionModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || !ventaInfo || !ventaInfo.elegible || prodsDevueltos.length === 0}
+              disabled={
+                submitting ||
+                !ventaInfo ||
+                !ventaInfo.elegible ||
+                prodsDevueltos.length === 0 ||
+                (esCambioYDinero && productosReemplazo.length > 0 && valorReemplazoTotal >= montoPagadoDevueltos)
+              }
               className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-50 transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               {submitting ? "Registrando..." : "Registrar Devolución"}
