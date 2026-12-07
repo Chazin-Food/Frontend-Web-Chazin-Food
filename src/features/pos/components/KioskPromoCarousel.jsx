@@ -68,8 +68,15 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
   const formatPrice = (val) => `${Number(val || 0).toLocaleString("es-CO")}`;
   const cleanProdName = sanitizeBrandProductName(stripEmojis(currentItem?.nombre));
   const isDrink = isDrinkProduct(currentItem);
+  const isBannerSoldOut = Boolean(
+    currentItem?.agotado === true ||
+    currentItem?.estado === 0 ||
+    currentItem?.estado === "Inactivo" ||
+    (currentItem?.stock !== undefined && currentItem?.stock !== null && Number(currentItem.stock) <= 0)
+  );
 
   const handleSelectBanner = () => {
+    if (isBannerSoldOut) return;
     onSelectProduct({
       ...currentItem,
       nombre: cleanProdName,
@@ -102,15 +109,21 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
       <div
         onClick={handleSelectBanner}
         role="button"
-        tabIndex={0}
+        tabIndex={isBannerSoldOut ? -1 : 0}
+        aria-disabled={isBannerSoldOut}
         onKeyDown={(e) => {
+          if (isBannerSoldOut) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             handleSelectBanner();
           }
         }}
-        aria-label={`${eventTitle}: ${cleanProdName}. Pedir por ${formatPrice(promoPrice)} COP`}
-        className="relative w-full rounded-2xl overflow-hidden bg-white dark:bg-gray-900 border border-[#fbdce0] dark:border-rose-900/40 border-l-4 border-l-[#e5636b] shadow-[0_1px_3px_rgba(28,25,26,0.04)] hover:shadow-md hover:border-[#f6b9c0] dark:hover:border-rose-800/60 cursor-pointer group transition-all px-3.5 sm:px-4 py-3"
+        aria-label={isBannerSoldOut ? `${cleanProdName} — Agotado` : `${eventTitle}: ${cleanProdName}. Pedir por ${formatPrice(promoPrice)} COP`}
+        className={`relative w-full rounded-2xl overflow-hidden bg-white dark:bg-gray-900 border border-[#fbdce0] dark:border-rose-900/40 border-l-4 shadow-[0_1px_3px_rgba(28,25,26,0.04)] group transition-all px-3.5 sm:px-4 py-3 ${
+          isBannerSoldOut
+            ? "border-l-gray-400 opacity-75 cursor-not-allowed"
+            : "border-l-[#e5636b] hover:shadow-md hover:border-[#f6b9c0] dark:hover:border-rose-800/60 cursor-pointer"
+        }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Izquierda: miniatura + texto compacto */}
@@ -150,6 +163,11 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
                       -{discountPercent}%
                     </span>
                   )}
+                  {isBannerSoldOut && (
+                    <span className="inline-flex items-center bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0">
+                      Agotado
+                    </span>
+                  )}
                 </div>
 
                 <h2 className="text-sm sm:text-[15px] font-bold text-gray-900 dark:text-white leading-snug truncate">
@@ -176,9 +194,13 @@ export default function KioskPromoCarousel({ productos = [], onSelectProduct }) 
               )}
             </div>
 
-            <span className="inline-flex items-center gap-1 bg-[#d2414c] hover:bg-[#bf3742] text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors">
-              <span>Agregar</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+            <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors ${
+              isBannerSoldOut
+                ? "bg-gray-400 dark:bg-gray-700 text-white/90"
+                : "bg-[#d2414c] hover:bg-[#bf3742] text-white"
+            }`}>
+              <span>{isBannerSoldOut ? "Agotado" : "Agregar"}</span>
+              {!isBannerSoldOut && <ChevronRight className="w-3.5 h-3.5" />}
             </span>
 
             {promoItems.length > 1 && (

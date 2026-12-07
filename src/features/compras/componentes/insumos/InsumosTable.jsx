@@ -169,6 +169,8 @@ export function InsumosTable({
               ? i.categoria
               : i.categoriaNombre || i.categoria?.nombre || "Sin categoría";
             const esAdicion = i.esAdicion === 1 || i.esAdicion === true || i.esAdicion === "1";
+            const esProductoDirecto = i.esProducto === 1 || i.esProducto === true || i.esProducto === "1";
+            const precioVentaVal = Number(i.precioVenta || 0);
             const stockNum = Number(i.stock || 0);
             const tieneStockActivo = controlarStock && stockNum > 0;
             const tieneCompras = Boolean(i.tieneCompras || (i.totalCompras && i.totalCompras > 0));
@@ -202,8 +204,13 @@ export function InsumosTable({
                         #{i.id || i.idInsumo || startIndex + index + 1} · {catNombre}
                       </p>
                       {esAdicion && (
-                        <span className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60">
+                        <span className="inline-flex items-center gap-0.5 mt-1 mr-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60">
                           <Sparkles className="w-2.5 h-2.5" /> Adición (+${Number(i.precioAdicion || 0).toLocaleString("es-CO")})
+                        </span>
+                      )}
+                      {esProductoDirecto && (
+                        <span className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                          <Package className="w-2.5 h-2.5" /> También es producto
                         </span>
                       )}
                     </div>
@@ -248,10 +255,15 @@ export function InsumosTable({
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-gray-400 uppercase font-bold">Precio/Und</span>
-                    <span className="text-xs font-black text-gray-900 dark:text-gray-100">
+                    <span className="block text-[10px] text-gray-400 uppercase font-bold">Compra / Venta</span>
+                    <span className="text-xs font-black text-gray-900 dark:text-gray-100 block">
                       ${Number(i.precioUnitario || i.costo || 0).toLocaleString("es-CO")}
                     </span>
+                    {precioVentaVal > 0 && (
+                      <span className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 block">
+                        Vta: ${precioVentaVal.toLocaleString("es-CO")}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -340,7 +352,7 @@ export function InsumosTable({
               <th className="px-2 py-3 w-[10%]">STOCK</th>
               <th className="px-1.5 py-3 text-center w-[5%]" title="Cantidad Mínima de Alerta">MÍN.</th>
               <th className="px-1.5 py-3 text-center w-[6%]" title="Cantidad Máxima de Capacidad">MÁX.</th>
-              <th className="px-2 py-3 w-[9%]" title="Precio de Compra o Costo Unitario">PRECIO</th>
+              <th className="px-2 py-3 w-[10%]" title="Precio de Compra y Precio de Venta">COMPRA / VENTA</th>
               <th className="px-1.5 py-3 text-center w-[8%]" title="Estado del Nivel de Stock">NIVEL</th>
               <th className="px-1.5 py-3 text-center w-[8%]">ESTADO</th>
               <th className="px-2 py-3 text-center w-[15%]">ACCIONES</th>
@@ -400,6 +412,9 @@ export function InsumosTable({
 
                 const esAdicion =
                   i.esAdicion === 1 || i.esAdicion === true || i.esAdicion === "1";
+                const esProductoDirecto =
+                  i.esProducto === 1 || i.esProducto === true || i.esProducto === "1";
+                const precioVentaVal = Number(i.precioVenta || 0);
 
                 const stockNum = Number(i.stock || 0);
                 const tieneStockActivo = controlarStock && stockNum > 0;
@@ -450,14 +465,22 @@ export function InsumosTable({
                                 </span>
                               )}
                           </div>
-                          {esAdicion && (
-                            <div className="flex items-center gap-1">
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 shrink-0">
-                                <Sparkles className="w-2.5 h-2.5 text-[#e5636b]" />
-                                <span>
-                                  Adición (+${Number(i.precioAdicion || 0).toLocaleString("es-CO")})
+                          {(esAdicion || esProductoDirecto) && (
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {esAdicion && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold bg-[#fff7f7] dark:bg-rose-950/40 text-[#bf3742] dark:text-rose-200 border border-[#fbdce0] dark:border-rose-800/60 shrink-0">
+                                  <Sparkles className="w-2.5 h-2.5 text-[#e5636b]" />
+                                  <span>
+                                    Adición (+${Number(i.precioAdicion || 0).toLocaleString("es-CO")})
+                                  </span>
                                 </span>
-                              </span>
+                              )}
+                              {esProductoDirecto && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shrink-0">
+                                  <Package className="w-2.5 h-2.5" />
+                                  <span>Producto directo</span>
+                                </span>
+                              )}
                             </div>
                           )}
                         </div>
@@ -505,7 +528,18 @@ export function InsumosTable({
                         : "—"}
                     </td>
                     <td className="px-2 py-2 text-gray-900 dark:text-gray-100 font-medium whitespace-nowrap text-xs">
-                      ${Number(i.precioUnitario || i.costo || 0).toLocaleString("es-CO")}
+                      <div className="leading-tight">
+                        <span className="block font-semibold">
+                          ${Number(i.precioUnitario || i.costo || 0).toLocaleString("es-CO")}
+                        </span>
+                        {precioVentaVal > 0 ? (
+                          <span className="block text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                            Vta: ${precioVentaVal.toLocaleString("es-CO")}
+                          </span>
+                        ) : (
+                          <span className="block text-[10px] text-gray-400">Vta: —</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-1.5 py-2 text-center whitespace-nowrap">
                       <span

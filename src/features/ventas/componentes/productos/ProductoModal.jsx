@@ -122,8 +122,11 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
   // Requerimiento 2: Diferenciar entre producto preparado vs producto base
   const [tipoElaboracion, setTipoElaboracion] = useState("preparado");
 
-  // Requerimiento 5: Sincronización en vivo del precio sugerido de Ficha Técnica
+  // Requerimiento 5: Sincronización en vivo del precio sugerido de Ficha Técnica / Insumo Producto
   const [precioSugeridoLive, setPrecioSugeridoLive] = useState(0);
+  const [insumoProductoDirectoId, setInsumoProductoDirectoId] = useState("");
+  const [precioEditadoManualmente, setPrecioEditadoManualmente] = useState(false);
+  const lastAutoPrecioRef = useRef(null);
 
   // Requerimiento 7: Modal de Confirmación antes de guardar nueva versión
   const [showConfirmVersionModal, setShowConfirmVersionModal] = useState(false);
@@ -286,6 +289,9 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     setShowConfirmVersionModal(false);
     setSelectedVersionFilter("actual");
     setPrecioSugeridoLive(0);
+    setInsumoProductoDirectoId("");
+    setPrecioEditadoManualmente(false);
+    lastAutoPrecioRef.current = null;
 
     // Cargar adiciones e insumos
     adicionesService.getAdiciones()
@@ -370,11 +376,21 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
       const hasFicha = Boolean(producto.fichaTecnica && (producto.fichaTecnica.detalles?.length > 0 || producto.fichaTecnica.insumos?.length > 0));
       setEsBebidaPreparada(isSpecialName || hasFicha);
 
-      // Requerimiento 2: Inicializar tipoElaboracion
+      // Requerimiento 2: Inicializar tipoElaboracion e insumo directo vinculado (si aplica)
       const catLower = String(producto.categoria || selectedCat?.nombre || "").toLowerCase();
       const isDrinkCategory = catLower.includes("bebida") || catLower.includes("gaseos") || catLower.includes("refresco");
-      const isExplicitBase = producto.tipoElaboracion === "base" || (isDrinkCategory && !hasFicha && !isSpecialName);
+      const firstFichaDet = (producto.fichaTecnica?.detalles || producto.fichaTecnica?.insumos || [])[0] || null;
+      const isSingleDirectInsumoFicha =
+        (producto.fichaTecnica?.detalles?.length === 1 || producto.fichaTecnica?.insumos?.length === 1) &&
+        Boolean(firstFichaDet?.insumo?.esProducto || firstFichaDet?.esProducto);
+      const isExplicitBase =
+        producto.tipoElaboracion === "base" ||
+        isSingleDirectInsumoFicha ||
+        (isDrinkCategory && !hasFicha && !isSpecialName);
       setTipoElaboracion(isExplicitBase ? "base" : "preparado");
+      if (isExplicitBase && firstFichaDet?.idInsumo) {
+        setInsumoProductoDirectoId(String(firstFichaDet.idInsumo));
+      }
 
       const pLower = String(producto.nombre || "").toLowerCase();
       const cLower = String(producto.categoria || selectedCat?.nombre || "").toLowerCase();
@@ -687,15 +703,79 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     );
   };
 
-  // Cálculo de Precio de Referencia gastronómico
-  const totalsFicha = useMemo(() => {
-    const list = fichaTecnica?.detalles || fichaTecnica?.insumos || [];
-    return calculateRecipeTotals(list, fichaTecnica?.rendimiento || 1);
-  }, [fichaTecnica]);
+  // Insumos marcados como "También es producto" (venta directa sin preparación)
+  const insumosProductoDirecto = useMemo(() => {
+    return (todosInsumosCatalogo || []).filter((ins) => {
+      if (!ins) return false;
+      const activo = ins.estado === 1 || ins.estado === "1" || ins.estado === "Activo" || ins.estado === true;
+      const marcadoProducto = ins.esProducto === 1 || ins.esProducto === true || ins.esProducto === "1";
+      return activo && marcadoProducto;
+    });
+  }, [todosInsumosCatalogo]);
 
-  const costoTotalInsumos = totalsFicha.costoPorPorcion;
-  // Requerimiento 5: Priorizar precio sugerido en vivo si fue notificado por FichaTecnicaProducto
-  const precioReferenciaSugerido = precioSugeridoLive > 0 ? precioSugeridoLive : totalsFicha.precioSugerido;
+  const insumoDirectoSeleccionado = useMemo(() => {
+    if (!insumoProductoDirectoId) return null;
+    return (
+      insumosProductoDirecto.find((i) => String(i.idInsumo || i.id) === String(insumoProductoDirectoId)) ||
+      (todosInsumosCatalogo || []).find((i) => String(i.idInsumo || i.id) === String(insumoProductoDirectoId)) ||
+      null
+    );
+  }, [insumoProductoDirectoId, insumosProductoDirecto, todosInsumosCatalogo]);
+
+  // Cálculo de Precio de Referencia gastronómico o desde precio_venta de insumos asociados / producto directo
+  const totalsFicha = useMemo(() => {
+    const rawList = fichaTecnica?.detalles || fichaTecnica?.insumos || [];
+    const enrichedList = rawList.map((d) => {
+      const id = d.idInsumo || d.id;
+      const dbMatch = (todosInsumosCatalogo || []).find((i) => String(i.idInsumo || i.id) === String(id));
+      if (!dbMatch) return d;
+      return {
+        ...d,
+        precioVenta: d.precioVenta ?? d.insumo?.precioVenta ?? dbMatch.precioVenta ?? 0,
+        insumo: { ...(d.insumo || {}), ...dbMatch }
+      };
+    });
+    return calculateRecipeTotals(enrichedList, fichaTecnica?.rendimiento || 1);
+  }, [fichaTecnica, todosInsumosCatalogo]);
+
+  const costoTotalInsumos =
+    tipoElaboracion === "base" && insumoDirectoSeleccionado
+      ? Number(insumoDirectoSeleccionado.precioUnitario || 0)
+      : totalsFicha.costoPorPorcion;
+
+  const precioVentaDirectoSugerido =
+    tipoElaboracion === "base" && Number(insumoDirectoSeleccionado?.precioVenta || 0) > 0
+      ? Number(insumoDirectoSeleccionado.precioVenta)
+      : 0;
+
+  // Priorizar precio_venta del insumo directo (en base), luego precio sugerido en vivo de ficha técnica
+  const precioReferenciaSugerido =
+    precioVentaDirectoSugerido > 0
+      ? precioVentaDirectoSugerido
+      : precioSugeridoLive > 0
+        ? precioSugeridoLive
+        : totalsFicha.precioSugerido;
+
+  const origenPrecioRecomendado =
+    precioVentaDirectoSugerido > 0
+      ? `Precio de venta del insumo "${insumoDirectoSeleccionado?.nombre}"`
+      : totalsFicha.tienePrecioVentaInsumos
+        ? "Basado en el precio de venta de los insumos asociados"
+        : "Sugerido según costo de insumos en Ficha Técnica";
+
+  // Precargar automáticamente la recomendación editable al crear producto cuando el usuario aún no digitó un precio manual
+  useEffect(() => {
+    if (isEditing || configCombo.esCombo) return;
+    if (!(precioReferenciaSugerido > 0)) return;
+    const currentNum = Number(form.precio || 0);
+    const shouldAutoFill =
+      !precioEditadoManualmente &&
+      (form.precio === "" || currentNum <= 0 || currentNum === lastAutoPrecioRef.current);
+    if (shouldAutoFill && currentNum !== precioReferenciaSugerido) {
+      lastAutoPrecioRef.current = precioReferenciaSugerido;
+      setForm((f) => ({ ...f, precio: String(precioReferenciaSugerido) }));
+    }
+  }, [precioReferenciaSugerido, isEditing, configCombo.esCombo, precioEditadoManualmente]);
 
   const sizeVariantes = useMemo(() => {
     return variantes.filter((v) => {
@@ -1515,7 +1595,8 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     notify.success("Insumo Añadido", "El insumo se agregó correctamente a la ficha técnica de la variante.");
   };
 
-  const handleMainPriceChange = (newPrice) => {
+  const handleMainPriceChange = (newPrice, { fromSuggestion = false } = {}) => {
+    setPrecioEditadoManualmente(!fromSuggestion && String(newPrice ?? "").trim() !== "");
     setForm((f) => ({ ...f, precio: newPrice }));
     setFichaTecnica((prev) =>
       prev?._isRestoredVersionCommit ? { ...prev, _isRestoredVersionCommit: false } : prev
@@ -2745,8 +2826,20 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
               tipoElaboracion: "base",
               descripcion: form.descripcion || "Producto Base Comercial / Terminado",
               rendimiento: 1,
-              insumos: [],
-              detalles: [],
+              insumos: insumoDirectoSeleccionado
+                ? [{
+                    idInsumo: Number(insumoDirectoSeleccionado.idInsumo || insumoDirectoSeleccionado.id),
+                    cantidad: 1,
+                    unidadMedida: normalizeUnidadMedida(insumoDirectoSeleccionado.unidadMedida || "und")
+                  }]
+                : [],
+              detalles: insumoDirectoSeleccionado
+                ? [{
+                    idInsumo: Number(insumoDirectoSeleccionado.idInsumo || insumoDirectoSeleccionado.id),
+                    cantidad: 1,
+                    unidadMedida: normalizeUnidadMedida(insumoDirectoSeleccionado.unidadMedida || "und")
+                  }]
+                : [],
               procedimiento: "Producto terminado para venta directa sin receta culinaria.",
               tiempoPreparacion: "0 min",
               especificaciones: form.descripcion || "Producto terminado de compra directa.",
@@ -3776,6 +3869,58 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                       </p>
                     )}
 
+                    {/* Selector de Insumo marcado como "También es producto" para Producto Base / Reventa */}
+                    {tipoElaboracion === "base" && !configCombo.esCombo && (
+                      <div className="mb-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                            Insumo de Venta Directa ("También es producto")
+                          </label>
+                          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            {insumosProductoDirecto.length} disponible(s)
+                          </span>
+                        </div>
+                        <select
+                          value={insumoProductoDirectoId}
+                          onChange={(e) => {
+                            const nextId = e.target.value;
+                            setInsumoProductoDirectoId(nextId);
+                            const chosen = insumosProductoDirecto.find((i) => String(i.idInsumo || i.id) === String(nextId));
+                            if (chosen) {
+                              if (!isEditing && !String(form.nombre || "").trim()) {
+                                setForm((f) => ({ ...f, nombre: chosen.nombre }));
+                              }
+                              const pv = Number(chosen.precioVenta || 0);
+                              if (pv > 0) {
+                                lastAutoPrecioRef.current = pv;
+                                handleMainPriceChange(String(pv), { fromSuggestion: true });
+                                notify.success(
+                                  "Precio Recomendado Cargado",
+                                  `Se cargó el precio de venta de "${chosen.nombre}" ($${pv.toLocaleString("es-CO")} COP). Puedes editarlo libremente.`
+                                );
+                              }
+                            }
+                          }}
+                          className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-medium outline-none focus:ring-2 focus:ring-emerald-400"
+                        >
+                          <option value="">-- Opcional: selecciona un insumo marcado como producto --</option>
+                          {insumosProductoDirecto.map((ins) => {
+                            const iid = ins.idInsumo || ins.id;
+                            const pc = Number(ins.precioUnitario || 0);
+                            const pv = Number(ins.precioVenta || 0);
+                            return (
+                              <option key={iid} value={String(iid)}>
+                                {ins.nombre} — Compra: ${pc.toLocaleString("es-CO")} · Venta: ${pv.toLocaleString("es-CO")} (Stock: {Number(ins.stockVigente ?? ins.stock ?? 0)} {ins.unidadMedida || "und"})
+                              </option>
+                            );
+                          })}
+                        </select>
+                        <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+                          Al vincularlo, jala automáticamente su precio de venta (editable) y descuenta su inventario al vender.
+                        </p>
+                      </div>
+                    )}
+
                     {/* REQUERIMIENTO 5: Precio de venta sugerido cargado en la sección Datos & Tipo */}
                     {!configCombo.esCombo && (precioReferenciaSugerido > 0 || costoTotalInsumos > 0) && (
                       <div className="mt-2.5 p-3 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/60 rounded-xl flex items-center justify-between gap-2 animate-in fade-in duration-150">
@@ -3785,17 +3930,18 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           </div>
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-amber-900 dark:text-amber-200 truncate">
-                              Precio Sugerido según Ficha Técnica:
+                              Recomendación de Precio ({origenPrecioRecomendado}):
                             </p>
                             <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                              Costo insumos: <span className="font-semibold font-mono">${costoTotalInsumos.toLocaleString("es-CO")} COP</span> &bull; Sugerido: <span className="font-bold font-mono text-amber-900 dark:text-amber-100">${precioReferenciaSugerido.toLocaleString("es-CO")} COP</span>
+                              Costo insumos: <span className="font-semibold font-mono">${costoTotalInsumos.toLocaleString("es-CO")} COP</span> &bull; Sugerido editable: <span className="font-bold font-mono text-amber-900 dark:text-amber-100">${precioReferenciaSugerido.toLocaleString("es-CO")} COP</span>
                             </p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => {
-                            handleMainPriceChange(String(precioReferenciaSugerido));
+                            lastAutoPrecioRef.current = precioReferenciaSugerido;
+                            handleMainPriceChange(String(precioReferenciaSugerido), { fromSuggestion: true });
                             notify.success("Precio Aplicado", `Se cargó el precio sugerido de $${precioReferenciaSugerido.toLocaleString("es-CO")} COP.`);
                           }}
                           className="shrink-0 text-xs font-bold px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition cursor-pointer shadow-xs flex items-center gap-1"
@@ -4899,12 +5045,20 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   type="button"
                   onClick={() => {
                     if (activeStep === 1) {
-                      setTouched({ nombre: true, precio: true });
+                      setTouched((prev) => ({ ...prev, nombre: true, ...(tipoElaboracion === "base" || configCombo.esCombo ? { precio: true } : {}) }));
                       const nameErr = validateField("nombre", form.nombre);
-                      const priceErr = validateField("precio", form.precio);
+                      // Para producto preparado nuevo, permitir ir al Paso 2 (Ficha Técnica) aunque el precio aún no se haya digitado,
+                      // de modo que los insumos calculen y precarguen automáticamente el precio sugerido editable.
+                      const exigirPrecioPaso1 = configCombo.esCombo || tipoElaboracion === "base" || isEditing;
+                      const priceErr = exigirPrecioPaso1 ? validateField("precio", form.precio) : "";
                       if (nameErr || priceErr) {
-                        setErrors({ nombre: nameErr, precio: priceErr });
-                        notify.warning("Datos Incompletos", "Por favor ingresa el nombre y precio del producto.");
+                        setErrors((prev) => ({ ...prev, nombre: nameErr, ...(exigirPrecioPaso1 ? { precio: priceErr } : {}) }));
+                        notify.warning(
+                          "Datos Incompletos",
+                          exigirPrecioPaso1
+                            ? "Por favor ingresa el nombre y precio del producto."
+                            : "Por favor ingresa el nombre del producto antes de continuar."
+                        );
                         return;
                       }
                       if (configCombo.esCombo) {

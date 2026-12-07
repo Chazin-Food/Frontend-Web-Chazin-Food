@@ -870,7 +870,7 @@ export function AgregarProductosPedidoModal({
               <div
                 className={
                   asPageView
-                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 pb-2"
+                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 pb-2"
                     : "grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-1"
                 }
               >
@@ -880,7 +880,8 @@ export function AgregarProductosPedidoModal({
                   const stock = expired ? 0 : Number(prod.stockDisponible ?? prod.stock ?? 0);
                   const usedQty = usedQtyByProduct.get(prodId) || 0;
                   const remaining = Math.max(0, stock - usedQty);
-                  const isDisabled = expired || Boolean(prod.agotado) || remaining <= 0;
+                  const isAgotadoProd = expired || Boolean(prod.agotado) || remaining <= 0;
+                  const isDisabled = isAgotadoProd;
                   const variantsCount = getDisplayProductVariants(prod).length;
                   const catLabel = resolveProductCategoryLabel(prod);
                   const isDrinkCard = catLabel === "Bebidas";
@@ -1352,7 +1353,8 @@ export function AgregarProductosPedidoModal({
                                   const realStock = getAdicionRealStock(ad);
                                   const usedAll = usedPortionsByAdicion.get(adId) || 0;
                                   const remainingGlobal = noCtrl ? 999 : Math.max(0, realStock - usedAll);
-                                  const isUnavailable = (expired || (!noCtrl && realStock <= 0)) && !active;
+                                  const isAdSoldOut = (expired || (!noCtrl && realStock <= 0)) && !active;
+                                  const isUnavailable = isAdSoldOut;
 
                                   return (
                                     <div

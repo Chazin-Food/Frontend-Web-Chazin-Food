@@ -851,6 +851,8 @@ export function FastFoodProductModal({
       especificaciones: liveFicha?.especificaciones || producto?.fichaTecnica?.especificaciones || "",
       precio: Number(producto?.precio || baseVar?.precio || 0),
       imagen: producto?.imagen || baseVar?.imagen || null,
+      stock: producto?.stock !== undefined && producto?.stock !== null ? Number(producto.stock) : undefined,
+      agotado: Boolean(producto?.agotado || (producto?.stock !== undefined && producto?.stock !== null && Number(producto.stock) <= 0)),
       esOriginal: true,
       esVarianteBase: true,
       insumosModificados: []
@@ -878,6 +880,8 @@ export function FastFoodProductModal({
         esOriginal: false,
         esVarianteBase: false,
         estado: 1,
+        stock: v.stock !== undefined && v.stock !== null ? Number(v.stock) : (producto?.stock !== undefined ? Number(producto.stock) : undefined),
+        agotado: Boolean(v.agotado || (v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0)),
         creadaPorEvento: isVariantFromEvent(v),
         idEvento: v.idEvento || v.eventoOrigen?.idEvento || null,
         eventoOrigen: v.eventoOrigen || null,
@@ -2119,13 +2123,15 @@ export function FastFoodProductModal({
   const editingSameProdCredit = editingCartItem?.is2x1Promo ? editingSameProdQty * 2 : editingSameProdQty;
   const stockMaxRaw = isDrink && selectedSizeObj && selectedSizeObj.stock !== undefined
     ? Number(selectedSizeObj.stock)
-    : Number(
-        (isDrink ? effectiveDrinkProduct : producto)?.stock !== undefined
-          ? (isDrink ? effectiveDrinkProduct : producto).stock
-          : (isDrink ? effectiveDrinkProduct : producto)?.stockActual !== undefined
-            ? (isDrink ? effectiveDrinkProduct : producto).stockActual
-            : 0
-      );
+    : !isDrink && selectedVariant && !selectedVariant.esVarianteBase && selectedVariant.stock !== undefined
+      ? Number(selectedVariant.stock)
+      : Number(
+          (isDrink ? effectiveDrinkProduct : producto)?.stock !== undefined
+            ? (isDrink ? effectiveDrinkProduct : producto).stock
+            : (isDrink ? effectiveDrinkProduct : producto)?.stockActual !== undefined
+              ? (isDrink ? effectiveDrinkProduct : producto).stockActual
+              : 0
+        );
   const inCartMainQty =
     mode === "pos"
       ? (hasExternalCart ? Math.max(0, getExternalProductQty(activeStockProdId, activeStockHint) - editingSameProdCredit) : 0)
@@ -2216,6 +2222,7 @@ export function FastFoodProductModal({
     stockMax <= 0 ||
     isComboDrinksExhausted ||
     Boolean(isDrink && selectedSizeObj?.agotado) ||
+    Boolean(!isDrink && selectedVariant?.agotado) ||
     Boolean(activeStateTarget?.agotado) ||
     activeStateTarget?.estado === "Inactivo" ||
     activeStateTarget?.estado === 0;
@@ -3488,15 +3495,17 @@ export function FastFoodProductModal({
                       );
 
                       return (
-                        <div
+                        <button
                           key={`${size.idProducto || "p"}-${size.id}`}
-                          onClick={() => handleSelectDrinkSize(size.id)}
-                          className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer select-none relative flex flex-col justify-between group ${
-                            isSelected
-                              ? "border-[#d2414c] bg-red-50/70 dark:bg-red-950/30 shadow-md ring-2 ring-red-400/30 scale-[1.01]"
-                              : isSizeSoldOut
-                                ? "border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/50 opacity-75"
-                                : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750"
+                          type="button"
+                          disabled={isSizeSoldOut}
+                          onClick={() => !isSizeSoldOut && handleSelectDrinkSize(size.id)}
+                          className={`text-left p-3.5 rounded-2xl border-2 transition-all select-none relative flex flex-col justify-between group ${
+                            isSizeSoldOut
+                              ? "border-gray-200 dark:border-gray-800 bg-gray-100/80 dark:bg-gray-900/50 opacity-60 cursor-not-allowed"
+                              : isSelected
+                                ? "border-[#d2414c] bg-red-50/70 dark:bg-red-950/30 shadow-md ring-2 ring-red-400/30 scale-[1.01] cursor-pointer"
+                                : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750 cursor-pointer"
                           }`}
                         >
                           {/* Top Row: Bottle Thumbnail + Tag + Radio Check */}
@@ -3556,14 +3565,20 @@ export function FastFoodProductModal({
 
                           {/* Bottom: Price */}
                           <div className="mt-2.5 pt-2 border-t border-gray-150 dark:border-gray-700/60 flex items-center justify-between">
-                            <span className={`text-[11px] font-bold ${isSizeSoldOut ? "text-rose-500" : "text-gray-400 dark:text-gray-500"}`}>
-                              {isSizeSoldOut ? "Agotado" : "Precio"}
-                            </span>
+                            {isSizeSoldOut ? (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                Agotado
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-bold text-gray-400 dark:text-gray-500">
+                                Precio
+                              </span>
+                            )}
                             <span className="text-sm font-black text-gray-900 dark:text-gray-100 tabular-nums">
                               ${displayPrice.toLocaleString("es-CO")}
                             </span>
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -3632,14 +3647,22 @@ export function FastFoodProductModal({
                             ? `Sabor clásico tradicional${sizeSummaryText ? ` • ${sizeSummaryText}` : ""}`
                             : `${varProf.isDiet ? "Cero azúcar, sin calorías" : "Sabor refrescante"}${sizeSummaryText ? ` • ${sizeSummaryText}` : ""}`;
 
+                        const isFlavorSoldOut = varSizes.length > 0
+                          ? varSizes.every((s) => Boolean(s.agotado || Number(s.stock ?? 0) <= 0))
+                          : Boolean(variant.agotado || (variant.stock !== undefined && Number(variant.stock) <= 0));
+
                         return (
-                          <div
+                          <button
                             key={variant.idVariante || variant.id || variant.nombre}
-                            onClick={() => handleSelectDrinkFormula(variant)}
-                            className={`p-3 rounded-2xl border text-xs flex items-center justify-between gap-3 transition-all cursor-pointer select-none active:scale-[0.99] ${
-                              isSelected
-                                ? "border-[#d2414c] bg-red-50/70 dark:bg-red-950/30 shadow-xs ring-2 ring-red-400/40"
-                                : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-750"
+                            type="button"
+                            disabled={isFlavorSoldOut}
+                            onClick={() => !isFlavorSoldOut && handleSelectDrinkFormula(variant)}
+                            className={`w-full text-left p-3 rounded-2xl border text-xs flex items-center justify-between gap-3 transition-all select-none ${
+                              isFlavorSoldOut
+                                ? "border-gray-200 dark:border-gray-800 bg-gray-100/80 dark:bg-gray-900/50 opacity-60 cursor-not-allowed"
+                                : isSelected
+                                  ? "border-[#d2414c] bg-red-50/70 dark:bg-red-950/30 shadow-xs ring-2 ring-red-400/40 cursor-pointer active:scale-[0.99]"
+                                  : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-750 cursor-pointer active:scale-[0.99]"
                             }`}
                           >
                             <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -3661,35 +3684,41 @@ export function FastFoodProductModal({
                                 />
                               </div>
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
                                   <p className="text-gray-900 dark:text-gray-100 font-black text-xs sm:text-sm truncate">
                                     {variant.nombre}
                                   </p>
-                                  <span className={`text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0 ${
-                                    isSingleExclusiveSize
-                                      ? "bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800"
-                                      : meta.badgeColor
-                                  }`}>
-                                    {isSingleExclusiveSize
-                                      ? `Solo ${varExclusiveNotice.sizeShortLabel}`
-                                      : (variant.esOriginal ? "Original" : (meta.badge || "Especial"))}
-                                  </span>
+                                  {isFlavorSoldOut ? (
+                                    <span className="text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
+                                      Agotado
+                                    </span>
+                                  ) : (
+                                    <span className={`text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0 ${
+                                      isSingleExclusiveSize
+                                        ? "bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800"
+                                        : meta.badgeColor
+                                    }`}>
+                                      {isSingleExclusiveSize
+                                        ? `Solo ${varExclusiveNotice.sizeShortLabel}`
+                                        : (variant.esOriginal ? "Original" : (meta.badge || "Especial"))}
+                                    </span>
+                                  )}
                                 </div>
                                 <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
-                                  {subtitle}
+                                  {isFlavorSoldOut ? "Sin disponibilidad en este momento" : subtitle}
                                 </p>
                               </div>
                             </div>
                             <div
                               className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
-                                isSelected
+                                isSelected && !isFlavorSoldOut
                                   ? "border-[#d2414c] bg-[#d2414c] text-white"
                                   : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
                               }`}
                             >
-                              {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                              {isSelected && !isFlavorSoldOut && <Check className="w-3 h-3 stroke-[3]" />}
                             </div>
-                          </div>
+                          </button>
                         );
                       })}
                     </div>
@@ -5568,11 +5597,12 @@ export function FastFoodProductModal({
 
             <button
               type="button"
+              disabled={isSoldOut}
               onClick={handleConfirm}
-              className={`flex-1 py-3.5 px-4 rounded-xl text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] ${
+              className={`flex-1 py-3.5 px-4 rounded-xl text-white font-extrabold text-sm transition-all flex items-center justify-center gap-2 ${
                 isSoldOut
-                  ? "bg-slate-400 dark:bg-gray-700"
-                  : "bg-[#d2414c] hover:bg-[#bf3742] shadow-md shadow-[#d2414c]/25"
+                  ? "bg-slate-400 dark:bg-gray-700 cursor-not-allowed opacity-75"
+                  : "bg-[#d2414c] hover:bg-[#bf3742] shadow-md shadow-[#d2414c]/25 cursor-pointer active:scale-[0.98]"
               }`}
             >
               <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />

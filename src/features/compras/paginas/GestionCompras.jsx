@@ -102,12 +102,23 @@ export function GestionCompras() {
       const estDinero = String(dcObj?.estadoDinero || "").toUpperCase();
       const montoReemb = parseFloat(dcObj?.montoReembolsado || 0) || 0;
 
-      if (e !== "CANCELADA" && e !== "ANULADA") {
-        if (e === "DEVUELTA_PARCIAL" && estDinero !== "NO_APLICA") {
-          montoTotal += Math.max(0, (parseFloat(c.total) || 0) - montoReemb);
-        } else {
-          montoTotal += parseFloat(c.total) || 0;
+      const totalCompraVal = parseFloat(c.total) || 0;
+      if (e === "CANCELADA" || e === "ANULADA") {
+        if (dcObj) {
+          if (estDinero === "NO_APLICA") {
+            montoTotal += totalCompraVal;
+          } else if (montoReemb > 0) {
+            montoTotal += Math.max(0, totalCompraVal - montoReemb);
+          }
         }
+      } else if (e === "DEVUELTA_PARCIAL" || e === "EN_ESPERA") {
+        if (dcObj && estDinero !== "NO_APLICA" && montoReemb > 0) {
+          montoTotal += Math.max(0, totalCompraVal - montoReemb);
+        } else {
+          montoTotal += totalCompraVal;
+        }
+      } else {
+        montoTotal += totalCompraVal;
       }
       if (e === "CANCELADA" || e === "ANULADA" || e === "DEVUELTA_PARCIAL" || e === "EN_ESPERA") {
         if (estDinero === "REEMBOLSADO" || estDinero === "ENTREGA_INMEDIATA" || (!estDinero && montoReemb > 0)) {
@@ -191,7 +202,6 @@ export function GestionCompras() {
           );
         }
         setCancelarCompraModal(null);
-        await refetch();
         return true;
       }
       return false;

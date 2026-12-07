@@ -528,6 +528,25 @@ export function GestionVentas() {
     filteredRecords: filteredVentas.length
   };
 
+  // Vista completa para Agregar Productos a una Venta (Pre-Cocina)
+  if (ventaParaAgregarProductos) {
+    return (
+      <Suspense fallback={<ChazinLoader text="CARGANDO CATÁLOGO DE PRODUCTOS" size="md" />}>
+        <AgregarProductosPedidoModal
+          asPageView
+          backLabel="Volver a Gestión de Ventas"
+          isOpen={!!ventaParaAgregarProductos}
+          onClose={() => setVentaParaAgregarProductos(null)}
+          venta={ventaParaAgregarProductos}
+          onProductosAgregados={(updated) => {
+            if (updated) replaceVentaInState(updated);
+            refetch();
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   // Vista completa (2.8) para Detalle de Venta
   if (selectedVentaDetail) {
     return (
@@ -878,20 +897,6 @@ export function GestionVentas() {
           </div>
         )}
       </div>
-
-      {!!ventaParaAgregarProductos && (
-        <Suspense fallback={null}>
-          <AgregarProductosPedidoModal
-            isOpen={!!ventaParaAgregarProductos}
-            onClose={() => setVentaParaAgregarProductos(null)}
-            venta={ventaParaAgregarProductos}
-            onProductosAgregados={(updated) => {
-              if (updated) replaceVentaInState(updated);
-              refetch();
-            }}
-          />
-        </Suspense>
-      )}
     </div>
   );
 }

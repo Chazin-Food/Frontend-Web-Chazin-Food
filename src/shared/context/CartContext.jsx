@@ -884,7 +884,7 @@ export function CartProvider({ children }) {
         nextPrecioOriginal = undefined;
       }
 
-      // Sincronizar adiciones vivas (nombre y precio actual)
+      // Sincronizar adiciones vivas (nombre, precio actual y stock vigente/no agotado)
       let nextAdiciones = item.adiciones || [];
       if (Array.isArray(item.adiciones) && item.adiciones.length > 0 && adicMap.size > 0) {
         nextAdiciones = item.adiciones
@@ -893,10 +893,19 @@ export function CartProvider({ children }) {
             const liveAd = adicMap.get(aid);
             if (!liveAd) return null;
             if (liveAd.estado === 0 || liveAd.estado === "Inactivo" || liveAd.estado === false) return null;
+            if (liveAd.agotado === true) return null;
+            if (liveAd.controlarStock !== false && liveAd.stock !== undefined && Number(liveAd.stock) <= 0) return null;
+            const maxAdQty =
+              liveAd.controlarStock !== false && liveAd.stock !== undefined && Number(liveAd.stock) > 0
+                ? Math.max(1, Math.floor(Number(liveAd.stock)))
+                : Number(ad.cantidad || 1);
             return {
               ...ad,
+              cantidad: Math.min(Number(ad.cantidad || 1), maxAdQty),
               nombre: liveAd.nombre || ad.nombre,
               precio: Number(liveAd.precio !== undefined ? liveAd.precio : ad.precio) || 0,
+              stock: liveAd.stock !== undefined ? Number(liveAd.stock) : ad.stock,
+              agotado: false,
               unidadMedida: liveAd.unidadMedida || ad.unidadMedida,
               porcionMinimaCantidad: liveAd.porcionMinimaCantidad ?? ad.porcionMinimaCantidad,
               porcionMinimaUnidad: liveAd.porcionMinimaUnidad || ad.porcionMinimaUnidad

@@ -1115,7 +1115,9 @@ export function FichaTecnicaProducto({
                       ${recipeTotals.precioSugerido.toLocaleString("es-CO")} COP
                     </p>
                     <span className="text-[10px] text-amber-700/80 dark:text-amber-400/80 font-medium">
-                      Margen Food Cost (~33%)
+                      {recipeTotals.tienePrecioVentaInsumos
+                        ? `Basado en precio de venta de ${recipeTotals.insumosConPrecioVentaCount} insumo(s)`
+                        : "Margen Food Cost (~40%)"}
                     </span>
                   </div>
                 </div>
@@ -1182,8 +1184,15 @@ export function FichaTecnicaProducto({
                               </p>
                             </div>
                           </div>
-                          <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-300 shrink-0">
-                            ${Number(ins.precioUnitario || 0).toLocaleString("es-CO")}/{ins.unidadMedida || "und"}
+                          <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-300 shrink-0 text-right">
+                            <span className="block">
+                              ${Number(ins.precioUnitario || 0).toLocaleString("es-CO")}/{ins.unidadMedida || "und"}
+                            </span>
+                            {Number(ins.precioVenta || 0) > 0 && (
+                              <span className="block text-[10px] text-emerald-600 dark:text-emerald-400">
+                                Vta: ${Number(ins.precioVenta).toLocaleString("es-CO")}
+                              </span>
+                            )}
                           </span>
                         </button>
                       );

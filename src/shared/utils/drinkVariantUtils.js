@@ -915,8 +915,8 @@ export function buildDrinkSizeOptions({
           esVarianteBase: false,
           varianteNombre: spec.title,
           price: fPrice,
-          stock: baseStock > 0 ? baseStock : 99,
-          agotado: false,
+          stock: baseStock,
+          agotado: Boolean(activeProduct.agotado || baseStock <= 0),
           imagen: getDrinkBottleImageForProfile(sizeId, profile, baseImg),
           baseTitle: profile.baseTitle,
           formattedName: `${profile.baseTitle} (${spec.label})`
@@ -936,7 +936,7 @@ export function buildDrinkSizeOptions({
       Number(
         selectedFlavorVariant?.stock !== undefined && selectedFlavorVariant?.stock !== null
           ? selectedFlavorVariant.stock
-          : baseProduct?.stock ?? 99
+          : baseProduct?.stock ?? 0
       )
     );
     const basePrice = Math.round(

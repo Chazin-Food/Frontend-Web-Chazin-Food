@@ -23,7 +23,9 @@ import {
   AlertTriangle,
   Printer,
   Plus,
-  Search
+  Search,
+  RotateCcw,
+  ArrowLeftRight
 } from "lucide-react";
 import { FidelidadBadge } from "@/shared/components/ui/FidelidadBadge";
 import { FoodIcon } from "@/shared/components/ui/FoodIcon";
@@ -482,11 +484,11 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
       ? "bg-blue-500"
       : "bg-emerald-500";
 
-  if (agregarProductosOpen && asPageView) {
+  if (asPageView && agregarProductosOpen) {
     return (
       <Suspense fallback={null}>
         <AgregarProductosPedidoModal
-          isOpen={true}
+          isOpen={agregarProductosOpen}
           asPageView={true}
           backLabel={`Volver al detalle de ${codigo}`}
           onClose={() => setAgregarProductosOpen(false)}
@@ -510,7 +512,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
       cardClassName="relative bg-white dark:bg-gray-900 rounded-[28px] max-w-5xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92dvh] border border-gray-100 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-200"
       afterCard={
-        agregarProductosOpen ? (
+        !asPageView && agregarProductosOpen ? (
           <Suspense fallback={null}>
             <AgregarProductosPedidoModal
               isOpen={agregarProductosOpen}
@@ -638,6 +640,135 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
           asPageView ? "" : "overflow-y-auto custom-modal-scrollbar"
         }`}
       >
+        {/* Banner de Trazabilidad cuando es Orden de Reposición / Cambio por Devolución */}
+        {esDevolucion && (
+          <div className="mb-4 p-4 rounded-2xl bg-sky-50/90 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/70 space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-sky-950 dark:text-sky-100">
+                <ArrowLeftRight className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                <span>
+                  Orden de Cambio / Reposición originada por Devolución{" "}
+                  {venta.codigoDevolucionAsociada || obsMeta.codigoDevolucionAsociada || ""}
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-900 dark:text-sky-100 border border-sky-300 dark:border-sky-700">
+                Venta original {venta.codigoVentaOriginal || obsMeta.codigoVentaOriginal || ""} intacta
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {Array.isArray(venta.productosDevueltosResumen || obsMeta.productosDevueltosResumen) &&
+                (venta.productosDevueltosResumen || obsMeta.productosDevueltosResumen).length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-white/85 dark:bg-gray-900/70 border border-sky-100 dark:border-sky-900/40">
+                    <span className="text-[10px] font-bold uppercase text-gray-500 block mb-1">
+                      Producto(s) Devuelto(s)
+                    </span>
+                    <ul className="space-y-0.5 text-gray-800 dark:text-gray-200">
+                      {(venta.productosDevueltosResumen || obsMeta.productosDevueltosResumen).map((d, idx) => (
+                        <li key={idx}>
+                          • <strong>{d.cantidad}x</strong> {d.nombre}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              {Array.isArray(venta.productosReemplazoResumen || obsMeta.productosReemplazoResumen) &&
+                (venta.productosReemplazoResumen || obsMeta.productosReemplazoResumen).length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-white/85 dark:bg-gray-900/70 border border-sky-100 dark:border-sky-900/40">
+                    <span className="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300 block mb-1">
+                      Producto(s) de Reemplazo Entregado(s)
+                    </span>
+                    <ul className="space-y-1 text-gray-800 dark:text-gray-200">
+                      {(venta.productosReemplazoResumen || obsMeta.productosReemplazoResumen).map((r, idx) => (
+                        <li key={idx}>
+                          • <strong>{r.cantidad}x</strong> {r.nombre}
+                          {Array.isArray(r.adiciones) && r.adiciones.length > 0 && (
+                            <span className="text-emerald-700 dark:text-emerald-300">
+                              {" "}(+ {r.adiciones.map((a) => a.nombre).join(", ")})
+                            </span>
+                          )}
+                          {Array.isArray(r.ingredientesRemovidos) && r.ingredientesRemovidos.length > 0 && (
+                            <span className="text-rose-600 dark:text-rose-400">
+                              {" "}(Sin {r.ingredientesRemovidos.join(", ")})
+                            </span>
+                          )}
+                          {r.notas && <span className="text-sky-700 dark:text-sky-300"> · {r.notas}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+            </div>
+            {(venta.ajusteValorDevolucion || obsMeta.ajusteValorDevolucion)?.resumen && (
+              <p className="text-[11px] font-semibold text-sky-900 dark:text-sky-200 bg-white/70 dark:bg-gray-900/60 px-3 py-1.5 rounded-xl border border-sky-100 dark:border-sky-900/40">
+                Ajuste de valor: {(venta.ajusteValorDevolucion || obsMeta.ajusteValorDevolucion).resumen}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Banner de Trazabilidad en Venta Original cuando tiene devoluciones/cambios vinculados (sin alterar el registro original) */}
+        {!esDevolucion && Array.isArray(venta.devolucionesAsociadas) && venta.devolucionesAsociadas.length > 0 && (
+          <div className="mb-4 p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-100">
+                <RotateCcw className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>
+                  Devoluciones / Cambios Vinculados ({venta.devolucionesAsociadas.length})
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-100 border border-amber-300 dark:border-amber-700">
+                Registro de venta original preservado sin alteraciones
+              </span>
+            </div>
+            <div className="space-y-2">
+              {venta.devolucionesAsociadas.map((dev) => (
+                <div
+                  key={dev.idDevolucion || dev.codigoDevolucion}
+                  className="p-2.5 rounded-xl bg-white/90 dark:bg-gray-900/70 border border-amber-200/70 dark:border-amber-900/50 space-y-1"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-gray-900 dark:text-white">
+                      {dev.codigoDevolucion} · {dev.tipoResolucion}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200">
+                        {dev.estado}
+                      </span>
+                      {dev.codigoVentaReemplazo && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-200">
+                          Orden cambio: {dev.codigoVentaReemplazo}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {Array.isArray(dev.productosDevueltos) && dev.productosDevueltos.length > 0 && (
+                    <div className="text-[11px] text-gray-700 dark:text-gray-300">
+                      <strong>Devuelto:</strong>{" "}
+                      {dev.productosDevueltos.map((p) => `${p.cantidad}x ${p.nombre || p.productoPedido}`).join(", ")}
+                    </div>
+                  )}
+                  {Array.isArray(dev.productosReemplazo) && dev.productosReemplazo.length > 0 && (
+                    <div className="text-[11px] text-sky-800 dark:text-sky-300">
+                      <strong>Reemplazo:</strong>{" "}
+                      {dev.productosReemplazo.map((r) => `${r.cantidad}x ${r.nombre}`).join(", ")}
+                    </div>
+                  )}
+                  {dev.ajusteValor?.resumen && (
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
+                      {dev.ajusteValor.resumen}
+                    </div>
+                  )}
+                  {Number(dev.valorDevuelto || 0) > 0 && (
+                    <div className="text-[11px] text-gray-600 dark:text-gray-300">
+                      <strong>Monto reembolso:</strong> ${Number(dev.valorDevuelto).toLocaleString("es-CO")} COP
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* COLUMNA IZQUIERDA (5 cols): Resumen Financiero + Ficha Operativa + Tiempo + Checklist */}
           <div className="lg:col-span-5 space-y-4">

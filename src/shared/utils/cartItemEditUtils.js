@@ -515,6 +515,8 @@ export function getCartDishVariantOptions(prod, currentItem = null) {
       fichaTecnica: null,
       insumosModificados: [],
       precio: basePrice,
+      stock: prod.stock !== undefined && prod.stock !== null ? Number(prod.stock) : undefined,
+      agotado: Boolean(prod.agotado || (prod.stock !== undefined && prod.stock !== null && Number(prod.stock) <= 0)),
       imagen: prod.imagen || ""
     },
     ...validDisplayVars.map((v) => ({
@@ -528,6 +530,8 @@ export function getCartDishVariantOptions(prod, currentItem = null) {
       fichaTecnica: v.fichaTecnica || null,
       insumosModificados: Array.isArray(v.insumosModificados) ? v.insumosModificados : [],
       precio: resolveCatalogDishPrice(prod, v),
+      stock: v.stock !== undefined && v.stock !== null ? Number(v.stock) : (prod.stock !== undefined ? Number(prod.stock) : undefined),
+      agotado: Boolean(v.agotado || v.estado === 0 || (v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0)),
       imagen: (typeof v.imagen === "string" && v.imagen.trim()) || prod.imagen || ""
     }))
   ];

@@ -508,6 +508,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
           unidadMedida: formData.unidadMedida || "Kg",
           tamanioPaquete: formData.tamanioPaquete || null,
           precioUnitario: parseFloat(formData.precioUnitario) || 0,
+          precioVenta: parseFloat(formData.precioVenta) || 0,
+          esProducto: formData.esProducto ? 1 : 0,
           idProveedor: formData.idProveedor ? parseInt(formData.idProveedor, 10) : (idProveedor ? parseInt(idProveedor, 10) : null),
           stock: 0,
           stockMinimo: parseFloat(formData.stockMinimo) || 0,
@@ -538,6 +540,8 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
         nombre: nuevoItem.nombre || payload.nombre,
         unidadMedida: nuevoItem.unidadMedida || payload.unidadMedida,
         precioUnitario: nuevoItem.precioUnitario !== undefined ? nuevoItem.precioUnitario : (payload.precioUnitario || 0),
+        precioVenta: nuevoItem.precioVenta !== undefined ? nuevoItem.precioVenta : (payload.precioVenta || 0),
+        esProducto: nuevoItem.esProducto !== undefined ? nuevoItem.esProducto : (payload.esProducto || 0),
         stock: nuevoItem.stock !== undefined ? nuevoItem.stock : 0,
         stockMinimo: nuevoItem.stockMinimo !== undefined ? nuevoItem.stockMinimo : (payload.stockMinimo ?? 0),
         stockMaximo: nuevoItem.stockMaximo !== undefined ? nuevoItem.stockMaximo : (payload.stockMaximo ?? (isPrep ? 0 : 100)),
@@ -1216,6 +1220,11 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                                   <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700 text-[11px] font-semibold text-gray-600 dark:text-gray-300 shrink-0">
                                     {unidad}
                                   </span>
+                                  {(ins.esProducto === 1 || ins.esProducto === true || ins.esProducto === "1") && (
+                                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold shrink-0">
+                                      Producto directo
+                                    </span>
+                                  )}
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1245,9 +1254,13 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                               <div className="flex items-center gap-3 shrink-0">
                                 <div className="text-right">
                                   <span className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-gray-100 block tabular-nums">
-                                    ${Number(ins.precioUnitario || 0).toLocaleString("es-CO")}
+                                    Compra: ${Number(ins.precioUnitario || 0).toLocaleString("es-CO")}
                                   </span>
-                                  <span className="text-[11px] text-gray-400">por {unidad}</span>
+                                  <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 block tabular-nums">
+                                    {Number(ins.precioVenta || 0) > 0
+                                      ? `Venta: $${Number(ins.precioVenta).toLocaleString("es-CO")} / ${unidad}`
+                                      : `Venta: — / ${unidad}`}
+                                  </span>
                                 </div>
 
                                 {enOrden ? (
@@ -1374,9 +1387,16 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
-                              <DollarSign className="inline w-4 h-4 -mt-0.5" /> Precio Unitario <span className="text-red-500">*</span>
-                            </label>
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                <DollarSign className="inline w-4 h-4 -mt-0.5" /> Precio de Compra <span className="text-red-500">*</span>
+                              </label>
+                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                                Venta: {Number(configurando.insumo?.precioVenta || 0) > 0
+                                  ? `$${Number(configurando.insumo.precioVenta).toLocaleString("es-CO")}`
+                                  : "Sin definir"}
+                              </span>
+                            </div>
                             <NumberInput
                               min="0"
                               step="1000"
@@ -1573,12 +1593,20 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                           <div className="bg-gray-50 dark:bg-gray-900/60 rounded-xl px-3 py-2 border border-gray-100 dark:border-gray-800 space-y-1 text-xs">
                             <div className="flex items-center justify-between text-gray-600 dark:text-gray-400">
                               <span className="font-semibold text-gray-800 dark:text-gray-200">
-                                {it.cantidad} {it.insumo?.unidadMedida || "und"} × ${precioNum.toLocaleString("es-CO")}
+                                {it.cantidad} {it.insumo?.unidadMedida || "und"} × Compra ${precioNum.toLocaleString("es-CO")}
                               </span>
                               <span className="font-semibold text-gray-700 dark:text-gray-300 tabular-nums">
                                 ${subtotalNum.toLocaleString("es-CO")}
                               </span>
                             </div>
+                            {Number(it.insumo?.precioVenta || 0) > 0 && (
+                              <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 font-medium">
+                                <span>Precio de venta insumo:</span>
+                                <span className="font-bold tabular-nums">
+                                  ${Number(it.insumo.precioVenta).toLocaleString("es-CO")} / {it.insumo?.unidadMedida || "und"}
+                                </span>
+                              </div>
+                            )}
 
                             {it.incluyeIva && (
                               <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 font-medium">

@@ -329,6 +329,11 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${stockBadgeClass}`}>
                   {stockLabel}
                 </span>
+                {(insumo.esProducto === 1 || insumo.esProducto === true || insumo.esProducto === "1") && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold border bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">
+                    También es producto
+                  </span>
+                )}
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 ID #{insumo.id || insumo.idInsumo || "N/A"} · Unidad: <strong className="text-gray-700 dark:text-gray-300">{insumo.unidadMedida || "und"}</strong>
@@ -394,7 +399,7 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
           {activeTab === "general" && (
             <div className="space-y-4">
               {/* Grid de KPIs principales */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
                     Stock Actual
@@ -415,10 +420,21 @@ export function VerInsumoModal({ isOpen, onClose, insumo, onEdit, initialTab = "
 
                 <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
-                    {esPreparado ? "Costo Producción" : "Precio Insumo"}
+                    {esPreparado ? "Costo Producción" : "Precio Compra"}
                   </span>
-                  <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                  <p className="text-lg font-bold text-gray-900 dark:text-gray-100">
                     ${Number(insumo.precioUnitario || insumo.costo || insumo.precio || 0).toLocaleString("es-CO")}
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50">
+                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block mb-1">
+                    Precio Venta
+                  </span>
+                  <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
+                    {Number(insumo.precioVenta || 0) > 0
+                      ? `$${Number(insumo.precioVenta).toLocaleString("es-CO")}`
+                      : "Sin definir"}
                   </p>
                 </div>
 

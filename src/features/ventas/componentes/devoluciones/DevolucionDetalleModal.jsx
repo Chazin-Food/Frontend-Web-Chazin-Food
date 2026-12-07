@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { X, Calendar, Clock, AlertTriangle, CheckCircle, PackageX, User, Phone, Mail, FileText, Check, Ban, CheckCheck, AlertCircle, Landmark, Smartphone, MapPin, ShoppingBag, ShieldCheck } from "lucide-react";
+import { X, Calendar, Clock, AlertTriangle, CheckCircle, PackageX, User, Phone, Mail, FileText, Check, Ban, CheckCheck, AlertCircle, Landmark, Smartphone, MapPin, ShoppingBag, ShieldCheck, ArrowLeftRight } from "lucide-react";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
 
@@ -59,6 +59,8 @@ export function DevolucionDetalleModal({
 
   const estado = String(devolucion.estado || "PENDIENTE").toUpperCase();
   const prods = Array.isArray(devolucion.productosDevueltos) ? devolucion.productosDevueltos : [];
+  const prodsReemplazo = Array.isArray(devolucion.productosReemplazo) ? devolucion.productosReemplazo : [];
+  const ajusteValor = devolucion.ajusteValor || null;
   const resLower = String(devolucion.tipoResolucion || "").toLowerCase();
   const esReembolsoDinero = resLower.includes("dinero");
   const esCambioProducto = resLower.includes("cambio");
@@ -361,6 +363,78 @@ export function DevolucionDetalleModal({
                 </div>
               )}
 
+              {prodsReemplazo.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-sky-200/70 dark:border-sky-800/50">
+                  <span className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+                    <ArrowLeftRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                    Producto(s) de Reemplazo Seleccionado(s) ({prodsReemplazo.length})
+                  </span>
+                  <div className="divide-y divide-sky-100 dark:divide-sky-900/40 rounded-xl bg-white/90 dark:bg-gray-900/70 border border-sky-100 dark:border-sky-900/50 overflow-hidden">
+                    {prodsReemplazo.map((rep, rIdx) => (
+                      <div key={rIdx} className="p-2.5 flex items-start justify-between gap-2 text-xs">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="font-bold text-gray-900 dark:text-white">
+                            {rep.cantidad}x {rep.nombre}
+                          </div>
+                          {Array.isArray(rep.adiciones) && rep.adiciones.length > 0 && (
+                            <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
+                              + Adiciones:{" "}
+                              {rep.adiciones
+                                .map((a) => `${a.cantidad > 1 ? `${a.cantidad}x ` : ""}${a.nombre}`)
+                                .join(", ")}
+                            </div>
+                          )}
+                          {Array.isArray(rep.ingredientesRemovidos) && rep.ingredientesRemovidos.length > 0 && (
+                            <div className="text-[11px] text-rose-600 dark:text-rose-400">
+                              Sin: {rep.ingredientesRemovidos.join(", ")}
+                            </div>
+                          )}
+                          {rep.notas && (
+                            <div className="text-[11px] text-sky-700 dark:text-sky-300">
+                              Nota: {rep.notas}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="font-bold text-gray-900 dark:text-white block">
+                            {formatCurrency(rep.subtotal || Number(rep.precioUnitario || 0) * Number(rep.cantidad || 1))}
+                          </span>
+                          <span className="text-[10.5px] text-gray-500">
+                            {formatCurrency(rep.precioUnitario)} c/u
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {ajusteValor && (
+                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-gray-900/70 border border-sky-200/80 dark:border-sky-800/50 text-xs space-y-1">
+                  <div className="flex items-center justify-between text-gray-600 dark:text-gray-300">
+                    <span>Valor pagado devuelto:</span>
+                    <strong>{formatCurrency(ajusteValor.valorProductosDevueltos)}</strong>
+                  </div>
+                  <div className="flex items-center justify-between text-gray-600 dark:text-gray-300">
+                    <span>Valor producto(s) de reemplazo:</span>
+                    <strong>{formatCurrency(ajusteValor.valorProductosReemplazo)}</strong>
+                  </div>
+                  <div className="flex items-center justify-between pt-1 border-t border-sky-100 dark:border-sky-900/40 font-bold text-sky-950 dark:text-sky-100">
+                    <span>Ajuste de valor:</span>
+                    <span>
+                      {ajusteValor.tipo === "SALDO_A_FAVOR_CLIENTE"
+                        ? `Saldo a favor cliente: ${formatCurrency(ajusteValor.diferencia)}`
+                        : ajusteValor.tipo === "EXCEDENTE_CLIENTE"
+                          ? `Excedente: +${formatCurrency(Math.abs(ajusteValor.diferencia))}`
+                          : "Cambio equivalente ($0)"}
+                    </span>
+                  </div>
+                  {ajusteValor.resumen && (
+                    <p className="text-[11px] text-sky-700 dark:text-sky-300">{ajusteValor.resumen}</p>
+                  )}
+                </div>
+              )}
+
               {canManage && estado === "PENDIENTE" && !devolucion.codigoVentaReemplazo && (
                 <div>
                   <label className="block text-xs font-bold text-sky-900 dark:text-sky-200 mb-1">
@@ -587,6 +661,11 @@ export function DevolucionDetalleModal({
                           <span className="font-bold text-gray-900 dark:text-white block">
                             Pidió: {p.productoPedido || p.nombre || p.nombreProducto || "Producto"}
                           </span>
+                          {Array.isArray(p.adiciones) && p.adiciones.length > 0 && (
+                            <span className="text-xs text-emerald-700 dark:text-emerald-300 block mt-0.5">
+                              + Adiciones: {p.adiciones.map((a) => `${a.cantidad > 1 ? `${a.cantidad}x ` : ""}${a.nombre}`).join(", ")}
+                            </span>
+                          )}
                           {p.productoEntregado && (
                             <span className="text-xs text-amber-700 dark:text-amber-300 font-medium block mt-0.5">
                               Se le entregó: {p.productoEntregado}

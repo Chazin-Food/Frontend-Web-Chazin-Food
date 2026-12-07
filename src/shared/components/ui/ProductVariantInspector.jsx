@@ -145,15 +145,24 @@ export default function ProductVariantInspector({
       <div className={wideLayout ? "grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-2" : "grid grid-cols-1 sm:grid-cols-2 gap-2.5"}>
         {includeBaseOption && (() => {
           const isSelected = selectedKey === "BASE" || !selectedVariantObj;
+          const isBaseSoldOut = Boolean(
+            producto?.agotado ||
+            producto?.estado === 0 ||
+            producto?.estado === "Inactivo" ||
+            (producto?.stock !== undefined && producto?.stock !== null && Number(producto.stock) <= 0)
+          );
           const parentImg = producto?.imagen || producto?.imagenUrl || producto?.urlImagen || "";
           return (
             <button
               type="button"
-              onClick={() => onSelect?.("BASE", null)}
-              className={`text-left ${wideLayout ? "p-2.5 rounded-xl" : "p-3 rounded-2xl"} border-2 transition-all flex flex-col justify-between gap-1 cursor-pointer ${
-                isSelected
-                  ? "border-[#d2414c] bg-white dark:bg-gray-900 shadow-xs ring-1 ring-[#d2414c]/15"
-                  : "border-slate-200/80 dark:border-gray-700/80 bg-white/90 dark:bg-gray-900/60 hover:border-slate-300 dark:hover:border-gray-600"
+              disabled={isBaseSoldOut}
+              onClick={() => !isBaseSoldOut && onSelect?.("BASE", null)}
+              className={`text-left ${wideLayout ? "p-2.5 rounded-xl" : "p-3 rounded-2xl"} border-2 transition-all flex flex-col justify-between gap-1 ${
+                isBaseSoldOut
+                  ? "border-slate-200 dark:border-gray-800 bg-slate-100/80 dark:bg-gray-900/40 opacity-60 cursor-not-allowed"
+                  : isSelected
+                    ? "border-[#d2414c] bg-white dark:bg-gray-900 shadow-xs ring-1 ring-[#d2414c]/15 cursor-pointer"
+                    : "border-slate-200/80 dark:border-gray-700/80 bg-white/90 dark:bg-gray-900/60 hover:border-slate-300 dark:hover:border-gray-600 cursor-pointer"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -165,14 +174,18 @@ export default function ProductVariantInspector({
                     compact={wideLayout}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 flex-wrap">
                       <span className="text-xs font-extrabold text-slate-900 dark:text-gray-100 truncate" title={baseOptionLabel}>
                         {baseOptionLabel}
                       </span>
-                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#d2414c] dark:text-red-400 shrink-0" />}
+                      {isBaseSoldOut ? (
+                        <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black uppercase bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
+                          Agotado
+                        </span>
+                      ) : isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#d2414c] dark:text-red-400 shrink-0" />}
                     </div>
                     <p className="text-[10.5px] text-slate-500 dark:text-gray-400 line-clamp-1">
-                      Receta original de la casa
+                      {isBaseSoldOut ? "Sin stock disponible por insumos agotados o vencidos" : "Receta original de la casa"}
                     </p>
                   </div>
                 </div>
@@ -193,6 +206,12 @@ export default function ProductVariantInspector({
 
         {variants.map((v) => {
           const isSelected = selectedVariantObj && String(selectedVariantObj.idVariante) === String(v.idVariante);
+          const isVarSoldOut = Boolean(
+            v.agotado ||
+            v.estado === 0 ||
+            v.activo === false ||
+            (v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0)
+          );
           const pInfo = resolvePrice(v);
           const varSummary = buildVariantChangesSummary(v, producto, isDrink);
           const fromEvent = isVariantFromEvent(v);
@@ -205,11 +224,14 @@ export default function ProductVariantInspector({
             <button
               key={v.idVariante}
               type="button"
-              onClick={() => onSelect?.(v.idVariante, v)}
-              className={`text-left ${wideLayout ? "p-2.5 rounded-xl" : "p-3 rounded-2xl"} border-2 transition-all flex flex-col justify-between gap-1 cursor-pointer ${
-                isSelected
-                  ? "border-[#d2414c] bg-white dark:bg-gray-900 shadow-xs ring-1 ring-[#d2414c]/15"
-                  : "border-slate-200/80 dark:border-gray-700/80 bg-white/90 dark:bg-gray-900/60 hover:border-slate-300 dark:hover:border-gray-600"
+              disabled={isVarSoldOut}
+              onClick={() => !isVarSoldOut && onSelect?.(v.idVariante, v)}
+              className={`text-left ${wideLayout ? "p-2.5 rounded-xl" : "p-3 rounded-2xl"} border-2 transition-all flex flex-col justify-between gap-1 ${
+                isVarSoldOut
+                  ? "border-slate-200 dark:border-gray-800 bg-slate-100/80 dark:bg-gray-900/40 opacity-60 cursor-not-allowed"
+                  : isSelected
+                    ? "border-[#d2414c] bg-white dark:bg-gray-900 shadow-xs ring-1 ring-[#d2414c]/15 cursor-pointer"
+                    : "border-slate-200/80 dark:border-gray-700/80 bg-white/90 dark:bg-gray-900/60 hover:border-slate-300 dark:hover:border-gray-600 cursor-pointer"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -223,12 +245,16 @@ export default function ProductVariantInspector({
                     compact={wideLayout}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 flex-wrap">
                       <span className="text-xs font-extrabold text-slate-900 dark:text-gray-100 line-clamp-1" title={v.nombre}>
                         {v.nombre}
                       </span>
-                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#d2414c] dark:text-red-400 shrink-0" />}
-                      {fromEvent && !wideLayout && (
+                      {isVarSoldOut ? (
+                        <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black uppercase bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
+                          Agotado
+                        </span>
+                      ) : isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#d2414c] dark:text-red-400 shrink-0" />}
+                      {fromEvent && !wideLayout && !isVarSoldOut && (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 shrink-0">
                           <Sparkles className="w-2.5 h-2.5" /> Especial
                         </span>

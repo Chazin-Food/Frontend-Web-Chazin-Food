@@ -132,7 +132,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
 
   useEffect(() => {
     if (isOpen) {
-      insumosService.getInsumos()
+      insumosService.getInsumos({ noCache: true })
         .then((res) => {
           const list = Array.isArray(res) ? res : (res?.data || res?.insumos || []);
           setCatalogoInsumos(list.filter(isCatalogoInsumoActivo));
@@ -196,28 +196,36 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
 
   const detalles = useMemo(() => compra?.detalles || [], [compra]);
 
-  const { subtotalBaseCalculado, ivaRevertirCalculado, totalRevertirConIva } = useMemo(() => {
+  const { subtotalBaseCalculado, ivaRevertirCalculado, totalRevertirConIva, totalReembolsableConIva } = useMemo(() => {
     let base = 0;
     let iva = 0;
+    let reembolsable = 0;
     detalles.forEach((d, idx) => {
       const cfg = itemsConfig[idx];
       const cant = parseFloat(cfg?.cantidad) || 0;
       const precio = parseFloat(d.precioUnitario) || 0;
-      base += Math.round(cant * precio);
-      iva += getItemIvaProporcional(d, cant);
+      const itemBase = Math.round(cant * precio);
+      const itemIva = getItemIvaProporcional(d, cant);
+      base += itemBase;
+      iva += itemIva;
+      if (cant > 0 && cfg?.accion !== "CAMBIO" && cfg?.accion !== "BAJA") {
+        reembolsable += itemBase + itemIva;
+      }
     });
+    const totalConIva = base + iva;
     return {
       subtotalBaseCalculado: base,
       ivaRevertirCalculado: iva,
-      totalRevertirConIva: base + iva
+      totalRevertirConIva: totalConIva,
+      totalReembolsableConIva: reembolsable > 0 ? reembolsable : totalConIva
     };
   }, [detalles, itemsConfig]);
 
   useEffect(() => {
     if (!montoEditadoManual && estadoDinero !== "NO_APLICA") {
-      setMontoReembolso(String(totalRevertirConIva));
+      setMontoReembolso(String(totalReembolsableConIva));
     }
-  }, [totalRevertirConIva, montoEditadoManual, estadoDinero]);
+  }, [totalReembolsableConIva, montoEditadoManual, estadoDinero]);
 
   if (!isOpen || !compra) return null;
 
@@ -237,6 +245,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
   const handleSelectTipoOperacion = (opId) => {
     setTipoOperacion(opId);
     setErrorMsg("");
+    setMontoEditadoManual(false);
 
     if (opId === "CAMBIO_PRODUCTO") {
       setEstadoDinero("NO_APLICA");
@@ -358,6 +367,20 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
       }
     }
 
+    if (estadoDinero !== "NO_APLICA") {
+      const montoNum = parseFloat(montoReembolso);
+      if (!Number.isFinite(montoNum) || montoNum <= 0) {
+        setErrorMsg("Ingresa un monto de reembolso mayor a $0 o selecciona 'No aplica' en Estado del Dinero.");
+        return;
+      }
+      if (totalOriginalCompra > 0 && montoNum > totalOriginalCompra + 0.01) {
+        setErrorMsg(
+          `El monto a reembolsar ($${montoNum.toLocaleString("es-CO")}) no puede superar el total de la compra ($${totalOriginalCompra.toLocaleString("es-CO")}).`
+        );
+        return;
+      }
+    }
+
     setErrorMsg("");
     submittingRef.current = true;
     setLoading(true);
@@ -409,7 +432,7 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
         observaciones: observaciones.trim(),
         subtotalRevertido: subtotalBaseCalculado,
         ivaRevertido: ivaRevertirCalculado,
-        totalRevertidoConIva,
+        totalRevertidoConIva: totalRevertirConIva,
         items: itemsSnapshot,
         actualizadoEn: new Date().toISOString()
       };
@@ -622,11 +645,11 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                       type="button"
                       onClick={() => {
                         setMontoEditadoManual(false);
-                        setMontoReembolso(String(totalRevertirConIva));
+                        setMontoReembolso(String(totalReembolsableConIva));
                       }}
                       className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-bold cursor-pointer"
                     >
-                      Autocalcular (${totalRevertirConIva.toLocaleString("es-CO")})
+                      Autocalcular (${totalReembolsableConIva.toLocaleString("es-CO")})
                     </button>
                   </div>
                   <input
@@ -784,16 +807,30 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                                 value={cfg.accion || "REEMBOLSO"}
                                 onChange={(e) => {
                                   const nextAcc = e.target.value;
-                                  setItemsConfig((prev) => ({
-                                    ...prev,
+                                  setErrorMsg("");
+                                  const updated = {
+                                    ...itemsConfig,
                                     [idx]: {
-                                      ...prev[idx],
+                                      ...itemsConfig[idx],
                                       accion: nextAcc,
-                                      ...(nextAcc === "CAMBIO" && !prev[idx]?.cambioCantidad
-                                        ? { cambioCantidad: String(prev[idx]?.cantidad || cantOriginal) }
+                                      ...(nextAcc === "CAMBIO" && !itemsConfig[idx]?.cambioCantidad
+                                        ? { cambioCantidad: String(itemsConfig[idx]?.cantidad || cantOriginal) }
                                         : {})
                                     }
-                                  }));
+                                  };
+                                  setItemsConfig(updated);
+                                  const affectedAcciones = detalles
+                                    .map((_, i) => updated[i])
+                                    .filter((it) => (parseFloat(it?.cantidad) || 0) > 0)
+                                    .map((it) => it?.accion || "REEMBOLSO");
+                                  const hasMoneyAction = affectedAcciones.some((a) => a === "REEMBOLSO");
+                                  const allNonMoney = affectedAcciones.length > 0 && affectedAcciones.every((a) => a === "CAMBIO" || a === "BAJA");
+                                  if (nextAcc === "REEMBOLSO" && estadoDinero === "NO_APLICA") {
+                                    setEstadoDinero("REEMBOLSADO");
+                                    setMontoEditadoManual(false);
+                                  } else if (allNonMoney && !hasMoneyAction && estadoDinero === "REEMBOLSADO") {
+                                    setEstadoDinero("NO_APLICA");
+                                  }
                                 }}
                                 className="flex-1 px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-gray-100 font-medium cursor-pointer"
                               >

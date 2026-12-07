@@ -240,13 +240,17 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
 
         let livePrice = Number(it.precio || liveProd.precio || 0);
         let liveVarName = it.varianteNombre;
+        let effectiveLiveStock = liveStock;
         if (!it.esVarianteBase && it.varianteId && String(it.varianteId) !== pid) {
           const liveVar = (liveProd.variantes || []).find(
             (v) => String(v.idVariante || v.id) === String(it.varianteId) && isVariantActive(v)
           );
-          if (!liveVar) {
+          if (!liveVar || liveVar.agotado || (liveVar.stock !== undefined && liveVar.stock !== null && Number(liveVar.stock) <= 0)) {
             changed = true;
             continue;
+          }
+          if (liveVar.stock !== undefined && liveVar.stock !== null) {
+            effectiveLiveStock = Number(liveVar.stock);
           }
           if (Number(liveVar.precio) > 0) livePrice = Number(liveVar.precio);
           if (liveVar.nombre) liveVarName = liveVar.nombre;
@@ -255,7 +259,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         }
 
         const used = usedQty.get(pid) || 0;
-        const avail = Math.max(0, liveStock - used);
+        const avail = Math.max(0, effectiveLiveStock - used);
         const isPromoLine = Boolean(it.is2x1Promo);
         const maxOrdenable = isPromoLine ? Math.floor(avail / 2) : avail;
         if (maxOrdenable <= 0) {
@@ -270,7 +274,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
         if (
           nextNombre !== it.nombre ||
           Number(livePrice) !== Number(it.precio) ||
-          liveStock !== Number(it.stock) ||
+          effectiveLiveStock !== Number(it.stock) ||
           nextQty !== Number(it.cantidad) ||
           liveVarName !== it.varianteNombre
         ) {
@@ -279,7 +283,7 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
             ...it,
             nombre: nextNombre,
             precio: livePrice,
-            stock: liveStock,
+            stock: effectiveLiveStock,
             cantidad: nextQty,
             cantidadCocina: nextCocina,
             varianteNombre: liveVarName
@@ -324,10 +328,50 @@ export function usePOS({ initialClienteId = null, onStockLimit = null } = {}) {
     const prodMeta = (productos || []).find((p) => Number(p.id || p.idProducto) === productoId);
     const normalized = normalizePosCartItem(rawInput, prodMeta);
 
+    const matchedLiveVar =
+      !normalized.esVarianteBase && normalized.varianteId && prodMeta && Array.isArray(prodMeta.variantes)
+        ? prodMeta.variantes.find((v) => String(v.idVariante || v.id) === String(normalized.varianteId))
+        : null;
+
+    const isProdOrVarSoldOut = Boolean(
+      rawInput.agotado === true ||
+      prodMeta?.agotado === true ||
+      matchedLiveVar?.agotado === true ||
+      (matchedLiveVar && matchedLiveVar.stock !== undefined && matchedLiveVar.stock !== null && Number(matchedLiveVar.stock) <= 0)
+    );
+    if (isProdOrVarSoldOut) {
+      onStockLimitRef.current?.({
+        nombre: normalized.nombre || prodMeta?.nombre || "este producto",
+        stock: 0,
+        maxAllowed: 0,
+        attempted: normalized.cantidad,
+        is2x1Promo: Boolean(normalized.is2x1Promo)
+      });
+      return {
+        success: false,
+        maxAllowed: 0,
+        message: `"${normalized.nombre || prodMeta?.nombre || "Este producto"}" está agotado por falta de stock vigente.`
+      };
+    }
+
+    // Bloquear si alguna adición/topping adjunta está agotada o sin stock vigente
+    const agotadoAd = (rawInput.adiciones || []).find(
+      (a) => a && (a.agotado === true || (a.controlarStock !== false && a.stock !== undefined && Number(a.stock) <= 0))
+    );
+    if (agotadoAd) {
+      return {
+        success: false,
+        maxAllowed: 0,
+        message: `La adición "${agotadoAd.nombre || "seleccionada"}" está agotada en este momento.`
+      };
+    }
+
     const prodStock = Number(
-      rawInput.stock !== undefined && rawInput.stock !== null
-        ? rawInput.stock
-        : (prodMeta?.stock !== undefined ? prodMeta.stock : prodMeta?.stockActual ?? 0)
+      matchedLiveVar && matchedLiveVar.stock !== undefined && matchedLiveVar.stock !== null
+        ? matchedLiveVar.stock
+        : rawInput.stock !== undefined && rawInput.stock !== null
+          ? rawInput.stock
+          : (prodMeta?.stock !== undefined ? prodMeta.stock : prodMeta?.stockActual ?? 0)
     );
     const totalUnitsInCart = currentCart
       .filter((it) => Number(it.productoId) === productoId)

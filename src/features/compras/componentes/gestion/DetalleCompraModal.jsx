@@ -267,9 +267,11 @@ export function DetalleCompraModal({
                     ? "Ciclo cerrado (recibido)"
                     : esperaDinero
                       ? "Pendiente por recibir"
-                      : estDineroUpper === "NO_APLICA"
-                        ? "Cambio de insumo"
-                        : gestionInfo.estadoDinero}
+                      : estDineroUpper === "SALDO_A_FAVOR"
+                        ? "Saldo a favor aplicado"
+                        : estDineroUpper === "NO_APLICA"
+                          ? "Cambio de insumo / sin reembolso"
+                          : gestionInfo.estadoDinero}
                 </span>
               )}
             </div>
@@ -486,6 +488,67 @@ export function DetalleCompraModal({
                   </div>
                 </div>
               )}
+
+              {/* Movimientos reales aplicados en inventario (salidas y entradas por cambio) */}
+              {((gestionInfo?.movimientosStock?.salidas?.length || 0) > 0 ||
+                (gestionInfo?.movimientosStock?.entradas?.length || 0) > 0) && (
+                <div className="pt-1 space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                    <ArrowRightLeft className="w-3.5 h-3.5 text-blue-500" />
+                    Movimientos Aplicados en Inventario:
+                  </span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {(gestionInfo.movimientosStock.salidas || []).map((mov, mIdx) => (
+                      <div
+                        key={`sal-${mIdx}`}
+                        className="p-2.5 rounded-xl bg-white dark:bg-gray-800/80 border border-red-200/70 dark:border-red-900/40 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold uppercase text-red-600 dark:text-red-400 block">
+                            Salida de stock
+                          </span>
+                          <span className="font-bold text-gray-800 dark:text-gray-100 truncate block">
+                            {mov.nombre}
+                          </span>
+                          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                            Stock: {Number(mov.stockAnterior ?? 0).toLocaleString("es-CO")} →{" "}
+                            <strong className="text-gray-800 dark:text-gray-200">
+                              {Number(mov.stockNuevo ?? 0).toLocaleString("es-CO")} {mov.unidadMedida || ""}
+                            </strong>
+                          </span>
+                        </div>
+                        <span className="px-2 py-1 rounded-lg bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 font-extrabold whitespace-nowrap">
+                          -{Number(mov.cantidad || 0).toLocaleString("es-CO")} {mov.unidadMedida || ""}
+                        </span>
+                      </div>
+                    ))}
+                    {(gestionInfo.movimientosStock.entradas || []).map((mov, mIdx) => (
+                      <div
+                        key={`ent-${mIdx}`}
+                        className="p-2.5 rounded-xl bg-white dark:bg-gray-800/80 border border-emerald-200/70 dark:border-emerald-900/40 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block">
+                            Entrada por cambio {mov.numeroLote ? `· Lote ${mov.numeroLote}` : ""}
+                          </span>
+                          <span className="font-bold text-gray-800 dark:text-gray-100 truncate block">
+                            {mov.nombre}
+                          </span>
+                          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                            Stock: {Number(mov.stockAnterior ?? 0).toLocaleString("es-CO")} →{" "}
+                            <strong className="text-emerald-700 dark:text-emerald-300">
+                              {Number(mov.stockNuevo ?? 0).toLocaleString("es-CO")} {mov.unidadMedida || ""}
+                            </strong>
+                          </span>
+                        </div>
+                        <span className="px-2 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 font-extrabold whitespace-nowrap">
+                          +{Number(mov.cantidad || 0).toLocaleString("es-CO")} {mov.unidadMedida || ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -550,14 +613,15 @@ export function DetalleCompraModal({
                     <th className="px-4 py-3">Insumo</th>
                     <th className="px-4 py-3">Stock / Capacidad</th>
                     <th className="px-4 py-3 text-center">Cantidad</th>
-                    <th className="px-4 py-3 text-right">Precio Unitario</th>
+                    <th className="px-4 py-3 text-right">Precio Compra</th>
+                    <th className="px-4 py-3 text-right">Precio Venta</th>
                     <th className="px-4 py-3 text-right">Subtotal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
                   {detalles.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-gray-400 text-xs">
+                      <td colSpan={6} className="px-4 py-6 text-center text-gray-400 text-xs">
                         No hay detalles registrados para esta compra
                       </td>
                     </tr>
@@ -581,9 +645,16 @@ export function DetalleCompraModal({
                       return (
                         <tr key={i} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
                           <td className="px-4 py-3">
-                            <span className="font-semibold text-gray-900 dark:text-gray-100 block">
-                              {insNombre}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-semibold text-gray-900 dark:text-gray-100">
+                                {insNombre}
+                              </span>
+                              {(d.insumo?.esProducto === 1 || d.insumo?.esProducto === true || d.insumo?.esProducto === "1") && (
+                                <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
+                                  Producto directo
+                                </span>
+                              )}
+                            </div>
                             {lotesArr.length > 0 && (
                               <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                                 {lotesArr.map((lot, li) => (
@@ -638,8 +709,17 @@ export function DetalleCompraModal({
                               {Number(d.cantidad).toLocaleString("es-CO")} {unidad}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-right text-gray-600 dark:text-gray-300">
+                          <td className="px-4 py-3 text-right text-gray-700 dark:text-gray-200 font-semibold whitespace-nowrap">
                             ${Number(d.precioUnitario).toLocaleString("es-CO", { minimumFractionDigits: 0 })}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {Number(d.insumo?.precioVenta || 0) > 0 ? (
+                              <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                ${Number(d.insumo.precioVenta).toLocaleString("es-CO", { minimumFractionDigits: 0 })}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-gray-400">Sin definir</span>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <span className="font-bold text-gray-900 dark:text-gray-100 block">

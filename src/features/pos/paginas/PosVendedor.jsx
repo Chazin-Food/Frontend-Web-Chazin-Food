@@ -28,8 +28,8 @@ const FastFoodProductModal = lazy(() => import("@/shared/components/ui/FastFoodP
 import { isDrinkProduct, resolveDrinkImage } from "@/shared/components/ui/FastFoodProductModal";
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
-import { useNotifications } from "@/shared/hooks/useNotifications";
 import { subscribeCatalogUpdates } from "@/shared/utils/secureStorage";
+import { useNotifications } from "@/shared/hooks/useNotifications";
 import { stripEmojis } from "@/shared/utils/foodEmojiUtils";
 import { sanitizeBrandProductName } from "@/shared/utils/brandUtils";
 import { getOptimizedImageUrl } from "@/shared/utils/imageUtils";
@@ -130,7 +130,7 @@ export default function PosVendedor() {
     }
   }, []);
 
-  // Precargar adiciones y todas las fichas técnicas en paralelo + sincronización en vivo tras cada venta
+  // Precargar y mantener sincronizadas adiciones y fichas técnicas (incluye actualizaciones en vivo tras ventas o vencimientos)
   useEffect(() => {
     let active = true;
     Promise.allSettled([
@@ -157,12 +157,19 @@ export default function PosVendedor() {
       }
       setFichasLoaded(true);
     });
-    const unsubAdics = subscribeCatalogUpdates(() => {
+
+    const unsubscribe = subscribeCatalogUpdates(() => {
       if (active) refreshAdiciones({ forceRefresh: true });
     });
+    const onFocus = () => {
+      if (active) refreshAdiciones({ forceRefresh: true });
+    };
+    window.addEventListener("focus", onFocus);
+
     return () => {
       active = false;
-      unsubAdics();
+      if (typeof unsubscribe === "function") unsubscribe();
+      window.removeEventListener("focus", onFocus);
     };
   }, [refreshAdiciones]);
 
