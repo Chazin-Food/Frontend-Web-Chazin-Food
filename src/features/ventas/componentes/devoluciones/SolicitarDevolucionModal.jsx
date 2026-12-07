@@ -200,6 +200,12 @@ export function SolicitarDevolucionModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submittingRef.current || submitting) return;
+    if (pedido?.aceptaPoliticaDevoluciones === false || pedido?.aceptaPoliticaDevoluciones === "false") {
+      const msg = "No aceptaste las políticas de devolución al confirmar este pedido, por lo que no puedes solicitar una devolución para esta orden.";
+      setError(msg);
+      notify.warning("Devolución No Habilitada", msg);
+      return;
+    }
     if (!cumplePlazo) {
       const msg = "La compra superó el plazo máximo de 2 días (48 horas) estipulado en la política de la empresa.";
       setError(msg);

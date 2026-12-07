@@ -683,6 +683,14 @@ export function ClientePerfil() {
             estadoAprobacion: matched.estadoAprobacion || matchedObs.estadoAprobacion || localOrd.estadoAprobacion || null,
             estadoPago: matched.estadoPago || matchedObs.estadoPago || localOrd.estadoPago || null,
             esDevolucion: Boolean(matched.esDevolucion || matchedObs.esDevolucion || localOrd.esDevolucion),
+            aceptaPoliticaDevoluciones:
+              matched.aceptaPoliticaDevoluciones !== undefined
+                ? matched.aceptaPoliticaDevoluciones
+                : matchedObs.aceptaPoliticaDevoluciones !== undefined
+                  ? matchedObs.aceptaPoliticaDevoluciones
+                  : localOrd.aceptaPoliticaDevoluciones !== undefined
+                    ? localOrd.aceptaPoliticaDevoluciones
+                    : true,
             idDevolucionAsociada: matched.idDevolucionAsociada || matchedObs.idDevolucionAsociada || localOrd.idDevolucionAsociada || null,
             codigoDevolucionAsociada: matched.codigoDevolucionAsociada || matchedObs.codigoDevolucionAsociada || localOrd.codigoDevolucionAsociada || null,
             codigoVentaOriginal: matched.codigoVentaOriginal || matchedObs.codigoVentaOriginal || localOrd.codigoVentaOriginal || null,
@@ -908,6 +916,12 @@ export function ClientePerfil() {
             estadoAprobacion: o.estadoAprobacion || oObs.estadoAprobacion || null,
             estadoPago: o.estadoPago || oObs.estadoPago || null,
             esDevolucion: Boolean(o.esDevolucion || oObs.esDevolucion),
+            aceptaPoliticaDevoluciones:
+              o.aceptaPoliticaDevoluciones !== undefined
+                ? o.aceptaPoliticaDevoluciones
+                : oObs.aceptaPoliticaDevoluciones !== undefined
+                  ? oObs.aceptaPoliticaDevoluciones
+                  : true,
             idDevolucionAsociada: o.idDevolucionAsociada || oObs.idDevolucionAsociada || null,
             codigoDevolucionAsociada: o.codigoDevolucionAsociada || oObs.codigoDevolucionAsociada || null,
             codigoVentaOriginal: o.codigoVentaOriginal || oObs.codigoVentaOriginal || null,
@@ -1027,6 +1041,9 @@ export function ClientePerfil() {
       est.includes("despachad") ||
       est.includes("camino");
 
+    const aceptaPoliticaDevoluciones =
+      ped.aceptaPoliticaDevoluciones !== false && ped.aceptaPoliticaDevoluciones !== "false";
+
     return {
 
       existing,
@@ -1037,7 +1054,9 @@ export function ClientePerfil() {
 
       esCompletado,
 
-      puedeSolicitar: esCompletado && cumplePlazo && (!existing || existing.estado === "RECHAZADA" || existing.estadoReembolso === "NO_VALIDO")
+      aceptaPoliticaDevoluciones,
+
+      puedeSolicitar: aceptaPoliticaDevoluciones && esCompletado && cumplePlazo && (!existing || existing.estado === "RECHAZADA" || existing.estadoReembolso === "NO_VALIDO")
 
     };
 
@@ -3674,6 +3693,17 @@ export function ClientePerfil() {
 
                               }
 
+                              if (devInfo.esCompletado && devInfo.cumplePlazo && !devInfo.aceptaPoliticaDevoluciones) {
+                                return (
+                                  <span
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700"
+                                    title="No aceptaste las políticas de devolución al confirmar este pedido"
+                                  >
+                                    Sin devolución
+                                  </span>
+                                );
+                              }
+
                               return null;
 
                             })()}
@@ -5361,6 +5391,12 @@ export function ClientePerfil() {
                         <RotateCcw className="w-4 h-4" />
                         <span>Solicitar Devolución (Política de 2 días)</span>
                       </button>
+                    )}
+
+                    {devInfo && !devInfo.existing && devInfo.esCompletado && !devInfo.aceptaPoliticaDevoluciones && (
+                      <div className="w-full py-2.5 px-4 rounded-2xl bg-gray-100 dark:bg-gray-800/70 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 text-xs font-medium text-center">
+                        No aceptaste las políticas de devolución al confirmar este pedido, por lo que las devoluciones están deshabilitadas para esta orden.
+                      </div>
                     )}
 
                     {ped?.esDevolucion && (

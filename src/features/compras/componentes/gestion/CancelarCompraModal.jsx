@@ -77,6 +77,30 @@ function isCatalogoInsumoActivo(ins) {
   return est === 1 || est === "1" || est === true || String(est || "").trim().toLowerCase() === "activo";
 }
 
+function getReplacementStockInfo(ins, salidaMismoInsumo = 0) {
+  if (!ins) return null;
+  const controlarStock = !String(ins.descripcion || "").includes("[NO_STOCK_CONTROL]");
+  const stockActual = parseFloat(ins.stock) || 0;
+  const stockBase = Math.max(0, stockActual - (parseFloat(salidaMismoInsumo) || 0));
+  const stockMax = controlarStock && ins.stockMaximo !== undefined && ins.stockMaximo !== null
+    ? (parseFloat(ins.stockMaximo) || 0)
+    : 0;
+  const tieneTope = controlarStock && stockMax > 0;
+  const espacioDisponible = tieneTope
+    ? Math.max(0, Math.round((stockMax - stockBase) * 100) / 100)
+    : null;
+  const stockLleno = tieneTope && espacioDisponible <= 0;
+  return {
+    controlarStock,
+    stockActual,
+    stockBase,
+    stockMax,
+    tieneTope,
+    espacioDisponible,
+    stockLleno
+  };
+}
+
 function getItemIvaProporcional(d, cantCanc) {
   const cantOrig = parseFloat(d?.cantidad) || 0;
   if (cantCanc <= 0 || cantOrig <= 0) return 0;
@@ -285,12 +309,19 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
       return;
     }
 
-    // Validar que los ítems con acción CAMBIO tengan insumo y cantidad de reemplazo válidos
+    // Validar que los ítems con acción CAMBIO tengan insumo, cantidad y cupo de stock máximo disponibles
+    const entradasPorReemplazo = new Map();
+    const salidasPorInsumo = new Map();
     for (let idx = 0; idx < detalles.length; idx++) {
       const d = detalles[idx];
       const cfg = itemsConfig[idx] || {};
       const cantCanc = parseFloat(cfg.cantidad) || 0;
       if (cantCanc <= 0) continue;
+
+      const idOrig = String(d.idInsumo || "");
+      if (idOrig) {
+        salidasPorInsumo.set(idOrig, (salidasPorInsumo.get(idOrig) || 0) + cantCanc);
+      }
 
       if (cfg.accion === "CAMBIO") {
         if (!cfg.cambioInsumoId) {
@@ -302,6 +333,28 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
           setErrorMsg(`La cantidad de reemplazo debe ser mayor a 0 para "${cfg.cambioInsumoNombre || "el insumo elegido"}".`);
           return;
         }
+        const repIdStr = String(cfg.cambioInsumoId);
+        entradasPorReemplazo.set(repIdStr, (entradasPorReemplazo.get(repIdStr) || 0) + cantReemp);
+      }
+    }
+
+    for (const [repIdStr, cantTotalReemp] of entradasPorReemplazo.entries()) {
+      const insReemp = catalogoInsumos.find((ins) => String(ins.id || ins.idInsumo) === repIdStr);
+      if (!insReemp) continue;
+      const salidaMisma = salidasPorInsumo.get(repIdStr) || 0;
+      const infoReemp = getReplacementStockInfo(insReemp, salidaMisma);
+      const unidadReemp = insReemp.unidadMedida || "und";
+      if (infoReemp?.stockLleno) {
+        setErrorMsg(
+          `El insumo "${insReemp.nombre}" no tiene stock disponible (stock lleno: ${infoReemp.stockActual} / ${infoReemp.stockMax} ${unidadReemp}). Edita el stock máximo de ese insumo o cambia de insumo.`
+        );
+        return;
+      }
+      if (infoReemp?.tieneTope && cantTotalReemp > infoReemp.espacioDisponible) {
+        setErrorMsg(
+          `El insumo "${insReemp.nombre}" solo tiene ${infoReemp.espacioDisponible} ${unidadReemp} de espacio disponible (actual: ${infoReemp.stockActual} / máx: ${infoReemp.stockMax}). Reduce la cantidad, edita el stock máximo o cambia de insumo.`
+        );
+        return;
       }
     }
 
@@ -647,6 +700,17 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                   const selectedReplacement = cfg.cambioInsumoId
                     ? catalogoInsumos.find((ins) => String(ins.id || ins.idInsumo) === String(cfg.cambioInsumoId))
                     : null;
+                  const salidaMismoReemp = selectedReplacement && String(selectedReplacement.id || selectedReplacement.idInsumo) === String(d.idInsumo)
+                    ? cantCanc
+                    : 0;
+                  const replacementStockInfo = getReplacementStockInfo(selectedReplacement, salidaMismoReemp);
+                  const cantReempActual = parseFloat(cfg.cambioCantidad) || 0;
+                  const excedeCupoReemp = Boolean(
+                    replacementStockInfo?.tieneTope &&
+                    !replacementStockInfo.stockLleno &&
+                    cantReempActual > replacementStockInfo.espacioDisponible
+                  );
+                  const bloqueadoPorStock = Boolean(replacementStockInfo?.stockLleno || excedeCupoReemp);
 
                   return (
                     <div key={idx} className="p-4 space-y-3">
@@ -753,16 +817,24 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
 
                       {/* Bloque directo y claro cuando hay Cambio de Producto */}
                       {cantCanc > 0 && cfg.accion === "CAMBIO" && (
-                        <div className="p-3.5 rounded-2xl bg-blue-50/90 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 space-y-2.5">
+                        <div className={`p-3.5 rounded-2xl border space-y-2.5 ${
+                          bloqueadoPorStock
+                            ? "bg-red-50/90 dark:bg-red-950/30 border-red-300 dark:border-red-800/70"
+                            : "bg-blue-50/90 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800/60"
+                        }`}>
                           <div className="flex items-center justify-between flex-wrap gap-2">
-                            <span className="text-xs sm:text-sm font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
-                              <ArrowRightLeft className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                            <span className={`text-xs sm:text-sm font-bold flex items-center gap-1.5 ${
+                              bloqueadoPorStock ? "text-red-900 dark:text-red-200" : "text-blue-900 dark:text-blue-200"
+                            }`}>
+                              <ArrowRightLeft className={`w-4 h-4 ${bloqueadoPorStock ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"}`} />
                               Insumo nuevo que entra al inventario a cambio:
                             </span>
-                            {selectedReplacement && (
-                              <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
-                                Stock actual: {Number(selectedReplacement.stock || 0)} {selectedReplacement.unidadMedida || "und"}
-                                {Number(selectedReplacement.stockMaximo || 0) > 0 && ` / Máx: ${Number(selectedReplacement.stockMaximo)}`}
+                            {selectedReplacement && replacementStockInfo && (
+                              <span className={`text-xs font-semibold ${
+                                bloqueadoPorStock ? "text-red-700 dark:text-red-300" : "text-blue-700 dark:text-blue-300"
+                              }`}>
+                                Stock actual: {replacementStockInfo.stockActual} {selectedReplacement.unidadMedida || "und"}
+                                {replacementStockInfo.tieneTope && ` / Máx: ${replacementStockInfo.stockMax} · Disp: ${replacementStockInfo.espacioDisponible}`}
                               </span>
                             )}
                           </div>
@@ -776,6 +848,15 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                                 onChange={(e) => {
                                   const selectedId = e.target.value;
                                   const found = catalogoInsumos.find((ins) => String(ins.id || ins.idInsumo) === selectedId);
+                                  const salidaMisma = found && String(found.id || found.idInsumo) === String(d.idInsumo) ? cantCanc : 0;
+                                  const infoFound = getReplacementStockInfo(found, salidaMisma);
+                                  if (found && infoFound?.stockLleno) {
+                                    setErrorMsg(
+                                      `El insumo "${found.nombre}" no tiene stock disponible (stock lleno: ${infoFound.stockActual} / ${infoFound.stockMax} ${found.unidadMedida || "und"}). Edita su stock máximo o cambia de insumo.`
+                                    );
+                                  } else {
+                                    setErrorMsg("");
+                                  }
                                   setItemsConfig((prev) => ({
                                     ...prev,
                                     [idx]: {
@@ -787,14 +868,27 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                                     }
                                   }));
                                 }}
-                                className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-blue-200 dark:border-blue-700 bg-white dark:bg-gray-800 dark:text-gray-100 font-medium cursor-pointer"
+                                className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white dark:bg-gray-800 dark:text-gray-100 font-medium cursor-pointer ${
+                                  bloqueadoPorStock
+                                    ? "border-red-400 dark:border-red-700"
+                                    : "border-blue-200 dark:border-blue-700"
+                                }`}
                               >
                                 <option value="">-- Selecciona el insumo que ingresa --</option>
-                                {catalogoInsumos.map((ins) => (
-                                  <option key={ins.id || ins.idInsumo} value={ins.id || ins.idInsumo}>
-                                    {ins.nombre} ({ins.unidadMedida || "Und"} · Stock: {Number(ins.stock || 0)})
-                                  </option>
-                                ))}
+                                {catalogoInsumos.map((ins) => {
+                                  const salidaMisma = String(ins.id || ins.idInsumo) === String(d.idInsumo) ? cantCanc : 0;
+                                  const insInfo = getReplacementStockInfo(ins, salidaMisma);
+                                  const statusLabel = insInfo?.stockLleno
+                                    ? `Stock lleno: ${insInfo.stockActual}/${insInfo.stockMax}`
+                                    : insInfo?.tieneTope
+                                    ? `Stock: ${insInfo.stockActual}/${insInfo.stockMax} · Disp: ${insInfo.espacioDisponible}`
+                                    : `Stock: ${insInfo?.stockActual ?? 0}`;
+                                  return (
+                                    <option key={ins.id || ins.idInsumo} value={ins.id || ins.idInsumo}>
+                                      {ins.nombre} ({ins.unidadMedida || "Und"} · {statusLabel})
+                                    </option>
+                                  );
+                                })}
                               </select>
                             </div>
 
@@ -807,11 +901,36 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                                 min="0.01"
                                 step="0.01"
                                 value={cfg.cambioCantidad ?? cantCanc}
-                                onChange={(e) => handleUpdateItem(idx, "cambioCantidad", e.target.value)}
-                                className="w-full px-3 py-2 text-sm rounded-xl border border-blue-200 dark:border-blue-700 bg-white dark:bg-gray-800 text-center font-bold text-blue-900 dark:text-blue-200"
+                                onChange={(e) => {
+                                  handleUpdateItem(idx, "cambioCantidad", e.target.value);
+                                  setErrorMsg("");
+                                }}
+                                className={`w-full px-3 py-2 text-sm rounded-xl border bg-white dark:bg-gray-800 text-center font-bold ${
+                                  bloqueadoPorStock
+                                    ? "border-red-400 dark:border-red-700 text-red-700 dark:text-red-300"
+                                    : "border-blue-200 dark:border-blue-700 text-blue-900 dark:text-blue-200"
+                                }`}
                               />
                             </div>
                           </div>
+
+                          {replacementStockInfo?.stockLleno && (
+                            <div className="p-2.5 rounded-xl bg-red-100/80 dark:bg-red-900/40 border border-red-300 dark:border-red-800 text-xs text-red-800 dark:text-red-200 font-semibold flex items-start gap-2">
+                              <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                              <span>
+                                Este insumo no tiene stock disponible porque ya alcanzó su tope máximo ({replacementStockInfo.stockActual} / {replacementStockInfo.stockMax} {selectedReplacement?.unidadMedida || "und"}). Edita el stock máximo de este insumo o cambia de insumo.
+                              </span>
+                            </div>
+                          )}
+
+                          {excedeCupoReemp && (
+                            <div className="p-2.5 rounded-xl bg-red-100/80 dark:bg-red-900/40 border border-red-300 dark:border-red-800 text-xs text-red-800 dark:text-red-200 font-semibold flex items-start gap-2">
+                              <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                              <span>
+                                La cantidad a ingresar ({cantReempActual} {cfg.cambioUnidad || "und"}) supera el espacio disponible ({replacementStockInfo.espacioDisponible} {selectedReplacement?.unidadMedida || "und"}). Reduce la cantidad, edita el stock máximo o cambia de insumo.
+                              </span>
+                            </div>
+                          )}
                         </div>
                       )}
 

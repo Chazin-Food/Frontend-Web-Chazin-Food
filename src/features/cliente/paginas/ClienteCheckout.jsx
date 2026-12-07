@@ -456,10 +456,6 @@ export function ClienteCheckout() {
       missing.push("términos y política de datos");
     }
 
-    if (!checkoutAceptaPoliticaDevolucion) {
-      missing.push("políticas de devolución");
-    }
-
     const isReady =
       cart.length > 0 && totalCheckout > 0 && missing.length === 0;
 
@@ -475,7 +471,6 @@ export function ClienteCheckout() {
     checkoutAddressValidation.status,
     checkoutObsValidation.isValid,
     checkoutAceptaTerminos,
-    checkoutAceptaPoliticaDevolucion,
     cart.length,
     totalCheckout
   ]);
@@ -600,15 +595,6 @@ export function ClienteCheckout() {
       return;
     }
 
-    if (!checkoutAceptaPoliticaDevolucion) {
-      const devMsg =
-        "Debes revisar los motivos válidos y confirmar que aceptas las Políticas de Devolución para habilitar el pago.";
-      setCheckoutErrors((prev) => ({ ...prev, politicaDevolucion: devMsg }));
-      error("Política de devoluciones requerida", devMsg);
-      document.getElementById("checkout-aceptacion-devoluciones")?.focus();
-      return;
-    }
-
     // Sincronizar documento/teléfono faltantes al perfil en segundo plano
     if (user && typeof updateProfile === "function") {
       const profileUpdates = {};
@@ -674,8 +660,8 @@ export function ClienteCheckout() {
           origen: "ONLINE",
           domicilioPagadoAparte: true,
           empaqueParaLlevar: checkoutEmpaqueParaLlevar,
-          aceptaPoliticaDevoluciones: true,
-          fechaAceptacionPoliticaDevoluciones: new Date().toISOString(),
+          aceptaPoliticaDevoluciones: Boolean(checkoutAceptaPoliticaDevolucion),
+          fechaAceptacionPoliticaDevoluciones: checkoutAceptaPoliticaDevolucion ? new Date().toISOString() : null,
           tiempoEstimadoEntrega: tiempoEstimadoCalculado,
           horaEstado: new Date().toLocaleTimeString("es-CO", {
             hour: "2-digit",
@@ -1619,7 +1605,7 @@ export function ClienteCheckout() {
                   </span>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <RotateCcw className="w-4 h-4 text-[#d2414c]" />
-                    <span>Políticas de Devolución (Obligatorio para pagar)</span>
+                    <span>Políticas de Devolución (Para habilitar devoluciones)</span>
                   </h2>
                 </div>
                 <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded-full border border-amber-200/80 dark:border-amber-800/60">
@@ -1655,39 +1641,29 @@ export function ClienteCheckout() {
               <label
                 htmlFor="checkout-aceptacion-devoluciones"
                 className={`flex items-start gap-3 px-3.5 py-3 rounded-xl border transition-colors cursor-pointer select-none ${
-                  checkoutErrors.politicaDevolucion
-                    ? "bg-[#fff7f7] dark:bg-rose-950/25 border-[#e5636b] dark:border-rose-700"
-                    : checkoutAceptaPoliticaDevolucion
-                      ? "bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/70"
-                      : "bg-[#faf8f8] dark:bg-gray-800/50 border-gray-200/85 dark:border-gray-700"
+                  checkoutAceptaPoliticaDevolucion
+                    ? "bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/70"
+                    : "bg-[#faf8f8] dark:bg-gray-800/50 border-gray-200/85 dark:border-gray-700"
                 }`}
               >
                 <input
                   id="checkout-aceptacion-devoluciones"
                   type="checkbox"
                   checked={checkoutAceptaPoliticaDevolucion}
-                  onChange={(e) => {
-                    const val = e.target.checked;
-                    setCheckoutAceptaPoliticaDevolucion(val);
-                    if (val) {
-                      setCheckoutErrors((prev) => {
-                        const n = { ...prev };
-                        delete n.politicaDevolucion;
-                        return n;
-                      });
-                    }
-                  }}
+                  onChange={(e) => setCheckoutAceptaPoliticaDevolucion(e.target.checked)}
                   className="w-4 h-4 mt-0.5 rounded text-[#d2414c] focus:ring-[#e5636b] accent-[#d2414c] cursor-pointer shrink-0"
                 />
                 <span className="text-xs sm:text-sm font-medium text-slate-700 dark:text-gray-200 leading-snug">
-                  Confirmo que conozco los motivos válidos y <strong className="text-slate-900 dark:text-white">acepto las Políticas de Devolución</strong> de Chazin Food para habilitar el pago de mi pedido. <span className="text-[#d2414c] font-bold">*</span>
+                  Confirmo que conozco los motivos válidos y <strong className="text-slate-900 dark:text-white">acepto las Políticas de Devolución</strong> de Chazin Food para poder solicitar devoluciones en este pedido.
                 </span>
               </label>
 
-              {checkoutErrors.politicaDevolucion && (
-                <p className="text-xs text-red-600 dark:text-red-400 font-bold flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{checkoutErrors.politicaDevolucion}</span>
+              {!checkoutAceptaPoliticaDevolucion && (
+                <p className="text-xs text-amber-800 dark:text-amber-300 font-medium flex items-start gap-1.5 px-1">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                  <span>
+                    Puedes continuar con el pago sin marcar esta opción, pero este pedido no tendrá habilitada la solicitud de devolución.
+                  </span>
                 </p>
               )}
             </section>
