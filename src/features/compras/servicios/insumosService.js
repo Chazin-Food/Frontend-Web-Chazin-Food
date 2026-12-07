@@ -1,8 +1,8 @@
 import { apiClient } from "@/shared/api/apiClient";
 
 export const insumosService = {
-  getInsumos: async () => {
-    return await apiClient.get("/insumos");
+  getInsumos: async (options = {}) => {
+    return await apiClient.get("/insumos", options);
   },
 
   checkVencimientos: async () => {

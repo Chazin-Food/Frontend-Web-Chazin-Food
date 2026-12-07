@@ -267,9 +267,11 @@ export function DetalleCompraModal({
                     ? "Ciclo cerrado (recibido)"
                     : esperaDinero
                       ? "Pendiente por recibir"
-                      : estDineroUpper === "NO_APLICA"
-                        ? "Cambio de insumo"
-                        : gestionInfo.estadoDinero}
+                      : estDineroUpper === "SALDO_A_FAVOR"
+                        ? "Saldo a favor aplicado"
+                        : estDineroUpper === "NO_APLICA"
+                          ? "Cambio de insumo / sin reembolso"
+                          : gestionInfo.estadoDinero}
                 </span>
               )}
             </div>
@@ -483,6 +485,67 @@ export function DetalleCompraModal({
                         </tbody>
                       </table>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Movimientos reales aplicados en inventario (salidas y entradas por cambio) */}
+              {((gestionInfo?.movimientosStock?.salidas?.length || 0) > 0 ||
+                (gestionInfo?.movimientosStock?.entradas?.length || 0) > 0) && (
+                <div className="pt-1 space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                    <ArrowRightLeft className="w-3.5 h-3.5 text-blue-500" />
+                    Movimientos Aplicados en Inventario:
+                  </span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {(gestionInfo.movimientosStock.salidas || []).map((mov, mIdx) => (
+                      <div
+                        key={`sal-${mIdx}`}
+                        className="p-2.5 rounded-xl bg-white dark:bg-gray-800/80 border border-red-200/70 dark:border-red-900/40 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold uppercase text-red-600 dark:text-red-400 block">
+                            Salida de stock
+                          </span>
+                          <span className="font-bold text-gray-800 dark:text-gray-100 truncate block">
+                            {mov.nombre}
+                          </span>
+                          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                            Stock: {Number(mov.stockAnterior ?? 0).toLocaleString("es-CO")} →{" "}
+                            <strong className="text-gray-800 dark:text-gray-200">
+                              {Number(mov.stockNuevo ?? 0).toLocaleString("es-CO")} {mov.unidadMedida || ""}
+                            </strong>
+                          </span>
+                        </div>
+                        <span className="px-2 py-1 rounded-lg bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 font-extrabold whitespace-nowrap">
+                          -{Number(mov.cantidad || 0).toLocaleString("es-CO")} {mov.unidadMedida || ""}
+                        </span>
+                      </div>
+                    ))}
+                    {(gestionInfo.movimientosStock.entradas || []).map((mov, mIdx) => (
+                      <div
+                        key={`ent-${mIdx}`}
+                        className="p-2.5 rounded-xl bg-white dark:bg-gray-800/80 border border-emerald-200/70 dark:border-emerald-900/40 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block">
+                            Entrada por cambio {mov.numeroLote ? `· Lote ${mov.numeroLote}` : ""}
+                          </span>
+                          <span className="font-bold text-gray-800 dark:text-gray-100 truncate block">
+                            {mov.nombre}
+                          </span>
+                          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                            Stock: {Number(mov.stockAnterior ?? 0).toLocaleString("es-CO")} →{" "}
+                            <strong className="text-emerald-700 dark:text-emerald-300">
+                              {Number(mov.stockNuevo ?? 0).toLocaleString("es-CO")} {mov.unidadMedida || ""}
+                            </strong>
+                          </span>
+                        </div>
+                        <span className="px-2 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 font-extrabold whitespace-nowrap">
+                          +{Number(mov.cantidad || 0).toLocaleString("es-CO")} {mov.unidadMedida || ""}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
