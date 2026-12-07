@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { isResaleInventoryItem, getUnitShortLabel } from "@/shared/utils/unitUtils";
 import {
   TrendingUp,
   TrendingDown,
@@ -285,7 +286,13 @@ export function Dashboard() {
   });
 
   const finalAlertas = Array.isArray(alertasStock) && alertasStock.length > 0 ? alertasStock : defaultAlertasStock;
-  const totalAlertasStock = Math.max(Number(stats.insumosBajoStock || 0), finalAlertas.length);
+  const totalAlertasCocina = Number(stats.insumosBajoStock || 0);
+  const totalAlertasReventa = Number(stats.productosReventaBajoStock || 0);
+  const totalAlertasStock = Math.max(
+    Number(stats.insumosBajoStock || 0) + totalAlertasReventa,
+    Number(stats.alertasStockTotal || 0),
+    finalAlertas.length
+  );
 
   // Balance Operativo (Ventas - Compras en COP) con escala equilibrada alrededor de $0
   const balanceOperativoData = finalVentasData.map((row) => {
@@ -905,15 +912,17 @@ export function Dashboard() {
                   </h3>
                   <HelpTooltip
                     title="Alertas de Stock Crítico"
-                    content="Consolida en un solo bloque los insumos activos cuya existencia actual es menor o igual a su stock mínimo configurado."
+                    content="Separa las alertas de insumos de cocina (bodega de recetas) y productos de reventa (bebidas/listos) cuyo stock vigente está en o por debajo del mínimo configurado."
                   />
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  Insumos en o por debajo de su existencia mínima
+                  {totalAlertasReventa > 0 || totalAlertasCocina > 0
+                    ? `${totalAlertasCocina} insumos cocina · ${totalAlertasReventa} productos reventa`
+                    : "Insumos de cocina y productos de reventa bajo su stock mínimo"}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
               <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${totalAlertasStock > 0 ? "text-[#bf3742] dark:text-rose-200 bg-[#fff7f7] dark:bg-rose-950/40 border-[#fbdce0] dark:border-rose-800/60" : "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-800/60"}`}>
                 {totalAlertasStock > 0
                   ? `${totalAlertasStock} ${totalAlertasStock === 1 ? "alerta" : "alertas"}`
@@ -923,7 +932,14 @@ export function Dashboard() {
                 to="/compras/insumos"
                 className="text-xs text-[#bf3742] dark:text-rose-300 inline-flex items-center gap-0.5 hover:underline font-semibold whitespace-nowrap"
               >
-                <span>Ver insumos</span>
+                <span>Insumos</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                to="/ventas/productos?tipo=REVENTA"
+                className="text-xs text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-0.5 hover:underline font-semibold whitespace-nowrap"
+              >
+                <span>Reventa</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -935,13 +951,16 @@ export function Dashboard() {
                 {finalAlertas.map((item, index) => {
                   const stockVal = Number(item.stock ?? 0);
                   const minVal = Number(item.minimo ?? item.stockMinimo ?? 0);
-                  const unidad = item.unidadMedida || "und";
+                  const unidad = getUnitShortLabel(item.unidadMedida);
+                  const esReventaItem = isResaleInventoryItem(item);
+                  const targetHref = esReventaItem ? "/ventas/productos?tipo=REVENTA" : "/compras/insumos";
                   const ratioPct = minVal > 0 ? Math.max(6, Math.min(100, Math.round((stockVal / minVal) * 100))) : 10;
 
                   return (
-                    <div
+                    <Link
+                      to={targetHref}
                       key={item.idInsumo || item.id || index}
-                      className="p-3 bg-[#fff7f7] dark:bg-rose-950/20 rounded-xl border border-[#fbdce0] dark:border-rose-900/40 space-y-2"
+                      className="block p-3 bg-[#fff7f7] dark:bg-rose-950/20 hover:bg-[#feeff0]/80 dark:hover:bg-rose-950/35 rounded-xl border border-[#fbdce0] dark:border-rose-900/40 space-y-2 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2.5 min-w-0">
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -949,9 +968,18 @@ export function Dashboard() {
                             <AlertCircle className="w-4 h-4 text-[#d2414c] dark:text-rose-300" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="font-bold text-sm text-gray-800 dark:text-gray-100 truncate" title={item.nombre}>
-                              {item.nombre}
-                            </p>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <p className="font-bold text-sm text-gray-800 dark:text-gray-100 truncate" title={item.nombre}>
+                                {item.nombre}
+                              </p>
+                              <span className={`px-1.5 py-0.2 rounded text-[9.5px] font-bold border shrink-0 ${
+                                esReventaItem
+                                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                              }`}>
+                                {esReventaItem ? "Reventa" : "Insumo"}
+                              </span>
+                            </div>
                             <p className="text-xs text-[#bf3742] dark:text-rose-300 font-medium truncate">
                               Mínimo requerido: <span className="font-bold tabular-nums">{minVal} {unidad}</span>
                             </p>
@@ -967,7 +995,7 @@ export function Dashboard() {
                           style={{ width: `${ratioPct}%` }}
                         />
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>

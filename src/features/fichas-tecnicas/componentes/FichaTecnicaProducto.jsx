@@ -8,6 +8,7 @@ import {
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { matchesSmartSearch } from "@/shared/utils/searchUtils";
 import { insumosService } from "@/features/compras/servicios/insumosService";
+import { isResaleInventoryItem } from "@/shared/utils/unitUtils";
 import { fichasTecnicasService } from "../servicios/fichasTecnicasService";
 import { FichaVersionesHistorial } from "./FichaVersionesHistorial";
 import { diffCalendarDaysColombia } from "@/shared/utils/dateUtils";
@@ -386,10 +387,11 @@ export function FichaTecnicaProducto({
   // Cargar insumos disponibles una sola vez al montar y re-sanear receta con el rendimiento vigente
   useEffect(() => {
     let cancelled = false;
-    insumosService.getInsumos()
+    insumosService.getInsumos({ tipoItem: "INSUMO_COCINA" })
       .then(res => {
         if (cancelled) return;
-        const list = Array.isArray(res) ? res : res?.data || [];
+        const raw = Array.isArray(res) ? res : res?.data || [];
+        const list = raw.filter((i) => !isResaleInventoryItem(i));
         dbInsumosListRef.current = list;
         setDbInsumosList(list);
         setInsumos(prev => sanitizeRecetaInsumos(prev, list, rendimientoRef.current));
@@ -555,6 +557,7 @@ export function FichaTecnicaProducto({
     return dbInsumosList
       .filter((i) => {
         if (Number(i?.eliminado || 0) === 1) return false;
+        if (isResaleInventoryItem(i)) return false;
         const est = String(i?.estado ?? "Activo").trim().toLowerCase();
         if (i?.estado === 0 || i?.estado === false || est === "0" || est === "inactivo") return false;
         return matchesSmartSearch(

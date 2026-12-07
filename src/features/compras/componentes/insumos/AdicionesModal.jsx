@@ -9,6 +9,7 @@ import { NumberInput } from "@/shared/components/ui/NumberInput";
 import { uploadImageToCloudinary, deleteImageFromCloudinary } from "@/shared/servicios/cloudinaryService";
 import { validateTexto, validateMoneda, validateRequerido } from "@/shared/utils/validationUtils";
 import { ModalOrPageView } from "@/shared/components/ui/PageViewShell";
+import { ADICION_UNIT_OPTIONS, normalizeUnit } from "@/shared/utils/unitUtils";
 
 export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageView = false }) {
   const toast = useToast();
@@ -447,15 +448,15 @@ export function AdicionesModal({ isOpen, onClose, insumos = [], onSaved, asPageV
                       placeholder="Ej. 30"
                     />
                     <select
-                      value={formData.porcionMinimaUnidad}
+                      value={normalizeUnit(formData.porcionMinimaUnidad, "gr")}
                       onChange={(e) => setFormData({ ...formData, porcionMinimaUnidad: e.target.value })}
-                      className="w-28 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
+                      className="w-32 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-[#e5636b]/40 focus:border-[#d2414c]"
                     >
-                      <option value="gr">gr</option>
-                      <option value="ml">ml</option>
-                      <option value="und">und</option>
-                      <option value="kg">kg</option>
-                      <option value="lt">lt</option>
+                      {ADICION_UNIT_OPTIONS.map((u) => (
+                        <option key={u.value} value={u.value}>
+                          {u.shortLabel}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>

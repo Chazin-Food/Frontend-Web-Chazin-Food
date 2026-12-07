@@ -19,6 +19,8 @@ export function CategoriaProductos() {
     loading,
     searchTerm,
     setSearchTerm,
+    filterEstado,
+    setFilterEstado,
     createCategoria,
     updateCategoria,
     deleteCategoria
@@ -113,6 +115,16 @@ export function CategoriaProductos() {
               className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors"
             />
           </div>
+          <select
+            value={filterEstado}
+            onChange={(e) => setFilterEstado(e.target.value)}
+            aria-label="Filtrar categorías por estado"
+            className="px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors shrink-0 cursor-pointer"
+          >
+            <option value="Todos">Todos los estados</option>
+            <option value="Activo">Activas</option>
+            <option value="Inactivo">Inactivas</option>
+          </select>
           {canCreate && (
             <button
               onClick={handleOpenCreate}

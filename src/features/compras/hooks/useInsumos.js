@@ -8,6 +8,7 @@ import { apiClient } from "@/shared/api/apiClient";
 import { matchesSmartSearch, formatStatusTokens, formatIdTokens, formatCurrencyTokens, formatNumericWithUnit, rankSearchResults, normalizeSearchText } from "@/shared/utils/searchUtils";
 import { getColombiaDateISO, extractDateOnlyISO } from "@/shared/utils/dateUtils";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
+import { isResaleInventoryItem } from "@/shared/utils/unitUtils";
 
 const INSUMOS_URL_DEFAULTS = {
   view: "activos",
@@ -69,13 +70,17 @@ export function useInsumos() {
     try {
       setLoading(true);
       const [insumosData, categoriasData, preparadosData, proveedoresData] = await Promise.all([
-        insumosService.getInsumos(),
+        insumosService.getInsumos({ tipoItem: "INSUMO_COCINA" }),
         insumosService.getCategorias(),
         insumosService.getInsumosPreparados(),
         proveedoresService.getProveedores().catch(() => [])
       ]);
 
-      const baseMapped = (insumosData || []).map(i => ({
+      // Aislar estrictamente Insumos de Cocina (los Productos de Reventa se gestionan en Producción → Productos)
+      const kitchenBaseOnly = (Array.isArray(insumosData) ? insumosData : (insumosData?.data || []))
+        .filter((i) => !isResaleInventoryItem(i));
+
+      const baseMapped = kitchenBaseOnly.map(i => ({
         ...i,
         tipo: "Base",
         estado: i.estado === 1 || i.estado === "Activo" || i.estado === "1" ? "Activo" : "Inactivo"
@@ -346,13 +351,11 @@ export function useInsumos() {
       );
 
       const isItemActivo = item.estado === "Activo" || item.estado === 1 || item.estado === "1";
-      const matchEstadoFiltro =
+      const matchEstado =
         filterEstado === "Todos" ||
         (filterEstado === "Activo" && isItemActivo) ||
         (filterEstado === "Inactivo" && !isItemActivo);
 
-      // Si el usuario escribe en el buscador, la búsqueda prevalece para encontrar registros inmediatamente
-      const matchEstado = !hasSearch ? matchEstadoFiltro : true;
       const matchCategoria = filterCategoria === "Todas" || item.categoria === filterCategoria || item.categoriaNombre === filterCategoria;
 
       return matchSearch && matchCategoria && matchEstado;

@@ -8,12 +8,15 @@ import { getActiveProductEvents } from "../componentes/productos/ProductosTable"
 import { getEventBadgeConfig } from "@/shared/components/ui/FoodIcon";
 import { parseEventoInsumos, formatEventoToppingsText, formatTipoEvento } from "@/shared/utils/foodEmojiUtils";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
+import { resolveProductType } from "@/shared/utils/unitUtils";
 
 const PRODUCTOS_URL_DEFAULTS = {
   view: "activos",
   q: "",
   categoria: "Todas",
   estado: "Todos",
+  tipo: "Todos",
+  stock: "Todos",
   page: 1,
   limit: 5
 };
@@ -32,6 +35,8 @@ export function useProductos(allEventos = []) {
   const searchTerm = filters.q;
   const filterCategoria = filters.categoria;
   const filterEstado = filters.estado;
+  const filterTipo = filters.tipo || "Todos";
+  const filterStock = filters.stock || "Todos";
   const currentPage = filters.page;
   const pageSize = filters.limit;
 
@@ -39,6 +44,8 @@ export function useProductos(allEventos = []) {
   const setSearchTerm = useCallback((v) => setFilter("q", v), [setFilter]);
   const setFilterCategoria = useCallback((v) => setFilter("categoria", v), [setFilter]);
   const setFilterEstado = useCallback((v) => setFilter("estado", v), [setFilter]);
+  const setFilterTipo = useCallback((v) => setFilter("tipo", v), [setFilter]);
+  const setFilterStock = useCallback((v) => setFilter("stock", v), [setFilter]);
   const setCurrentPage = useCallback((v) => setFilter("page", v, { resetPage: false }), [setFilter]);
   const setPageSize = useCallback((v) => setFilters({ limit: v, page: 1 }), [setFilters]);
 
@@ -265,6 +272,14 @@ export function useProductos(allEventos = []) {
       const hasCat = Boolean((p.categoria || p.categoriaNombre) && String(p.categoria || p.categoriaNombre).trim());
       const catText = hasCat ? `${p.categoria || ""} ${p.categoriaNombre || ""} con_categoria con categoria` : "sin_categoria sin categoria";
 
+      const prodTipo = resolveProductType(p);
+      const tipoTokens =
+        prodTipo === "REVENTA"
+          ? "reventa producto reventa venta directa bebida embotellada"
+          : prodTipo === "COMBO"
+            ? "combo paquete promocion"
+            : "elaborado preparado receta cocina";
+
       const matchSearch = matchesSmartSearch(
         [
           p.nombre,
@@ -282,6 +297,8 @@ export function useProductos(allEventos = []) {
           p.ventas !== undefined ? `${p.ventas} ventas` : "",
           p.tipoVenta,
           p.tipo,
+          tipoTokens,
+          p.proveedorNombre,
           isCombo ? "combo paquete" : "",
           ...variantTokens,
           ...eventTokens,
@@ -291,36 +308,49 @@ export function useProductos(allEventos = []) {
         searchTerm
       );
 
-      const hasSearch = Boolean(searchTerm && searchTerm.trim());
       const isActivo = p.estado === "Activo" || p.estado === 1 || p.estado === "1";
-      const matchEstadoFiltro =
+      const matchEstado =
         filterEstado === "Todos" ||
         (filterEstado === "Activo" && isActivo) ||
         (filterEstado === "Inactivo" && !isActivo);
 
-      const matchEstado = !hasSearch ? matchEstadoFiltro : true;
-      const matchCategoria = !hasSearch ? (filterCategoria === "Todas" || p.categoria === filterCategoria) : true;
+      const matchCategoria = filterCategoria === "Todas" || p.categoria === filterCategoria;
+      const matchTipo = filterTipo === "Todos" || prodTipo === filterTipo;
 
-      return matchSearch && matchCategoria && matchEstado;
+      const stockMinThreshold = prodTipo === "REVENTA" ? Number(p.stockMinimo || 0) : 5;
+      const isBajoStock = prodTipo === "REVENTA"
+        ? Boolean(p.bajoStockMinimo || (p.controlarStock !== false && effectiveStock <= stockMinThreshold))
+        : effectiveStock <= 5;
+      const matchStock =
+        filterStock === "Todos" ||
+        (filterStock === "AGOTADO" && effectiveStock <= 0) ||
+        (filterStock === "BAJO" && (effectiveStock <= 0 || isBajoStock));
+
+      return matchSearch && matchCategoria && matchEstado && matchTipo && matchStock;
     });
-  }, [productos, allEventos, searchTerm, filterCategoria, filterEstado]);
+  }, [productos, allEventos, searchTerm, filterCategoria, filterEstado, filterTipo, filterStock]);
 
   const createProducto = async (data) => {
     try {
       const created = await productosService.createProducto(data);
       const createdId = created?.idProducto || created?.id || created?._id;
-      // Los combos no llevan ficha técnica
+      // Los combos y los productos de reventa no llevan ficha técnica culinaria
       const esCombo = data.configuracionCombo?.esCombo;
+      const esReventa = data.tipoProducto === "REVENTA" || data.esReventa === true || data.tipoElaboracion === "base";
       let createdFicha = null;
-      if (data.fichaTecnica && createdId && !esCombo) {
+      if (data.fichaTecnica && createdId && !esCombo && !esReventa) {
         try {
           createdFicha = await fichasTecnicasService.saveFichaProducto(createdId, data.fichaTecnica);
         } catch (e) {
           console.error("Error guardando ficha técnica del producto:", e);
         }
       }
-      const finalVersion = Number(createdFicha?.versionActual || data.fichaTecnica?.versionActual || 1).toFixed(1);
-      notify.success("Producto Creado", `Producto creado exitosamente con la versión ${finalVersion}`);
+      if (esReventa) {
+        notify.success("Producto de Reventa Creado", "Se registró el producto de reventa y su control de stock para compras y ventas.");
+      } else {
+        const finalVersion = Number(createdFicha?.versionActual || data.fichaTecnica?.versionActual || 1).toFixed(1);
+        notify.success("Producto Creado", `Producto creado exitosamente con la versión ${finalVersion}`);
+      }
       await fetchProductos();
       return true;
     } catch (err) {
@@ -331,10 +361,11 @@ export function useProductos(allEventos = []) {
 
   const updateProducto = async (id, data) => {
     try {
-      // 1. Guardar primero la ficha técnica con su versionamiento (los combos no llevan ficha técnica)
+      // 1. Guardar primero la ficha técnica con su versionamiento (combos y reventa no llevan ficha culinaria)
       const esCombo = data.configuracionCombo?.esCombo;
+      const esReventa = data.tipoProducto === "REVENTA" || data.esReventa === true || data.tipoElaboracion === "base";
       let fichaGuardada = false;
-      if (data.fichaTecnica && id && !esCombo) {
+      if (data.fichaTecnica && id && !esCombo && !esReventa) {
         try {
           await fichasTecnicasService.saveFichaProducto(id, data.fichaTecnica);
           fichaGuardada = true;
@@ -358,7 +389,12 @@ export function useProductos(allEventos = []) {
         }
       }
 
-      notify.success("Producto actualizado", "El producto y su ficha técnica fueron actualizados correctamente");
+      notify.success(
+        esReventa ? "Producto de reventa actualizado" : "Producto actualizado",
+        esReventa
+          ? "El producto de reventa y sus parámetros de inventario fueron actualizados correctamente"
+          : "El producto y su ficha técnica fueron actualizados correctamente"
+      );
       await fetchProductos();
       return true;
     } catch (err) {
@@ -483,6 +519,10 @@ export function useProductos(allEventos = []) {
     setFilterCategoria,
     filterEstado,
     setFilterEstado,
+    filterTipo,
+    setFilterTipo,
+    filterStock,
+    setFilterStock,
     currentPage,
     setCurrentPage,
     pageSize,

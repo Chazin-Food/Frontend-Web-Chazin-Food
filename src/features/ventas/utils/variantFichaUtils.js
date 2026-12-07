@@ -1,4 +1,5 @@
 import { normalizeUnidadMedida } from "../../fichas-tecnicas/utils/costoUtils.js";
+import { convertUnits } from "../../../shared/utils/unitUtils.js";
 
 export const isSizeVariantName = (name = "") => {
   const vn = String(name || "").toLowerCase();
@@ -297,19 +298,7 @@ export const computeInsumosModificadosDeltas = (variantDetalles = [], baseList =
 };
 
 const convertExactMetricUnit = (qty, fromUnitRaw, toUnitRaw) => {
-  const n = Number(qty || 0);
-  const fromU = normalizeUnidadMedida(fromUnitRaw || "und");
-  const toU = normalizeUnidadMedida(toUnitRaw || fromU);
-  if (fromU === toU) return n;
-  if (fromU === "kg" && toU === "gr") return n * 1000;
-  if (fromU === "gr" && toU === "kg") return n / 1000;
-  if (fromU === "gr" && toU === "mg") return n * 1000;
-  if (fromU === "mg" && toU === "gr") return n / 1000;
-  if (fromU === "lt" && toU === "ml") return n * 1000;
-  if (fromU === "ml" && toU === "lt") return n / 1000;
-  if (fromU === "lt" && toU === "cc") return n * 1000;
-  if (fromU === "cc" && toU === "lt") return n / 1000;
-  return n;
+  return convertUnits(qty, fromUnitRaw || "und", toUnitRaw || fromUnitRaw || "und");
 };
 
 const formatCleanQty = (val) => {

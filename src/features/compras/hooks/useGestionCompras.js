@@ -8,6 +8,7 @@ import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 const COMPRAS_URL_DEFAULTS = {
   q: "",
   estado: "Todos",
+  tipoCompra: "Todos",
   page: 1,
   limit: 5
 };
@@ -25,11 +26,13 @@ export function useGestionCompras() {
 
   const searchTerm = filters.q;
   const filterEstado = filters.estado;
+  const filterTipoCompra = filters.tipoCompra || "Todos";
   const currentPage = filters.page;
   const pageSize = filters.limit;
 
   const setSearchTerm = useCallback((v) => setFilter("q", v), [setFilter]);
   const setFilterEstado = useCallback((v) => setFilter("estado", v), [setFilter]);
+  const setFilterTipoCompra = useCallback((v) => setFilter("tipoCompra", v), [setFilter]);
   const setCurrentPage = useCallback((v) => setFilter("page", v, { resetPage: false }), [setFilter]);
   const setPageSize = useCallback((v) => setFilters({ limit: v, page: 1 }), [setFilters]);
 
@@ -43,6 +46,7 @@ export function useGestionCompras() {
   const serverPage = hasClientSearch ? 1 : currentPage;
   const serverLimit = hasClientSearch ? 0 : pageSize;
   const serverEstado = hasClientSearch ? "Todos" : filterEstado;
+  const serverTipoCompra = hasClientSearch ? "Todos" : filterTipoCompra;
 
   const fetchCompras = useCallback(async () => {
     try {
@@ -53,7 +57,8 @@ export function useGestionCompras() {
         : {
             page: serverPage,
             limit: serverLimit,
-            estado: serverEstado
+            estado: serverEstado,
+            tipoCompra: serverTipoCompra
           };
       const res = await comprasService.getCompras(requestParams);
       if (!hasClientSearch && res && !Array.isArray(res) && Array.isArray(res.data)) {
@@ -76,7 +81,7 @@ export function useGestionCompras() {
     } finally {
       setLoading(false);
     }
-  }, [hasClientSearch, serverPage, serverLimit, serverEstado]);
+  }, [hasClientSearch, serverPage, serverLimit, serverEstado, serverTipoCompra]);
 
   useEffect(() => {
     fetchCompras();
@@ -87,13 +92,18 @@ export function useGestionCompras() {
     const hasSearch = Boolean(searchTerm && searchTerm.trim());
 
     const list = compras.filter((c) => {
-      // 1. Filtro por estado (anulado si el usuario escribe en el buscador)
+      // 1. Filtro por estado y tipo de compra
       const matchEstado =
         filterEstado === "Todos" ||
         c.estado === filterEstado ||
         (filterEstado === "RECIBIDA" && (c.estado === "COMPLETADA" || c.estado === "RECIBIDA")) ||
         (filterEstado === "CANCELADA" && (c.estado === "CANCELADA" || c.estado === "ANULADA"));
 
+      const matchTipo =
+        filterTipoCompra === "Todos" ||
+        String(c.tipoCompra || "INSUMOS").toUpperCase() === String(filterTipoCompra).toUpperCase();
+
+      if (!matchTipo) return false;
       if (!hasSearch && !matchEstado) return false;
 
       // 2. Filtro de búsqueda exhaustiva
@@ -369,6 +379,8 @@ export function useGestionCompras() {
     setSearchTerm,
     filterEstado,
     setFilterEstado,
+    filterTipoCompra,
+    setFilterTipoCompra,
     refetch: fetchCompras,
     createCompra,
     updateCompra,

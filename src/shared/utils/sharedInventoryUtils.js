@@ -1,4 +1,5 @@
 import { getLineKitchenUnits, getOrderableStockLimit } from "./stockLimitUtils.js";
+import { convertUnits } from "./unitUtils.js";
 import {
   getBucketReservedUnitsInCart,
   resolveComboDrinkConfig,
@@ -27,29 +28,8 @@ export function isDrinkInsumoMeta(idInsumo, nombre = "") {
   return DRINK_INSUMO_NAME_RE.test(String(nombre || ""));
 }
 
-export function convertRecipeToInsumoUnit(recetaCantidad, recetaUnidad, insumoUnidad) {
-  const rCant = Number(recetaCantidad) || 0;
-  const rUni = normalizeText(recetaUnidad);
-  const iUni = normalizeText(insumoUnidad);
-
-  if (!rCant || !rUni || !iUni || rUni === iUni) return rCant;
-
-  if ((rUni === "g" || rUni === "gr" || rUni.includes("gram")) && (iUni === "kg" || iUni.includes("kilo"))) {
-    return rCant / 1000;
-  }
-  if ((rUni === "kg" || rUni.includes("kilo")) && (iUni === "g" || iUni === "gr" || iUni.includes("gram"))) {
-    return rCant * 1000;
-  }
-  if ((rUni === "g" || rUni === "gr") && (iUni === "lb" || iUni.includes("libra"))) {
-    return rCant / 500;
-  }
-  if ((rUni === "ml" || rUni.includes("mili")) && (iUni === "l" || iUni === "lt" || iUni.includes("litro"))) {
-    return rCant / 1000;
-  }
-  if ((rUni === "l" || rUni === "lt") && (iUni === "ml" || iUni.includes("mili"))) {
-    return rCant * 1000;
-  }
-  return rCant;
+export function convertRecipeToInsumoUnit(recetaCantidad, recetaUnidad, insumoUnidad, insumoOrPackageSize = null) {
+  return convertUnits(recetaCantidad, recetaUnidad, insumoUnidad, insumoOrPackageSize);
 }
 
 function isInsumoNameRemoved(insumoName = "", removedList = []) {

@@ -8,6 +8,7 @@ import {
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { matchesSmartSearch } from "@/shared/utils/searchUtils";
 import { insumosService } from "@/features/compras/servicios/insumosService";
+import { isResaleInventoryItem } from "@/shared/utils/unitUtils";
 import { fichasTecnicasService } from "../servicios/fichasTecnicasService";
 import { FichaVersionesHistorial } from "./FichaVersionesHistorial";
 import { normalizeUnidadMedida, resolveRecetaUnidadYCantidad, convertirUnidadYCantidad, getUnidadesCompatibles, parsePorciones, parsePaqueteSize, calculateRecipeTotals, calculateInsumoCost, getMaxCantidadByUnidad, checkStockSuficiente } from "../utils/costoUtils";
@@ -468,12 +469,14 @@ export function FichaTecnicaInsumo({
   useEffect(() => {
     let cancelled = false;
     setDbInsumosLoaded(false);
-    insumosService.getInsumos()
+    insumosService.getInsumos({ tipoItem: "INSUMO_COCINA" })
       .then((res) => {
         if (cancelled) return;
         const raw = Array.isArray(res) ? res : res?.data || [];
         const filtered = raw.filter(
-          (item) => !(item.tipo === "Preparado" && insumoId && String(item.id || item.idInsumo) === String(insumoId))
+          (item) =>
+            !isResaleInventoryItem(item) &&
+            !(item.tipo === "Preparado" && insumoId && String(item.id || item.idInsumo) === String(insumoId))
         );
         dbInsumosListRef.current = filtered;
         setDbInsumosList(filtered);
@@ -661,6 +664,7 @@ export function FichaTecnicaInsumo({
     return dbInsumosList
       .filter((i) => {
         if (Number(i?.eliminado || 0) === 1) return false;
+        if (isResaleInventoryItem(i)) return false;
         const est = String(i?.estado ?? "Activo").trim().toLowerCase();
         if (i?.estado === 0 || i?.estado === false || est === "0" || est === "inactivo") return false;
         return matchesSmartSearch(

@@ -17,8 +17,8 @@ test("CancelarCompraModal usa totalRevertirConIva (sin ReferenceError totalRever
   assert.doesNotMatch(src, /^\s*totalRevertidoConIva,\s*$/m);
   assert.match(src, /totalRevertidoConIva:\s*totalRevertirConIva/);
 
-  // Al abrir el modal consulta insumos frescos sin caché para validar stock máximo real
-  assert.match(src, /insumosService\.getInsumos\(\{\s*noCache:\s*true\s*\}\)/);
+  // Al abrir el modal consulta insumos frescos sin caché para validar stock máximo real (incluyendo reventa)
+  assert.match(src, /insumosService\.getInsumos\(\{[^}]*noCache:\s*true[^}]*\}\)/);
 
   // Valida monto de reembolso (> 0 y <= totalOriginalCompra) cuando aplica dinero
   assert.match(src, /Ingresa un monto de reembolso mayor a \$0/);

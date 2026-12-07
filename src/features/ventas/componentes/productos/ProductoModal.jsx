@@ -18,7 +18,9 @@ import {
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
 import { productosService } from "@/features/ventas/servicios/productosService";
 import { insumosService } from "@/features/compras/servicios/insumosService";
+import { proveedoresService } from "@/features/compras/servicios/proveedoresService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
+import { REVENTA_UNIT_OPTIONS, normalizeUnit } from "@/shared/utils/unitUtils";
 import { getAdditionEmoji, isDummyOrBaseVariant } from "@/shared/utils/foodEmojiUtils";
 import { isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
 import { FoodIcon, FoodIconBadge } from "@/shared/components/ui/FoodIcon";
@@ -127,6 +129,17 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
   const [insumoProductoDirectoId, setInsumoProductoDirectoId] = useState("");
   const [precioEditadoManualmente, setPrecioEditadoManualmente] = useState(false);
   const lastAutoPrecioRef = useRef(null);
+
+  // Control de inventario directo para Productos de Reventa (gestionado aquí dentro de Producción)
+  const [reventaInventory, setReventaInventory] = useState({
+    precioCompra: "",
+    unidadMedida: "und",
+    stockMinimo: "5",
+    stockMaximo: "100",
+    controlarStock: true,
+    idProveedor: ""
+  });
+  const [proveedoresCatalogo, setProveedoresCatalogo] = useState([]);
 
   // Requerimiento 7: Modal de Confirmación antes de guardar nueva versión
   const [showConfirmVersionModal, setShowConfirmVersionModal] = useState(false);
@@ -293,17 +306,24 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     setPrecioEditadoManualmente(false);
     lastAutoPrecioRef.current = null;
 
-    // Cargar adiciones e insumos
+    // Cargar adiciones, catálogo completo de ítems (insumos + SKUs reventa) y proveedores
     adicionesService.getAdiciones()
       .then((data) => {
         if (!cancelled) setTodasAdiciones(data);
       })
       .catch(console.error);
-    insumosService.getInsumos()
+    insumosService.getInsumos({ tipoItem: "TODOS" })
       .then((data) => {
-        if (!cancelled) setTodosInsumosCatalogo(Array.isArray(data) ? data : []);
+        if (!cancelled) setTodosInsumosCatalogo(Array.isArray(data) ? data : (data?.data || []));
       })
       .catch(console.error);
+    proveedoresService.getProveedores()
+      .then((data) => {
+        if (!cancelled) setProveedoresCatalogo(Array.isArray(data) ? data : (data?.data || []));
+      })
+      .catch(() => {
+        if (!cancelled) setProveedoresCatalogo([]);
+      });
 
     // Cargar productos del catálogo para poder asociarlos a combos
     productosService.getProductos()
@@ -384,13 +404,23 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
         (producto.fichaTecnica?.detalles?.length === 1 || producto.fichaTecnica?.insumos?.length === 1) &&
         Boolean(firstFichaDet?.insumo?.esProducto || firstFichaDet?.esProducto);
       const isExplicitBase =
+        String(producto.tipoProducto || "").toUpperCase() === "REVENTA" ||
+        producto.esReventa === true ||
         producto.tipoElaboracion === "base" ||
         isSingleDirectInsumoFicha ||
         (isDrinkCategory && !hasFicha && !isSpecialName);
       setTipoElaboracion(isExplicitBase ? "base" : "preparado");
-      if (isExplicitBase && firstFichaDet?.idInsumo) {
-        setInsumoProductoDirectoId(String(firstFichaDet.idInsumo));
+      if (isExplicitBase && (producto.idInsumoInventario || firstFichaDet?.idInsumo)) {
+        setInsumoProductoDirectoId(String(producto.idInsumoInventario || firstFichaDet.idInsumo));
       }
+      setReventaInventory({
+        precioCompra: producto.precioCompra !== undefined && Number(producto.precioCompra) > 0 ? String(producto.precioCompra) : "",
+        unidadMedida: normalizeUnit(producto.unidadMedida, "und"),
+        stockMinimo: producto.stockMinimo !== undefined && producto.stockMinimo !== null ? String(producto.stockMinimo) : "5",
+        stockMaximo: producto.stockMaximo !== undefined && producto.stockMaximo !== null && Number(producto.stockMaximo) > 0 ? String(producto.stockMaximo) : "100",
+        controlarStock: producto.controlarStock !== false,
+        idProveedor: producto.idProveedor ? String(producto.idProveedor) : ""
+      });
 
       const pLower = String(producto.nombre || "").toLowerCase();
       const cLower = String(producto.categoria || selectedCat?.nombre || "").toLowerCase();
@@ -588,6 +618,14 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
       setFichaTecnica(null);
       setEsBebidaPreparada(false);
       setTipoElaboracion(firstCat.toLowerCase().includes("bebida") ? "base" : "preparado");
+      setReventaInventory({
+        precioCompra: "",
+        unidadMedida: "und",
+        stockMinimo: "5",
+        stockMaximo: "100",
+        controlarStock: true,
+        idProveedor: ""
+      });
       setConfigCombo({
         esCombo: isFirstCombo,
         cantidadBebidas: 1,
@@ -2799,13 +2837,34 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
         })
       );
 
-      // Requerimiento 2: Construir payload según tipo de elaboración
+      // Requerimiento 2: Construir payload tipado (ELABORADO | REVENTA | COMBO) sin crear fichas falsas para Reventa
+      const resolvedTipoProductoSave = configCombo.esCombo
+        ? "COMBO"
+        : tipoElaboracion === "base"
+          ? "REVENTA"
+          : "ELABORADO";
+
       await onSave({
         ...form,
         imagen: finalImageUrl,
         idCategoriaProducto: form.idCategoriaProducto || resolvedCat?.id || resolvedCat?.idCategoriaProducto || null,
         precio: basePrice,
         tipoElaboracion,
+        tipoProducto: resolvedTipoProductoSave,
+        esReventa: resolvedTipoProductoSave === "REVENTA",
+        ...(resolvedTipoProductoSave === "REVENTA"
+          ? {
+              idInsumoInventario: insumoProductoDirectoId
+                ? Number(insumoProductoDirectoId)
+                : (!isCloning && producto?.idInsumoInventario ? Number(producto.idInsumoInventario) : null),
+              precioCompra: reventaInventory.precioCompra !== "" ? Math.max(0, Number(reventaInventory.precioCompra) || 0) : (Number(insumoDirectoSeleccionado?.precioUnitario || 0) || 0),
+              unidadMedida: normalizeUnit(reventaInventory.unidadMedida, "und"),
+              stockMinimo: reventaInventory.controlarStock ? Math.max(0, Number(reventaInventory.stockMinimo) || 0) : 0,
+              stockMaximo: reventaInventory.controlarStock ? Math.max(1, Number(reventaInventory.stockMaximo) || 100) : 0,
+              controlarStock: reventaInventory.controlarStock !== false,
+              idProveedor: reventaInventory.idProveedor ? Number(reventaInventory.idProveedor) : null
+            }
+          : {}),
         variantes: processedVariants,
         adiciones: tipoElaboracion === "base" ? [] : form.adiciones,
         itemsCombo: configCombo.esCombo ? (configCombo.productosAsociados || []) : [],
@@ -2818,43 +2877,8 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
               itemsCombo: configCombo.productosAsociados || []
             }
           : { esCombo: false, cantidadBebidas: 0, bebidasPermitidas: [], productosAsociados: [] },
-        fichaTecnica: (configCombo.esCombo)
+        fichaTecnica: (configCombo.esCombo || resolvedTipoProductoSave === "REVENTA")
           ? null
-          : tipoElaboracion === "base"
-          ? {
-              tipo: "PRODUCTO",
-              tipoElaboracion: "base",
-              descripcion: form.descripcion || "Producto Base Comercial / Terminado",
-              rendimiento: 1,
-              insumos: insumoDirectoSeleccionado
-                ? [{
-                    idInsumo: Number(insumoDirectoSeleccionado.idInsumo || insumoDirectoSeleccionado.id),
-                    cantidad: 1,
-                    unidadMedida: normalizeUnidadMedida(insumoDirectoSeleccionado.unidadMedida || "und")
-                  }]
-                : [],
-              detalles: insumoDirectoSeleccionado
-                ? [{
-                    idInsumo: Number(insumoDirectoSeleccionado.idInsumo || insumoDirectoSeleccionado.id),
-                    cantidad: 1,
-                    unidadMedida: normalizeUnidadMedida(insumoDirectoSeleccionado.unidadMedida || "und")
-                  }]
-                : [],
-              procedimiento: "Producto terminado para venta directa sin receta culinaria.",
-              tiempoPreparacion: "0 min",
-              especificaciones: form.descripcion || "Producto terminado de compra directa.",
-              caracteristicas: "Producto comercial de reventa.",
-              condicionesAlmacenamiento: fichaTecnica?.condicionesAlmacenamiento || "Almacenar según especificaciones del fabricante.",
-              vidaUtil: fichaTecnica?.vidaUtil || "Según fecha de vencimiento del lote comercial",
-              observaciones: "Producto base sin preparación culinaria interna.",
-              datosEntidad: {
-                ...entityDataActual,
-                tipoElaboracion: "base",
-                imagen: finalImageUrl,
-                precio: basePrice,
-                adiciones: []
-              }
-            }
           : fichaTecnica
           ? {
               ...fichaTecnica,
@@ -3869,55 +3893,177 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                       </p>
                     )}
 
-                    {/* Selector de Insumo marcado como "También es producto" para Producto Base / Reventa */}
+                    {/* Panel de Control de Inventario para Producto de Reventa (gestionado directamente en Producción) */}
                     {tipoElaboracion === "base" && !configCombo.esCombo && (
-                      <div className="mb-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <label className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                            Insumo de Venta Directa ("También es producto")
-                          </label>
-                          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                            {insumosProductoDirecto.length} disponible(s)
-                          </span>
+                      <div className="mb-3 p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div>
+                            <p className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200 uppercase tracking-wide">
+                              Control de Inventario · Producto de Reventa
+                            </p>
+                            <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+                              Se reabastece directamente desde Gestión de Compras sin receta culinaria ni crearlo en Insumos.
+                            </p>
+                          </div>
+                          {isEditing && producto?.stockVigente !== undefined && (
+                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white dark:bg-gray-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              Stock vigente: {Number(producto.stockVigente || 0)} {normalizeUnit(reventaInventory.unidadMedida, "und")}
+                            </span>
+                          )}
                         </div>
-                        <select
-                          value={insumoProductoDirectoId}
-                          onChange={(e) => {
-                            const nextId = e.target.value;
-                            setInsumoProductoDirectoId(nextId);
-                            const chosen = insumosProductoDirecto.find((i) => String(i.idInsumo || i.id) === String(nextId));
-                            if (chosen) {
-                              if (!isEditing && !String(form.nombre || "").trim()) {
-                                setForm((f) => ({ ...f, nombre: chosen.nombre }));
-                              }
-                              const pv = Number(chosen.precioVenta || 0);
-                              if (pv > 0) {
-                                lastAutoPrecioRef.current = pv;
-                                handleMainPriceChange(String(pv), { fromSuggestion: true });
-                                notify.success(
-                                  "Precio Recomendado Cargado",
-                                  `Se cargó el precio de venta de "${chosen.nombre}" ($${pv.toLocaleString("es-CO")} COP). Puedes editarlo libremente.`
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                              Costo Compra Ref. ($)
+                            </label>
+                            <NumberInput
+                              min="0"
+                              step="100"
+                              formatThousands={true}
+                              value={reventaInventory.precioCompra}
+                              onChange={(e) => setReventaInventory((prev) => ({ ...prev, precioCompra: e.target.value }))}
+                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 focus:ring-emerald-400"
+                              placeholder="Ej. 2.200"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                              Unidad de Medida
+                            </label>
+                            <select
+                              value={normalizeUnit(reventaInventory.unidadMedida, "und")}
+                              onChange={(e) => setReventaInventory((prev) => ({ ...prev, unidadMedida: e.target.value }))}
+                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+                            >
+                              {REVENTA_UNIT_OPTIONS.map((u) => (
+                                <option key={u.value} value={u.value}>
+                                  {u.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                              Stock Mín. Alerta
+                            </label>
+                            <NumberInput
+                              min="0"
+                              step="1"
+                              disabled={!reventaInventory.controlarStock}
+                              value={reventaInventory.stockMinimo}
+                              onChange={(e) => setReventaInventory((prev) => ({ ...prev, stockMinimo: e.target.value }))}
+                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-50"
+                              placeholder="5"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                              Stock Máx. Capacidad
+                            </label>
+                            <NumberInput
+                              min="1"
+                              step="1"
+                              disabled={!reventaInventory.controlarStock}
+                              value={reventaInventory.stockMaximo}
+                              onChange={(e) => setReventaInventory((prev) => ({ ...prev, stockMaximo: e.target.value }))}
+                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-50"
+                              placeholder="100"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                          <div>
+                            <label className="block text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                              Proveedor Habitual (Opcional)
+                            </label>
+                            <select
+                              value={reventaInventory.idProveedor}
+                              onChange={(e) => setReventaInventory((prev) => ({ ...prev, idProveedor: e.target.value }))}
+                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-medium outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+                            >
+                              <option value="">-- Sin proveedor asignado --</option>
+                              {(proveedoresCatalogo || [])
+                                .filter((pr) => pr.estado === 1 || pr.estado === "Activo" || pr.estado === true || pr.estado === "1")
+                                .map((pr) => (
+                                  <option key={pr.idProveedor || pr.id} value={String(pr.idProveedor || pr.id)}>
+                                    {pr.nombre}
+                                  </option>
+                                ))}
+                            </select>
+                          </div>
+
+                          <label className="flex items-center gap-2 pt-4 cursor-pointer text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                            <input
+                              type="checkbox"
+                              checked={reventaInventory.controlarStock !== false}
+                              onChange={(e) => setReventaInventory((prev) => ({ ...prev, controlarStock: e.target.checked }))}
+                              className="h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                            />
+                            <span>Controlar stock numérico y alertas de reabastecimiento</span>
+                          </label>
+                        </div>
+
+                        {insumosProductoDirecto.length > 0 && (
+                          <div className="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">
+                                Vincular con SKU de Reventa existente (Opcional)
+                              </label>
+                              <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                {insumosProductoDirecto.length} disponible(s)
+                              </span>
+                            </div>
+                            <select
+                              value={insumoProductoDirectoId}
+                              onChange={(e) => {
+                                const nextId = e.target.value;
+                                setInsumoProductoDirectoId(nextId);
+                                const chosen = insumosProductoDirecto.find((i) => String(i.idInsumo || i.id) === String(nextId));
+                                if (chosen) {
+                                  if (!isEditing && !String(form.nombre || "").trim()) {
+                                    setForm((f) => ({ ...f, nombre: chosen.nombre }));
+                                  }
+                                  setReventaInventory((prev) => ({
+                                    ...prev,
+                                    precioCompra: Number(chosen.precioUnitario || 0) > 0 ? String(chosen.precioUnitario) : prev.precioCompra,
+                                    unidadMedida: normalizeUnit(chosen.unidadMedida, prev.unidadMedida),
+                                    stockMinimo: chosen.stockMinimo !== undefined ? String(chosen.stockMinimo) : prev.stockMinimo,
+                                    stockMaximo: chosen.stockMaximo !== undefined && Number(chosen.stockMaximo) > 0 ? String(chosen.stockMaximo) : prev.stockMaximo,
+                                    controlarStock: chosen.controlarStock !== false,
+                                    idProveedor: chosen.idProveedor ? String(chosen.idProveedor) : prev.idProveedor
+                                  }));
+                                  const pv = Number(chosen.precioVenta || 0);
+                                  if (pv > 0) {
+                                    lastAutoPrecioRef.current = pv;
+                                    handleMainPriceChange(String(pv), { fromSuggestion: true });
+                                    notify.success(
+                                      "Precio Recomendado Cargado",
+                                      `Se cargó el precio de venta de "${chosen.nombre}" ($${pv.toLocaleString("es-CO")} COP). Puedes editarlo libremente.`
+                                    );
+                                  }
+                                }
+                              }}
+                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-medium outline-none focus:ring-2 focus:ring-emerald-400"
+                            >
+                              <option value="">-- Crear / sincronizar inventario automáticamente --</option>
+                              {insumosProductoDirecto.map((ins) => {
+                                const iid = ins.idInsumo || ins.id;
+                                const pc = Number(ins.precioUnitario || 0);
+                                const pv = Number(ins.precioVenta || 0);
+                                return (
+                                  <option key={iid} value={String(iid)}>
+                                    {ins.nombre} — Compra: ${pc.toLocaleString("es-CO")} · Venta: ${pv.toLocaleString("es-CO")} (Stock: {Number(ins.stockVigente ?? ins.stock ?? 0)} {normalizeUnit(ins.unidadMedida, "und")})
+                                  </option>
                                 );
-                              }
-                            }
-                          }}
-                          className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-medium outline-none focus:ring-2 focus:ring-emerald-400"
-                        >
-                          <option value="">-- Opcional: selecciona un insumo marcado como producto --</option>
-                          {insumosProductoDirecto.map((ins) => {
-                            const iid = ins.idInsumo || ins.id;
-                            const pc = Number(ins.precioUnitario || 0);
-                            const pv = Number(ins.precioVenta || 0);
-                            return (
-                              <option key={iid} value={String(iid)}>
-                                {ins.nombre} — Compra: ${pc.toLocaleString("es-CO")} · Venta: ${pv.toLocaleString("es-CO")} (Stock: {Number(ins.stockVigente ?? ins.stock ?? 0)} {ins.unidadMedida || "und"})
-                              </option>
-                            );
-                          })}
-                        </select>
-                        <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
-                          Al vincularlo, jala automáticamente su precio de venta (editable) y descuenta su inventario al vender.
-                        </p>
+                              })}
+                            </select>
+                          </div>
+                        )}
                       </div>
                     )}
 

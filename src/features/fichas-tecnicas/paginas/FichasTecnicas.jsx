@@ -11,6 +11,7 @@ import { insumosService } from "@/features/compras/servicios/insumosService";
 import { ChazinLoader } from "@/shared/components/ui/ChazinLoader";
 import { matchesSmartSearch, formatStatusTokens } from "@/shared/utils/searchUtils";
 import { isDummyOrBaseVariant } from "@/shared/utils/foodEmojiUtils";
+import { resolveProductType } from "@/shared/utils/unitUtils";
 
 export function FichasTecnicas({ readOnly = false }) {
   const [activeTab, setActiveTab] = useState("productos"); // 'productos' | 'preparados'
@@ -72,15 +73,18 @@ export function FichasTecnicas({ readOnly = false }) {
           );
         };
 
-        // Los combos y las bebidas comerciales compradas no llevan ficha técnica culinaria (pero bebidas especiales sí)
-        const nonCombos = rawList.filter(
-          (p) =>
+        // Los combos y los productos de reventa / bebidas comerciales no llevan ficha técnica culinaria (pero bebidas especiales sí)
+        const nonCombos = rawList.filter((p) => {
+          const tipoProd = resolveProductType(p);
+          if (tipoProd === "COMBO" || tipoProd === "REVENTA") return false;
+          return (
             !p.esCombo &&
             !p.configuracionCombo?.esCombo &&
             (p.categoria || "").toLowerCase() !== "combos" &&
             (p.categoriaNombre || "").toLowerCase() !== "combos" &&
             !esBebidaComprada(p)
-        );
+          );
+        });
         setProductos(nonCombos);
       }
 

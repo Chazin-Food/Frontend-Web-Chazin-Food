@@ -21,6 +21,13 @@ import { uploadImageToCloudinary } from "@/shared/servicios/cloudinaryService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { validateTexto, validateNumeroPositivo, validateMoneda, validateRequerido } from "@/shared/utils/validationUtils";
 import { convertirUnidadYCantidad } from "@/features/fichas-tecnicas/utils/costoUtils";
+import {
+  BASE_INSUMO_UNIT_OPTIONS,
+  PREPARADO_INSUMO_UNIT_OPTIONS,
+  ADICION_UNIT_OPTIONS,
+  normalizeUnit,
+  getUnitShortLabel
+} from "@/shared/utils/unitUtils";
 
 const baseInputCls = "w-full px-3.5 py-2 border rounded-xl transition-all duration-150 text-base placeholder:text-gray-400 outline-none";
 const inputCls = "w-full px-3.5 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors text-base placeholder:text-gray-400";
@@ -190,7 +197,7 @@ export function InsumoModal({
         nombre: insumo.nombre || "",
         idCategoriaInsumo: insumo.idCategoriaInsumo || (currentCategorias[0]?.id || ""),
         categoria: catNom,
-        unidadMedida: insumo.unidadMedida || (isPrep ? "und — unidad" : "Kg"),
+        unidadMedida: normalizeUnit(insumo.unidadMedida, isPrep ? "und" : "kg"),
         tamanioPaquete: savedPaquete,
         precioUnitario: insumo.precioUnitario || insumo.costo || insumo.precio || 0,
         precioVenta: Number(insumo.precioVenta ?? insumo.precio_venta ?? 0),
@@ -206,7 +213,7 @@ export function InsumoModal({
         esAdicion: esAdicionVal,
         precioAdicion: precioAdicionVal,
         porcionMinimaCantidad: insumo.porcionMinimaCantidad !== undefined && insumo.porcionMinimaCantidad !== null ? Number(insumo.porcionMinimaCantidad) : 1,
-        porcionMinimaUnidad: insumo.porcionMinimaUnidad || (isPrep ? "und" : "gr"),
+        porcionMinimaUnidad: normalizeUnit(insumo.porcionMinimaUnidad, isPrep ? "und" : "gr"),
         imagen: imagenVal,
         incluyeIva: isPrep ? false : !!(insumo.incluyeIva === 1 || insumo.incluyeIva === true || insumo.incluyeIva === "1"),
         porcentajeIva: (insumo.porcentajeIva !== undefined && insumo.porcentajeIva !== null)
@@ -360,23 +367,12 @@ export function InsumoModal({
       setForm(prev => ({
         ...prev,
         ...commonFields,
-        unidadMedida: nuevoTipo === "Preparado" ? "und — unidad" : ""
+        unidadMedida: nuevoTipo === "Preparado" ? "und" : ""
       }));
     }
   };
 
-  const getUnitShort = (u) => {
-    if (!u) return "und";
-    const s = String(u).toLowerCase();
-    if (s.includes("kg") || s.includes("kilo")) return "Kg";
-    if (s.includes("gr") || s.includes("gram")) return "Gr";
-    if (s === "lb" || s.includes("libra") || s.includes("(lb)")) return "Lb";
-    if (s.includes("lt") || s.includes("litr")) return "Lt";
-    if (s.includes("ml") || s.includes("mili") || s.includes("cc")) return "Ml";
-    if (s.includes("paq")) return "Paq";
-    if (s.includes("porc")) return "Porción";
-    return "Ud";
-  };
+  const getUnitShort = (u) => getUnitShortLabel(u);
 
   const validateField = (field, val, currentForm = form) => {
     let err = "";
@@ -707,7 +703,7 @@ export function InsumoModal({
           ? (Number(form.precioAdicion) > 0 ? Number(form.precioAdicion) : (esSalsaEdit ? 1500 : 0))
           : 0;
         const precioBaseInmutable = Number(form.precioUnitario ?? insumo.precioUnitario ?? insumo.precio ?? 0);
-        const unidadInmutable = insumo.unidadMedida || form.unidadMedida || "und — unidad";
+        const unidadInmutable = normalizeUnit(insumo.unidadMedida || form.unidadMedida, "und");
 
         const entityDataActualInsumo = {
           nombre: (insumo.nombre || form.nombre || "").trim(),
@@ -725,7 +721,7 @@ export function InsumoModal({
           nombre: insumo.nombre || "",
           descripcion: insumo.descripcion || "",
           precioUnitario: Number(insumo.precioUnitario ?? insumo.precio ?? 0),
-          unidadMedida: insumo.unidadMedida || "und — unidad",
+          unidadMedida: normalizeUnit(insumo.unidadMedida, "und"),
           estado: insumo.estado || "Activo",
           incluyeIva: insumo.incluyeIva ? 1 : 0,
           porcentajeIva: insumo.incluyeIva ? (parseFloat(insumo.porcentajeIva) >= 0 ? parseFloat(insumo.porcentajeIva) : 19) : 0,
@@ -783,8 +779,8 @@ export function InsumoModal({
           ...preparedEditExtras,
           controlarStock: form.controlarStock !== false,
           idCategoriaInsumo: tipo === "Base" && !estaEnPreparado ? Number(form.idCategoriaInsumo) : insumo.idCategoriaInsumo,
-          unidadMedida: tipo === "Base" && !bloquearUnidadEdicion ? form.unidadMedida : insumo.unidadMedida,
-          tamanioPaquete: tipo === "Base" && form.unidadMedida === "Paquete" ? (form.tamanioPaquete || "1x5") : null,
+          unidadMedida: normalizeUnit(tipo === "Base" && !bloquearUnidadEdicion ? form.unidadMedida : insumo.unidadMedida, "und"),
+          tamanioPaquete: tipo === "Base" && normalizeUnit(form.unidadMedida, "") === "paq" ? (form.tamanioPaquete || "1x5") : null,
           precioUnitario: tipo === "Base" ? (Number(form.precioUnitario) || 0) : (Number(form.precioUnitario) || Number(insumo.precioUnitario) || 0),
           precioVenta: tipo === "Base" ? Math.max(0, Number(form.precioVenta) || 0) : 0,
           esProducto: tipo === "Base" ? (form.esProducto ? 1 : 0) : 0,
@@ -925,7 +921,7 @@ export function InsumoModal({
         nombre: form.nombre.trim(),
         descripcion: form.descripcion.trim(),
         precioUnitario: Number(form.precioUnitario) || 0,
-        unidadMedida: form.unidadMedida || "und — unidad",
+        unidadMedida: normalizeUnit(form.unidadMedida, "und"),
         estado: form.estado || "Activo",
         incluyeIva: form.incluyeIva ? 1 : 0,
         porcentajeIva: form.incluyeIva ? (parseFloat(form.porcentajeIva) >= 0 ? parseFloat(form.porcentajeIva) : 19) : 0,
@@ -938,7 +934,7 @@ export function InsumoModal({
           nombre: insumo.nombre || "",
           descripcion: insumo.descripcion || "",
           precioUnitario: Number(insumo.precioUnitario ?? insumo.precio ?? 0),
-          unidadMedida: insumo.unidadMedida || "und — unidad",
+          unidadMedida: normalizeUnit(insumo.unidadMedida, "und"),
           estado: insumo.estado || "Activo",
           incluyeIva: insumo.incluyeIva ? 1 : 0,
           esAdicion: Boolean(insumo.esAdicion),
@@ -994,7 +990,8 @@ export function InsumoModal({
           tipo: "Base",
           idCategoriaInsumo: defaultCatId,
           idProveedor: defaultProvId,
-          tamanioPaquete: form.unidadMedida === "Paquete" ? (form.tamanioPaquete || "1x5") : null,
+          unidadMedida: normalizeUnit(form.unidadMedida, "und"),
+          tamanioPaquete: normalizeUnit(form.unidadMedida, "") === "paq" ? (form.tamanioPaquete || "1x5") : null,
           precioUnitario: Math.max(0, form.precioUnitario === "" ? 0 : Number(form.precioUnitario)),
           precioVenta: Math.max(0, form.precioVenta === "" ? 0 : Number(form.precioVenta)),
           esProducto: form.esProducto ? 1 : 0,
@@ -1236,14 +1233,11 @@ export function InsumoModal({
                         }`}
                     >
                       <option value="">Seleccionar unidad de medida</option>
-                      <option value="Kg">Kilogramos (Kg) — Peso / Masa</option>
-                      <option value="Gr">Gramos (Gr) — Peso / Masa</option>
-                      <option value="Lb">Libra (Lb) — Peso Imperial</option>
-                      <option value="Lt">Litros (Lt) — Volumen / Líquidos</option>
-                      <option value="Ml">Mililitros (Ml) — Volumen / Líquidos</option>
-                      <option value="Unidad">Unidad (Ud) — Conteo individual</option>
-                      <option value="Paquete">Paquete — Presentación cerrada</option>
-                      <option value="Porción">Porción — Ración individual</option>
+                      {BASE_INSUMO_UNIT_OPTIONS.map((u) => (
+                        <option key={u.value} value={u.value}>
+                          {u.label}
+                        </option>
+                      ))}
                     </select>
                     {touched.unidadMedida && errors.unidadMedida && (
                       <p className="text-xs text-red-500 mt-0.5 font-medium flex items-center gap-1">
@@ -1281,8 +1275,8 @@ export function InsumoModal({
                     </select>
                   </div>
 
-                  {/* Contenido del Paquete (si Unidad === Paquete) */}
-                  {form.unidadMedida === "Paquete" && (
+                  {/* Contenido del Paquete (si Unidad === paq) */}
+                  {normalizeUnit(form.unidadMedida, "") === "paq" && (
                     <div className="lg:col-span-3">
                       <label className={labelCls}>
                         Contenido Paquete <span className="text-red-500">*</span>
@@ -1439,7 +1433,7 @@ export function InsumoModal({
                         <div className="relative">
                           <NumberInput
                             min="0"
-                            step={form.unidadMedida === "Kg" || form.unidadMedida === "Lt" ? "0.01" : "1"}
+                            step={["kg", "lt"].includes(normalizeUnit(form.unidadMedida, "")) ? "0.01" : "1"}
                             disabled={true}
                             value={form.stock}
                             onChange={() => { }}
@@ -1459,7 +1453,7 @@ export function InsumoModal({
                         <div className="relative">
                           <NumberInput
                             min="0"
-                            step={form.unidadMedida === "Kg" || form.unidadMedida === "Lt" ? "0.01" : "1"}
+                            step={["kg", "lt"].includes(normalizeUnit(form.unidadMedida, "")) ? "0.01" : "1"}
                             value={form.stockMinimo}
                             onChange={(e) => handleNumberInput("stockMinimo", e.target.value)}
                             onBlur={() => handleBlur("stockMinimo")}
@@ -1492,9 +1486,9 @@ export function InsumoModal({
                             min={
                               isEditing && Number(insumo?.stock ?? form.stock ?? 0) > 0
                                 ? String(Number(insumo?.stock ?? form.stock ?? 0))
-                                : (form.unidadMedida === "Kg" || form.unidadMedida === "Lt" ? "0.01" : "1")
+                                : (["kg", "lt"].includes(normalizeUnit(form.unidadMedida, "")) ? "0.01" : "1")
                             }
-                            step={form.unidadMedida === "Kg" || form.unidadMedida === "Lt" ? "0.01" : "1"}
+                            step={["kg", "lt"].includes(normalizeUnit(form.unidadMedida, "")) ? "0.01" : "1"}
                             value={form.stockMaximo}
                             onChange={(e) => handleNumberInput("stockMaximo", e.target.value)}
                             onBlur={() => handleBlur("stockMaximo")}
@@ -1524,7 +1518,7 @@ export function InsumoModal({
                     </>
                   )}
 
-                  <div className={form.controlarStock === false ? "lg:col-span-5" : (form.unidadMedida === "Paquete" ? "lg:col-span-6" : "lg:col-span-5")}>
+                  <div className={form.controlarStock === false ? "lg:col-span-5" : (normalizeUnit(form.unidadMedida, "") === "paq" ? "lg:col-span-6" : "lg:col-span-5")}>
                     <label className={labelCls}>Control de Stock</label>
                     <div className="px-3.5 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/40 flex items-center justify-between gap-3">
                       <label htmlFor="insumo-controlar-stock" className="text-sm font-semibold text-gray-800 dark:text-gray-100 cursor-pointer flex items-center gap-2 truncate">
@@ -1545,7 +1539,7 @@ export function InsumoModal({
                     </div>
                   </div>
 
-                  <div className={form.controlarStock === false ? "lg:col-span-4" : (form.unidadMedida === "Paquete" ? "lg:col-span-12" : "lg:col-span-7")}>
+                  <div className={form.controlarStock === false ? "lg:col-span-4" : (normalizeUnit(form.unidadMedida, "") === "paq" ? "lg:col-span-12" : "lg:col-span-7")}>
                     <label className={labelCls}>Descripción u Observaciones</label>
                     <input
                       type="text"
@@ -1619,10 +1613,11 @@ export function InsumoModal({
                         }`}
                     >
                       <option value="">Seleccionar unidad de medida</option>
-                      <option value="und — unidad">und — unidad</option>
-                      <option value="porción">porción</option>
-                      <option value="Gr">Gr — Gramos</option>
-                      <option value="Ml">Ml — Mililitros</option>
+                      {PREPARADO_INSUMO_UNIT_OPTIONS.map((u) => (
+                        <option key={u.value} value={u.value}>
+                          {u.label}
+                        </option>
+                      ))}
                     </select>
                     {touched.unidadMedida && errors.unidadMedida && (
                       <p className="text-xs text-red-500 mt-1 font-medium flex items-center gap-1">
@@ -1717,7 +1712,7 @@ export function InsumoModal({
                       nombre: form.nombre || "",
                       descripcion: form.descripcion || "",
                       precioUnitario: Number(form.precioUnitario) || 0,
-                      unidadMedida: form.unidadMedida || "und — unidad",
+                      unidadMedida: normalizeUnit(form.unidadMedida, "und"),
                       estado: form.estado || "Activo",
                       incluyeIva: form.incluyeIva ? 1 : 0,
                       porcentajeIva: form.incluyeIva ? (parseFloat(form.porcentajeIva) >= 0 ? parseFloat(form.porcentajeIva) : 19) : 0,
@@ -1730,7 +1725,7 @@ export function InsumoModal({
                           nombre: insumo.nombre || "",
                           descripcion: insumo.descripcion || "",
                           precioUnitario: Number(insumo.precioUnitario ?? insumo.precio ?? 0),
-                          unidadMedida: insumo.unidadMedida || "und — unidad",
+                          unidadMedida: normalizeUnit(insumo.unidadMedida, "und"),
                           estado: insumo.estado || "Activo",
                           incluyeIva: insumo.incluyeIva ? 1 : 0,
                           porcentajeIva: insumo.incluyeIva ? (parseFloat(insumo.porcentajeIva) >= 0 ? parseFloat(insumo.porcentajeIva) : 19) : 0,
@@ -1913,14 +1908,11 @@ export function InsumoModal({
                             onChange={(e) => setForm(prev => ({ ...prev, porcionMinimaUnidad: e.target.value }))}
                             className={`${baseInputCls} flex-1 border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 cursor-pointer`}
                           >
-                            <option value="gr">Gramos (gr)</option>
-                            <option value="kg">Kilogramos (kg)</option>
-                            <option value="ml">Mililitros (ml)</option>
-                            <option value="lt">Litros (lt)</option>
-                            <option value="und">Unidad (und)</option>
-                            <option value="porcion">Porción</option>
-                            <option value="paq">Paquete (paq)</option>
-                            <option value="otro">Otro</option>
+                            {ADICION_UNIT_OPTIONS.map((u) => (
+                              <option key={u.value} value={u.value}>
+                                {u.label}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <p className="text-[11px] text-gray-400 mt-1">Cantidad que se descuenta del stock por cada adición vendida.</p>

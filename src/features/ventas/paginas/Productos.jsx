@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from "react";
-import { Plus, Search, Package, Star, TrendingUp, Sparkles, Trash2, RotateCcw, X } from "lucide-react";
+import { Plus, Search, Package, Star, Sparkles, Trash2, RotateCcw, X, ShoppingBag, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { hasPrivilege } from "@/shared/utils/privilegiosUtils";
 import { useProductos } from "../hooks/useProductos";
@@ -7,6 +7,7 @@ import { ProductosTable } from "../componentes/productos/ProductosTable";
 import { eventosService } from "../servicios/eventosService";
 import { ChazinLoader } from "@/shared/components/ui/ChazinLoader";
 import { EVENT_UI_THEME } from "@/shared/utils/eventoUtils";
+import { resolveProductType } from "@/shared/utils/unitUtils";
 
 const PapeleraProductosView = lazy(() => import("../componentes/productos/PapeleraProductosView").then((m) => ({ default: m.PapeleraProductosView })));
 const ProductoModal = lazy(() => import("../componentes/productos/ProductoModal").then((m) => ({ default: m.ProductoModal })));
@@ -44,6 +45,10 @@ export function Productos() {
     setFilterCategoria,
     filterEstado,
     setFilterEstado,
+    filterTipo,
+    setFilterTipo,
+    filterStock,
+    setFilterStock,
     currentPage,
     setCurrentPage,
     pageSize,
@@ -73,18 +78,41 @@ export function Productos() {
     fetchEventos();
   }, [fetchEventos]);
 
-  // Stats calculation
+  // Stats calculation (diferenciando Elaborados, Productos de Reventa y Combos)
   const stats = useMemo(() => {
     const total = productos.length;
+    let elaboradosCount = 0;
+    let reventaCount = 0;
+    let combosCount = 0;
+    let reventaAlertasStock = 0;
+
+    for (const p of productos) {
+      const t = resolveProductType(p);
+      if (t === "REVENTA") {
+        reventaCount++;
+        const st = Number(p.stockDisponible !== undefined ? p.stockDisponible : (p.stock ?? 0));
+        if (p.bajoStockMinimo || (p.controlarStock !== false && st <= Number(p.stockMinimo || 0))) {
+          reventaAlertasStock++;
+        }
+      } else if (t === "COMBO") {
+        combosCount++;
+      } else {
+        elaboradosCount++;
+      }
+    }
+
     const sorted = [...productos].sort((a, b) => (b.ventas || 0) - (a.ventas || 0));
     const masVendido = sorted[0] || { nombre: "—", ventas: 0 };
     const totalVendidos = productos.reduce((acc, p) => acc + (p.ventas || 0), 0);
     const eventosActivos = productos.reduce((acc, p) => acc + (p.eventos && p.eventos.length > 0 ? 1 : 0), 0);
-
     const masVendidoMonto = (masVendido.ventas || 0) * (Number(masVendido.precio) || 0);
 
     return {
       total,
+      elaboradosCount,
+      reventaCount,
+      combosCount,
+      reventaAlertasStock,
       masVendidoNombre: masVendido.nombre || "—",
       masVendidoVentas: masVendido.ventas || 0,
       masVendidoMonto,
@@ -303,7 +331,7 @@ export function Productos() {
           Gestión de Productos
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Administra el menú y productos del negocio
+          Administra productos elaborados con receta, productos de reventa con control de stock y combos del menú
         </p>
       </div>
 
@@ -320,11 +348,42 @@ export function Productos() {
           <div className="min-w-0">
             <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Total Productos</p>
             <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">{stats.total}</p>
-            <p className="text-[11px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium truncate">en catálogo</p>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
+              {stats.elaboradosCount} elab · {stats.reventaCount} reventa · {stats.combosCount} combos
+            </p>
           </div>
         </div>
 
-        {/* Card 2: Más Vendido */}
+        {/* Card 2: Productos de Reventa (control directo de inventario) */}
+        <button
+          type="button"
+          onClick={() => setFilterTipo(filterTipo === "REVENTA" ? "Todos" : "REVENTA")}
+          className={`flex items-center gap-2.5 sm:gap-4 text-left bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border shadow-xs min-w-0 transition-all cursor-pointer ${
+            filterTipo === "REVENTA"
+              ? "border-emerald-400 dark:border-emerald-700 ring-2 ring-emerald-500/20"
+              : "border-gray-100 dark:border-gray-800 hover:border-emerald-200 dark:hover:border-emerald-800"
+          }`}
+          title="Clic para filtrar Productos de Reventa"
+        >
+          <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 border ${
+            stats.reventaAlertasStock > 0
+              ? "bg-amber-50 dark:bg-amber-950/40 border-amber-200/80 dark:border-amber-800/60 text-amber-600 dark:text-amber-400"
+              : "bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400"
+          }`}>
+            {stats.reventaAlertasStock > 0 ? <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5" /> : <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Productos Reventa</p>
+            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">{stats.reventaCount}</p>
+            <p className={`text-[11px] sm:text-xs font-semibold truncate ${
+              stats.reventaAlertasStock > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
+            }`}>
+              {stats.reventaAlertasStock > 0 ? `${stats.reventaAlertasStock} en stock bajo/agotado` : "stock al día"}
+            </p>
+          </div>
+        </button>
+
+        {/* Card 3: Más Vendido */}
         <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-xs min-w-0">
           <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
             <Star className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -333,18 +392,6 @@ export function Productos() {
             <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Más Vendido</p>
             <p className="text-sm sm:text-lg font-bold text-gray-900 dark:text-gray-100 line-clamp-1">{stats.masVendidoNombre}</p>
             <p className="text-[11px] sm:text-xs text-gray-400 dark:text-gray-500 truncate">{stats.masVendidoVentas} und {stats.masVendidoMonto > 0 ? `• $${stats.masVendidoMonto.toLocaleString("es-CO")}` : ""}</p>
-          </div>
-        </div>
-
-        {/* Card 3: Total Vendidos */}
-        <div className="flex items-center gap-2.5 sm:gap-4 bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-xs min-w-0">
-          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-gray-800 border border-slate-200/70 dark:border-gray-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10.5px] sm:text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate">Total Vendidos</p>
-            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">{stats.totalVendidos}</p>
-            <p className="text-[11px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium truncate">unidades</p>
           </div>
         </div>
 
@@ -416,8 +463,54 @@ export function Productos() {
           )}
 
           {/* Search + Filter + Actions Bar */}
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-sm">
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5 sm:gap-3">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-3.5 sm:p-5 border border-gray-100 dark:border-gray-800 shadow-sm space-y-3">
+            {/* Pestañas de tipo de producto (Elaborados | Reventa | Combos) */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {[
+                  { id: "Todos", label: `Todos (${stats.total})` },
+                  { id: "ELABORADO", label: `Elaborados (${stats.elaboradosCount})` },
+                  { id: "REVENTA", label: `Productos de Reventa (${stats.reventaCount})` },
+                  { id: "COMBO", label: `Combos (${stats.combosCount})` }
+                ].map((tab) => {
+                  const active = filterTipo === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setFilterTipo(tab.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                        active
+                          ? tab.id === "REVENTA"
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                            : "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
+                          : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(filterTipo !== "Todos" || filterCategoria !== "Todas" || filterEstado !== "Todos" || filterStock !== "Todos" || searchTerm.trim() !== "") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterTipo("Todos");
+                    setFilterCategoria("Todas");
+                    setFilterEstado("Todos");
+                    setFilterStock("Todos");
+                    setSearchTerm("");
+                  }}
+                  className="text-xs font-semibold text-gray-500 hover:text-[#d2414c] underline cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2.5 sm:gap-3">
               {/* Search Input */}
               <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -425,24 +518,51 @@ export function Productos() {
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Buscar producto..."
+                  placeholder="Buscar producto por nombre, categoría, tipo o proveedor..."
                   className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors"
                 />
               </div>
 
-              {/* Category Filter Select */}
-              <select
-                value={filterCategoria}
-                onChange={(e) => setFilterCategoria(e.target.value)}
-                className="px-3.5 sm:px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors shrink-0 cursor-pointer"
-              >
-                <option value="Todas">Todas las categorías</option>
-                {categorias.map((c) => (
-                  <option key={c.id || c.nombre} value={c.nombre}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
+              <div className="grid grid-cols-1 sm:grid-cols-3 xl:flex items-center gap-2 shrink-0">
+                {/* Category Filter Select */}
+                <select
+                  value={filterCategoria}
+                  onChange={(e) => setFilterCategoria(e.target.value)}
+                  aria-label="Filtrar por categoría"
+                  className="px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors shrink-0 cursor-pointer"
+                >
+                  <option value="Todas">Todas las categorías</option>
+                  {categorias.map((c) => (
+                    <option key={c.id || c.nombre} value={c.nombre}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Estado Filter Select */}
+                <select
+                  value={filterEstado}
+                  onChange={(e) => setFilterEstado(e.target.value)}
+                  aria-label="Filtrar por estado"
+                  className="px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors shrink-0 cursor-pointer"
+                >
+                  <option value="Todos">Todos los estados</option>
+                  <option value="Activo">Activos</option>
+                  <option value="Inactivo">Inactivos</option>
+                </select>
+
+                {/* Stock Alert Filter Select */}
+                <select
+                  value={filterStock}
+                  onChange={(e) => setFilterStock(e.target.value)}
+                  aria-label="Filtrar por nivel de stock"
+                  className="px-3 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors shrink-0 cursor-pointer"
+                >
+                  <option value="Todos">Todo el stock</option>
+                  <option value="BAJO">Stock bajo / alerta</option>
+                  <option value="AGOTADO">Agotados (0)</option>
+                </select>
+              </div>
 
               <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 shrink-0">
                 {/* Papelera Button */}

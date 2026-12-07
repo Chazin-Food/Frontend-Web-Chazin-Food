@@ -2,7 +2,18 @@ import { apiClient } from "@/shared/api/apiClient";
 
 export const insumosService = {
   getInsumos: async (options = {}) => {
-    return await apiClient.get("/insumos", options);
+    const { tipoItem, esProducto, esAdicion, estado, categoria, page, limit, search, ...restOptions } = options || {};
+    const extraParams = { ...(restOptions.params || {}) };
+    if (tipoItem !== undefined && tipoItem !== null && tipoItem !== "") extraParams.tipoItem = tipoItem;
+    if (esProducto !== undefined && esProducto !== null && esProducto !== "") extraParams.esProducto = esProducto;
+    if (esAdicion !== undefined && esAdicion !== null && esAdicion !== "") extraParams.esAdicion = esAdicion;
+    if (estado !== undefined && estado !== null && estado !== "") extraParams.estado = estado;
+    if (categoria !== undefined && categoria !== null && categoria !== "") extraParams.categoria = categoria;
+    if (page !== undefined && page !== null) extraParams.page = page;
+    if (limit !== undefined && limit !== null) extraParams.limit = limit;
+    if (search !== undefined && search !== null && String(search).trim() !== "") extraParams.search = search;
+    const hasParams = Object.keys(extraParams).length > 0;
+    return await apiClient.get("/insumos", hasParams ? { ...restOptions, params: extraParams } : restOptions);
   },
 
   checkVencimientos: async () => {

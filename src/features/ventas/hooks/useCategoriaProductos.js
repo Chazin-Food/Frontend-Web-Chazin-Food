@@ -8,6 +8,7 @@ export function useCategoriaProductos() {
   const [categorias, setCategorias] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [filterEstado, setFilterEstado] = useState("Todos");
 
   const fetchCategorias = useCallback(async () => {
     try {
@@ -26,11 +27,17 @@ export function useCategoriaProductos() {
     fetchCategorias();
   }, [fetchCategorias]);
 
-  // Buscador multicriterio generalizado por todas las columnas (nombre, descripción, ID, unidades/productos, estado inactivo/activo)
+  // Buscador multicriterio generalizado por todas las columnas + filtro de estado
   const filteredCategorias = useMemo(() => {
-    if (!searchTerm || !searchTerm.trim()) return categorias;
-
     return categorias.filter((c) => {
+      const isActiva = c.estado === 1 || c.estado === true || c.estado === "Activo" || c.estado === "1";
+      const matchEstado =
+        filterEstado === "Todos" ||
+        (filterEstado === "Activo" && isActiva) ||
+        (filterEstado === "Inactivo" && !isActiva);
+      if (!matchEstado) return false;
+      if (!searchTerm || !searchTerm.trim()) return true;
+
       const count = Number(c.cantidad ?? c.totalProductos ?? c.cantidadProductos ?? c.productosCount ?? c.productos?.length ?? 0);
       const unidadesText = `${count} platillos ${count} platillo ${count} productos ${count} producto ${count} unidades ${count} unidad`;
 
@@ -55,7 +62,7 @@ export function useCategoriaProductos() {
         searchTerm
       );
     });
-  }, [categorias, searchTerm]);
+  }, [categorias, searchTerm, filterEstado]);
 
   const createCategoria = async (form) => {
     try {
@@ -104,6 +111,8 @@ export function useCategoriaProductos() {
     loading,
     searchTerm,
     setSearchTerm,
+    filterEstado,
+    setFilterEstado,
     refetch: fetchCategorias,
     createCategoria,
     updateCategoria,

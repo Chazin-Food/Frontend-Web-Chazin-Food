@@ -379,9 +379,8 @@ export function Insumos() {
   };
 
 
-  // Filter unified insumos (base + prepared) according to selected type filter
+  // Filter unified kitchen insumos (base + prepared) respecting filterTipo even while searching
   const itemsToShow = filteredInsumos.filter((item) => {
-    if (searchTerm && searchTerm.trim() !== "") return true;
     if (filterTipo === "Base") return item.tipo !== "Preparado";
     if (filterTipo === "Preparado") return item.tipo === "Preparado";
     return true;
@@ -521,13 +520,23 @@ export function Insumos() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 w-full max-w-full space-y-6">
       {/* Top Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Gestión de Insumos
-        </h1>
-        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-          Administra el inventario de insumos del negocio y sus adiciones disponibles
-        </p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            Gestión de Insumos de Cocina
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+            Materia prima, ingredientes preparados y adiciones de cocina · Sin productos de reventa
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate("/ventas/productos?tipo=REVENTA")}
+          className="self-start md:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/40 transition-colors cursor-pointer"
+          title="Las bebidas embotelladas y productos listos para venta directa se gestionan dentro de Producción"
+        >
+          <span>¿Buscas gaseosas o reventa? Ver en Producción →</span>
+        </button>
       </div>
 
       {/* 4 Stat Cards Grid */}

@@ -36,6 +36,8 @@ export function GestionCompras() {
     setSearchTerm,
     filterEstado,
     setFilterEstado,
+    filterTipoCompra,
+    setFilterTipoCompra,
     updateEstado,
     cancelarCompra,
     confirmarRecepcionDevolucion,
@@ -374,7 +376,7 @@ export function GestionCompras() {
           Gestión de Compras
         </h1>
         <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-          Administra las compras de insumos, recepciones de inventario y trazabilidad de lotes
+          Administra compras a proveedores de insumos de cocina y productos de reventa, recepciones y trazabilidad de lotes
         </p>
       </div>
 
@@ -423,12 +425,25 @@ export function GestionCompras() {
           />
         </div>
 
-        {/* Filter Dropdown & Primary Action Button */}
-        <div className="flex items-center gap-3 w-full lg:w-auto flex-wrap sm:flex-nowrap">
+        {/* Filter Dropdowns & Primary Action Button */}
+        <div className="flex items-center gap-2.5 w-full lg:w-auto flex-wrap sm:flex-nowrap">
+          <select
+            value={filterTipoCompra}
+            onChange={(e) => setFilterTipoCompra(e.target.value)}
+            aria-label="Filtrar compras por tipo de ítem"
+            className="px-3.5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium"
+          >
+            <option value="Todos">Todos los tipos</option>
+            <option value="INSUMOS">Insumos de cocina</option>
+            <option value="REVENTA">Productos de reventa</option>
+            <option value="MIXTA">Compras mixtas</option>
+          </select>
+
           <select
             value={filterEstado}
             onChange={(e) => setFilterEstado(e.target.value)}
-            className="px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium"
+            aria-label="Filtrar compras por estado"
+            className="px-3.5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs sm:text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-red-500/50 cursor-pointer w-full sm:w-auto outline-none font-medium"
           >
             <option value="Todos">Todos los estados</option>
             <option value="RECIBIDA">Confirmadas</option>
@@ -450,11 +465,23 @@ export function GestionCompras() {
       </div>
 
       {/* Active Filter Badges */}
-      {(filterEstado !== "Todos" || (searchTerm && searchTerm.trim() !== "")) && (
+      {(filterEstado !== "Todos" || filterTipoCompra !== "Todos" || (searchTerm && searchTerm.trim() !== "")) && (
         <div className="flex items-center gap-2 flex-wrap text-xs px-2 py-1">
           <span className="text-gray-500 dark:text-gray-400 font-semibold text-[11px] uppercase tracking-wider">
             Filtros activos:
           </span>
+          {filterTipoCompra !== "Todos" && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900/60 font-medium">
+              <span>
+                Tipo: {filterTipoCompra === "REVENTA" ? "Productos de reventa" : filterTipoCompra === "MIXTA" ? "Compras mixtas" : "Insumos de cocina"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFilterTipoCompra("Todos")}
+                className="hover:text-indigo-900 cursor-pointer font-bold ml-0.5"
+              >×</button>
+            </span>
+          )}
           {filterEstado !== "Todos" && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-[#d2414c] border border-red-200 dark:border-red-900/60 font-medium">
               <span>Estado: {filterEstado === "RECIBIDA" ? "Confirmadas" : filterEstado === "EN_ESPERA" ? "En espera" : filterEstado}</span>
@@ -477,7 +504,7 @@ export function GestionCompras() {
           )}
           <button
             type="button"
-            onClick={() => { setFilterEstado("Todos"); setSearchTerm(""); }}
+            onClick={() => { setFilterEstado("Todos"); setFilterTipoCompra("Todos"); setSearchTerm(""); }}
             className="text-xs text-gray-500 hover:text-red-500 underline ml-2 cursor-pointer font-medium"
           >
             Limpiar todos

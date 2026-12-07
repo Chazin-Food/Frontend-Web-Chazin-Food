@@ -29,7 +29,7 @@ export const eventosService = {
   },
 
   getInsumos: async () => {
-    return await apiClient.get("/insumos");
+    return await apiClient.get("/insumos", { params: { tipoItem: "INSUMO_COCINA" } });
   },
 
   getProductos: async () => {

@@ -20,6 +20,22 @@ import { FoodIcon, EventoTag } from "@/shared/components/ui/FoodIcon";
 import { getProductVariantSummary, isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { isEventActiveInColombia } from "@/shared/utils/dateUtils";
+import { resolveProductType, getUnitShortLabel } from "@/shared/utils/unitUtils";
+
+const PRODUCT_TYPE_BADGES = {
+  REVENTA: {
+    label: "Reventa",
+    cls: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+  },
+  COMBO: {
+    label: "Combo",
+    cls: "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+  },
+  ELABORADO: {
+    label: "Elaborado",
+    cls: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+  }
+};
 
 export const getActiveProductEvents = (producto, allEventos = []) => {
   if (!producto) return [];
@@ -217,6 +233,12 @@ export function ProductosTable({
             const activeEvt = getActiveEvent(p, eventos);
             const variantSummary = getProductVariantSummary(p, { includeInactive: true });
             const stockVal = Number(p.stockDisponible !== undefined ? p.stockDisponible : (p.stock !== undefined ? p.stock : 0));
+            const prodTipo = resolveProductType(p);
+            const tipoBadge = PRODUCT_TYPE_BADGES[prodTipo] || PRODUCT_TYPE_BADGES.ELABORADO;
+            const unitShort = prodTipo === "REVENTA" ? getUnitShortLabel(p.unidadMedida) : "und";
+            const isLowStock = prodTipo === "REVENTA"
+              ? Boolean(p.bajoStockMinimo || (p.controlarStock !== false && stockVal <= Number(p.stockMinimo || 0)))
+              : stockVal <= 5;
             const isActivo = p.estado === "Activo" || p.estado === 1 || p.estado === "1";
             const hasSalesLock = Boolean(p.tieneVentas || Number(p.ventas || 0) > 0);
             const basePrice = Number(p.precio || 0);
@@ -241,6 +263,9 @@ export function ProductosTable({
                       <p className="font-bold text-sm text-gray-900 dark:text-gray-100 leading-tight break-words">{p.nombre}</p>
                       <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span className="text-[11px] font-mono text-gray-400">{p.codigo || `PRD-${p.id}`}</span>
+                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${tipoBadge.cls}`}>
+                          {tipoBadge.label}
+                        </span>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
                           <Tag className="w-2.5 h-2.5" />
                           {p.categoria || "Sin categoría"}
@@ -281,10 +306,10 @@ export function ProductosTable({
                   <div>
                     {stockVal > 0 ? (
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
-                        stockVal <= 5 ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300" : "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                        isLowStock ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300" : "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${stockVal <= 5 ? "bg-amber-500" : "bg-emerald-500"}`} />
-                        {stockVal} und
+                        <span className={`w-1.5 h-1.5 rounded-full ${isLowStock ? "bg-amber-500" : "bg-emerald-500"}`} />
+                        {stockVal} {unitShort}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300">
@@ -406,6 +431,8 @@ export function ProductosTable({
                           const activeEvt = getActiveEvent(p, eventos);
                           const variantSummary = getProductVariantSummary(p, { includeInactive: true });
                           const basePrice = Number(p.precio || 0);
+                          const prodTipo = resolveProductType(p);
+                          const tipoBadge = PRODUCT_TYPE_BADGES[prodTipo] || PRODUCT_TYPE_BADGES.ELABORADO;
 
                           return (
                             <>
@@ -415,6 +442,9 @@ export function ProductosTable({
                                   title={p.nombre}
                                 >
                                   {p.nombre}
+                                </span>
+                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${tipoBadge.cls}`}>
+                                  {tipoBadge.label}
                                 </span>
                                 {variantSummary.hasVariants && (
                                   <span
@@ -541,29 +571,61 @@ export function ProductosTable({
                         </span>
                       );
                     })()}
-                  </td>
-                  <td className="px-5 py-2.5">
-                    {Number(p.stockDisponible !== undefined ? p.stockDisponible : (p.stock !== undefined ? p.stock : 0)) > 0 ? (
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
-                          Number(p.stockDisponible || p.stock) <= 5
-                            ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
-                            : "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
-                        }`}
-                        title={p.hasFicha ? "Stock disponible calculado a partir de insumos en bodega" : "Stock disponible en catálogo"}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full ${Number(p.stockDisponible || p.stock) <= 5 ? "bg-amber-500" : "bg-emerald-500 animate-pulse"}`} />
-                        <span>{p.stockDisponible !== undefined ? p.stockDisponible : p.stock} unidades</span>
-                      </span>
-                    ) : (
-                      <span
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/50"
-                        title="Insumos insuficientes para preparar este producto"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                        <span>Agotado (0)</span>
+                    {resolveProductType(p) === "REVENTA" && Number(p.precioCompra || 0) > 0 && (
+                      <span className="block text-[10.5px] font-medium text-gray-500 dark:text-gray-400 mt-0.5 whitespace-nowrap">
+                        Compra: ${Number(p.precioCompra).toLocaleString("es-CO")}
                       </span>
                     )}
+                  </td>
+                  <td className="px-5 py-2.5">
+                    {(() => {
+                      const stockValDesktop = Number(p.stockDisponible !== undefined ? p.stockDisponible : (p.stock !== undefined ? p.stock : 0));
+                      const prodTipoDesktop = resolveProductType(p);
+                      const isResaleDesktop = prodTipoDesktop === "REVENTA";
+                      const unitLbl = isResaleDesktop ? getUnitShortLabel(p.unidadMedida) : "und";
+                      const minAlerta = isResaleDesktop ? Number(p.stockMinimo || 0) : 5;
+                      const maxCap = isResaleDesktop ? Number(p.stockMaximo || 0) : 0;
+                      const isBajoDesktop = isResaleDesktop
+                        ? Boolean(p.bajoStockMinimo || (p.controlarStock !== false && stockValDesktop <= minAlerta))
+                        : stockValDesktop <= 5;
+
+                      if (stockValDesktop > 0) {
+                        return (
+                          <div className="space-y-0.5">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+                                isBajoDesktop
+                                  ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
+                                  : "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                              }`}
+                              title={
+                                isResaleDesktop
+                                  ? `Stock directo de reventa (Mín: ${minAlerta}${maxCap > 0 ? ` / Máx: ${maxCap}` : ""} ${unitLbl})`
+                                  : "Stock disponible calculado según receta e insumos vigentes"
+                              }
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${isBajoDesktop ? "bg-amber-500" : "bg-emerald-500 animate-pulse"}`} />
+                              <span>{stockValDesktop} {unitLbl}</span>
+                            </span>
+                            {isResaleDesktop && (minAlerta > 0 || maxCap > 0) && (
+                              <span className="block text-[10px] text-gray-500 dark:text-gray-400 pl-1">
+                                Mín {minAlerta}{maxCap > 0 ? ` · Máx ${maxCap}` : ""}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <span
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/50"
+                          title={isResaleDesktop ? "Producto de reventa sin stock vigente (reabastecer en Compras)" : "Insumos insuficientes para preparar este producto"}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                          <span>{p.vencido ? "Vencido (0)" : "Agotado (0)"}</span>
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="px-5 py-2.5">
                     {(() => {

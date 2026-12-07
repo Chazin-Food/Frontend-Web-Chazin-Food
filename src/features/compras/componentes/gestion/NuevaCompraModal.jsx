@@ -39,6 +39,7 @@ import { NumberInput } from "@/shared/components/ui/NumberInput";
 import { FoodIcon } from "@/shared/components/ui/FoodIcon";
 import { uploadImageToCloudinary } from "@/shared/servicios/cloudinaryService";
 import { getColombiaDateISO } from "@/shared/utils/dateUtils";
+import { isResaleInventoryItem, getUnitShortLabel } from "@/shared/utils/unitUtils";
 
 const QUICK_ADICION_ICONS = [
   { slug: "bacon", label: "Tocineta" },
@@ -81,7 +82,8 @@ const isProveedorActivo = isEntityActivo;
 const isInsumoActivo = isEntityActivo;
 
 function getStockCompraInfo(ins) {
-  const controlarStock = ins?.controlarStock !== false && !String(ins?.descripcion || "").includes("[NO_STOCK_CONTROL]");
+  const descStr = String(ins?.descripcion || "");
+  const controlarStock = ins?.controlarStock !== false && !descStr.includes("[SIN_CONTROL_STOCK]") && !descStr.includes("[NO_STOCK_CONTROL]");
   const stockActual = Math.max(0, Number(parseFloat(ins?.stock || 0).toFixed(2)));
   const stockMinimo = Math.max(0, Number(parseFloat(ins?.stockMinimo || 0).toFixed(2)));
   const rawMax = ins?.stockMaximo !== undefined && ins?.stockMaximo !== null ? parseFloat(ins.stockMaximo) : 0;
@@ -272,44 +274,6 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
 
   // Modal completo para crear nuevo insumo (#77)
   const [modalNuevoInsumoOpen, setModalNuevoInsumoOpen] = useState(false);
-  const [savingNuevoInsumo, setSavingNuevoInsumo] = useState(false);
-  const [uploadingNuevoInsumo, setUploadingNuevoInsumo] = useState(false);
-  const nuevoInsumoFileInputRef = useRef(null);
-
-  const initialNuevoInsumoForm = {
-    nombre: "",
-    idCategoriaInsumo: "",
-    categoria: "",
-    unidadMedida: "Kg",
-    precioUnitario: "",
-    idProveedor: "",
-    stock: "0",
-    stockMinimo: "5",
-    incluyeIva: false,
-    porcentajeIva: "19",
-    esAdicion: false,
-    precioAdicion: "",
-    imagen: "",
-    descripcion: "",
-  };
-  const [nuevoInsumoForm, setNuevoInsumoForm] = useState(initialNuevoInsumoForm);
-  const [nuevoInsumoErrors, setNuevoInsumoErrors] = useState({});
-
-  const handleImageFileChangeNuevoInsumo = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      setUploadingNuevoInsumo(true);
-      const url = await uploadImageToCloudinary(file);
-      setNuevoInsumoForm((prev) => ({ ...prev, imagen: url }));
-      notify.success("Imagen subida", "La imagen se subió exitosamente.");
-    } catch (err) {
-      notify.error("Error al subir imagen", err.message || "No se pudo subir la imagen.");
-    } finally {
-      setUploadingNuevoInsumo(false);
-      if (nuevoInsumoFileInputRef.current) nuevoInsumoFileInputRef.current.value = "";
-    }
-  };
 
   // Campos principales de la factura de compra (#74, #75, #76)
   const [idProveedor, setIdProveedor] = useState("");
@@ -319,7 +283,6 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
   // Errores de validación y campos tocados
   const [formErrors, setFormErrors] = useState({});
   const [touched, setTouched] = useState({});
-  const [nuevoInsumoTouched, setNuevoInsumoTouched] = useState({});
 
   // Validaciones en vivo para campos principales de compra
   const validateHeaderField = (name, value) => {
@@ -367,49 +330,12 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
     }
   };
 
-  // Validaciones en vivo para nuevo insumo en drawer lateral
-  const validateNuevoInsumoField = (name, value, currentForm = nuevoInsumoForm) => {
-    switch (name) {
-      case "nombre":
-        return validateTexto(value, "El nombre del insumo", { min: 2, max: 80 })?.error || null;
-      case "idCategoriaInsumo":
-        return value ? null : "Selecciona una categoría para el insumo.";
-      case "precioUnitario":
-        return validateNumeroPositivo(value, "El precio unitario", { allowZero: true })?.error || null;
-      case "stock":
-        return validateNumeroPositivo(value, "El stock inicial", { allowZero: true })?.error || null;
-      case "stockMinimo":
-        return validateNumeroPositivo(value, "El stock mínimo", { allowZero: true })?.error || null;
-      case "precioAdicion":
-        if (currentForm.esAdicion) {
-          return validateNumeroPositivo(value, "El precio de venta de la adición", { allowZero: false })?.error || null;
-        }
-        return null;
-      default:
-        return null;
-    }
-  };
-
-  const handleNuevoInsumoBlur = (name) => {
-    setNuevoInsumoTouched((prev) => ({ ...prev, [name]: true }));
-    const err = validateNuevoInsumoField(name, nuevoInsumoForm[name]);
-    setNuevoInsumoErrors((prev) => ({ ...prev, [name]: err }));
-  };
-
-  const handleNuevoInsumoChange = (name, value) => {
-    const updated = { ...nuevoInsumoForm, [name]: value };
-    setNuevoInsumoForm(updated);
-    if (nuevoInsumoTouched[name]) {
-      const err = validateNuevoInsumoField(name, value, updated);
-      setNuevoInsumoErrors((prev) => ({ ...prev, [name]: err }));
-    }
-  };
-
   // Ítems en la orden (panel derecho)
   const [ordenItems, setOrdenItems] = useState([]);
 
-  // Panel izquierdo: insumo seleccionado en configuración
+  // Panel izquierdo: insumo/reventa seleccionado en configuración
   const [search, setSearch] = useState("");
+  const [catalogTypeFilter, setCatalogTypeFilter] = useState("TODOS"); // "TODOS" | "INSUMO_COCINA" | "PRODUCTO_REVENTA"
   const [configurando, setConfigurando] = useState(null); // { insumo, cantidad, precioUnitario, lotes }
   const [mobileTab, setMobileTab] = useState("catalogo"); // "catalogo" | "orden"
 
@@ -418,7 +344,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       setLoading(true);
       const [prov, ins, cats] = await Promise.all([
         apiClient.get("/proveedores"),
-        apiClient.get("/insumos"),
+        apiClient.get("/insumos", { params: { tipoItem: "TODOS" } }),
         apiClient.get("/categorias-insumo"),
       ]);
       setProveedores(Array.isArray(prov) ? prov : prov?.data || []);
@@ -458,6 +384,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       setSubmitted(false);
       setConfigurando(null);
       setSearch("");
+      setCatalogTypeFilter("TODOS");
       setMobileTab("catalogo");
       setIdProveedor("");
       setNumeroFactura("");
@@ -466,9 +393,6 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
       setFormErrors({});
       setTouched({});
       setModalNuevoInsumoOpen(false);
-      setNuevoInsumoForm(initialNuevoInsumoForm);
-      setNuevoInsumoErrors({});
-      setNuevoInsumoTouched({});
     }
   }, [isOpen, loadCatalogos]);
 
@@ -622,13 +546,20 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
   /* ── Filtrado de proveedores activos y de insumos activos según proveedor seleccionado ── */
   const proveedoresActivos = proveedores.filter(isProveedorActivo);
   const insumosActivos = insumos.filter(isInsumoActivo);
+  const countInsumosCocina = insumosActivos.filter((i) => !isResaleInventoryItem(i)).length;
+  const countProductosReventa = insumosActivos.filter((i) => isResaleInventoryItem(i)).length;
+  const insumosPorTipo = insumosActivos.filter((i) => {
+    if (catalogTypeFilter === "INSUMO_COCINA") return !isResaleInventoryItem(i);
+    if (catalogTypeFilter === "PRODUCTO_REVENTA") return isResaleInventoryItem(i);
+    return true;
+  });
   const selectedProveedorId = idProveedor ? String(idProveedor) : null;
   const insumosAsociados = selectedProveedorId
-    ? insumosActivos.filter((i) => String(i.idProveedor) === selectedProveedorId)
+    ? insumosPorTipo.filter((i) => String(i.idProveedor) === selectedProveedorId)
     : [];
   const insumosOtros = selectedProveedorId
-    ? insumosActivos.filter((i) => String(i.idProveedor) !== selectedProveedorId)
-    : insumosActivos;
+    ? insumosPorTipo.filter((i) => String(i.idProveedor) !== selectedProveedorId)
+    : insumosPorTipo;
 
   const filteredInsumos = (() => {
     const filterList = (list) =>
@@ -640,6 +571,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
               i.categoria,
               i.categoriaNombre,
               i.descripcion,
+              isResaleInventoryItem(i) ? "reventa bebida producto directo" : "insumo cocina ingrediente",
               i.id,
               i.idInsumo,
               `#${i.id || i.idInsumo}`,
@@ -660,7 +592,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
         ...filterList(insumosOtros),
       ];
     }
-    return filterList(insumosActivos);
+    return filterList(insumosPorTipo);
   })();
 
   const idsEnOrden = new Set(ordenItems.map((it) => String(it.insumo?.idInsumo || it.insumo?.id)));
@@ -1126,7 +1058,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                             2
                           </span>
                           <p className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate">
-                            Selecciona los Insumos
+                            Selecciona Insumos o Productos de Reventa
                           </p>
                           <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-semibold text-gray-500 dark:text-gray-400 tabular-nums">
                             {filteredInsumos.length}
@@ -1136,11 +1068,38 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                           type="button"
                           onClick={() => handleOpenNuevoInsumo()}
                           className="px-3 py-1.5 text-xs font-bold text-white bg-[#d2414c] hover:bg-[#bf3742] rounded-xl flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer shrink-0"
-                          title="Crear un nuevo insumo y agregarlo a esta compra (#77)"
+                          title="Crear un nuevo insumo de cocina y agregarlo a esta compra (#77)"
                         >
                           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                           <span>Nuevo Insumo</span>
                         </button>
+                      </div>
+
+                      {/* Tabs tipados: Todos | Insumos de Cocina | Productos de Reventa */}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {[
+                          { id: "TODOS", label: `Todos (${insumosActivos.length})` },
+                          { id: "INSUMO_COCINA", label: `Insumos Cocina (${countInsumosCocina})` },
+                          { id: "PRODUCTO_REVENTA", label: `Productos Reventa (${countProductosReventa})` }
+                        ].map((tab) => {
+                          const active = catalogTypeFilter === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setCatalogTypeFilter(tab.id)}
+                              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                                active
+                                  ? tab.id === "PRODUCTO_REVENTA"
+                                    ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                                    : "bg-[#d2414c] text-white border-[#d2414c] shadow-2xs"
+                                  : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700"
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          );
+                        })}
                       </div>
 
                       <div className="relative">
@@ -1149,7 +1108,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                           type="text"
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
-                          placeholder="Buscar insumo por nombre..."
+                          placeholder="Buscar insumo o producto de reventa por nombre..."
                           className="w-full pl-10 pr-9 py-2.5 border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800 dark:text-gray-100 rounded-xl text-sm focus:bg-white dark:focus:bg-gray-800 focus:ring-2 focus:ring-[#d2414c]/30 focus:border-[#d2414c] outline-none transition-colors"
                         />
                         {search && (
@@ -1218,11 +1177,15 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                                     {ins.nombre}
                                   </span>
                                   <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700 text-[11px] font-semibold text-gray-600 dark:text-gray-300 shrink-0">
-                                    {unidad}
+                                    {getUnitShortLabel(unidad)}
                                   </span>
-                                  {(ins.esProducto === 1 || ins.esProducto === true || ins.esProducto === "1") && (
+                                  {isResaleInventoryItem(ins) ? (
                                     <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold shrink-0">
-                                      Producto directo
+                                      Reventa
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold shrink-0">
+                                      Insumo
                                     </span>
                                   )}
                                 </div>
@@ -1553,6 +1516,15 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                                 <p className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
                                   {it.insumo?.nombre}
                                 </p>
+                                {isResaleInventoryItem(it.insumo) ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
+                                    Reventa
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold">
+                                    Insumo
+                                  </span>
+                                )}
                                 {it.incluyeIva ? (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-bold">
                                     <Percent className="w-2.5 h-2.5" />

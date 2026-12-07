@@ -13,6 +13,27 @@ const estadoConfig = {
   Anulada:          { cls: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300", label: "Anulada" },
 };
 
+const tipoCompraBadges = {
+  INSUMOS: { cls: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700", label: "Insumos" },
+  REVENTA: { cls: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800", label: "Reventa" },
+  MIXTA:   { cls: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800", label: "Mixta" }
+};
+
+function getTipoCompraMeta(c) {
+  const explicit = String(c?.tipoCompra || "").toUpperCase().trim();
+  if (tipoCompraBadges[explicit]) return tipoCompraBadges[explicit];
+  const dets = Array.isArray(c?.detalles) ? c.detalles : [];
+  let rev = 0;
+  let ins = 0;
+  for (const d of dets) {
+    if (Number(d?.insumo?.esProducto || 0) === 1 || d?.tipoItem === "PRODUCTO_REVENTA") rev++;
+    else ins++;
+  }
+  if (rev > 0 && ins > 0) return tipoCompraBadges.MIXTA;
+  if (rev > 0) return tipoCompraBadges.REVENTA;
+  return tipoCompraBadges.INSUMOS;
+}
+
 function esEstadoRecibida(estado) {
   const e = String(estado || "").toUpperCase();
   return e === "RECIBIDA" || e === "COMPLETADA";
@@ -123,7 +144,12 @@ export function ComprasTable({
                       <p className="font-bold text-sm text-gray-900 dark:text-gray-100 truncate">
                         {c.numeroFactura || `OC-${String(c.id || c.idCompra).padStart(4, "0")}`}
                       </p>
-                      <p className="text-[11px] text-gray-400 font-mono">ID #{c.id || c.idCompra}</p>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[11px] text-gray-400 font-mono">ID #{c.id || c.idCompra}</span>
+                        <span className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-bold border ${getTipoCompraMeta(c).cls}`}>
+                          {getTipoCompraMeta(c).label}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${estadoInfo.cls}`}>
@@ -281,11 +307,16 @@ export function ComprasTable({
                         }`}>
                           <FileText className="w-4 h-4" />
                         </div>
-                        <div>
-                          <div className="font-semibold text-gray-900 dark:text-gray-100">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-gray-900 dark:text-gray-100 truncate">
                             {c.numeroFactura || `OC-${String(c.id || c.idCompra).padStart(4, "0")}`}
                           </div>
-                          <div className="text-[11px] text-gray-400 font-mono">ID: #{c.id || c.idCompra}</div>
+                          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                            <span className="text-[11px] text-gray-400 font-mono">ID: #{c.id || c.idCompra}</span>
+                            <span className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-bold border ${getTipoCompraMeta(c).cls}`}>
+                              {getTipoCompraMeta(c).label}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </td>

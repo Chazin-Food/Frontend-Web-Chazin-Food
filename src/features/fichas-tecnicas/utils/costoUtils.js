@@ -2,6 +2,12 @@
  * Utilidades para cálculo de costos gastronómicos y escalado de fichas técnicas
  * Chazin Food 2.0
  */
+import {
+  CANONICAL_UNITS,
+  normalizeUnit,
+  convertUnits,
+  getCompatibleUnits
+} from "../../../shared/utils/unitUtils.js";
 
 /**
  * Extrae el número de porciones o rendimiento de un texto o número
@@ -22,71 +28,27 @@ export function parsePorciones(rendimiento) {
 
 /**
  * Normaliza cualquier variante de texto de unidad de medida a los estándares limpios:
- * 'gr', 'kg', 'ml', 'lt', 'und', 'paq', 'porción'
+ * 'gr', 'kg', 'lb', 'mg', 'ml', 'lt', 'und', 'paq', 'porción'
  */
 export function normalizeUnidadMedida(raw) {
-  if (!raw) return "und";
-  const s = String(raw).toLowerCase().trim();
-
-  // Peso / Masa
-  if (s === "kg" || s.startsWith("kilo") || s.includes("(kg)") || s === "kgs") return "kg";
-  if (s === "gr" || s === "g" || s.startsWith("gram") || s.includes("(gr)") || s === "grs") return "gr";
-  if (s === "mg" || s.startsWith("miligram")) return "mg";
-  if (s === "lb" || s.startsWith("libra") || s.includes("(lb)") || s === "lbs") return "lb";
-
-  // Volumen / Líquidos
-  if (s === "lt" || s === "l" || s.startsWith("litr") || s.includes("(lt)") || s === "lts") return "lt";
-  if (s === "ml" || s.startsWith("mililit") || s === "cc" || s.includes("(ml)") || s === "mls") return "ml";
-
-  // Conteo / Presentación
-  if (s === "und" || s === "ud" || s.startsWith("und") || s.startsWith("unidad") || s.includes("(ud)") || s === "uds") return "und";
-  if (s === "paq" || s.startsWith("paq")) return "paq";
-  if (s === "porcion" || s === "porción" || s.startsWith("porci")) return "porción";
-
-  return s || "und";
+  return normalizeUnit(raw, "und");
 }
 
 /**
  * Resuelve la unidad de medida y cantidad lógica gastronómica al agregar un insumo a una receta.
  * Evita que insumos comprados por Kg (ej. tocineta a $35.000/kg) se agreguen como 1 Kg por plato.
  */
-export const ALL_UNIDADES_MEDIDA = [
-  { value: 'gr', label: 'gr (Gramos)' },
-  { value: 'kg', label: 'kg (Kilos)' },
-  { value: 'ml', label: 'ml (Mililitros)' },
-  { value: 'lt', label: 'lt (Litros)' },
-  { value: 'und', label: 'und (Unidad)' },
-  { value: 'porción', label: 'porción' },
-  { value: 'paq', label: 'paq' }
-];
+export const ALL_UNIDADES_MEDIDA = CANONICAL_UNITS
+  .filter((u) => ["gr", "kg", "lb", "ml", "lt", "und", "porción", "paq"].includes(u.value))
+  .map((u) => ({ value: u.value, label: u.label }));
 
 /**
- * Retorna las unidades de medida disponibles para fichas técnicas sin restricciones
- * ni validaciones de compatibilidad forzada, conservando cualquier unidad personalizada actual.
+ * Retorna las unidades de medida compatibles con la unidad base de inventario.
  */
 export function getUnidadesCompatibles(unidadBaseRaw, excludePaquete = false) {
-  const u = normalizeUnidadMedida(unidadBaseRaw);
-  if (u === 'kg' || u === 'gr' || u === 'mg' || u === 'lb') {
-    return [
-      { value: 'gr', label: 'gr (Gramos)' },
-      { value: 'kg', label: 'kg (Kilos)' },
-      { value: 'lb', label: 'lb (Libras)' }
-    ];
-  }
-  if (u === 'lt' || u === 'ml' || u === 'cc') {
-    return [
-      { value: 'ml', label: 'ml (Mililitros)' },
-      { value: 'lt', label: 'lt (Litros)' }
-    ];
-  }
-  const countUnits = [
-    { value: 'und', label: 'und (Unidad)' },
-    { value: 'porción', label: 'porción' }
-  ];
-  if (!excludePaquete) {
-    countUnits.push({ value: 'paq', label: 'paq' });
-  }
-  return countUnits;
+  return getCompatibleUnits(unidadBaseRaw, { excludePaquete })
+    .filter((u) => u.value !== "mg")
+    .map((u) => ({ value: u.value, label: u.label }));
 }
 
 export function resolveRecetaUnidadYCantidad(insumoItem, rendimiento = 1) {
@@ -160,42 +122,22 @@ export function resolveRecetaUnidadYCantidad(insumoItem, rendimiento = 1) {
 /**
  * Convierte inteligentemente la cantidad cuando el usuario cambia la unidad en el dropdown.
  */
-export function convertirUnidadYCantidad(cantidadActual, unidadViejaRaw, unidadNuevaRaw) {
+export function convertirUnidadYCantidad(cantidadActual, unidadViejaRaw, unidadNuevaRaw, tamanioPaquete = null) {
   const cant = Number(cantidadActual) || 0;
   const uVieja = normalizeUnidadMedida(unidadViejaRaw);
   const uNueva = normalizeUnidadMedida(unidadNuevaRaw);
 
   if (uVieja === uNueva) return cant;
 
-  // De kg a gr
-  if (uVieja === "kg" && uNueva === "gr") {
+  if ((uVieja === "kg" && uNueva === "gr") || (uVieja === "lt" && uNueva === "ml")) {
     if (cant <= 0.001) return 1;
     return Math.round(cant * 1000);
   }
 
-  // De gr a kg
-  if (uVieja === "gr" && uNueva === "kg") {
-    return Math.round((cant / 1000) * 1000) / 1000;
+  const converted = convertUnits(cant, uVieja, uNueva, tamanioPaquete);
+  if (converted !== cant) {
+    return Math.round(converted * 1000) / 1000;
   }
-
-  // De lt a ml
-  if (uVieja === "lt" && uNueva === "ml") {
-    if (cant <= 0.001) return 1;
-    return Math.round(cant * 1000);
-  }
-
-  // De ml a lt
-  if (uVieja === "ml" && uNueva === "lt") {
-    return Math.round((cant / 1000) * 1000) / 1000;
-  }
-
-  // Conversiones con Libra (lb)
-  const weightToGr = { kg: 1000, gr: 1, mg: 0.001, lb: 453.592 };
-  if (weightToGr[uVieja] && weightToGr[uNueva]) {
-    const inGr = cant * weightToGr[uVieja];
-    return Math.round((inGr / weightToGr[uNueva]) * 1000) / 1000;
-  }
-
   return cant > 0 ? cant : 1;
 }
 

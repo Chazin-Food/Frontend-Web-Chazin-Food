@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { insumosService } from "../../servicios/insumosService";
 import { COLOMBIA_OFFSET, getColombiaDateISO, getColombiaDateParts } from "@/shared/utils/dateUtils";
+import { isResaleInventoryItem, getUnitShortLabel } from "@/shared/utils/unitUtils";
 
 const TIPOS_OPERACION = [
   {
@@ -79,7 +80,8 @@ function isCatalogoInsumoActivo(ins) {
 
 function getReplacementStockInfo(ins, salidaMismoInsumo = 0) {
   if (!ins) return null;
-  const controlarStock = !String(ins.descripcion || "").includes("[NO_STOCK_CONTROL]");
+  const descStr = String(ins.descripcion || "");
+  const controlarStock = ins.controlarStock !== false && !descStr.includes("[SIN_CONTROL_STOCK]") && !descStr.includes("[NO_STOCK_CONTROL]");
   const stockActual = parseFloat(ins.stock) || 0;
   const stockBase = Math.max(0, stockActual - (parseFloat(salidaMismoInsumo) || 0));
   const stockMax = controlarStock && ins.stockMaximo !== undefined && ins.stockMaximo !== null
@@ -132,13 +134,13 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
 
   useEffect(() => {
     if (isOpen) {
-      insumosService.getInsumos({ noCache: true })
+      insumosService.getInsumos({ noCache: true, tipoItem: "TODOS" })
         .then((res) => {
           const list = Array.isArray(res) ? res : (res?.data || res?.insumos || []);
           setCatalogoInsumos(list.filter(isCatalogoInsumoActivo));
         })
         .catch((err) => {
-          console.warn("[CancelarCompraModal] No se pudo cargar catálogo de insumos:", err?.message);
+          console.warn("[CancelarCompraModal] No se pudo cargar catálogo de ítems:", err?.message);
         });
     }
   }, [isOpen]);
@@ -911,21 +913,29 @@ export function CancelarCompraModal({ isOpen, onClose, compra, onConfirm }) {
                                     : "border-blue-200 dark:border-blue-700"
                                 }`}
                               >
-                                <option value="">-- Selecciona el insumo que ingresa --</option>
-                                {catalogoInsumos.map((ins) => {
-                                  const salidaMisma = String(ins.id || ins.idInsumo) === String(d.idInsumo) ? cantCanc : 0;
-                                  const insInfo = getReplacementStockInfo(ins, salidaMisma);
-                                  const statusLabel = insInfo?.stockLleno
-                                    ? `Stock lleno: ${insInfo.stockActual}/${insInfo.stockMax}`
-                                    : insInfo?.tieneTope
-                                    ? `Stock: ${insInfo.stockActual}/${insInfo.stockMax} · Disp: ${insInfo.espacioDisponible}`
-                                    : `Stock: ${insInfo?.stockActual ?? 0}`;
-                                  return (
-                                    <option key={ins.id || ins.idInsumo} value={ins.id || ins.idInsumo}>
-                                      {ins.nombre} ({ins.unidadMedida || "Und"} · {statusLabel})
-                                    </option>
-                                  );
-                                })}
+                                <option value="">-- Selecciona el ítem que ingresa --</option>
+                                {[...catalogoInsumos]
+                                  .sort((a, b) => {
+                                    const origIsResale = isResaleInventoryItem(d.insumo);
+                                    const aSame = isResaleInventoryItem(a) === origIsResale ? 0 : 1;
+                                    const bSame = isResaleInventoryItem(b) === origIsResale ? 0 : 1;
+                                    return aSame - bSame;
+                                  })
+                                  .map((ins) => {
+                                    const salidaMisma = String(ins.id || ins.idInsumo) === String(d.idInsumo) ? cantCanc : 0;
+                                    const insInfo = getReplacementStockInfo(ins, salidaMisma);
+                                    const tipoTag = isResaleInventoryItem(ins) ? "[Reventa]" : "[Insumo]";
+                                    const statusLabel = insInfo?.stockLleno
+                                      ? `Stock lleno: ${insInfo.stockActual}/${insInfo.stockMax}`
+                                      : insInfo?.tieneTope
+                                      ? `Stock: ${insInfo.stockActual}/${insInfo.stockMax} · Disp: ${insInfo.espacioDisponible}`
+                                      : `Stock: ${insInfo?.stockActual ?? 0}`;
+                                    return (
+                                      <option key={ins.id || ins.idInsumo} value={ins.id || ins.idInsumo}>
+                                        {tipoTag} {ins.nombre} ({getUnitShortLabel(ins.unidadMedida)} · {statusLabel})
+                                      </option>
+                                    );
+                                  })}
                               </select>
                             </div>
 

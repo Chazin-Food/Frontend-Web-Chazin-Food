@@ -14,6 +14,7 @@ import { calculateRecipeTotals } from "@/features/fichas-tecnicas/utils/costoUti
 import { isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
 import { productosService } from "../../servicios/productosService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
+import { resolveProductType, getUnitShortLabel } from "@/shared/utils/unitUtils";
 
 export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicate, onVariantToggled, asPageView = false }) {
   const notify = useNotifications();
@@ -104,7 +105,9 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
     prodName.includes("hit")
   );
 
-  const isCommercialDrink = isDrink && !isSpecialDrink && !hasFichaTecnica;
+  const prodTipo = resolveProductType(producto);
+  const isResaleProduct = prodTipo === "REVENTA";
+  const isCommercialDrink = isResaleProduct || (isDrink && !isSpecialDrink && !hasFichaTecnica);
 
   useEffect(() => {
     if (isOpen && (producto?.id || producto?.idProducto)) {
@@ -149,7 +152,9 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
     ? calculateRecipeTotals(fichaTecnica.detalles, fichaTecnica.rendimiento)
     : { costoTotalLote: 0, costoPorPorcion: 0, porciones: 1 };
 
-  const costoProduccion = Math.round(recipeTotals.costoPorPorcion);
+  const costoProduccion = isResaleProduct && Number(producto.precioCompra || 0) > 0
+    ? Math.round(Number(producto.precioCompra))
+    : Math.round(recipeTotals.costoPorPorcion);
   const margenGanancia = precioVenta > costoProduccion ? precioVenta - costoProduccion : 0;
   const margenPorcentaje = precioVenta > 0 && costoProduccion > 0
     ? Math.round((margenGanancia / precioVenta) * 100)
@@ -202,6 +207,12 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
               <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs">
                 <UtensilsCrossed className="w-3.5 h-3.5" />
                 Combo Especial
+              </span>
+            )}
+            {isResaleProduct && !isCombo && (
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-xs">
+                <Package className="w-3.5 h-3.5" />
+                Producto de Reventa
               </span>
             )}
           </div>
@@ -258,9 +269,11 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
               </p>
             </div>
 
-            {/* Costo de Producción */}
+            {/* Costo de Producción / Costo de Compra */}
             <div className="bg-gray-50 dark:bg-gray-800/60 rounded-2xl p-3.5 border border-gray-200/80 dark:border-gray-700/50">
-              <p className="text-[11px] uppercase tracking-wider font-bold text-gray-500 dark:text-gray-400 mb-1">Costo Estimado</p>
+              <p className="text-[11px] uppercase tracking-wider font-bold text-gray-500 dark:text-gray-400 mb-1">
+                {isResaleProduct ? "Costo Compra" : "Costo Estimado"}
+              </p>
               <p className="text-lg font-black text-gray-900 dark:text-gray-100">
                 {isCombo ? "Compuesto por combo" : costoProduccion > 0 ? `$${costoProduccion.toLocaleString("es-CO")}` : (loadingFicha ? "Calculando..." : "Sin costeo")}
               </p>
@@ -335,7 +348,7 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
                   <div className="flex items-center gap-2">
                     <ChefHat className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
-                      {isCommercialDrink ? "Tipo de Producto" : "Insumos de la Ficha Técnica"}
+                      {isCommercialDrink ? "Inventario de Reventa (Sin Receta)" : "Insumos de la Ficha Técnica"}
                     </h3>
                   </div>
                   {fichaTecnica && !isCommercialDrink && (
@@ -347,18 +360,62 @@ export function VerProductoModal({ isOpen, onClose, producto, onEdit, onDuplicat
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-800/60 rounded-2xl p-4 border border-gray-100 dark:border-gray-700/50 min-h-[100px] space-y-2.5">
                   {isCommercialDrink ? (
-                    <div className="flex flex-col items-center justify-center py-4 text-center space-y-2">
-                      <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300 flex items-center justify-center">
-                        <FoodIcon name="drink" size={22} />
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                          <Package className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                            Producto de Reventa Directa
+                          </p>
+                          <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                            Se reabastece en Gestión de Compras sin receta culinaria.
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                          Producto de Compra Directa / Reventa
-                        </p>
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400 max-w-xs mt-0.5">
-                          Las aguas y bebidas embotelladas se adquieren listas para la venta. No requieren receta ni Ficha Técnica culinaria.
-                        </p>
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="p-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700">
+                          <span className="text-[10px] uppercase font-bold text-gray-400 block">Vigente</span>
+                          <span className={`text-sm font-black ${Number(producto.stockVigente ?? producto.stock ?? 0) <= Number(producto.stockMinimo || 0) ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                            {Number(producto.stockVigente ?? producto.stock ?? 0)} {getUnitShortLabel(producto.unidadMedida)}
+                          </span>
+                        </div>
+                        <div className="p-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700">
+                          <span className="text-[10px] uppercase font-bold text-gray-400 block">Mínimo</span>
+                          <span className="text-sm font-black text-gray-800 dark:text-gray-100">
+                            {Number(producto.stockMinimo || 0)}
+                          </span>
+                        </div>
+                        <div className="p-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700">
+                          <span className="text-[10px] uppercase font-bold text-gray-400 block">Máximo</span>
+                          <span className="text-sm font-black text-gray-800 dark:text-gray-100">
+                            {producto.controlarStock === false ? "Sin tope" : Number(producto.stockMaximo || 100)}
+                          </span>
+                        </div>
                       </div>
+                      {(producto.proveedorNombre || Number(producto.stockVencido || 0) > 0) && (
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-gray-600 dark:text-gray-300 flex-wrap pt-1 border-t border-gray-200/70 dark:border-gray-700/60">
+                          {producto.proveedorNombre && (
+                            <span>Proveedor: <strong className="text-gray-900 dark:text-gray-100">{producto.proveedorNombre}</strong></span>
+                          )}
+                          {Number(producto.stockVencido || 0) > 0 && (
+                            <span className="text-red-600 dark:text-red-400 font-bold">
+                              Stock vencido: {Number(producto.stockVencido)} {getUnitShortLabel(producto.unidadMedida)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {Array.isArray(producto.lotes) && producto.lotes.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {producto.lotes.slice(0, 4).map((l) => (
+                            <span key={l.idLote} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10px] font-semibold">
+                              Lote {l.numeroLote || `#${l.idLote}`}: {Number(l.cantidadDisponible ?? l.cantidad ?? 0)}
+                              {l.fechaVencimiento ? ` · Vence ${l.fechaVencimiento}` : ""}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ) : fichaTecnica && (
                     <div className="pb-2 border-b border-gray-200/70 dark:border-gray-700/60 text-[11px] text-gray-600 dark:text-gray-400">

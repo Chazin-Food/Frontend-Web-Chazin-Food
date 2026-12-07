@@ -5,6 +5,7 @@ import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fich
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import { validateTexto, validateMoneda } from "@/shared/utils/validationUtils";
 import { NumberInput } from "@/shared/components/ui/NumberInput";
+import { PREPARADO_INSUMO_UNIT_OPTIONS, normalizeUnit } from "@/shared/utils/unitUtils";
 
 const baseInputCls = "w-full px-3.5 py-2 border rounded-xl transition-all duration-150 text-base placeholder:text-gray-400 outline-none";
 const inputCls = "w-full px-3.5 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-[#d2414c] focus:border-transparent transition-colors text-base placeholder:text-gray-400";
@@ -49,7 +50,7 @@ export function InsumoPreparadoModal({
       setNombre(insumoPreparado.nombre || "");
       setDescripcion(insumoPreparado.descripcion || "");
       setPrecio(insumoPreparado.precio || insumoPreparado.costo || 0);
-      setUnidadMedida(insumoPreparado.unidadMedida || "und — unidad");
+      setUnidadMedida(normalizeUnit(insumoPreparado.unidadMedida, "und"));
       setEstado(insumoPreparado.estado === 1 || insumoPreparado.estado === "Activo" || insumoPreparado.estado === "1" ? "Activo" : "Inactivo");
 
       if (insumoPreparado.fichaTecnica) {
@@ -302,13 +303,11 @@ export function InsumoPreparadoModal({
                 className={`${inputCls} cursor-pointer`}
               >
                 <option value="">Seleccionar unidad de medida</option>
-                <option value="und — unidad">und — unidad</option>
-                <option value="porción">porción</option>
-                <option value="Kg">Kg — Kilogramos</option>
-                <option value="Gr">Gr — Gramos</option>
-                <option value="Lt">Lt — Litros</option>
-                <option value="Ml">Ml — Mililitros</option>
-                <option value="paq">paq — Paquete</option>
+                {PREPARADO_INSUMO_UNIT_OPTIONS.map((u) => (
+                  <option key={u.value} value={u.value}>
+                    {u.label}
+                  </option>
+                ))}
               </select>
             </div>
 
