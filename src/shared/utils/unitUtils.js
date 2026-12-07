@@ -164,13 +164,56 @@ export function getCompatibleUnits(baseUnitRaw, options = {}) {
   return CANONICAL_UNITS.filter((u) => allowed.includes(u.value));
 }
 
+export function isCommercialBottledDrinkName(rawName) {
+  const s = String(rawName || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+  if (!s) return false;
+  if (
+    /\b(aguacate|salsa|queso|carne|pollo|pan|papa|tocineta|salchicha|cebolla|tomate|lechuga|jalapeno|chili|guacamole|suero|mayonesa|mostaza|zanahoria|harina|aceite|mantequilla|azucar|sal\b|batido|smoothie|malteada|limonada|frappe|shake|coctel|artesanal)\b/.test(
+      s
+    )
+  ) {
+    return false;
+  }
+  return /\b(gaseosa|coca[\s-]?cola|pepsi|postobon|manzana\s+postobon|colombiana|sprite|quatro|cuatro\s+toronja|gaseosa\s+cuatro|agua\s+cristal|agua\s+sin\s+gas|agua\s+con\s+gas|agua\s+\d+\s*ml|agua\s+botella|uva\s+postobon|naranja\s+postobon|jugo\s+hit|hit\b|cerveza|pony\s+malta|bretana|soda|7up|fanta|kola\s+roman|premio|mr\s*tea|fuze\s*tea|hatsu)\b/.test(
+    s
+  );
+}
+
+export function isResaleCategoryName(rawCategory) {
+  const s = String(rawCategory || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+  if (!s) return false;
+  return (
+    s === "bebidas" ||
+    s.includes("bebidas embotelladas") ||
+    s.includes("bebida embotellada") ||
+    s.includes("bebidas comerciales") ||
+    s.includes("gaseosa") ||
+    s.includes("reventa")
+  );
+}
+
 export function isResaleInventoryItem(item) {
   if (!item) return false;
-  return (
+  if (
     Number(item.esProducto || 0) === 1 ||
     item.esProducto === true ||
     String(item.tipoItem || "").toUpperCase() === "PRODUCTO_REVENTA"
-  );
+  ) {
+    return true;
+  }
+  const catName =
+    typeof item.categoria === "object" && item.categoria
+      ? item.categoria.nombre
+      : (item.categoriaNombre || item.categoria || "");
+  return isCommercialBottledDrinkName(item.nombre) || isResaleCategoryName(catName);
 }
 
 export function resolveProductType(prod) {

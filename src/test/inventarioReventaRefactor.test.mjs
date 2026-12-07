@@ -35,6 +35,11 @@ test("FE unitUtils: unifica variantes dispares y convierte peso, volumen y paque
 
   assert.equal(isResaleInventoryItem({ esProducto: 1 }), true);
   assert.equal(isResaleInventoryItem({ tipoItem: "PRODUCTO_REVENTA" }), true);
+  assert.equal(isResaleInventoryItem({ nombre: "Coca-Cola Original 400ml", esProducto: 0 }), true);
+  assert.equal(isResaleInventoryItem({ nombre: "Gaseosa Naranja Postobón 400ml", esProducto: 0, categoria: "Salsas y Aderezos" }), true);
+  assert.equal(isResaleInventoryItem({ nombre: "Agua Cristal sin Gas 500ml", esProducto: 0 }), true);
+  assert.equal(isResaleInventoryItem({ nombre: "Pan Brioche Artesanal", esProducto: 0 }), false);
+  assert.equal(isResaleInventoryItem({ nombre: "Salsa BBQ Ahumada", esProducto: 0 }), false);
   assert.equal(isResaleInventoryItem({ esProducto: 0 }), false);
 
   assert.equal(resolveProductType({ tipoProducto: "REVENTA" }), "REVENTA");

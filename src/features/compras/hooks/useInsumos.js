@@ -8,7 +8,7 @@ import { apiClient } from "@/shared/api/apiClient";
 import { matchesSmartSearch, formatStatusTokens, formatIdTokens, formatCurrencyTokens, formatNumericWithUnit, rankSearchResults, normalizeSearchText } from "@/shared/utils/searchUtils";
 import { getColombiaDateISO, extractDateOnlyISO } from "@/shared/utils/dateUtils";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
-import { isResaleInventoryItem } from "@/shared/utils/unitUtils";
+import { isResaleInventoryItem, isResaleCategoryName } from "@/shared/utils/unitUtils";
 
 const INSUMOS_URL_DEFAULTS = {
   view: "activos",
@@ -141,8 +141,11 @@ export function useInsumos() {
         (b) => !mirroredBaseIds.has(Number(b.idInsumo || b.id))
       );
       const allInsumos = [...dedupedBase, ...prepMapped];
+      const kitchenCategories = (Array.isArray(categoriasData) ? categoriasData : []).filter(
+        (cat) => !cat?.esCategoriaReventa && !isResaleCategoryName(cat?.nombre)
+      );
       setInsumos(allInsumos);
-      setCategorias(categoriasData || []);
+      setCategorias(kitchenCategories);
       setProveedores(proveedoresData || []);
 
       const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
@@ -192,7 +195,10 @@ export function useInsumos() {
         }))
       }));
 
-      setPapeleraInsumos(insumosTrash || []);
+      const kitchenTrash = (Array.isArray(insumosTrash) ? insumosTrash : []).filter(
+        (i) => !isResaleInventoryItem(i)
+      );
+      setPapeleraInsumos(kitchenTrash);
       setPapeleraPreparados(prepTrashMapped);
     } catch (err) {
       console.error("Error al cargar papelera:", err);

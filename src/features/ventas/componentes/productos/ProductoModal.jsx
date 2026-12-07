@@ -20,7 +20,7 @@ import { productosService } from "@/features/ventas/servicios/productosService";
 import { insumosService } from "@/features/compras/servicios/insumosService";
 import { proveedoresService } from "@/features/compras/servicios/proveedoresService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
-import { REVENTA_UNIT_OPTIONS, normalizeUnit } from "@/shared/utils/unitUtils";
+import { REVENTA_UNIT_OPTIONS, normalizeUnit, isResaleInventoryItem } from "@/shared/utils/unitUtils";
 import { getAdditionEmoji, isDummyOrBaseVariant } from "@/shared/utils/foodEmojiUtils";
 import { isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
 import { FoodIcon, FoodIconBadge } from "@/shared/components/ui/FoodIcon";
@@ -746,7 +746,11 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     return (todosInsumosCatalogo || []).filter((ins) => {
       if (!ins) return false;
       const activo = ins.estado === 1 || ins.estado === "1" || ins.estado === "Activo" || ins.estado === true;
-      const marcadoProducto = ins.esProducto === 1 || ins.esProducto === true || ins.esProducto === "1";
+      const marcadoProducto =
+        ins.esProducto === 1 ||
+        ins.esProducto === true ||
+        ins.esProducto === "1" ||
+        isResaleInventoryItem(ins);
       return activo && marcadoProducto;
     });
   }, [todosInsumosCatalogo]);
@@ -1181,6 +1185,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     (query) => {
       const activos = todosInsumosCatalogo.filter((i) => {
         if (Number(i?.eliminado || 0) === 1) return false;
+        if (!isDrink && isResaleInventoryItem(i)) return false;
         const est = String(i?.estado ?? "Activo").trim().toLowerCase();
         return i?.estado !== 0 && i?.estado !== false && est !== "0" && est !== "inactivo";
       });
@@ -1203,7 +1208,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
         )
         .slice(0, 25);
     },
-    [todosInsumosCatalogo]
+    [todosInsumosCatalogo, isDrink]
   );
 
   const filteredInsumosCatalogo = useMemo(
