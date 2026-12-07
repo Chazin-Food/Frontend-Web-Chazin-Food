@@ -124,6 +124,14 @@ export const BRAND_REPORT_CSS = `
     background: #fff1f2;
     border-color: #fecdd3;
   }
+  .kpi-card.info {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
+  .kpi-card.warn {
+    background: #fffbeb;
+    border-color: #fde68a;
+  }
   .kpi-label {
     font-size: 9.5px;
     font-weight: 700;
@@ -139,6 +147,8 @@ export const BRAND_REPORT_CSS = `
   }
   .kpi-card.net .kpi-value { color: #047857; }
   .kpi-card.refund .kpi-value { color: #be123c; }
+  .kpi-card.info .kpi-value { color: #1d4ed8; }
+  .kpi-card.warn .kpi-value { color: #b45309; }
   .kpi-sub {
     font-size: 10px;
     color: #64748b;
@@ -195,6 +205,7 @@ export const BRAND_REPORT_CSS = `
   .badge-rose { background: #ffe4e6; color: #d2414c; }
   .badge-amber { background: #fef3c7; color: #92400e; }
   .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-slate { background: #f1f5f9; color: #475569; }
   .brand-footer {
     margin-top: 24px;
     padding-top: 10px;
@@ -208,10 +219,11 @@ export const BRAND_REPORT_CSS = `
   @media print {
     body { padding: 12px 14px; }
     .no-print { display: none !important; }
-    .brand-header, .kpi-card, .total-row td, th {
+    .brand-header, .brand-filters-bar, .kpi-card, .total-row td, th, .badge {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
+    .kpi-grid { page-break-inside: avoid; }
     tr { page-break-inside: avoid; }
   }
 `;
@@ -271,6 +283,84 @@ export function buildBrandReportFooterHtml(moduleLabel = "Sistema de Gestión Co
       <span>Documento generado automáticamente · Medellín, Colombia</span>
     </div>
   `;
+}
+
+/**
+ * Convierte una fecha ISO (YYYY-MM-DD) a formato legible colombiano (DD/MM/YYYY).
+ */
+export function formatIsoDateShort(iso = "") {
+  const m = String(iso || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(iso || "");
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+/**
+ * Construye la etiqueta descriptiva del período o rango de fechas específico
+ * para encabezados de pantalla, PDF y Excel.
+ */
+export function buildReportPeriodLabel({
+  selectedPeriod = "personalizado",
+  fechaUnica = "",
+  fechaInicio = "",
+  fechaFin = "",
+  periodLabels = {
+    hoy: "Hoy",
+    "7_dias": "Últimos 7 días",
+    este_mes: "Este mes",
+    este_ano: "Este año",
+    personalizado: "Histórico completo"
+  }
+} = {}) {
+  const fUnica = /^\d{4}-\d{2}-\d{2}$/.test(String(fechaUnica || "").trim())
+    ? String(fechaUnica).trim()
+    : "";
+  const fInicio = fUnica || (/^\d{4}-\d{2}-\d{2}$/.test(String(fechaInicio || "").trim())
+    ? String(fechaInicio).trim()
+    : "");
+  const fFin = fUnica || (/^\d{4}-\d{2}-\d{2}$/.test(String(fechaFin || "").trim())
+    ? String(fechaFin).trim()
+    : "");
+
+  if (fInicio && fFin) {
+    if (fInicio === fFin) {
+      return `Fecha: ${formatIsoDateShort(fInicio)}`;
+    }
+    return `Del ${formatIsoDateShort(fInicio)} al ${formatIsoDateShort(fFin)}`;
+  }
+  if (fInicio) {
+    return `Desde ${formatIsoDateShort(fInicio)}`;
+  }
+  if (fFin) {
+    return `Hasta ${formatIsoDateShort(fFin)}`;
+  }
+  return periodLabels[selectedPeriod] || periodLabels.personalizado || "Histórico completo";
+}
+
+/**
+ * Construye el sufijo de archivo para descargas Excel según fechas específicas o fecha de emisión.
+ */
+export function buildReportFileDateSuffix({
+  fechaUnica = "",
+  fechaInicio = "",
+  fechaFin = "",
+  fallbackIso = ""
+} = {}) {
+  const fUnica = /^\d{4}-\d{2}-\d{2}$/.test(String(fechaUnica || "").trim())
+    ? String(fechaUnica).trim()
+    : "";
+  const fInicio = fUnica || (/^\d{4}-\d{2}-\d{2}$/.test(String(fechaInicio || "").trim())
+    ? String(fechaInicio).trim()
+    : "");
+  const fFin = fUnica || (/^\d{4}-\d{2}-\d{2}$/.test(String(fechaFin || "").trim())
+    ? String(fechaFin).trim()
+    : "");
+
+  if (fInicio && fFin) {
+    return fInicio === fFin ? fInicio : `${fInicio}_a_${fFin}`;
+  }
+  if (fInicio) return `desde_${fInicio}`;
+  if (fFin) return `hasta_${fFin}`;
+  return fallbackIso;
 }
 
 /**

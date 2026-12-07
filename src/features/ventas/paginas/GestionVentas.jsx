@@ -27,7 +27,10 @@ import { exportTableToExcel } from "@/shared/utils/excelExport";
 import {
   BRAND_REPORT_CSS,
   buildBrandReportHeaderHtml,
-  buildBrandReportFooterHtml
+  buildBrandReportFooterHtml,
+  buildReportPeriodLabel,
+  buildReportFileDateSuffix,
+  formatIsoDateShort
 } from "@/shared/utils/reportBranding";
 import { ventasService } from "../servicios/ventasService";
 
@@ -67,6 +70,7 @@ export function GestionVentas() {
     setFilterFechaInicio,
     filterFechaFin,
     setFilterFechaFin,
+    clearDateFilters,
     filterMetodoPago,
     setFilterMetodoPago,
     filterOrigen,
@@ -161,7 +165,14 @@ export function GestionVentas() {
     este_ano: "Este año",
     personalizado: "Todos los registros"
   };
-  const periodText = periodLabelMap[selectedPeriod] || "Últimos 7 días";
+  const hasCustomDateRange = Boolean(filterFecha || filterFechaInicio || filterFechaFin);
+  const periodText = buildReportPeriodLabel({
+    selectedPeriod,
+    fechaUnica: filterFecha,
+    fechaInicio: filterFechaInicio,
+    fechaFin: filterFechaFin,
+    periodLabels: periodLabelMap
+  });
 
   const handleViewDetail = (v) => {
     setSelectedVentaDetail(v);
@@ -172,8 +183,9 @@ export function GestionVentas() {
       return activeTab === "historial" ? historialVentas : filteredVentas;
     }
     try {
-      const validInicio = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined;
-      const validFin = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined;
+      const validFechaUnica = /^\d{4}-\d{2}-\d{2}$/.test(filterFecha) ? filterFecha : undefined;
+      const validInicio = validFechaUnica || (/^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined);
+      const validFin = validFechaUnica || (/^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined);
       const useCustomDates = Boolean(validInicio || validFin);
       const fullRes = await ventasService.getVentas({
         periodo: useCustomDates ? "personalizado" : selectedPeriod,
@@ -198,8 +210,14 @@ export function GestionVentas() {
     const sum = devoluciones
       .filter((d) => {
         const est = String(d?.estado || "").toUpperCase();
+        const estReemb = String(d?.estadoReembolso || "").toUpperCase();
         const isMoney = String(d?.tipoResolucion || "").toLowerCase().includes("dinero");
-        return Number(d?.idVenta || 0) === vid && (est === "APROBADA" || est === "COMPLETADA") && isMoney;
+        return (
+          Number(d?.idVenta || 0) === vid &&
+          (est === "APROBADA" || est === "COMPLETADA") &&
+          isMoney &&
+          estReemb !== "NO_VALIDO"
+        );
       })
       .reduce((acc, d) => acc + Math.max(0, Number(d?.valorDevuelto || 0)), 0);
     return Math.min(Number(ventaObj?.total || 0), Math.round(sum));
@@ -265,15 +283,33 @@ export function GestionVentas() {
       `Vista: ${activeTab === "historial" ? "Historial de Transacciones" : "Todas las Ventas"}`,
       `Período: ${periodText}`
     ];
+    if (filterFecha) {
+      filtrosActivos.push(`Fecha específica: ${formatIsoDateShort(filterFecha)}`);
+    } else if (filterFechaInicio || filterFechaFin) {
+      filtrosActivos.push(
+        `Rango: ${filterFechaInicio ? formatIsoDateShort(filterFechaInicio) : "Inicio"} a ${filterFechaFin ? formatIsoDateShort(filterFechaFin) : "Hoy"}`
+      );
+    }
     if (filterEstado && filterEstado !== "Todos") filtrosActivos.push(`Estado: ${filterEstado}`);
     if (filterOrigen && filterOrigen !== "Todos") filtrosActivos.push(`Canal: ${filterOrigen}`);
     if (filterTipoEntrega && filterTipoEntrega !== "Todos") filtrosActivos.push(`Entrega: ${filterTipoEntrega}`);
     if (filterMetodoPago && filterMetodoPago !== "Todos") filtrosActivos.push(`Pago: ${filterMetodoPago}`);
+    if (filterFidelidad && filterFidelidad !== "Todos") filtrosActivos.push(`Fidelidad: ${filterFidelidad}`);
+    if (montoMin !== "" || montoMax !== "") {
+      filtrosActivos.push(`Monto: $${Number(montoMin || 0).toLocaleString("es-CO")} - ${montoMax !== "" ? `$${Number(montoMax).toLocaleString("es-CO")}` : "∞"}`);
+    }
     if (searchTerm?.trim()) filtrosActivos.push(`Búsqueda: "${searchTerm.trim()}"`);
+
+    const dateFileSuffix = buildReportFileDateSuffix({
+      fechaUnica: filterFecha,
+      fechaInicio: filterFechaInicio,
+      fechaFin: filterFechaFin,
+      fallbackIso: `${selectedPeriod}_${getColombiaDateISO()}`
+    });
 
     await exportTableToExcel({
       sheetName: "Historial de Ventas",
-      fileName: `Historial_Ventas_ChazinFood_${selectedPeriod}_${getColombiaDateISO()}.xlsx`,
+      fileName: `Historial_Ventas_ChazinFood_${dateFileSuffix}.xlsx`,
       title: activeTab === "historial" ? "Historial de Ventas Completadas" : "Reporte General de Ventas",
       subtitle: `${periodText} · ${exportSource.length} transacción(es)`,
       filtersText: filtrosActivos.join(" | "),
@@ -359,12 +395,20 @@ export function GestionVentas() {
       .join("");
 
     const totalNeto = Math.max(0, totalBruto - totalReembolsos);
+    const ticketPromedio = exportSource.length > 0 ? Math.round(totalNeto / exportSource.length) : 0;
     const activeFilterList = [
-      filterFechaInicio || filterFechaFin ? `Rango: ${filterFechaInicio || "Inicio"} a ${filterFechaFin || "Hoy"}` : null,
+      filterFecha ? `Fecha específica: ${formatIsoDateShort(filterFecha)}` : null,
+      !filterFecha && (filterFechaInicio || filterFechaFin)
+        ? `Rango: ${filterFechaInicio ? formatIsoDateShort(filterFechaInicio) : "Inicio"} a ${filterFechaFin ? formatIsoDateShort(filterFechaFin) : "Hoy"}`
+        : null,
+      filterEstado && filterEstado !== "Todos" ? `Estado: ${filterEstado}` : null,
       filterOrigen !== "Todos" ? `Canal: ${filterOrigen}` : null,
       filterMetodoPago !== "Todos" ? `Pago: ${filterMetodoPago}` : null,
       filterTipoEntrega !== "Todos" ? `Entrega: ${filterTipoEntrega}` : null,
       filterFidelidad !== "Todos" ? `Fidelidad: ${filterFidelidad}` : null,
+      montoMin !== "" || montoMax !== ""
+        ? `Monto: $${Number(montoMin || 0).toLocaleString("es-CO")} - ${montoMax !== "" ? `$${Number(montoMax).toLocaleString("es-CO")}` : "∞"}`
+        : null,
       searchTerm.trim() ? `Búsqueda: "${searchTerm.trim()}"` : null
     ].filter(Boolean);
 
@@ -378,6 +422,35 @@ export function GestionVentas() {
       filtersSummary: activeFilterList.length > 0 ? activeFilterList.join(" · ") : `Período: ${periodText}`
     });
 
+    const kpiHtml = `
+      <div class="kpi-grid">
+        <div class="kpi-card info">
+          <div class="kpi-label">Transacciones</div>
+          <div class="kpi-value">${escapeHtml(exportSource.length)}</div>
+          <div class="kpi-sub">Ticket neto prom. $${escapeHtml(ticketPromedio.toLocaleString("es-CO"))}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Facturación Bruta</div>
+          <div class="kpi-value">$${escapeHtml(totalBruto.toLocaleString("es-CO"))}</div>
+          <div class="kpi-sub">Total facturado antes de reembolsos</div>
+        </div>
+        <div class="kpi-card refund">
+          <div class="kpi-label">Reembolsos Aplicados</div>
+          <div class="kpi-value">${totalReembolsos > 0 ? `-$${escapeHtml(totalReembolsos.toLocaleString("es-CO"))}` : "$0"}</div>
+          <div class="kpi-sub">Devoluciones válidas descontadas</div>
+        </div>
+        <div class="kpi-card net">
+          <div class="kpi-label">Ingreso Neto Real</div>
+          <div class="kpi-value">$${escapeHtml(totalNeto.toLocaleString("es-CO"))}</div>
+          <div class="kpi-sub">Conciliación final en COP</div>
+        </div>
+      </div>
+    `;
+
+    const tableBodyHtml = exportSource.length > 0
+      ? rowsHtml
+      : `<tr><td colspan="9" class="center">No se encontraron transacciones para los filtros y fechas seleccionados.</td></tr>`;
+
     const htmlContent = `
       <!DOCTYPE html>
       <html lang="es">
@@ -388,6 +461,8 @@ export function GestionVentas() {
         </head>
         <body>
           ${headerHtml}
+          ${kpiHtml}
+          <h2 class="section-title">Detalle Conciliado de Transacciones (${escapeHtml(periodText)})</h2>
           <table>
             <thead>
               <tr>
@@ -403,7 +478,7 @@ export function GestionVentas() {
               </tr>
             </thead>
             <tbody>
-              ${rowsHtml}
+              ${tableBodyHtml}
               <tr class="total-row">
                 <td colspan="5">TOTAL CONCILIADO (${escapeHtml(exportSource.length)} registros)</td>
                 <td class="num">$${escapeHtml(totalBruto.toLocaleString("es-CO"))}</td>
@@ -442,6 +517,7 @@ export function GestionVentas() {
     setFilterFechaInicio,
     filterFechaFin,
     setFilterFechaFin,
+    clearDateFilters,
     filterMetodoPago,
     setFilterMetodoPago,
     filterOrigen,
@@ -581,7 +657,7 @@ export function GestionVentas() {
               { id: "este_ano", label: "Este año" },
               { id: "personalizado", label: "Histórico" }
             ].map((p) => {
-              const isSelected = selectedPeriod === p.id;
+              const isSelected = !hasCustomDateRange && selectedPeriod === p.id;
               return (
                 <button
                   key={p.id}
@@ -603,7 +679,19 @@ export function GestionVentas() {
         {/* TAB 1: REPORTES */}
         {activeTab === "reportes" ? (
           <Suspense fallback={<ChazinLoader text="CARGANDO REPORTES Y GRÁFICAS" size="md" />}>
-            <VentasReportesView ventas={ventas} devoluciones={devoluciones} selectedPeriod={selectedPeriod} />
+            <VentasReportesView
+              ventas={ventas}
+              devoluciones={devoluciones}
+              selectedPeriod={selectedPeriod}
+              filterFecha={filterFecha}
+              filterFechaInicio={filterFechaInicio}
+              filterFechaFin={filterFechaFin}
+              onFilterFechaChange={setFilterFecha}
+              onFilterFechaInicioChange={setFilterFechaInicio}
+              onFilterFechaFinChange={setFilterFechaFin}
+              onClearDateFilters={clearDateFilters}
+              loading={loading}
+            />
           </Suspense>
         ) : activeTab === "historial" ? (
           /* TAB 2: HISTORIAL */

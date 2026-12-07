@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ventasService } from "../servicios/ventasService";
 import { devolucionesService } from "../servicios/devolucionesService";
 import { useNotifications } from "@/shared/hooks/useNotifications";
@@ -39,6 +39,7 @@ export function useGestionVentas() {
   const [serverPaginated, setServerPaginated] = useState(false);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const requestSeqRef = useRef(0);
 
   // URL como única fuente de la verdad para filtros, pestañas y paginación
   const activeTab = filters.tab;
@@ -76,6 +77,10 @@ export function useGestionVentas() {
   );
   const setFilterFechaFin = useCallback(
     (v) => setFilters(v ? { hasta: v, periodo: "personalizado", fecha: "", page: 1 } : { hasta: "", page: 1 }),
+    [setFilters]
+  );
+  const clearDateFilters = useCallback(
+    () => setFilters({ fecha: "", desde: "", hasta: "", page: 1 }),
     [setFilters]
   );
   const setFilterMetodoPago = useCallback((v) => setFilter("pago", v), [setFilter]);
@@ -116,11 +121,13 @@ export function useGestionVentas() {
   const serverMetodoPago = shouldUseServerPagination ? filterMetodoPago : "Todos";
 
   const fetchVentas = useCallback(async () => {
+    const reqId = ++requestSeqRef.current;
     try {
       setLoading(true);
-      const validInicio = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined;
-      const validFin = /^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined;
-      const useCustomDates = activeTab !== "reportes" && Boolean(validInicio || validFin);
+      const validFechaUnica = /^\d{4}-\d{2}-\d{2}$/.test(filterFecha) ? filterFecha : undefined;
+      const validInicio = validFechaUnica || (/^\d{4}-\d{2}-\d{2}$/.test(filterFechaInicio) ? filterFechaInicio : undefined);
+      const validFin = validFechaUnica || (/^\d{4}-\d{2}-\d{2}$/.test(filterFechaFin) ? filterFechaFin : undefined);
+      const useCustomDates = Boolean(validInicio || validFin);
       const effectiveEstado =
         activeTab === "historial" && serverEstado === "Todos"
           ? "Completada"
@@ -156,6 +163,8 @@ export function useGestionVentas() {
         canViewDevoluciones ? devolucionesService.getDevoluciones().catch(() => []) : Promise.resolve([])
       ]);
 
+      if (reqId !== requestSeqRef.current) return;
+
       const devsArr = Array.isArray(devsData) ? devsData : (Array.isArray(devsData?.data) ? devsData.data : []);
       setDevoluciones(devsArr);
 
@@ -173,13 +182,17 @@ export function useGestionVentas() {
       }
       setStats(statsData);
     } catch (err) {
+      if (reqId !== requestSeqRef.current) return;
       console.error(err);
       notify.error("Error", err.message || "Error al cargar historial de ventas");
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [
     selectedPeriod,
+    filterFecha,
     filterFechaInicio,
     filterFechaFin,
     activeTab,
@@ -414,6 +427,7 @@ export function useGestionVentas() {
     setFilterFechaInicio,
     filterFechaFin,
     setFilterFechaFin,
+    clearDateFilters,
     filterMetodoPago,
     setFilterMetodoPago,
     filterOrigen,

@@ -240,26 +240,97 @@ export function Insumos() {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
+    let activosCount = 0;
+    let criticosCount = 0;
+    let adicionesCount = 0;
+    let valorInventarioTotal = 0;
+
     const tableRows = rows
-      .map(
-        (i, idx) => `
+      .map((i, idx) => {
+        const sinControl = i.controlarStock === false;
+        const stockNum = Number(i.stock ?? 0);
+        const minNum = Number(i.stockMinimo ?? 0);
+        const costoUnit = Number(i.precioUnitario || i.costo || 0);
+        const valorStock = sinControl ? 0 : Math.round(stockNum * costoUnit);
+        const estadoStr = i.estado || "Activo";
+        const isActivo = estadoStr.toLowerCase() === "activo";
+
+        if (isActivo) activosCount++;
+        if (i.esAdicion === 1 || i.esAdicion === true) adicionesCount++;
+        valorInventarioTotal += valorStock;
+
+        let alertaLabel = "Óptimo";
+        let alertaBadgeClass = "badge";
+        if (sinControl) {
+          alertaLabel = "Sin control";
+          alertaBadgeClass = "badge badge-slate";
+        } else if (stockNum <= 0) {
+          criticosCount++;
+          alertaLabel = "Agotado";
+          alertaBadgeClass = "badge badge-rose";
+        } else if (stockNum <= minNum) {
+          criticosCount++;
+          alertaLabel = "Bajo stock";
+          alertaBadgeClass = "badge badge-amber";
+        }
+
+        const unidad = i.unidadMedida || "und";
+        return `
       <tr>
         <td>${escapeHtml(i.id || i.idInsumo || idx + 1)}</td>
         <td><strong>${escapeHtml(i.nombre || "")}</strong></td>
-        <td>${i.tipo === "Preparado" ? "Insumo Preparado" : "Insumo Base"}</td>
+        <td>${i.tipo === "Preparado" ? "Preparado" : "Insumo Base"}</td>
         <td>${escapeHtml(i.categoriaNombre || (typeof i.categoria === "string" ? i.categoria : i.categoria?.nombre) || "Sin categoría")}</td>
-        <td>${escapeHtml(i.stock ?? 0)} ${escapeHtml(i.unidadMedida || "und")}</td>
-        <td>${escapeHtml(i.stockMinimo ?? 0)} ${escapeHtml(i.unidadMedida || "und")}</td>
-        <td>${escapeHtml(Number(i.precioUnitario || i.costo || 0).toLocaleString("es-CO"))}</td>
-        <td>${escapeHtml(i.estado || "Activo")}</td>
-      </tr>`
-      )
+        <td class="num">${sinControl ? "N/A" : `${escapeHtml(stockNum)} ${escapeHtml(unidad)}`}</td>
+        <td class="num">${sinControl ? "N/A" : `${escapeHtml(minNum)} ${escapeHtml(unidad)}`}</td>
+        <td class="center"><span class="${alertaBadgeClass}">${escapeHtml(alertaLabel)}</span></td>
+        <td class="num">$${escapeHtml(costoUnit.toLocaleString("es-CO"))}</td>
+        <td class="num pos">$${escapeHtml(valorStock.toLocaleString("es-CO"))}</td>
+        <td class="center"><span class="badge ${isActivo ? "" : "badge-slate"}">${escapeHtml(estadoStr)}</span></td>
+      </tr>`;
+      })
       .join("");
 
+    const filtros = [];
+    if (filterTipo && filterTipo !== "Todos") filtros.push(`Tipo: ${filterTipo}`);
+    if (filterCategoria && filterCategoria !== "Todas" && filterCategoria !== "Todos") filtros.push(`Categoría: ${filterCategoria}`);
+    if (filterEstado && filterEstado !== "Todos") filtros.push(`Estado: ${filterEstado}`);
+    if (searchTerm?.trim()) filtros.push(`Búsqueda: "${searchTerm.trim()}"`);
+
     const headerHtml = buildBrandReportHeaderHtml({
-      title: "Reporte de Inventario de Insumos",
-      metaItems: [{ label: "Total registros", value: `${rows.length}` }]
+      title: "Reporte de Inventario de Insumos y Adiciones",
+      subtitle: `${rows.length} insumo(s) · Valorización en COP`,
+      metaItems: [
+        { label: "Total insumos", value: `${rows.length}` },
+        { label: "Valor inventario", value: `$${valorInventarioTotal.toLocaleString("es-CO")} COP` }
+      ],
+      filtersSummary: filtros.length > 0 ? filtros.join(" · ") : "Catálogo completo sin filtros adicionales"
     });
+
+    const kpiHtml = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Insumos</div>
+          <div class="kpi-value">${escapeHtml(rows.length)}</div>
+          <div class="kpi-sub">${escapeHtml(adicionesCount)} configurados como adición</div>
+        </div>
+        <div class="kpi-card net">
+          <div class="kpi-label">Insumos Activos</div>
+          <div class="kpi-value">${escapeHtml(activosCount)}</div>
+          <div class="kpi-sub">${escapeHtml(rows.length - activosCount)} inactivo(s)</div>
+        </div>
+        <div class="kpi-card ${criticosCount > 0 ? "refund" : "net"}">
+          <div class="kpi-label">Bajo Stock / Agotados</div>
+          <div class="kpi-value">${escapeHtml(criticosCount)}</div>
+          <div class="kpi-sub">${criticosCount > 0 ? "Requieren reposición" : "Stock saludable"}</div>
+        </div>
+        <div class="kpi-card info">
+          <div class="kpi-label">Valor Inv. Estimado</div>
+          <div class="kpi-value">$${escapeHtml(valorInventarioTotal.toLocaleString("es-CO"))}</div>
+          <div class="kpi-sub">Valorización total en COP</div>
+        </div>
+      </div>
+    `;
 
     printWindow.opener = null;
     printWindow.document.write(`
@@ -272,6 +343,8 @@ export function Insumos() {
         </head>
         <body>
           ${headerHtml}
+          ${kpiHtml}
+          <h2 class="section-title">Control de Existencias, Alertas de Reposición y Valorización</h2>
           <table>
             <thead>
               <tr>
@@ -279,18 +352,25 @@ export function Insumos() {
                 <th>Nombre</th>
                 <th>Tipo</th>
                 <th>Categoría</th>
-                <th>Stock</th>
-                <th>Stock Mín.</th>
-                <th>Precio / Costo</th>
-                <th>Estado</th>
+                <th class="num">Stock</th>
+                <th class="num">Stock Mín.</th>
+                <th class="center">Alerta</th>
+                <th class="num">Costo Unit.</th>
+                <th class="num">Valor Stock</th>
+                <th class="center">Estado</th>
               </tr>
             </thead>
             <tbody>
               ${tableRows}
+              <tr class="total-row">
+                <td colspan="8">VALORIZACIÓN TOTAL DEL INVENTARIO (${escapeHtml(rows.length)} insumos)</td>
+                <td class="num pos">$${escapeHtml(valorInventarioTotal.toLocaleString("es-CO"))}</td>
+                <td></td>
+              </tr>
             </tbody>
           </table>
           ${buildBrandReportFooterHtml("Módulo de Compras e Inventario")}
-          <script>window.onload = function() { setTimeout(function() { window.print(); window.close(); }, 250); };</script>
+          <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };</script>
         </body>
       </html>
     `);

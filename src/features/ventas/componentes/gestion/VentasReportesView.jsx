@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   TrendingUp,
   Calendar,
@@ -29,7 +29,10 @@ import { escapeHtml } from "@/shared/utils/htmlSanitizer";
 import {
   BRAND_REPORT_CSS,
   buildBrandReportHeaderHtml,
-  buildBrandReportFooterHtml
+  buildBrandReportFooterHtml,
+  buildReportPeriodLabel,
+  buildReportFileDateSuffix,
+  formatIsoDateShort
 } from "@/shared/utils/reportBranding";
 import {
   computeSalesReportMetrics,
@@ -162,6 +165,28 @@ const PERIOD_LABELS = {
   personalizado: "Histórico completo"
 };
 
+function formatCompactMoney(val = 0) {
+  const num = Number(val || 0);
+  if (!Number.isFinite(num) || num === 0) return "$0";
+  const sign = num < 0 ? "-" : "";
+  const abs = Math.abs(num);
+  if (abs >= 1_000_000) {
+    const m = abs / 1_000_000;
+    return `${sign}$${m % 1 === 0 ? m.toFixed(0) : m.toFixed(1)}M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}$${Math.round(abs / 1_000)}k`;
+  }
+  return `${sign}$${Math.round(abs)}`;
+}
+
+function getYesterdayColombiaISO() {
+  const todayIso = getColombiaDateISO();
+  const [y, m, d] = todayIso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d - 1));
+  return dt.toISOString().slice(0, 10);
+}
+
 function inferProductReportGroup(name = "") {
   const low = String(name || "")
     .toLowerCase()
@@ -197,15 +222,103 @@ function inferProductReportGroup(name = "") {
 export function VentasReportesView({
   ventas = [],
   devoluciones = [],
-  selectedPeriod = "personalizado"
+  selectedPeriod = "personalizado",
+  filterFecha,
+  filterFechaInicio,
+  filterFechaFin,
+  onFilterFechaChange,
+  onFilterFechaInicioChange,
+  onFilterFechaFinChange,
+  onClearDateFilters,
+  loading = false
 }) {
   const [activeIndex, setActiveIndex] = useState(null);
   const [vistaTemporal, setVistaTemporal] = useState("historico"); // "historico" | "semanal" | "fechas"
   const [filtersOpen, setFiltersOpen] = useState(true);
+  const [isDark, setIsDark] = useState(() =>
+    typeof document !== "undefined" && document.documentElement.classList.contains("dark")
+  );
 
-  // Filtros específicos del reporte de ventas
-  const [fechaInicio, setFechaInicio] = useState("");
-  const [fechaFin, setFechaFin] = useState("");
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return undefined;
+    const htmlEl = document.documentElement;
+    const syncTheme = () => setIsDark(htmlEl.classList.contains("dark"));
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(htmlEl, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
+  const todayISO = getColombiaDateISO();
+  const yesterdayISO = useMemo(() => getYesterdayColombiaISO(), [todayISO]);
+
+  // Fechas específicas sincronizadas con el padre/backend (con fallback local si se monta aislado)
+  const isDateControlled =
+    typeof onFilterFechaChange === "function" ||
+    typeof onFilterFechaInicioChange === "function" ||
+    typeof onFilterFechaFinChange === "function";
+
+  const [localFechaUnica, setLocalFechaUnica] = useState("");
+  const [localFechaInicio, setLocalFechaInicio] = useState("");
+  const [localFechaFin, setLocalFechaFin] = useState("");
+
+  const fechaUnica = isDateControlled ? (filterFecha || "") : localFechaUnica;
+  const fechaInicio = isDateControlled ? (filterFechaInicio || "") : localFechaInicio;
+  const fechaFin = isDateControlled ? (filterFechaFin || "") : localFechaFin;
+
+  const setFechaUnica = useCallback(
+    (v) => {
+      if (isDateControlled) {
+        onFilterFechaChange?.(v);
+      } else {
+        setLocalFechaUnica(v);
+        if (v) {
+          setLocalFechaInicio("");
+          setLocalFechaFin("");
+        }
+      }
+    },
+    [isDateControlled, onFilterFechaChange]
+  );
+
+  const setFechaInicio = useCallback(
+    (v) => {
+      if (isDateControlled) {
+        onFilterFechaInicioChange?.(v);
+      } else {
+        setLocalFechaInicio(v);
+        if (v) setLocalFechaUnica("");
+      }
+    },
+    [isDateControlled, onFilterFechaInicioChange]
+  );
+
+  const setFechaFin = useCallback(
+    (v) => {
+      if (isDateControlled) {
+        onFilterFechaFinChange?.(v);
+      } else {
+        setLocalFechaFin(v);
+        if (v) setLocalFechaUnica("");
+      }
+    },
+    [isDateControlled, onFilterFechaFinChange]
+  );
+
+  const clearDates = useCallback(() => {
+    if (isDateControlled && typeof onClearDateFilters === "function") {
+      onClearDateFilters();
+    } else {
+      setFechaUnica("");
+      setFechaInicio("");
+      setFechaFin("");
+    }
+  }, [isDateControlled, onClearDateFilters, setFechaUnica, setFechaInicio, setFechaFin]);
+
+  const effectiveFechaInicio = fechaUnica || fechaInicio;
+  const effectiveFechaFin = fechaUnica || fechaFin;
+  const hasCustomDates = Boolean(effectiveFechaInicio || effectiveFechaFin);
+
   const [origen, setOrigen] = useState("Todos");
   const [metodoPago, setMetodoPago] = useState("Todos");
   const [tipoEntrega, setTipoEntrega] = useState("Todos");
@@ -216,21 +329,36 @@ export function VentasReportesView({
   const [montoMin, setMontoMin] = useState("");
   const [montoMax, setMontoMax] = useState("");
 
-  // Al cambiar el período global (Hoy, 7 días, Este mes, Este año, Histórico), limpiar el rango interno para no ocultar ventas del nuevo período
+  // En modo no controlado, limpiar el rango interno al cambiar el período global
   useEffect(() => {
-    setFechaInicio("");
-    setFechaFin("");
-  }, [selectedPeriod]);
+    if (!isDateControlled) {
+      setLocalFechaUnica("");
+      setLocalFechaInicio("");
+      setLocalFechaFin("");
+    }
+  }, [selectedPeriod, isDateControlled]);
 
   useEffect(() => {
-    if (selectedPeriod === "7_dias" || selectedPeriod === "hoy") {
-      setVistaTemporal("semanal");
-    } else if (selectedPeriod === "este_mes" || (fechaInicio && fechaFin)) {
+    if (hasCustomDates || selectedPeriod === "este_mes" || selectedPeriod === "hoy") {
       setVistaTemporal("fechas");
+    } else if (selectedPeriod === "7_dias") {
+      setVistaTemporal("semanal");
     } else {
       setVistaTemporal("historico");
     }
-  }, [selectedPeriod, fechaInicio, fechaFin]);
+  }, [selectedPeriod, hasCustomDates]);
+
+  const activePeriodLabel = useMemo(
+    () =>
+      buildReportPeriodLabel({
+        selectedPeriod,
+        fechaUnica,
+        fechaInicio,
+        fechaFin,
+        periodLabels: PERIOD_LABELS
+      }),
+    [selectedPeriod, fechaUnica, fechaInicio, fechaFin]
+  );
 
   const productosDisponibles = useMemo(
     () => extractAvailableReportProducts(ventas),
@@ -261,17 +389,19 @@ export function VentasReportesView({
       });
   }, [productosDisponibles]);
 
-  // Paginación y búsqueda local para las tablas del reporte (escalable a 50-200+ productos y devoluciones)
+  // Paginación y búsqueda local para las tablas del reporte (escalable a 50-200+ productos, fechas y devoluciones)
   const [prodTableSearch, setProdTableSearch] = useState("");
   const [prodTablePage, setProdTablePage] = useState(1);
   const [prodTablePageSize, setProdTablePageSize] = useState(10);
+  const [dateTablePage, setDateTablePage] = useState(1);
+  const [dateTablePageSize, setDateTablePageSize] = useState(10);
   const [devTablePage, setDevTablePage] = useState(1);
   const [devTablePageSize, setDevTablePageSize] = useState(5);
 
   const reportFilters = useMemo(
     () => ({
-      fechaInicio,
-      fechaFin,
+      fechaInicio: effectiveFechaInicio,
+      fechaFin: effectiveFechaFin,
       origen,
       metodoPago,
       tipoEntrega,
@@ -283,8 +413,8 @@ export function VentasReportesView({
       montoMax
     }),
     [
-      fechaInicio,
-      fechaFin,
+      effectiveFechaInicio,
+      effectiveFechaFin,
       origen,
       metodoPago,
       tipoEntrega,
@@ -310,8 +440,16 @@ export function VentasReportesView({
   // Reiniciar paginación de tablas internas al cambiar filtros del reporte o búsqueda local
   useEffect(() => {
     setProdTablePage(1);
+    setDateTablePage(1);
     setDevTablePage(1);
-  }, [reportFilters, prodTableSearch, prodTablePageSize, devTablePageSize]);
+  }, [reportFilters, prodTableSearch, prodTablePageSize, dateTablePageSize, devTablePageSize]);
+
+  const dateTotalPages = Math.max(1, Math.ceil(reportData.historicoFechas.length / dateTablePageSize));
+  const safeDatePage = Math.min(dateTablePage, dateTotalPages);
+  const paginatedHistoricoFechas = useMemo(() => {
+    const start = (safeDatePage - 1) * dateTablePageSize;
+    return reportData.historicoFechas.slice(start, start + dateTablePageSize);
+  }, [reportData.historicoFechas, safeDatePage, dateTablePageSize]);
 
   const filteredProductosDetalle = useMemo(() => {
     const q = prodTableSearch
@@ -345,14 +483,17 @@ export function VentasReportesView({
 
   const activeFilterChips = useMemo(() => {
     const chips = [];
-    if (fechaInicio || fechaFin) {
+    if (fechaUnica) {
       chips.push({
         key: "fechas",
-        label: `Fechas: ${fechaInicio || "Inicio"} → ${fechaFin || "Hoy"}`,
-        clear: () => {
-          setFechaInicio("");
-          setFechaFin("");
-        }
+        label: `Día específico: ${formatIsoDateShort(fechaUnica)}`,
+        clear: clearDates
+      });
+    } else if (fechaInicio || fechaFin) {
+      chips.push({
+        key: "fechas",
+        label: `Rango: ${fechaInicio ? formatIsoDateShort(fechaInicio) : "Inicio"} → ${fechaFin ? formatIsoDateShort(fechaFin) : "Hoy"}`,
+        clear: clearDates
       });
     }
     if (origen !== "Todos") {
@@ -419,8 +560,10 @@ export function VentasReportesView({
     }
     return chips;
   }, [
+    fechaUnica,
     fechaInicio,
     fechaFin,
+    clearDates,
     origen,
     metodoPago,
     tipoEntrega,
@@ -433,8 +576,7 @@ export function VentasReportesView({
   ]);
 
   const clearReportFilters = () => {
-    setFechaInicio("");
-    setFechaFin("");
+    clearDates();
     setOrigen("Todos");
     setMetodoPago("Todos");
     setTipoEntrega("Todos");
@@ -447,10 +589,12 @@ export function VentasReportesView({
   };
 
   const filtersSummaryText = useMemo(() => {
-    const base = PERIOD_LABELS[selectedPeriod] || "Histórico completo";
-    if (activeFilterChips.length === 0) return `Período: ${base} (sin filtros adicionales)`;
-    return `Período: ${base} | ${activeFilterChips.map((c) => c.label).join(" · ")}`;
-  }, [selectedPeriod, activeFilterChips]);
+    const nonDateChips = activeFilterChips.filter((c) => c.key !== "fechas");
+    if (nonDateChips.length === 0) {
+      return `Período: ${activePeriodLabel}${hasCustomDates ? "" : " (sin filtros adicionales)"}`;
+    }
+    return `Período: ${activePeriodLabel} | ${nonDateChips.map((c) => c.label).join(" · ")}`;
+  }, [activePeriodLabel, hasCustomDates, activeFilterChips]);
 
   const chartConfig = useMemo(() => {
     if (vistaTemporal === "historico") {
@@ -480,7 +624,13 @@ export function VentasReportesView({
   const { kpis } = reportData;
 
   const handleExportExcel = async () => {
-    const periodSubtitle = PERIOD_LABELS[selectedPeriod] || "Histórico completo";
+    const periodSubtitle = activePeriodLabel;
+    const dateSuffix = buildReportFileDateSuffix({
+      fechaUnica,
+      fechaInicio,
+      fechaFin,
+      fallbackIso: getColombiaDateISO()
+    });
     const resumenDestacados = reportData.resumen.slice(6).map((r) => [
       r.label,
       r.value,
@@ -489,7 +639,7 @@ export function VentasReportesView({
     ]);
 
     await exportWorkbookToExcel({
-      fileName: `Reporte_Ventas_Neto_ChazinFood_${getColombiaDateISO()}.xlsx`,
+      fileName: `Reporte_Ventas_Neto_ChazinFood_${dateSuffix}.xlsx`,
       sheets: [
         {
           kind: "sections",
@@ -690,6 +840,52 @@ export function VentasReportesView({
         },
         {
           kind: "table",
+          sheetName: "Detalle por Fecha",
+          title: "Desglose Diario — Ventas Brutas, Reembolsos e Ingreso Neto",
+          subtitle: periodSubtitle,
+          filtersText: filtersSummaryText,
+          sectionTitle: `Consolidado día por día (${reportData.historicoFechas.length} fecha(s) con actividad)`,
+          kpis: [
+            { label: "Días con Actividad", value: reportData.historicoFechas.length, format: "integer", tone: "slate" },
+            { label: "Ventas Brutas", value: kpis.ingresosBrutos, format: "currency", tone: "blue" },
+            { label: "Reembolsos", value: kpis.totalReembolsos > 0 ? -kpis.totalReembolsos : 0, format: "currency", tone: "rose" },
+            { label: "Ingresos Netos", value: kpis.ingresosNetos, format: "currency", tone: "emerald" }
+          ],
+          headers: [
+            "Fecha",
+            "Ventas Brutas (COP)",
+            "Reembolsos (COP)",
+            "Ingresos Netos (COP)",
+            "N° Ventas",
+            "Und. Vendidas",
+            "Und. Devueltas",
+            "Und. Netas"
+          ],
+          columnTypes: ["date", "currency", "currency", "currency", "integer", "integer", "integer", "integer"],
+          colWidths: [16, 22, 20, 22, 14, 15, 16, 15],
+          rows: reportData.historicoFechas.map((f) => [
+            f.fechaCompleta || f.fecha,
+            f.ventasBrutas,
+            f.reembolsos > 0 ? -f.reembolsos : 0,
+            { value: f.ventas, fontWeight: "bold", textColor: "#166534", align: "right" },
+            f.cantidadVentas,
+            f.unidadesBrutas ?? 0,
+            f.unidadesDevueltas ?? 0,
+            f.unidadesNetas ?? 0
+          ]),
+          totals: {
+            0: "TOTAL DIARIO",
+            1: "sum",
+            2: "sum",
+            3: "sum",
+            4: "sum",
+            5: "sum",
+            6: "sum",
+            7: "sum"
+          }
+        },
+        {
+          kind: "table",
           sheetName: "Histórico Mensual",
           title: "Evolución Mensual — Ventas Brutas, Reembolsos e Ingreso Neto",
           subtitle: periodSubtitle,
@@ -744,7 +940,7 @@ export function VentasReportesView({
 
     const headerHtml = buildBrandReportHeaderHtml({
       title: "Reporte Comercial de Ventas, Devoluciones y Reembolsos",
-      subtitle: PERIOD_LABELS[selectedPeriod] || "Histórico completo",
+      subtitle: activePeriodLabel,
       metaItems: [
         { label: "Ventas analizadas", value: `${kpis.totalVentasCount}` },
         { label: "Devoluciones aplicadas", value: `${kpis.devolucionesAprobadasCount}` }
@@ -814,6 +1010,25 @@ export function VentasReportesView({
           )
           .join("")
       : `<tr><td colspan="8" class="center">No se registran devoluciones ni reembolsos aprobados/completados en este período.</td></tr>`;
+
+    const dateRowsHtml = reportData.historicoFechas.length > 0
+      ? reportData.historicoFechas
+          .map(
+            (f) => `
+          <tr>
+            <td><strong>${escapeHtml(f.fechaCompleta || f.fecha)}</strong></td>
+            <td class="num">${escapeHtml(f.cantidadVentas)}</td>
+            <td class="num">${escapeHtml(f.unidadesBrutas ?? 0)}</td>
+            <td class="num ${Number(f.unidadesDevueltas || 0) > 0 ? "neg" : ""}">${Number(f.unidadesDevueltas || 0) > 0 ? `-${escapeHtml(f.unidadesDevueltas)}` : "0"}</td>
+            <td class="num pos">${escapeHtml(f.unidadesNetas ?? 0)}</td>
+            <td class="num">$${escapeHtml(f.ventasBrutas.toLocaleString("es-CO"))}</td>
+            <td class="num ${f.reembolsos > 0 ? "neg" : ""}">${f.reembolsos > 0 ? `-$${escapeHtml(f.reembolsos.toLocaleString("es-CO"))}` : "$0"}</td>
+            <td class="num pos">$${escapeHtml(f.ventas.toLocaleString("es-CO"))}</td>
+          </tr>
+        `
+          )
+          .join("")
+      : `<tr><td colspan="8" class="center">Sin ventas registradas para las fechas seleccionadas.</td></tr>`;
 
     const activeMonths = reportData.historicoMensual.filter((m) => m.cantidadVentas > 0 || m.reembolsos > 0);
     const monthRowsHtml = activeMonths.length > 0
@@ -893,7 +1108,40 @@ export function VentasReportesView({
             </tbody>
           </table>
 
-          <h2 class="section-title">3. Consolidado Mensual (Bruto vs. Reembolsos vs. Neto)</h2>
+          <h2 class="section-title">3. Desglose Diario por Fecha (${escapeHtml(reportData.historicoFechas.length)} día(s) con actividad)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th class="num">N° Ventas</th>
+                <th class="num">Und. Vendidas</th>
+                <th class="num">Und. Devueltas</th>
+                <th class="num">Und. Netas</th>
+                <th class="num">Ventas Brutas</th>
+                <th class="num">Reembolsos</th>
+                <th class="num">Ingreso Neto</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dateRowsHtml}
+              ${
+                reportData.historicoFechas.length > 0
+                  ? `<tr class="total-row">
+                <td>TOTAL DEL PERÍODO</td>
+                <td class="num">${escapeHtml(kpis.totalVentasCount)}</td>
+                <td class="num">${escapeHtml(kpis.unidadesBrutas)}</td>
+                <td class="num neg">${kpis.unidadesDevueltas > 0 ? `-${escapeHtml(kpis.unidadesDevueltas)}` : "0"}</td>
+                <td class="num pos">${escapeHtml(kpis.unidadesNetas)}</td>
+                <td class="num">$${escapeHtml(kpis.ingresosBrutos.toLocaleString("es-CO"))}</td>
+                <td class="num neg">${kpis.totalReembolsos > 0 ? `-$${escapeHtml(kpis.totalReembolsos.toLocaleString("es-CO"))}` : "$0"}</td>
+                <td class="num pos">$${escapeHtml(kpis.ingresosNetos.toLocaleString("es-CO"))}</td>
+              </tr>`
+                  : ""
+              }
+            </tbody>
+          </table>
+
+          <h2 class="section-title">4. Consolidado Mensual (Bruto vs. Reembolsos vs. Neto)</h2>
           <table>
             <thead>
               <tr>
@@ -927,6 +1175,10 @@ export function VentasReportesView({
 
   const productColors = ["#3d9a72", "#3d9a72", "#34D399", "#6EE7B7", "#A7F3D0", "#D1FAE5"];
   const paymentColors = ["#3d9a72", "#5d82a8", "#be8636", "#826fb0"];
+  const chartAxisTickColor = isDark ? "#94A3B8" : "#475569";
+  const chartGridColor = isDark ? "#334155" : "#CBD5E1";
+  const chartGridOpacity = isDark ? 0.45 : 0.65;
+  const chartCursorFill = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(100, 116, 139, 0.10)";
 
   return (
     <div className="space-y-6">
@@ -954,8 +1206,14 @@ export function VentasReportesView({
                 content="Los totales netos descuentan automáticamente las unidades devueltas y reembolsos aprobados o completados. Puedes combinar los filtros inferiores antes de exportar a Excel o PDF."
               />
               <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-                {(PERIOD_LABELS[selectedPeriod] || "Histórico completo").toUpperCase()}
+                {activePeriodLabel.toUpperCase()}
               </span>
+              {loading && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
+                  <RotateCw className="w-3 h-3 animate-spin" />
+                  <span>Actualizando…</span>
+                </span>
+              )}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               Cruce real de unidades vendidas, devoluciones, reembolsos e ingresos netos de Chazin Food
@@ -1064,6 +1322,97 @@ export function VentasReportesView({
 
         {filtersOpen && (
           <div className="p-4 space-y-3.5">
+            {/* Filtro dedicado por fechas específicas (sincronizado con backend) */}
+            <div className="p-3 rounded-xl bg-white dark:bg-gray-900/80 border border-gray-200/80 dark:border-gray-700/80 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-100">
+                  <Calendar className="w-3.5 h-3.5 text-[#d2414c]" />
+                  <span>Consulta por Fecha Específica o Rango de Fechas</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFechaUnica(todayISO)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                      fechaUnica === todayISO
+                        ? "bg-[#d2414c] text-white border-[#d2414c]"
+                        : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#d2414c]/60 hover:text-[#d2414c]"
+                    }`}
+                  >
+                    Hoy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFechaUnica(yesterdayISO)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                      fechaUnica === yesterdayISO
+                        ? "bg-[#d2414c] text-white border-[#d2414c]"
+                        : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#d2414c]/60 hover:text-[#d2414c]"
+                    }`}
+                  >
+                    Ayer
+                  </button>
+                  {hasCustomDates && (
+                    <button
+                      type="button"
+                      onClick={clearDates}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 hover:bg-rose-100 dark:hover:bg-rose-950/70 transition-colors cursor-pointer"
+                    >
+                      Quitar fechas
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Día específico */}
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
+                    Día específico (fecha exacta)
+                  </label>
+                  <input
+                    type="date"
+                    value={fechaUnica}
+                    max={todayISO}
+                    aria-label="Filtrar reporte por día específico"
+                    onChange={(e) => setFechaUnica(e.target.value)}
+                    className="w-full px-3 py-2 bg-gray-50/70 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
+                  />
+                </div>
+
+                {/* Fecha Desde */}
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
+                    Fecha inicio (Desde)
+                  </label>
+                  <input
+                    type="date"
+                    value={fechaInicio}
+                    max={fechaFin || todayISO}
+                    aria-label="Fecha inicio del reporte"
+                    onChange={(e) => setFechaInicio(e.target.value)}
+                    className="w-full px-3 py-2 bg-gray-50/70 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
+                  />
+                </div>
+
+                {/* Fecha Hasta */}
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
+                    Fecha fin (Hasta)
+                  </label>
+                  <input
+                    type="date"
+                    value={fechaFin}
+                    min={fechaInicio || undefined}
+                    max={todayISO}
+                    aria-label="Fecha fin del reporte"
+                    onChange={(e) => setFechaFin(e.target.value)}
+                    className="w-full px-3 py-2 bg-gray-50/70 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* Búsqueda específica */}
               <div className="sm:col-span-2">
@@ -1089,34 +1438,6 @@ export function VentasReportesView({
                     </button>
                   )}
                 </div>
-              </div>
-
-              {/* Fecha Desde */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
-                  Fecha inicio (Desde)
-                </label>
-                <input
-                  type="date"
-                  value={fechaInicio}
-                  max={fechaFin || undefined}
-                  onChange={(e) => setFechaInicio(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
-                />
-              </div>
-
-              {/* Fecha Hasta */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">
-                  Fecha fin (Hasta)
-                </label>
-                <input
-                  type="date"
-                  value={fechaFin}
-                  min={fechaInicio || undefined}
-                  onChange={(e) => setFechaFin(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-[#d2414c]"
-                />
               </div>
 
               {/* Producto específico (Combobox buscable y agrupado por categoría, escalable a 100+ productos) */}
@@ -1368,20 +1689,32 @@ export function VentasReportesView({
             COP ($) Neto
           </span>
         </div>
-        <ResponsiveContainer width="100%" height={230}>
-          <BarChart data={chartConfig.data} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" strokeOpacity={0.2} />
-            <XAxis dataKey={chartConfig.xKey} tick={{ fontSize: 11, fill: "#9CA3AF" }} />
-            <YAxis tickFormatter={(val) => `$${(val / 1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: "#9CA3AF" }} />
-            <Tooltip
-              content={<CustomChartTooltip mode="money" />}
-              cursor={{ fill: "rgba(156, 163, 175, 0.15)" }}
-            />
-            <Legend wrapperStyle={{ fontSize: "11px" }} />
-            <Bar dataKey="ventas" name="Ingresos Netos" fill="#3d9a72" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="reembolsos" name="Reembolsos" fill="#d2414c" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        {chartConfig.data.length === 0 ? (
+          <div className="h-[220px] flex flex-col items-center justify-center text-center px-4 text-gray-500 dark:text-gray-400">
+            <Calendar className="w-8 h-8 text-gray-300 dark:text-gray-600 mb-2" />
+            <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
+              No se registran movimientos financieros para {activePeriodLabel.toLowerCase()}
+            </p>
+            <p className="text-[11px] mt-0.5">
+              Prueba seleccionando otra fecha específica o ampliando el rango de consulta.
+            </p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={230}>
+            <BarChart data={chartConfig.data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} strokeOpacity={chartGridOpacity} />
+              <XAxis dataKey={chartConfig.xKey} tick={{ fontSize: 11, fill: chartAxisTickColor }} />
+              <YAxis tickFormatter={formatCompactMoney} tick={{ fontSize: 11, fill: chartAxisTickColor }} width={58} />
+              <Tooltip
+                content={<CustomChartTooltip mode="money" />}
+                cursor={{ fill: chartCursorFill }}
+              />
+              <Legend wrapperStyle={{ fontSize: "11px", color: chartAxisTickColor }} />
+              <Bar dataKey="ventas" name="Ingresos Netos" fill="#3d9a72" radius={[5, 5, 0, 0]} maxBarSize={48} />
+              <Bar dataKey="reembolsos" name="Reembolsos" fill="#d2414c" radius={[5, 5, 0, 0]} maxBarSize={48} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
 
       {/* CHART 2: Volumen de Ventas y Unidades Netas */}
@@ -1399,36 +1732,45 @@ export function VentasReportesView({
             Transacciones &amp; Unidades
           </span>
         </div>
-        <ResponsiveContainer width="100%" height={200}>
-          <LineChart data={chartConfig.data} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" strokeOpacity={0.2} />
-            <XAxis dataKey={chartConfig.xKey} tick={{ fontSize: 11, fill: "#9CA3AF" }} />
-            <YAxis tick={{ fontSize: 11, fill: "#9CA3AF" }} allowDecimals={false} />
-            <Tooltip
-              content={<CustomChartTooltip mode="volume" />}
-              cursor={{ stroke: "rgba(59, 130, 246, 0.4)", strokeWidth: 1.5 }}
-            />
-            <Legend wrapperStyle={{ fontSize: "11px" }} />
-            <Line
-              type="monotone"
-              dataKey="cantidadVentas"
-              name="Ventas"
-              stroke="#5d82a8"
-              strokeWidth={2.5}
-              dot={{ r: 3.5, fill: "#5d82a8" }}
-              activeDot={{ r: 6 }}
-            />
-            <Line
-              type="monotone"
-              dataKey="unidadesNetas"
-              name="Unidades Netas"
-              stroke="#3d9a72"
-              strokeWidth={2}
-              strokeDasharray="4 4"
-              dot={{ r: 3, fill: "#3d9a72" }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        {chartConfig.data.length === 0 ? (
+          <div className="h-[190px] flex flex-col items-center justify-center text-center px-4 text-gray-500 dark:text-gray-400">
+            <TrendingUp className="w-7 h-7 text-gray-300 dark:text-gray-600 mb-2" />
+            <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+              Sin volumen de ventas en el rango seleccionado
+            </p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={chartConfig.data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} strokeOpacity={chartGridOpacity} />
+              <XAxis dataKey={chartConfig.xKey} tick={{ fontSize: 11, fill: chartAxisTickColor }} />
+              <YAxis tick={{ fontSize: 11, fill: chartAxisTickColor }} allowDecimals={false} />
+              <Tooltip
+                content={<CustomChartTooltip mode="volume" />}
+                cursor={{ stroke: "rgba(59, 130, 246, 0.4)", strokeWidth: 1.5 }}
+              />
+              <Legend wrapperStyle={{ fontSize: "11px", color: chartAxisTickColor }} />
+              <Line
+                type="monotone"
+                dataKey="cantidadVentas"
+                name="Ventas"
+                stroke="#5d82a8"
+                strokeWidth={2.5}
+                dot={{ r: 3.5, fill: "#5d82a8" }}
+                activeDot={{ r: 6 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="unidadesNetas"
+                name="Unidades Netas"
+                stroke="#3d9a72"
+                strokeWidth={2}
+                strokeDasharray="4 4"
+                dot={{ r: 3, fill: "#3d9a72" }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
       </div>
 
       {/* GRID: Top Productos (Netas) & Métodos de pago */}
@@ -1442,46 +1784,56 @@ export function VentasReportesView({
               Descontando devoluciones
             </span>
           </div>
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart
-              layout="vertical"
-              data={reportData.productosMasVendidos}
-              margin={{ top: 5, right: 12, left: 0, bottom: 22 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" strokeOpacity={0.2} horizontal={false} />
-              <XAxis
-                type="number"
-                tick={{ fontSize: 10, fill: "#9CA3AF" }}
-                label={{
-                  value: "Unidades netas vendidas",
-                  position: "insideBottom",
-                  offset: -12,
-                  fill: "#9CA3AF",
-                  fontSize: 11,
-                  fontWeight: 600
-                }}
-              />
-              <YAxis
-                dataKey="nombreLimpio"
-                type="category"
-                tick={{ fontSize: 11, fill: "#9CA3AF" }}
-                width={120}
-                tickLine={false}
-                tickFormatter={(val) => (val && val.length > 18 ? `${val.substring(0, 16)}...` : val)}
-              />
-              <Tooltip
-                content={<CustomChartTooltip mode="product" />}
-                cursor={{ fill: "rgba(156, 163, 175, 0.15)" }}
-                allowEscapeViewBox={{ x: true, y: true }}
-                wrapperStyle={{ zIndex: 1000, pointerEvents: "none" }}
-              />
-              <Bar dataKey="cantidadNeta" name="Unidades netas" radius={[0, 4, 4, 0]} barSize={18}>
-                {reportData.productosMasVendidos.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={productColors[index % productColors.length]} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          {reportData.productosMasVendidos.length === 0 ? (
+            <div className="h-[250px] flex flex-col items-center justify-center text-center px-4 text-gray-500 dark:text-gray-400">
+              <Package className="w-7 h-7 text-gray-300 dark:text-gray-600 mb-2" />
+              <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                Sin productos vendidos para los criterios aplicados
+              </p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart
+                layout="vertical"
+                data={reportData.productosMasVendidos}
+                margin={{ top: 5, right: 12, left: 0, bottom: 22 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} strokeOpacity={chartGridOpacity} horizontal={false} />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={{ fontSize: 10, fill: chartAxisTickColor }}
+                  label={{
+                    value: "Unidades netas vendidas",
+                    position: "insideBottom",
+                    offset: -12,
+                    fill: chartAxisTickColor,
+                    fontSize: 11,
+                    fontWeight: 600
+                  }}
+                />
+                <YAxis
+                  dataKey="nombreLimpio"
+                  type="category"
+                  tick={{ fontSize: 11, fill: chartAxisTickColor }}
+                  width={120}
+                  tickLine={false}
+                  tickFormatter={(val) => (val && val.length > 18 ? `${val.substring(0, 16)}...` : val)}
+                />
+                <Tooltip
+                  content={<CustomChartTooltip mode="product" />}
+                  cursor={{ fill: chartCursorFill }}
+                  allowEscapeViewBox={{ x: true, y: true }}
+                  wrapperStyle={{ zIndex: 1000, pointerEvents: "none" }}
+                />
+                <Bar dataKey="cantidadNeta" name="Unidades netas" radius={[0, 4, 4, 0]} barSize={18}>
+                  {reportData.productosMasVendidos.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={productColors[index % productColors.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
 
         {/* Métodos de pago */}
@@ -1494,77 +1846,266 @@ export function VentasReportesView({
               Distribución 100%
             </span>
           </div>
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="w-full sm:w-[55%] max-w-[240px] mx-auto h-[190px] relative flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={reportData.metodosPago}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={75}
-                    paddingAngle={3}
-                    dataKey="value"
-                    onMouseEnter={(_, index) => setActiveIndex(index)}
+          {reportData.metodosPago.length === 0 ? (
+            <div className="h-[250px] flex flex-col items-center justify-center text-center px-4 text-gray-500 dark:text-gray-400">
+              <DollarSign className="w-7 h-7 text-gray-300 dark:text-gray-600 mb-2" />
+              <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                Sin pagos registrados para las fechas seleccionadas
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div className="w-full sm:w-[55%] max-w-[240px] mx-auto h-[190px] relative flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={reportData.metodosPago}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={55}
+                      outerRadius={75}
+                      paddingAngle={3}
+                      dataKey="value"
+                      onMouseEnter={(_, index) => setActiveIndex(index)}
+                      onMouseLeave={() => setActiveIndex(null)}
+                    >
+                      {reportData.metodosPago.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={paymentColors[index % paymentColors.length]}
+                          style={{
+                            filter: activeIndex === index ? "drop-shadow(0px 4px 6px rgba(0,0,0,0.15))" : "none",
+                            transition: "all 0.2s ease",
+                            cursor: "pointer"
+                          }}
+                        />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+                {(() => {
+                  const activeMethod = activeIndex !== null ? reportData.metodosPago[activeIndex] : null;
+                  return (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
+                      <span className="text-[11px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-wider truncate max-w-[110px]">
+                        {activeMethod ? activeMethod.name : "Total Ventas"}
+                      </span>
+                      <span className="text-xl font-extrabold text-gray-900 dark:text-gray-100">
+                        {activeMethod ? `${activeMethod.value}%` : `${reportData.totalMetodosCount}`}
+                      </span>
+                      <span className="text-[10px] text-gray-400 font-medium">
+                        {activeMethod ? `${activeMethod.count} vnt.` : "ventas"}
+                      </span>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div className="flex flex-col justify-center gap-3 w-full sm:w-auto">
+                {reportData.metodosPago.map((entry, index) => (
+                  <div
+                    key={entry.name}
+                    className={`flex items-center gap-2 cursor-pointer transition-all duration-200 ${
+                      activeIndex === index ? "font-bold text-gray-800 dark:text-gray-100 scale-105" : "text-gray-600 dark:text-gray-400"
+                    }`}
+                    onMouseEnter={() => setActiveIndex(index)}
                     onMouseLeave={() => setActiveIndex(null)}
                   >
-                    {reportData.metodosPago.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={paymentColors[index % paymentColors.length]}
-                        style={{
-                          filter: activeIndex === index ? "drop-shadow(0px 4px 6px rgba(0,0,0,0.15))" : "none",
-                          transition: "all 0.2s ease",
-                          cursor: "pointer"
-                        }}
-                      />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
-                <span className="text-[11px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-wider truncate max-w-[110px]">
-                  {activeIndex !== null ? reportData.metodosPago[activeIndex].name : "Total Ventas"}
-                </span>
-                <span className="text-xl font-extrabold text-gray-900 dark:text-gray-100">
-                  {activeIndex !== null ? `${reportData.metodosPago[activeIndex].value}%` : `${reportData.totalMetodosCount}`}
-                </span>
-                <span className="text-[10px] text-gray-400 font-medium">
-                  {activeIndex !== null ? `${reportData.metodosPago[activeIndex].count} vnt.` : "ventas"}
-                </span>
+                    <span
+                      className="w-3 h-3 rounded-full inline-block shrink-0"
+                      style={{
+                        backgroundColor: paymentColors[index % paymentColors.length],
+                        transform: activeIndex === index ? "scale(1.2)" : "scale(1)",
+                        transition: "all 0.2s ease"
+                      }}
+                    />
+                    <span className="text-xs sm:text-sm">
+                      {entry.name} <span className="font-bold">({entry.value}%)</span>
+                      <span className="text-[11px] text-gray-400 block sm:inline sm:ml-1">
+                        · {entry.count} {entry.count === 1 ? "venta" : "ventas"}
+                      </span>
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
+          )}
+        </div>
+      </div>
 
-            <div className="flex flex-col justify-center gap-3 w-full sm:w-auto">
-              {reportData.metodosPago.map((entry, index) => (
-                <div
-                  key={entry.name}
-                  className={`flex items-center gap-2 cursor-pointer transition-all duration-200 ${
-                    activeIndex === index ? "font-bold text-gray-800 dark:text-gray-100 scale-105" : "text-gray-600 dark:text-gray-400"
-                  }`}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onMouseLeave={() => setActiveIndex(null)}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full inline-block shrink-0"
-                    style={{
-                      backgroundColor: paymentColors[index % paymentColors.length],
-                      transform: activeIndex === index ? "scale(1.2)" : "scale(1)",
-                      transition: "all 0.2s ease"
-                    }}
-                  />
-                  <span className="text-xs sm:text-sm">
-                    {entry.name} <span className="font-bold">({entry.value}%)</span>
-                    <span className="text-[11px] text-gray-400 block sm:inline sm:ml-1">
-                      · {entry.count} {entry.count === 1 ? "venta" : "ventas"}
-                    </span>
-                  </span>
-                </div>
-              ))}
+      {/* DESGLOSE DIARIO POR FECHA */}
+      <div className="border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden bg-white dark:bg-gray-900 shadow-2xs">
+        <div className="bg-gray-50 dark:bg-gray-800/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-gray-200/80 dark:border-gray-800">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#d2414c] shrink-0" />
+            <div>
+              <p className="font-bold text-gray-800 dark:text-gray-100 text-sm">
+                Desglose Diario por Fecha
+              </p>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                Consolidado día por día para {activePeriodLabel} (Ventas Brutas − Reembolsos = Ingreso Neto)
+              </p>
             </div>
           </div>
+          <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800 whitespace-nowrap self-start sm:self-auto">
+            {reportData.historicoFechas.length}{" "}
+            {reportData.historicoFechas.length === 1 ? "día con ventas" : "días con ventas"}
+          </span>
         </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-gray-50/70 dark:bg-gray-800/40 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
+                <th className="px-4 py-2.5">Fecha</th>
+                <th className="px-3 py-2.5 text-right">N° Ventas</th>
+                <th className="px-3 py-2.5 text-right">Und. Vendidas</th>
+                <th className="px-3 py-2.5 text-right">Und. Devueltas</th>
+                <th className="px-3 py-2.5 text-right">Und. Netas</th>
+                <th className="px-3 py-2.5 text-right">Ventas Brutas</th>
+                <th className="px-3 py-2.5 text-right">Reembolsos</th>
+                <th className="px-4 py-2.5 text-right">Ingreso Neto</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              {reportData.historicoFechas.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-gray-400">
+                    No se registraron ventas para las fechas y filtros seleccionados.
+                  </td>
+                </tr>
+              ) : (
+                paginatedHistoricoFechas.map((f) => (
+                  <tr key={f.fechaKey} className="hover:bg-gray-50/60 dark:hover:bg-gray-800/30 transition-colors">
+                    <td className="px-4 py-2.5 font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => setFechaUnica(f.fechaKey)}
+                        title="Filtrar solo esta fecha específica"
+                        className="hover:text-[#d2414c] hover:underline transition-colors cursor-pointer"
+                      >
+                        {f.fechaCompleta || f.fecha}
+                      </button>
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-semibold text-gray-700 dark:text-gray-300 tabular-nums">
+                      {f.cantidadVentas}
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-gray-700 dark:text-gray-300 tabular-nums">
+                      {f.unidadesBrutas ?? 0}
+                    </td>
+                    <td className={`px-3 py-2.5 text-right font-bold tabular-nums ${Number(f.unidadesDevueltas || 0) > 0 ? "text-rose-600 dark:text-rose-400" : "text-gray-400"}`}>
+                      {Number(f.unidadesDevueltas || 0) > 0 ? `-${f.unidadesDevueltas}` : "0"}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      {f.unidadesNetas ?? 0}
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-gray-700 dark:text-gray-300 tabular-nums">
+                      ${f.ventasBrutas.toLocaleString("es-CO")}
+                    </td>
+                    <td className={`px-3 py-2.5 text-right font-bold tabular-nums ${f.reembolsos > 0 ? "text-rose-600 dark:text-rose-400" : "text-gray-400"}`}>
+                      {f.reembolsos > 0 ? `-$${f.reembolsos.toLocaleString("es-CO")}` : "$0"}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      ${f.ventas.toLocaleString("es-CO")}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {reportData.historicoFechas.length > 0 && (
+              <tfoot>
+                <tr className="bg-gray-100/90 dark:bg-gray-800/80 border-t-2 border-gray-200 dark:border-gray-700 font-extrabold text-gray-900 dark:text-gray-100">
+                  <td className="px-4 py-3">TOTAL CONCILIADO</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{kpis.totalVentasCount}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{kpis.unidadesBrutas}</td>
+                  <td className="px-3 py-3 text-right text-rose-600 dark:text-rose-400 tabular-nums">
+                    {kpis.unidadesDevueltas > 0 ? `-${kpis.unidadesDevueltas}` : "0"}
+                  </td>
+                  <td className="px-3 py-3 text-right text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {kpis.unidadesNetas}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    ${kpis.ingresosBrutos.toLocaleString("es-CO")}
+                  </td>
+                  <td className="px-3 py-3 text-right text-rose-600 dark:text-rose-400 tabular-nums">
+                    {kpis.totalReembolsos > 0 ? `-$${kpis.totalReembolsos.toLocaleString("es-CO")}` : "$0"}
+                  </td>
+                  <td className="px-4 py-3 text-right text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    ${kpis.ingresosNetos.toLocaleString("es-CO")}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+
+        {reportData.historicoFechas.length > 10 && (
+          <div className="px-4 py-2.5 bg-gray-50/70 dark:bg-gray-800/40 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-2">
+              <span>Mostrar:</span>
+              <select
+                value={dateTablePageSize}
+                onChange={(e) => setDateTablePageSize(Number(e.target.value))}
+                aria-label="Fechas por página"
+                className="px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg font-semibold text-gray-700 dark:text-gray-200 cursor-pointer"
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+              <span>
+                Mostrando {(safeDatePage - 1) * dateTablePageSize + 1}–
+                {Math.min(safeDatePage * dateTablePageSize, reportData.historicoFechas.length)} de{" "}
+                <strong className="text-gray-800 dark:text-gray-200">{reportData.historicoFechas.length}</strong> fechas
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="mr-1.5">
+                Página {safeDatePage} de {dateTotalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDateTablePage(1)}
+                disabled={safeDatePage === 1}
+                className="p-1 rounded-lg hover:bg-gray-200/70 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Primera página"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDateTablePage((p) => Math.max(1, p - 1))}
+                disabled={safeDatePage === 1}
+                className="p-1 rounded-lg hover:bg-gray-200/70 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Página anterior"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="px-2.5 py-0.5 bg-[#d2414c] text-white font-bold rounded-lg text-xs">
+                {safeDatePage}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDateTablePage((p) => Math.min(dateTotalPages, p + 1))}
+                disabled={safeDatePage === dateTotalPages}
+                className="p-1 rounded-lg hover:bg-gray-200/70 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Página siguiente"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDateTablePage(dateTotalPages)}
+                disabled={safeDatePage === dateTotalPages}
+                className="p-1 rounded-lg hover:bg-gray-200/70 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                title="Última página"
+              >
+                <ChevronsRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* TABLA DETALLADA DE CUADRE POR PRODUCTO: VENDIDAS - DEVUELTAS = NETAS */}

@@ -187,23 +187,84 @@ export function Usuarios() {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
-    const tableRows = rows.map((u) => `
+    let activosCount = 0;
+    let inactivosCount = 0;
+    const rolesSet = new Set();
+
+    const tableRows = rows
+      .map((u) => {
+        const roleNamesList = getUserRoleNames(u);
+        const rolNombre =
+          roleNamesList.length > 0
+            ? roleNamesList.join(", ")
+            : (u.rolNombre || u.rol?.nombre || u.rol || "Sin rol");
+        const estadoStr =
+          u.estado === 1 || u.estado === "1"
+            ? "Activo"
+            : u.estado === 0 || u.estado === "0"
+            ? "Inactivo"
+            : (u.estado || "Activo");
+        const isActivo = String(estadoStr).toLowerCase() === "activo";
+        if (isActivo) activosCount++;
+        else inactivosCount++;
+        (roleNamesList.length > 0 ? roleNamesList : [rolNombre]).filter(Boolean).forEach((rn) => rolesSet.add(rn));
+
+        const docText = u.numeroDocumento || u.documento
+          ? `${u.tipoDocumento || "C.C."} ${u.numeroDocumento || u.documento}`
+          : "—";
+
+        return `
       <tr>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(u.idUsuario || u.id)}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${escapeHtml(u.nombre)} ${escapeHtml(u.apellidos || '')}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(u.email || '-')}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(u.telefono || '-')}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(getUserRoleNames(u).join(', ') || u.rolNombre || u.rol?.nombre || u.rol || '-')}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">
-          <span style="padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; ${u.estado === 'Activo' ? 'background: #dcfce7; color: #166534;' : 'background: #f1f5f9; color: #475569;'}">${escapeHtml(u.estado)}</span>
-        </td>
-      </tr>
-    `).join('');
+        <td>${escapeHtml(u.idUsuario || u.id)}</td>
+        <td><strong>${escapeHtml(u.nombre || "")} ${escapeHtml(u.apellidos || "")}</strong></td>
+        <td>${escapeHtml(docText)}</td>
+        <td>${escapeHtml(u.email || "—")}</td>
+        <td>${escapeHtml(u.telefono || "—")}</td>
+        <td><span class="badge badge-blue">${escapeHtml(rolNombre)}</span></td>
+        <td class="center"><span class="badge ${isActivo ? "" : "badge-slate"}">${escapeHtml(estadoStr)}</span></td>
+      </tr>`;
+      })
+      .join("");
+
+    const filtros = [];
+    if (filterRol && filterRol !== "Todos") filtros.push(`Rol: ${filterRol}`);
+    if (filterEstado && filterEstado !== "Todos") filtros.push(`Estado: ${filterEstado}`);
+    if (searchTerm?.trim()) filtros.push(`Búsqueda: "${searchTerm.trim()}"`);
 
     const headerHtml = buildBrandReportHeaderHtml({
-      title: "Reporte General de Usuarios",
-      metaItems: [{ label: "Total usuarios", value: `${rows.length}` }]
+      title: "Reporte General de Usuarios y Accesos",
+      subtitle: `${rows.length} cuenta(s) · Gestión de Accesos`,
+      metaItems: [
+        { label: "Total usuarios", value: `${rows.length}` },
+        { label: "Cuentas activas", value: `${activosCount}` }
+      ],
+      filtersSummary: filtros.length > 0 ? filtros.join(" · ") : "Todos los usuarios registrados"
     });
+
+    const kpiHtml = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Usuarios</div>
+          <div class="kpi-value">${escapeHtml(rows.length)}</div>
+          <div class="kpi-sub">Cuentas incluidas en el reporte</div>
+        </div>
+        <div class="kpi-card net">
+          <div class="kpi-label">Cuentas Activas</div>
+          <div class="kpi-value">${escapeHtml(activosCount)}</div>
+          <div class="kpi-sub">Con acceso habilitado</div>
+        </div>
+        <div class="kpi-card ${inactivosCount > 0 ? "warn" : ""}">
+          <div class="kpi-label">Cuentas Inactivas</div>
+          <div class="kpi-value">${escapeHtml(inactivosCount)}</div>
+          <div class="kpi-sub">Acceso restringido o suspendido</div>
+        </div>
+        <div class="kpi-card info">
+          <div class="kpi-label">Roles Distintos</div>
+          <div class="kpi-value">${escapeHtml(rolesSet.size)}</div>
+          <div class="kpi-sub">Perfiles asignados en el listado</div>
+        </div>
+      </div>
+    `;
 
     printWindow.opener = null;
     printWindow.document.write(`
@@ -216,15 +277,18 @@ export function Usuarios() {
         </head>
         <body>
           ${headerHtml}
+          ${kpiHtml}
+          <h2 class="section-title">Listado de Cuentas Registradas, Roles y Estado de Acceso</h2>
           <table>
             <thead>
               <tr>
                 <th>ID</th>
                 <th>Usuario</th>
+                <th>Documento</th>
                 <th>Email</th>
                 <th>Teléfono</th>
                 <th>Rol</th>
-                <th>Estado</th>
+                <th class="center">Estado</th>
               </tr>
             </thead>
             <tbody>
