@@ -396,7 +396,7 @@ export function NuevaDevolucionModal({
       asPageView={asPageView}
       onClose={onClose}
       backLabel="Volver a Devoluciones"
-      pageMaxWidthClass="max-w-5xl"
+      pageMaxWidthClass="max-w-none"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
       cardClassName="bg-white dark:bg-gray-900 rounded-3xl w-full max-w-3xl lg:max-w-4xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden my-4 max-h-[94dvh] flex flex-col"
     >
@@ -787,6 +787,7 @@ export function NuevaDevolucionModal({
               valorDevueltoBase={montoPagadoDevueltos}
               tipoResolucion={tipoResolucion}
               disabled={submitting}
+              wideLayout={asPageView}
             />
           )}
 

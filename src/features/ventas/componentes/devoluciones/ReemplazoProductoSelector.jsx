@@ -8,10 +8,38 @@ import {
   Sparkles,
   Check,
   AlertTriangle,
-  PackageCheck
+  PackageCheck,
+  X
 } from "lucide-react";
 import { productosService } from "../../servicios/productosService";
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
+import { FoodIconBadge } from "@/shared/components/ui/FoodIcon";
+
+const normalizeSearch = (str = "") =>
+  String(str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+
+const resolveCategoryLabel = (prod) => {
+  const explicit = String(
+    prod?.categoria?.nombre ||
+      (typeof prod?.categoria === "string" ? prod.categoria : "") ||
+      prod?.categoriaNombre ||
+      prod?.categoriaProducto?.nombre ||
+      ""
+  ).trim();
+  if (explicit) return explicit;
+  const low = normalizeSearch(prod?.nombre);
+  if (low.includes("combo")) return "Combos";
+  if (low.includes("hamburguesa") || low.includes("burger")) return "Hamburguesas";
+  if (low.includes("perro") || low.includes("hot dog")) return "Perros";
+  if (low.includes("salchipapa")) return "Salchipapas";
+  if (low.includes("papa")) return "Acompañamientos";
+  if (/gaseosa|agua|coca|pepsi|postobon|jugo|bebida|manzana|colombiana|quatro/.test(low)) return "Bebidas";
+  return "Otros";
+};
 
 const formatCOP = (val) =>
   new Intl.NumberFormat("es-CO", {
@@ -74,13 +102,15 @@ export function ReemplazoProductoSelector({
   onChange,
   valorDevueltoBase = 0,
   tipoResolucion = "Cambio de producto",
-  disabled = false
+  disabled = false,
+  wideLayout = false
 }) {
   const [productos, setProductos] = useState([]);
   const [adiciones, setAdiciones] = useState([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("Todas");
 
   // Estado del constructor del producto de reemplazo en curso
   const [selectedProdId, setSelectedProdId] = useState(null);
@@ -118,17 +148,31 @@ export function ReemplazoProductoSelector({
     };
   }, []);
 
+  const categoryTabs = useMemo(() => {
+    const counts = new Map();
+    productos.forEach((p) => {
+      const cat = resolveCategoryLabel(p);
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    });
+    return [
+      { name: "Todas", count: productos.length },
+      ...Array.from(counts.entries())
+        .sort((a, b) => a[0].localeCompare(b[0], "es"))
+        .map(([name, count]) => ({ name, count }))
+    ];
+  }, [productos]);
+
   const filteredProductos = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    if (!q) return productos.slice(0, 18);
-    return productos
-      .filter((p) => {
-        const name = String(p.nombre || "").toLowerCase();
-        const cat = String(p.categoria?.nombre || p.categoriaNombre || "").toLowerCase();
-        return name.includes(q) || cat.includes(q);
-      })
-      .slice(0, 24);
-  }, [productos, searchTerm]);
+    const q = normalizeSearch(searchTerm);
+    const list = productos.filter((p) => {
+      const cat = resolveCategoryLabel(p);
+      if (selectedCategory !== "Todas" && cat !== selectedCategory) return false;
+      if (!q) return true;
+      const hay = normalizeSearch(`${p.nombre || ""} ${cat}`);
+      return hay.includes(q);
+    });
+    return wideLayout ? list : list.slice(0, q ? 24 : 18);
+  }, [productos, searchTerm, selectedCategory, wideLayout]);
 
   const selectedProd = useMemo(
     () => productos.find((p) => Number(p.idProducto || p.id) === Number(selectedProdId)) || null,
@@ -318,70 +362,166 @@ export function ReemplazoProductoSelector({
         </span>
       </div>
 
-      {/* Buscador de productos del catálogo */}
-      <div className="space-y-2">
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            disabled={disabled || loadingCatalog}
-            placeholder="Buscar producto de reemplazo (ej. Hamburguesa, Perro, Salchipapa, Gaseosa...)"
-            className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-sky-200 dark:border-sky-800/70 bg-white dark:bg-gray-900 text-gray-900 dark:text-white outline-none focus:border-sky-500"
-          />
+      {/* Buscador de productos del catálogo + categorías */}
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              disabled={disabled || loadingCatalog}
+              placeholder="Buscar producto de reemplazo (ej. Hamburguesa, Perro, Salchipapa, Gaseosa...)"
+              className="w-full pl-8 pr-8 py-2 text-xs sm:text-[13px] rounded-xl border border-sky-200 dark:border-sky-800/70 bg-white dark:bg-gray-900 text-gray-900 dark:text-white outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200/50 dark:focus:ring-sky-900/40"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                aria-label="Limpiar búsqueda de reemplazo"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-sky-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {wideLayout && (
+            <span className="hidden sm:inline-flex items-center px-2.5 py-2 rounded-xl bg-white/90 dark:bg-gray-900 border border-sky-200/80 dark:border-sky-800/60 text-[11px] font-bold text-sky-900 dark:text-sky-200 tabular-nums shrink-0">
+              {filteredProductos.length} de {productos.length}
+            </span>
+          )}
         </div>
 
+        {categoryTabs.length > 2 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            {categoryTabs.map((cat) => {
+              const active = selectedCategory === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.name)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer whitespace-nowrap shrink-0 border flex items-center gap-1.5 ${
+                    active
+                      ? "bg-sky-600 text-white border-sky-600 shadow-2xs"
+                      : "bg-white dark:bg-gray-900 text-sky-900 dark:text-sky-200 border-sky-200/80 dark:border-sky-800/60 hover:border-sky-400"
+                  }`}
+                >
+                  <span>{cat.name}</span>
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums ${
+                      active ? "bg-white/20 text-white" : "bg-sky-100/80 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300"
+                    }`}
+                  >
+                    {cat.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {loadingCatalog ? (
-          <p className="text-[11px] text-sky-700 dark:text-sky-300 py-2 text-center">
+          <p className="text-xs text-sky-700 dark:text-sky-300 py-4 text-center">
             Cargando catálogo disponible...
           </p>
         ) : catalogError ? (
-          <p className="text-[11px] text-rose-600 dark:text-rose-400 flex items-center gap-1">
+          <p className="text-xs text-rose-600 dark:text-rose-400 flex items-center gap-1">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             <span>{catalogError}</span>
           </p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-2 ${
+              wideLayout ? "xl:grid-cols-3 gap-2.5 max-h-72" : "md:grid-cols-3 gap-1.5 max-h-48"
+            } overflow-y-auto custom-modal-scrollbar pr-1`}
+          >
             {filteredProductos.map((prod) => {
               const pid = Number(prod.idProducto || prod.id);
               const soldOut = isProductSoldOut(prod);
               const isSelected = Number(selectedProdId) === pid;
+              const varCount = Array.isArray(prod.variantes)
+                ? prod.variantes.filter((v) => v && Number(v.estado ?? 1) !== 0).length
+                : 0;
               return (
                 <button
                   key={pid}
                   type="button"
                   disabled={soldOut || disabled}
                   onClick={() => handleSelectProduct(prod)}
-                  className={`text-left p-2 rounded-xl border text-xs transition flex items-center justify-between gap-2 ${
+                  title={prod.nombre}
+                  className={`text-left ${wideLayout ? "p-2.5" : "p-2"} rounded-xl border text-xs transition flex items-center justify-between gap-2.5 ${
                     soldOut
                       ? "bg-gray-100/80 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700 opacity-60 cursor-not-allowed"
                       : isSelected
                         ? "bg-sky-600 text-white border-sky-600 shadow-xs cursor-pointer"
-                        : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 hover:border-sky-400 text-gray-900 dark:text-gray-100 cursor-pointer"
+                        : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 hover:border-sky-400 hover:shadow-2xs text-gray-900 dark:text-gray-100 cursor-pointer"
                   }`}
                 >
-                  <div className="min-w-0">
-                    <span className="font-bold block truncate text-[11.5px]">{prod.nombre}</span>
-                    <span className={`text-[10.5px] ${isSelected ? "text-sky-100" : "text-gray-500 dark:text-gray-400"}`}>
-                      {formatCOP(prod.precio)}
-                    </span>
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    {wideLayout && (
+                      prod.imagen ? (
+                        <img
+                          src={prod.imagen}
+                          alt={prod.nombre}
+                          width="44"
+                          height="44"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-11 h-11 rounded-lg object-cover shrink-0 border border-gray-100 dark:border-gray-700 bg-gray-50"
+                        />
+                      ) : (
+                        <FoodIconBadge name={prod.nombre} size="sm" />
+                      )
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <span
+                        className={`font-bold block leading-snug ${
+                          wideLayout ? "line-clamp-2 text-xs" : "truncate text-[11.5px]"
+                        }`}
+                      >
+                        {prod.nombre}
+                      </span>
+                      <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
+                        <span
+                          className={`text-[11px] font-extrabold tabular-nums ${
+                            isSelected ? "text-sky-100" : "text-sky-700 dark:text-sky-300"
+                          }`}
+                        >
+                          {formatCOP(prod.precio)}
+                        </span>
+                        {wideLayout && varCount > 1 && !soldOut && (
+                          <span
+                            className={`text-[9.5px] font-semibold px-1.5 py-0.2 rounded ${
+                              isSelected
+                                ? "bg-white/20 text-white"
+                                : "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
+                            }`}
+                          >
+                            {varCount} var.
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                   {soldOut ? (
                     <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
                       Agotado
                     </span>
                   ) : isSelected ? (
-                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <Check className="w-4 h-4 shrink-0" />
                   ) : (
-                    <Plus className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <span className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                      <Plus className="w-3.5 h-3.5" />
+                    </span>
                   )}
                 </button>
               );
             })}
             {filteredProductos.length === 0 && (
-              <p className="sm:col-span-2 md:col-span-3 text-[11px] text-gray-500 text-center py-2">
-                No se encontraron productos que coincidan con "{searchTerm}".
+              <p className="sm:col-span-2 xl:col-span-3 text-xs text-gray-500 text-center py-4">
+                No se encontraron productos que coincidan con &ldquo;{searchTerm}&rdquo;.
               </p>
             )}
           </div>
@@ -390,8 +530,8 @@ export function ReemplazoProductoSelector({
 
       {/* Configurador de especificaciones del producto elegido */}
       {selectedProd && (
-        <div className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-sky-200 dark:border-sky-800/70 space-y-2.5 shadow-2xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-800">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-gray-900 border border-sky-200 dark:border-sky-800/70 space-y-3 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-gray-800">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 block">
                 Configurando reemplazo
@@ -406,166 +546,170 @@ export function ReemplazoProductoSelector({
                 type="button"
                 onClick={() => setCantidad((c) => Math.max(1, c - 1))}
                 disabled={cantidad <= 1 || disabled}
-                className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center disabled:opacity-40 cursor-pointer"
               >
-                <Minus className="w-3 h-3" />
+                <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="w-6 text-center text-xs font-bold">{cantidad}</span>
+              <span className="w-7 text-center text-xs font-bold tabular-nums">{cantidad}</span>
               <button
                 type="button"
                 onClick={() => setCantidad((c) => Math.min(maxBuilderQty, c + 1))}
                 disabled={cantidad >= maxBuilderQty || disabled}
-                className="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 flex items-center justify-center disabled:opacity-40 cursor-pointer"
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Variantes */}
-          {variantesProd.length > 1 && (
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-                Variante / Presentación
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {variantesProd.map((v) => {
-                  const vid = Number(v.idVariante || v.id);
-                  const vSoldOut = isVariantSoldOut(v, selectedProd);
-                  const active = Number(selectedVariante?.idVariante || selectedVariante?.id) === vid;
-                  return (
-                    <button
-                      key={vid}
-                      type="button"
-                      disabled={vSoldOut || disabled}
-                      onClick={() => setSelectedVarianteId(vid)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition flex items-center gap-1.5 ${
-                        vSoldOut
-                          ? "bg-gray-100 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-700 cursor-not-allowed line-through"
-                          : active
-                            ? "bg-sky-600 text-white border-sky-600 cursor-pointer"
-                            : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:border-sky-400 cursor-pointer"
-                      }`}
-                    >
-                      <span>{v.nombreVariante || v.nombre}</span>
-                      <span className="opacity-80">{formatCOP(v.precio)}</span>
-                      {vSoldOut && (
-                        <span className="no-underline px-1 py-0.2 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
-                          Agotado
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+          <div className={`grid grid-cols-1 ${wideLayout ? "md:grid-cols-2" : ""} gap-3`}>
+            <div className="space-y-3">
+              {/* Variantes */}
+              {variantesProd.length > 1 && (
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 block">
+                    Variante / Presentación
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {variantesProd.map((v) => {
+                      const vid = Number(v.idVariante || v.id);
+                      const vSoldOut = isVariantSoldOut(v, selectedProd);
+                      const active = Number(selectedVariante?.idVariante || selectedVariante?.id) === vid;
+                      return (
+                        <button
+                          key={vid}
+                          type="button"
+                          disabled={vSoldOut || disabled}
+                          onClick={() => setSelectedVarianteId(vid)}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition flex items-center gap-1.5 ${
+                            vSoldOut
+                              ? "bg-gray-100 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-700 cursor-not-allowed line-through"
+                              : active
+                                ? "bg-sky-600 text-white border-sky-600 cursor-pointer"
+                                : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:border-sky-400 cursor-pointer"
+                          }`}
+                        >
+                          <span>{v.nombreVariante || v.nombre}</span>
+                          <span className="opacity-80 tabular-nums">{formatCOP(v.precio)}</span>
+                          {vSoldOut && (
+                            <span className="no-underline px-1 py-0.2 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
+                              Agotado
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Ingredientes removidos */}
+              {removableIngredients.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 block">
+                    Quitar ingredientes (opcional)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {removableIngredients.map((ing) => {
+                      const removed = ingredientesRemovidos.includes(ing);
+                      return (
+                        <button
+                          key={ing}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => handleToggleIngredienteRemovido(ing)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                            removed
+                              ? "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700"
+                              : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-rose-300"
+                          }`}
+                        >
+                          {removed ? `Sin ${ing}` : ing}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Notas / Especificaciones */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 block">
+                  Notas / especificaciones de preparación (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={notas}
+                  onChange={(e) => setNotas(e.target.value)}
+                  disabled={disabled}
+                  placeholder="Ej: Término bien asado, salsas aparte, sin picante..."
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-sky-500"
+                />
               </div>
             </div>
-          )}
 
-          {/* Adiciones / Toppings */}
-          {!isDrinkProduct && adiciones.length > 0 && (
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-                Adiciones / Toppings (opcional)
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto pr-0.5">
-                {adiciones.map((ad) => {
-                  const aid = Number(ad.idInsumo || ad.idAdicion || ad.id);
-                  const adSoldOut = isAdicionSoldOut(ad);
-                  const qty = Number(selectedAdiciones[aid] || 0);
-                  return (
-                    <div
-                      key={aid}
-                      className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border text-[11px] ${
-                        adSoldOut
-                          ? "bg-gray-100/70 dark:bg-gray-800/40 border-gray-200 dark:border-gray-700 opacity-60"
-                          : qty > 0
-                            ? "bg-sky-50 dark:bg-sky-950/30 border-sky-300 dark:border-sky-700"
-                            : "bg-gray-50/70 dark:bg-gray-800/50 border-gray-200/80 dark:border-gray-700/80"
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <span className="font-semibold text-gray-800 dark:text-gray-100 block truncate">
-                          {ad.nombre}
-                        </span>
-                        <span className="text-[10px] text-gray-500">+{formatCOP(ad.precio)}</span>
-                      </div>
-                      {adSoldOut ? (
-                        <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[9.5px] font-bold shrink-0">
-                          Agotado
-                        </span>
-                      ) : (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleAdicion(ad, -1)}
-                            disabled={qty <= 0 || disabled}
-                            className="w-5 h-5 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-center disabled:opacity-30 cursor-pointer"
-                          >
-                            <Minus className="w-2.5 h-2.5" />
-                          </button>
-                          <span className="w-4 text-center font-bold">{qty}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleAdicion(ad, 1)}
-                            disabled={disabled}
-                            className="w-5 h-5 rounded bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 flex items-center justify-center cursor-pointer"
-                          >
-                            <Plus className="w-2.5 h-2.5" />
-                          </button>
+            {/* Adiciones / Toppings */}
+            {!isDrinkProduct && adiciones.length > 0 && (
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 block">
+                  Adiciones / Toppings (opcional)
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto custom-modal-scrollbar pr-0.5">
+                  {adiciones.map((ad) => {
+                    const aid = Number(ad.idInsumo || ad.idAdicion || ad.id);
+                    const adSoldOut = isAdicionSoldOut(ad);
+                    const qty = Number(selectedAdiciones[aid] || 0);
+                    return (
+                      <div
+                        key={aid}
+                        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] ${
+                          adSoldOut
+                            ? "bg-gray-100/70 dark:bg-gray-800/40 border-gray-200 dark:border-gray-700 opacity-60"
+                            : qty > 0
+                              ? "bg-sky-50 dark:bg-sky-950/30 border-sky-300 dark:border-sky-700"
+                              : "bg-gray-50/70 dark:bg-gray-800/50 border-gray-200/80 dark:border-gray-700/80"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-semibold text-gray-800 dark:text-gray-100 block truncate">
+                            {ad.nombre}
+                          </span>
+                          <span className="text-[10px] text-gray-500 tabular-nums">+{formatCOP(ad.precio)}</span>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                        {adSoldOut ? (
+                          <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[9.5px] font-bold shrink-0">
+                            Agotado
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleAdicion(ad, -1)}
+                              disabled={qty <= 0 || disabled}
+                              className="w-5 h-5 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-center disabled:opacity-30 cursor-pointer"
+                            >
+                              <Minus className="w-2.5 h-2.5" />
+                            </button>
+                            <span className="w-4 text-center font-bold tabular-nums">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleAdicion(ad, 1)}
+                              disabled={disabled}
+                              className="w-5 h-5 rounded bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
-
-          {/* Ingredientes removidos */}
-          {removableIngredients.length > 0 && (
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-                Quitar ingredientes (opcional)
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {removableIngredients.map((ing) => {
-                  const removed = ingredientesRemovidos.includes(ing);
-                  return (
-                    <button
-                      key={ing}
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => handleToggleIngredienteRemovido(ing)}
-                      className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border transition cursor-pointer ${
-                        removed
-                          ? "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700"
-                          : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-rose-300"
-                      }`}
-                    >
-                      {removed ? `Sin ${ing}` : ing}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Notas / Especificaciones */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-              Notas / especificaciones de preparación (opcional)
-            </label>
-            <input
-              type="text"
-              value={notas}
-              onChange={(e) => setNotas(e.target.value)}
-              disabled={disabled}
-              placeholder="Ej: Término bien asado, salsas aparte, sin picante..."
-              className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-sky-500"
-            />
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-gray-100 dark:border-gray-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
             <span className="text-xs text-gray-600 dark:text-gray-300">
               Subtotal ítem:{" "}
               <strong className="text-gray-900 dark:text-white">

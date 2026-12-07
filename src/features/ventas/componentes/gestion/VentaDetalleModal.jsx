@@ -469,6 +469,25 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
 
   const saldoAdicional = Number(venta.saldoPendienteAdicional || obsMeta.saldoPendienteAdicional || 0);
 
+  if (asPageView && agregarProductosOpen) {
+    return (
+      <Suspense fallback={null}>
+        <AgregarProductosPedidoModal
+          asPageView
+          backLabel="Volver al detalle de la venta"
+          isOpen={agregarProductosOpen}
+          onClose={() => setAgregarProductosOpen(false)}
+          venta={venta}
+          onProductosAgregados={(updated) => {
+            if (updated && onVentaUpdated) {
+              onVentaUpdated(updated);
+            }
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <ModalOrPageView
       asPageView={asPageView}
@@ -478,7 +497,7 @@ export function VentaDetalleModal({ isOpen, onClose, venta, onUpdateTiempoEntreg
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
       cardClassName="relative bg-white dark:bg-gray-900 rounded-[28px] max-w-5xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92dvh] border border-gray-100 dark:border-gray-800 animate-in fade-in zoom-in-95 duration-200"
       afterCard={
-        agregarProductosOpen ? (
+        !asPageView && agregarProductosOpen ? (
           <Suspense fallback={null}>
             <AgregarProductosPedidoModal
               isOpen={agregarProductosOpen}

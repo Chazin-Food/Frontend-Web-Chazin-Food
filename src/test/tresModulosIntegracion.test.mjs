@@ -177,3 +177,29 @@ test("M3: servicios y componentes de ventas deshabilitan y etiquetan como Agotad
   assert.match(evtCarouselSrc, /disabled=\{isEvtSoldOut\}/);
   assert.match(kioskCarouselSrc, /isBannerSoldOut/);
 });
+
+test("UX/UI Vistas Completas: AgregarProductosPedidoModal y SolicitarDevolucionModal operan como vistas completas panorámicas", () => {
+  const agregarSrc = readSrc("features/ventas/componentes/gestion/AgregarProductosPedidoModal.jsx");
+  const solicitarSrc = readSrc("features/ventas/componentes/devoluciones/SolicitarDevolucionModal.jsx");
+  const reemplazoSrc = readSrc("features/ventas/componentes/devoluciones/ReemplazoProductoSelector.jsx");
+  const perfilSrc = readSrc("features/cliente/paginas/ClientePerfil.jsx");
+  const gestionVentasSrc = readSrc("features/ventas/paginas/GestionVentas.jsx");
+  const ventaDetalleSrc = readSrc("features/ventas/componentes/gestion/VentaDetalleModal.jsx");
+
+  // Soportan ModalOrPageView + asPageView + aprovechamiento completo del espacio
+  assert.match(agregarSrc, /ModalOrPageView/);
+  assert.match(agregarSrc, /asPageView = false/);
+  assert.match(agregarSrc, /xl:grid-cols-3 2xl:grid-cols-4/);
+  assert.match(solicitarSrc, /ModalOrPageView/);
+  assert.match(solicitarSrc, /asPageView = false/);
+  assert.match(solicitarSrc, /lg:grid-cols-12/);
+  assert.match(solicitarSrc, /wideLayout=\{asPageView\}/);
+  assert.match(reemplazoSrc, /wideLayout = false/);
+  assert.match(reemplazoSrc, /categoryTabs/);
+
+  // Integrados como vistas completas en ClientePerfil, GestionVentas y VentaDetalleModal
+  assert.match(perfilSrc, /<SolicitarDevolucionModal[\s\S]*asPageView/);
+  assert.match(perfilSrc, /<AgregarProductosPedidoModal[\s\S]*asPageView/);
+  assert.match(gestionVentasSrc, /<AgregarProductosPedidoModal[\s\S]*asPageView/);
+  assert.match(ventaDetalleSrc, /if \(asPageView && agregarProductosOpen\)/);
+});

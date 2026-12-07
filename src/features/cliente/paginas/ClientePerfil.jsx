@@ -130,7 +130,7 @@ import { ventasService } from "@/features/ventas/servicios/ventasService";
 
 import { devolucionesService } from "@/features/ventas/servicios/devolucionesService";
 
-import { SolicitarDevolucionModal } from "@/features/ventas/componentes/devoluciones/SolicitarDevolucionModal";
+const SolicitarDevolucionModal = lazy(() => import("@/features/ventas/componentes/devoluciones/SolicitarDevolucionModal").then((m) => ({ default: m.SolicitarDevolucionModal })));
 import { ClientePedidoDevolucionDetalle } from "@/features/ventas/componentes/devoluciones/ClienteDevolucionResumen";
 import { isPedidoEditablePreCocina } from "@/features/ventas/componentes/gestion/AgregarProductosPedidoModal";
 const AgregarProductosPedidoModal = lazy(() => import("@/features/ventas/componentes/gestion/AgregarProductosPedidoModal").then((m) => ({ default: m.AgregarProductosPedidoModal })));
@@ -2544,7 +2544,41 @@ export function ClientePerfil() {
 
       </header>
 
-      {/* ── Main Content Container ── */}
+      {/* ── Vistas Completas (Pantalla Ancha UX/UI) para Devolución y Agregar Productos ── */}
+      {solicitarDevolucionOpen && pedidoParaDevolucion ? (
+        <main className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 py-4 sm:py-6 flex-1">
+          <Suspense fallback={<ChazinLoader text="CARGANDO SOLICITUD DE DEVOLUCIÓN" size="md" />}>
+            <SolicitarDevolucionModal
+              asPageView
+              embeddedInContainer
+              backLabel="Volver a Mis Pedidos"
+              isOpen={solicitarDevolucionOpen}
+              onClose={() => {
+                setSolicitarDevolucionOpen(false);
+                setPedidoParaDevolucion(null);
+              }}
+              pedido={pedidoParaDevolucion}
+              onSubmit={handleCrearDevolucionCliente}
+            />
+          </Suspense>
+        </main>
+      ) : Boolean(pedidoParaAgregarProductos) ? (
+        <main className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 py-4 sm:py-6 flex-1">
+          <Suspense fallback={<ChazinLoader text="CARGANDO CATÁLOGO DE PRODUCTOS" size="md" />}>
+            <AgregarProductosPedidoModal
+              asPageView
+              embeddedInContainer
+              backLabel="Volver a Mis Pedidos"
+              isOpen={Boolean(pedidoParaAgregarProductos)}
+              onClose={() => setPedidoParaAgregarProductos(null)}
+              venta={pedidoParaAgregarProductos}
+              allowWompiPay={true}
+              onProductosAgregados={() => { fetchMyOrders(); }}
+            />
+          </Suspense>
+        </main>
+      ) : (
+      /* ── Main Content Container ── */
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full flex-1 space-y-6">
 
@@ -5650,38 +5684,8 @@ export function ClientePerfil() {
           );
         })()}
 
-        {/* Modal de Solicitud de Devolución para el Cliente */}
-
-        <SolicitarDevolucionModal
-
-          isOpen={solicitarDevolucionOpen}
-
-          onClose={() => {
-
-            setSolicitarDevolucionOpen(false);
-
-            setPedidoParaDevolucion(null);
-
-          }}
-
-          pedido={pedidoParaDevolucion}
-
-          onSubmit={handleCrearDevolucionCliente}
-
-        />
-        {Boolean(pedidoParaAgregarProductos) && (
-          <Suspense fallback={null}>
-            <AgregarProductosPedidoModal
-              isOpen={Boolean(pedidoParaAgregarProductos)}
-              onClose={() => setPedidoParaAgregarProductos(null)}
-              venta={pedidoParaAgregarProductos}
-              allowWompiPay={true}
-              onProductosAgregados={() => { fetchMyOrders(); }}
-            />
-          </Suspense>
-        )}
-
       </main>
+      )}
 
     </div>
 
