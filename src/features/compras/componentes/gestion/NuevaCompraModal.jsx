@@ -510,7 +510,12 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
   useEffect(() => {
     if (isOpen && initialInsumo && insumos.length > 0) {
       const targetId = initialInsumo.idInsumo || initialInsumo.id;
-      const found = insumos.find((i) => (i.idInsumo || i.id) === targetId);
+      const targetName = String(initialInsumo.nombre || "").trim().toLowerCase();
+      const found =
+        (targetId ? insumos.find((i) => Number(i.idInsumo || i.id) === Number(targetId)) : null) ||
+        (targetName
+          ? insumos.find((i) => String(i.nombre || "").trim().toLowerCase() === targetName)
+          : null);
       if (found) {
         if (!isInsumoActivo(found)) {
           notify?.warning?.(

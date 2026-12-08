@@ -18,7 +18,6 @@ import {
 import { adicionesService } from "@/features/compras/servicios/adicionesService";
 import { productosService } from "@/features/ventas/servicios/productosService";
 import { insumosService } from "@/features/compras/servicios/insumosService";
-import { proveedoresService } from "@/features/compras/servicios/proveedoresService";
 import { fichasTecnicasService } from "@/features/fichas-tecnicas/servicios/fichasTecnicasService";
 import { REVENTA_UNIT_OPTIONS, normalizeUnit, isResaleInventoryItem } from "@/shared/utils/unitUtils";
 import { getAdditionEmoji, isDummyOrBaseVariant } from "@/shared/utils/foodEmojiUtils";
@@ -29,7 +28,8 @@ import { useNotifications } from "@/shared/hooks/useNotifications";
 import { validateTexto, validateNumeroPositivo } from "@/shared/utils/validationUtils";
 import { 
   calculateInsumoCost,
-  calculateRecipeTotals, 
+  calculateRecipeTotals,
+  calculateSuggestedSalePriceFromCost,
   resolveRecetaUnidadYCantidad, 
   getUnidadesCompatibles, 
   normalizeUnidadMedida, 
@@ -139,7 +139,40 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     controlarStock: true,
     idProveedor: ""
   });
-  const [proveedoresCatalogo, setProveedoresCatalogo] = useState([]);
+
+  // Reglas de asociación e inactivación para productos de Reventa (homólogo a InsumoModal)
+  const tieneStockActivoBase = Boolean(
+    isEditing &&
+    ((producto?.controlarStock !== false && Number(producto?.stockVigente ?? producto?.stock ?? 0) > 0) ||
+      Boolean(producto?.tieneStockActivo))
+  );
+  const tieneLotesActivosBase = Boolean(
+    isEditing &&
+    (producto?.tieneLotesActivos ||
+      (Array.isArray(producto?.lotes) &&
+        producto.lotes.some((l) => String(l?.estado || "").toUpperCase() !== "AGOTADO" && Number(l?.cantidadDisponible ?? l?.cantidad ?? 0) > 0)))
+  );
+  const tieneComprasBase = Boolean(isEditing && (producto?.tieneCompras || Number(producto?.totalCompras || 0) > 0));
+  const estaEnComboBase = Boolean(isEditing && producto?.estaEnCombo);
+  const isReventaMode = tipoElaboracion === "base";
+  const estaAsociadoReventa = Boolean(
+    isEditing &&
+    isReventaMode &&
+    (tieneVentasProtegido || tieneComprasBase || tieneStockActivoBase || tieneLotesActivosBase || estaEnComboBase || producto?.estaAsociado)
+  );
+  const bloquearIdentidadProducto = Boolean(tieneVentasProtegido || estaAsociadoReventa);
+  const bloquearUnidadBase = Boolean(
+    isEditing &&
+    isReventaMode &&
+    (tieneLotesActivosBase || tieneStockActivoBase || tieneComprasBase || tieneVentasProtegido || estaEnComboBase)
+  );
+  const stockActivoActualBase = Number(producto?.stockVigente ?? producto?.stock ?? 0);
+  const bloquearInactivarBase = Boolean(
+    isEditing &&
+    isReventaMode &&
+    reventaInventory.controlarStock !== false &&
+    (stockActivoActualBase > 0 || tieneLotesActivosBase)
+  );
 
   // Requerimiento 7: Modal de Confirmación antes de guardar nueva versión
   const [showConfirmVersionModal, setShowConfirmVersionModal] = useState(false);
@@ -317,13 +350,6 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
         if (!cancelled) setTodosInsumosCatalogo(Array.isArray(data) ? data : (data?.data || []));
       })
       .catch(console.error);
-    proveedoresService.getProveedores()
-      .then((data) => {
-        if (!cancelled) setProveedoresCatalogo(Array.isArray(data) ? data : (data?.data || []));
-      })
-      .catch(() => {
-        if (!cancelled) setProveedoresCatalogo([]);
-      });
 
     // Cargar productos del catálogo para poder asociarlos a combos
     productosService.getProductos()
@@ -780,30 +806,74 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     return calculateRecipeTotals(enrichedList, fichaTecnica?.rendimiento || 1);
   }, [fichaTecnica, todosInsumosCatalogo]);
 
+  const validateReventaInventoryErrors = useCallback((inv = reventaInventory) => {
+    const out = {};
+    if (inv.precioCompra !== "" && inv.precioCompra !== null && inv.precioCompra !== undefined) {
+      const pc = Number(inv.precioCompra);
+      if (!Number.isFinite(pc) || pc < 0) {
+        out.precioCompra = "El costo de compra no puede ser negativo.";
+      }
+    }
+    if (inv.controlarStock !== false) {
+      const minVal = inv.stockMinimo === "" ? NaN : Number(inv.stockMinimo);
+      const maxVal = inv.stockMaximo === "" ? NaN : Number(inv.stockMaximo);
+      if (inv.stockMinimo !== "" && (!Number.isFinite(minVal) || minVal < 0)) {
+        out.stockMinimo = "El stock mínimo no puede ser negativo.";
+      }
+      if (!Number.isFinite(maxVal) || maxVal <= 0) {
+        out.stockMaximo = "El stock máximo debe ser mayor a cero.";
+      } else if (Number.isFinite(minVal) && maxVal <= minVal) {
+        out.stockMaximo = "Debe ser mayor al stock mínimo.";
+      } else if (isEditing && stockActivoActualBase > 0 && maxVal < stockActivoActualBase) {
+        out.stockMaximo = `No puede ser menor al stock actual (${stockActivoActualBase}).`;
+      }
+    }
+    return out;
+  }, [reventaInventory, isEditing, stockActivoActualBase]);
+
+  const reventaFieldErrors = useMemo(
+    () => (tipoElaboracion === "base" && !configCombo.esCombo ? validateReventaInventoryErrors(reventaInventory) : {}),
+    [tipoElaboracion, configCombo.esCombo, validateReventaInventoryErrors, reventaInventory]
+  );
+
+  const costoCompraBaseRef =
+    tipoElaboracion === "base"
+      ? Math.max(0, Number(reventaInventory.precioCompra || 0) || Number(insumoDirectoSeleccionado?.precioUnitario || 0))
+      : 0;
+
   const costoTotalInsumos =
-    tipoElaboracion === "base" && insumoDirectoSeleccionado
-      ? Number(insumoDirectoSeleccionado.precioUnitario || 0)
+    tipoElaboracion === "base"
+      ? costoCompraBaseRef
       : totalsFicha.costoPorPorcion;
 
+  const precioSugeridoCostoCompraBase =
+    tipoElaboracion === "base" && costoCompraBaseRef > 0
+      ? calculateSuggestedSalePriceFromCost(costoCompraBaseRef)
+      : 0;
+
   const precioVentaDirectoSugerido =
-    tipoElaboracion === "base" && Number(insumoDirectoSeleccionado?.precioVenta || 0) > 0
+    tipoElaboracion === "base" && !(Number(reventaInventory.precioCompra || 0) > 0) && Number(insumoDirectoSeleccionado?.precioVenta || 0) > 0
       ? Number(insumoDirectoSeleccionado.precioVenta)
       : 0;
 
-  // Priorizar precio_venta del insumo directo (en base), luego precio sugerido en vivo de ficha técnica
+  // Priorizar costo de compra ingresado en producto base, luego precio_venta del SKU vinculado o Ficha Técnica
   const precioReferenciaSugerido =
-    precioVentaDirectoSugerido > 0
-      ? precioVentaDirectoSugerido
-      : precioSugeridoLive > 0
-        ? precioSugeridoLive
-        : totalsFicha.precioSugerido;
+    precioSugeridoCostoCompraBase > 0
+      ? precioSugeridoCostoCompraBase
+      : precioVentaDirectoSugerido > 0
+        ? precioVentaDirectoSugerido
+        : precioSugeridoLive > 0
+          ? precioSugeridoLive
+          : totalsFicha.precioSugerido;
 
   const origenPrecioRecomendado =
-    precioVentaDirectoSugerido > 0
-      ? `Precio de venta del insumo "${insumoDirectoSeleccionado?.nombre}"`
-      : totalsFicha.tienePrecioVentaInsumos
-        ? "Basado en el precio de venta de los insumos asociados"
-        : "Sugerido según costo de insumos en Ficha Técnica";
+    precioSugeridoCostoCompraBase > 0
+      ? "Sugerido según costo de compra"
+      : precioVentaDirectoSugerido > 0
+        ? `Precio de venta del insumo "${insumoDirectoSeleccionado?.nombre}"`
+        : totalsFicha.tienePrecioVentaInsumos
+          ? "Basado en el precio de venta de los insumos asociados"
+          : "Sugerido según costo de insumos en Ficha Técnica";
 
   // Precargar automáticamente la recomendación editable al crear producto cuando el usuario aún no digitó un precio manual
   useEffect(() => {
@@ -2925,8 +2995,15 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
     if (errNombre) errs.nombre = errNombre;
     if (errPrecio) errs.precio = errPrecio;
     if (errDesc) errs.descripcion = errDesc;
+    if (tipoElaboracion === "base" && !configCombo.esCombo) {
+      if (bloquearInactivarBase && form.estado === "Inactivo") {
+        errs.estado = "No puedes inactivar un producto con stock disponible o lotes activos.";
+      }
+      const revErrs = validateReventaInventoryErrors(reventaInventory);
+      Object.assign(errs, revErrs);
+    }
     setErrors(errs);
-    setTouched({ nombre: true, precio: true, descripcion: true });
+    setTouched({ nombre: true, precio: true, descripcion: true, precioCompra: true, stockMinimo: true, stockMaximo: true, estado: true });
 
     if (Object.keys(errs).length > 0) {
       setActiveStep(1);
@@ -3780,21 +3857,21 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                       <span>
                         Nombre del Producto <span className="text-red-500">*</span>
                       </span>
-                      {tieneVentasProtegido && (
+                      {bloquearIdentidadProducto && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-2 py-0.5 rounded-full">
-                          <Lock className="w-2.5 h-2.5 text-gray-400" /> Protegido por ventas
+                          <Lock className="w-2.5 h-2.5 text-gray-400" /> {tieneVentasProtegido ? "Protegido por ventas" : "Asociado a inventario / compras"}
                         </span>
                       )}
                     </label>
                     <input
                       type="text"
                       required
-                      disabled={tieneVentasProtegido}
+                      disabled={bloquearIdentidadProducto}
                       value={form.nombre}
                       onBlur={() => handleBlur("nombre")}
                       onChange={(e) => handleChange("nombre", e.target.value)}
                       className={`${inputCls} ${
-                        tieneVentasProtegido
+                        bloquearIdentidadProducto
                           ? "bg-gray-100 dark:bg-gray-800/70 text-gray-500 cursor-not-allowed border-gray-200"
                           : (touched.nombre || submitted) && errors.nombre
                           ? "border-red-500 bg-red-50/50 text-red-900 focus:ring-red-400"
@@ -3817,7 +3894,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                         Categoría <span className="text-red-500">*</span>
                       </label>
                       <select
-                        disabled={tieneVentasProtegido}
+                        disabled={bloquearIdentidadProducto}
                         value={form.categoria}
                         onChange={(e) => {
                           const selectedName = e.target.value;
@@ -3847,7 +3924,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           }
                         }}
                         className={`${inputCls} ${
-                          tieneVentasProtegido ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
+                          bloquearIdentidadProducto ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
                         }`}
                       >
                         {categorias.map((c) => (
@@ -3862,12 +3939,32 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                       <label className={labelCls}>Estado de Venta</label>
                       <select
                         value={form.estado}
-                        onChange={(e) => setForm({ ...form, estado: e.target.value })}
-                        className={inputCls}
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setForm({ ...form, estado: nextVal });
+                          if (errors.estado && nextVal !== "Inactivo") {
+                            setErrors((prev) => ({ ...prev, estado: null }));
+                          }
+                        }}
+                        className={`${inputCls} ${
+                          (touched.estado || submitted) && errors.estado ? "border-red-500 bg-red-50/50 text-red-900" : ""
+                        }`}
                       >
                         <option value="Activo">🟢 Activo (Visible en Menú)</option>
-                        <option value="Inactivo">🔴 Inactivo (Pausado)</option>
+                        <option value="Inactivo" disabled={bloquearInactivarBase}>
+                          🔴 Inactivo (Pausado){bloquearInactivarBase ? " — Con stock/lotes activos" : ""}
+                        </option>
                       </select>
+                      {bloquearInactivarBase && (
+                        <p className="flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300 mt-1 font-medium">
+                          <Lock className="w-3 h-3 shrink-0" /> No puedes inactivar mientras tenga stock o lotes activos.
+                        </p>
+                      )}
+                      {(touched.estado || submitted) && errors.estado && (
+                        <p className="flex items-center gap-1 text-[11px] text-red-500 mt-1 font-medium">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.estado}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -3927,20 +4024,36 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                               step="100"
                               formatThousands={true}
                               value={reventaInventory.precioCompra}
+                              onBlur={() => setTouched((prev) => ({ ...prev, precioCompra: true }))}
                               onChange={(e) => setReventaInventory((prev) => ({ ...prev, precioCompra: e.target.value }))}
-                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 focus:ring-emerald-400"
+                              className={`w-full text-xs px-3 py-2 rounded-xl border bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 ${
+                                (touched.precioCompra || submitted) && reventaFieldErrors.precioCompra
+                                  ? "border-red-500 focus:ring-red-400"
+                                  : "border-emerald-300 dark:border-emerald-700 focus:ring-emerald-400"
+                              }`}
                               placeholder="Ej. 2.200"
                             />
+                            {(touched.precioCompra || submitted) && reventaFieldErrors.precioCompra && (
+                              <p className="text-[10px] text-red-600 dark:text-red-400 mt-1 font-medium">
+                                {reventaFieldErrors.precioCompra}
+                              </p>
+                            )}
                           </div>
 
                           <div>
-                            <label className="block text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
-                              Unidad de Medida
+                            <label className="flex items-center justify-between text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                              <span>Unidad de Medida</span>
+                              {bloquearUnidadBase && <Lock className="w-3 h-3 text-amber-600" />}
                             </label>
                             <select
+                              disabled={bloquearUnidadBase}
                               value={normalizeUnit(reventaInventory.unidadMedida, "und")}
                               onChange={(e) => setReventaInventory((prev) => ({ ...prev, unidadMedida: e.target.value }))}
-                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+                              className={`w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 font-semibold outline-none focus:ring-2 focus:ring-emerald-400 ${
+                                bloquearUnidadBase
+                                  ? "bg-gray-100 dark:bg-gray-800/70 text-gray-500 cursor-not-allowed"
+                                  : "bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 cursor-pointer"
+                              }`}
                             >
                               {REVENTA_UNIT_OPTIONS.map((u) => (
                                 <option key={u.value} value={u.value}>
@@ -3948,6 +4061,11 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                                 </option>
                               ))}
                             </select>
+                            {bloquearUnidadBase && (
+                              <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-1 font-medium">
+                                Bloqueada por stock, lotes, compras o ventas.
+                              </p>
+                            )}
                           </div>
 
                           <div>
@@ -3959,10 +4077,20 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                               step="1"
                               disabled={!reventaInventory.controlarStock}
                               value={reventaInventory.stockMinimo}
+                              onBlur={() => setTouched((prev) => ({ ...prev, stockMinimo: true }))}
                               onChange={(e) => setReventaInventory((prev) => ({ ...prev, stockMinimo: e.target.value }))}
-                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-50"
+                              className={`w-full text-xs px-3 py-2 rounded-xl border bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 disabled:opacity-50 ${
+                                (touched.stockMinimo || submitted) && reventaFieldErrors.stockMinimo
+                                  ? "border-red-500 focus:ring-red-400"
+                                  : "border-emerald-300 dark:border-emerald-700 focus:ring-emerald-400"
+                              }`}
                               placeholder="5"
                             />
+                            {(touched.stockMinimo || submitted) && reventaFieldErrors.stockMinimo && (
+                              <p className="text-[10px] text-red-600 dark:text-red-400 mt-1 font-medium">
+                                {reventaFieldErrors.stockMinimo}
+                              </p>
+                            )}
                           </div>
 
                           <div>
@@ -3974,101 +4102,32 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                               step="1"
                               disabled={!reventaInventory.controlarStock}
                               value={reventaInventory.stockMaximo}
+                              onBlur={() => setTouched((prev) => ({ ...prev, stockMaximo: true }))}
                               onChange={(e) => setReventaInventory((prev) => ({ ...prev, stockMaximo: e.target.value }))}
-                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-50"
+                              className={`w-full text-xs px-3 py-2 rounded-xl border bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-semibold outline-none focus:ring-2 disabled:opacity-50 ${
+                                (touched.stockMaximo || submitted) && reventaFieldErrors.stockMaximo
+                                  ? "border-red-500 focus:ring-red-400"
+                                  : "border-emerald-300 dark:border-emerald-700 focus:ring-emerald-400"
+                              }`}
                               placeholder="100"
                             />
+                            {(touched.stockMaximo || submitted) && reventaFieldErrors.stockMaximo && (
+                              <p className="text-[10px] text-red-600 dark:text-red-400 mt-1 font-medium">
+                                {reventaFieldErrors.stockMaximo}
+                              </p>
+                            )}
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
-                          <div>
-                            <label className="block text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
-                              Proveedor Habitual (Opcional)
-                            </label>
-                            <select
-                              value={reventaInventory.idProveedor}
-                              onChange={(e) => setReventaInventory((prev) => ({ ...prev, idProveedor: e.target.value }))}
-                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-medium outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer"
-                            >
-                              <option value="">-- Sin proveedor asignado --</option>
-                              {(proveedoresCatalogo || [])
-                                .filter((pr) => pr.estado === 1 || pr.estado === "Activo" || pr.estado === true || pr.estado === "1")
-                                .map((pr) => (
-                                  <option key={pr.idProveedor || pr.id} value={String(pr.idProveedor || pr.id)}>
-                                    {pr.nombre}
-                                  </option>
-                                ))}
-                            </select>
-                          </div>
-
-                          <label className="flex items-center gap-2 pt-4 cursor-pointer text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-                            <input
-                              type="checkbox"
-                              checked={reventaInventory.controlarStock !== false}
-                              onChange={(e) => setReventaInventory((prev) => ({ ...prev, controlarStock: e.target.checked }))}
-                              className="h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                            />
-                            <span>Controlar stock numérico y alertas de reabastecimiento</span>
-                          </label>
-                        </div>
-
-                        {insumosProductoDirecto.length > 0 && (
-                          <div className="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 space-y-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <label className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">
-                                Vincular con SKU de Reventa existente (Opcional)
-                              </label>
-                              <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                {insumosProductoDirecto.length} disponible(s)
-                              </span>
-                            </div>
-                            <select
-                              value={insumoProductoDirectoId}
-                              onChange={(e) => {
-                                const nextId = e.target.value;
-                                setInsumoProductoDirectoId(nextId);
-                                const chosen = insumosProductoDirecto.find((i) => String(i.idInsumo || i.id) === String(nextId));
-                                if (chosen) {
-                                  if (!isEditing && !String(form.nombre || "").trim()) {
-                                    setForm((f) => ({ ...f, nombre: chosen.nombre }));
-                                  }
-                                  setReventaInventory((prev) => ({
-                                    ...prev,
-                                    precioCompra: Number(chosen.precioUnitario || 0) > 0 ? String(chosen.precioUnitario) : prev.precioCompra,
-                                    unidadMedida: normalizeUnit(chosen.unidadMedida, prev.unidadMedida),
-                                    stockMinimo: chosen.stockMinimo !== undefined ? String(chosen.stockMinimo) : prev.stockMinimo,
-                                    stockMaximo: chosen.stockMaximo !== undefined && Number(chosen.stockMaximo) > 0 ? String(chosen.stockMaximo) : prev.stockMaximo,
-                                    controlarStock: chosen.controlarStock !== false,
-                                    idProveedor: chosen.idProveedor ? String(chosen.idProveedor) : prev.idProveedor
-                                  }));
-                                  const pv = Number(chosen.precioVenta || 0);
-                                  if (pv > 0) {
-                                    lastAutoPrecioRef.current = pv;
-                                    handleMainPriceChange(String(pv), { fromSuggestion: true });
-                                    notify.success(
-                                      "Precio Recomendado Cargado",
-                                      `Se cargó el precio de venta de "${chosen.nombre}" ($${pv.toLocaleString("es-CO")} COP). Puedes editarlo libremente.`
-                                    );
-                                  }
-                                }
-                              }}
-                              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-medium outline-none focus:ring-2 focus:ring-emerald-400"
-                            >
-                              <option value="">-- Crear / sincronizar inventario automáticamente --</option>
-                              {insumosProductoDirecto.map((ins) => {
-                                const iid = ins.idInsumo || ins.id;
-                                const pc = Number(ins.precioUnitario || 0);
-                                const pv = Number(ins.precioVenta || 0);
-                                return (
-                                  <option key={iid} value={String(iid)}>
-                                    {ins.nombre} — Compra: ${pc.toLocaleString("es-CO")} · Venta: ${pv.toLocaleString("es-CO")} (Stock: {Number(ins.stockVigente ?? ins.stock ?? 0)} {normalizeUnit(ins.unidadMedida, "und")})
-                                  </option>
-                                );
-                              })}
-                            </select>
-                          </div>
-                        )}
+                        <label className="flex items-center gap-2 pt-1 cursor-pointer text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                          <input
+                            type="checkbox"
+                            checked={reventaInventory.controlarStock !== false}
+                            onChange={(e) => setReventaInventory((prev) => ({ ...prev, controlarStock: e.target.checked }))}
+                            className="h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          />
+                          <span>Controlar stock numérico y alertas de reabastecimiento</span>
+                        </label>
                       </div>
                     )}
 
@@ -4084,7 +4143,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                               Recomendación de Precio ({origenPrecioRecomendado}):
                             </p>
                             <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                              Costo insumos: <span className="font-semibold font-mono">${costoTotalInsumos.toLocaleString("es-CO")} COP</span> &bull; Sugerido editable: <span className="font-bold font-mono text-amber-900 dark:text-amber-100">${precioReferenciaSugerido.toLocaleString("es-CO")} COP</span>
+                              {tipoElaboracion === "base" ? "Costo compra:" : "Costo insumos:"} <span className="font-semibold font-mono">${costoTotalInsumos.toLocaleString("es-CO")} COP</span> &bull; Sugerido editable: <span className="font-bold font-mono text-amber-900 dark:text-amber-100">${precioReferenciaSugerido.toLocaleString("es-CO")} COP</span>
                             </p>
                           </div>
                         </div>

@@ -733,6 +733,11 @@ export function ClienteLanding() {
               esCombo: Boolean(p.esCombo),
               configuracionCombo: p.configuracionCombo || null,
               itemsCombo: Array.isArray(p.itemsCombo) ? p.itemsCombo : [],
+              tipoProducto: p.tipoProducto || null,
+              esReventa: Boolean(p.esReventa || String(p.tipoProducto || "").toUpperCase() === "REVENTA"),
+              vencido: Boolean(p.vencido || p.tieneInsumoVencido || p.motivoAgotado === "INSUMO_VENCIDO"),
+              tieneInsumoVencido: Boolean(p.tieneInsumoVencido || p.vencido),
+              motivoAgotado: p.motivoAgotado || null,
               adiciones: Array.isArray(p.adiciones) ? p.adiciones : [],
               adicionesDisponibles: Array.isArray(p.adicionesDisponibles) ? p.adicionesDisponibles : [],
               eventos: mergedEventos
@@ -995,7 +1000,23 @@ export function ClienteLanding() {
   };
 
   const activeCategorias = categoriasList.length > 0 ? categoriasList : categoriasDefault;
-  const activeProductos = productosList.length > 0 ? productosList : productosDefault;
+  const rawActiveProductos = productosList.length > 0 ? productosList : productosDefault;
+  // Productos de reventa / base agotados no deben mostrarse en la vista del cliente; solo cuando tengan stock disponible
+  const isResaleExhaustedForClient = (p) => {
+    const isReventa = Boolean(
+      p?.esReventa ||
+      String(p?.tipoProducto || "").toUpperCase() === "REVENTA" ||
+      (!p?.esCombo && !p?.fichaTecnica && isDrinkProduct(p))
+    );
+    if (!isReventa) return false;
+    const isExpired = Boolean(p?.vencido || p?.tieneInsumoVencido || p?.motivoAgotado === "INSUMO_VENCIDO");
+    const stockVal = Number(p?.stock ?? 0);
+    return Boolean(isExpired || p?.agotado || stockVal <= 0 || p?.estado === "Inactivo" || p?.estado === 0);
+  };
+  const activeProductos = useMemo(
+    () => rawActiveProductos.filter((p) => !isResaleExhaustedForClient(p)),
+    [rawActiveProductos]
+  );
   const activeAdiciones = adicionesList.length > 0 ? adicionesList : adicionesDisponibles;
 
   // Filtrado estricto para que las adiciones sean toppings de comida reales, activos y sin duplicados

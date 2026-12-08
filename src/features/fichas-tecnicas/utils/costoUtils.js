@@ -348,7 +348,7 @@ export function calculateRecipeTotals(insumos = [], rendimiento = 1) {
     }
   }
 
-  const precioSugeridoPorCosto = costoPorPorcion > 0 ? Math.round((costoPorPorcion * 2.5) / 500) * 500 : 0;
+  const precioSugeridoPorCosto = calculateSuggestedSalePriceFromCost(costoPorPorcion);
   const precioSugerido =
     tienePrecioVentaInsumos && precioSugeridoPorVentaInsumos > 0
       ? precioSugeridoPorVentaInsumos
@@ -364,6 +364,17 @@ export function calculateRecipeTotals(insumos = [], rendimiento = 1) {
     insumosConPrecioVentaCount,
     origenRecomendacion: tienePrecioVentaInsumos && precioSugeridoPorVentaInsumos > 0 ? "precio_venta_insumos" : "margen_costo"
   };
+}
+
+/**
+ * Calcula un precio de venta sugerido editable aplicando margen Food Cost (~40%, factor 2.5x)
+ * redondeado al múltiplo de $500 COP más cercano.
+ */
+export function calculateSuggestedSalePriceFromCost(cost = 0) {
+  const num = Number(cost || 0);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  const rounded = Math.round((num * 2.5) / 500) * 500;
+  return rounded > 0 ? rounded : Math.round(num * 2.5);
 }
 
 /**

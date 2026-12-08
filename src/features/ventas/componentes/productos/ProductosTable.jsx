@@ -14,7 +14,8 @@ import {
   Lock,
   Copy,
   Layers,
-  Power
+  Power,
+  ShoppingCart
 } from "lucide-react";
 import { FoodIcon, EventoTag } from "@/shared/components/ui/FoodIcon";
 import { getProductVariantSummary, isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
@@ -139,6 +140,7 @@ export function ProductosTable({
   onView,
   onDuplicate,
   onCreateEvento,
+  onReabastecer,
   canEdit = true,
   canDelete = true,
   currentPage: controlledPage,
@@ -320,20 +322,38 @@ export function ProductosTable({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => onCreateEvento && onCreateEvento(p, activeEvt || null)}
-                      title={activeEvt ? "Editar Evento Activo" : "Crear Evento / Promoción"}
-                      className={`p-2 rounded-xl transition-colors cursor-pointer ${
-                        activeEvt
-                          ? "bg-rose-50 dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-300 border border-[#d2414c]/25"
-                          : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                      }`}
-                    >
-                      <Zap className="w-4 h-4" />
-                    </button>
-                  )}
+                  {canEdit && (() => {
+                    const isReventaProd = resolveProductType(p) === "REVENTA";
+                    const stockVal = Number(p.stockVigente ?? p.stock ?? 0);
+                    const isAgotadoProd = Boolean(p.agotado || stockVal <= 0);
+                    if (isReventaProd) {
+                      if (!isAgotadoProd) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => onReabastecer && onReabastecer(p)}
+                          title="Reabastecer producto en Compras"
+                          className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
+                        >
+                          <ShoppingCart className="w-4 h-4" />
+                        </button>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => onCreateEvento && onCreateEvento(p, activeEvt || null)}
+                        title={activeEvt ? "Editar Evento Activo" : "Crear Evento / Promoción"}
+                        className={`p-2 rounded-xl transition-colors cursor-pointer ${
+                          activeEvt
+                            ? "bg-rose-50 dark:bg-rose-950/50 text-[#bf3742] dark:text-rose-300 border border-[#d2414c]/25"
+                            : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                        }`}
+                      >
+                        <Zap className="w-4 h-4" />
+                      </button>
+                    );
+                  })()}
                   <button type="button" onClick={() => onView && onView(p)} title="Ver detalle" className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer">
                     <Eye className="w-4 h-4" />
                   </button>
@@ -645,8 +665,24 @@ export function ProductosTable({
                   </td>
                   <td className="px-5 py-2.5">
                     <div className="flex items-center justify-center gap-1.5">
-                      {/* Evento: Editar si está activo y vigente, o Crear si no tiene */}
+                      {/* Evento para platos/combos; para Reventa agotado -> Reabastecer en Compras */}
                       {canEdit && (() => {
+                        const isReventaProd = resolveProductType(p) === "REVENTA";
+                        const stockVal = Number(p.stockVigente ?? p.stock ?? 0);
+                        const isAgotadoProd = Boolean(p.agotado || stockVal <= 0);
+                        if (isReventaProd) {
+                          if (!isAgotadoProd) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => onReabastecer && onReabastecer(p)}
+                              title="Reabastecer producto en Gestión de Compras"
+                              className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer"
+                            >
+                              <ShoppingCart className="w-4 h-4" />
+                            </button>
+                          );
+                        }
                         const activeEvt = getActiveProductEvent(p, eventos);
                         if (activeEvt) {
                           return (
