@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from "react";
-import { useNavigate } from "react-router-dom";
 import { Plus, Search, Package, Star, Sparkles, Trash2, RotateCcw, X, ShoppingBag, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/features/autenticacion/hooks/useAuth";
 import { hasPrivilege } from "@/shared/utils/privilegiosUtils";
@@ -17,7 +16,6 @@ const EventosModal = lazy(() => import("../componentes/productos/EventosModal").
 const CrearEventoModal = lazy(() => import("../componentes/productos/CrearEventoModal").then((m) => ({ default: m.CrearEventoModal })));
 
 export function Productos() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const canCreate = hasPrivilege(user, "Productos", "crear");
   const canEdit = hasPrivilege(user, "Productos", "editar");
@@ -618,19 +616,6 @@ export function Productos() {
               onView={handleOpenView}
               onDuplicate={handleOpenDuplicate}
               onCreateEvento={handleCreateEvento}
-              onReabastecer={(p) =>
-                navigate("/compras/gestion", {
-                  state: {
-                    openNuevaCompra: true,
-                    initialInsumo: {
-                      idInsumo: p.idInsumoInventario || null,
-                      id: p.idInsumoInventario || null,
-                      nombre: p.nombre,
-                      tipoItem: "PRODUCTO_REVENTA"
-                    }
-                  }
-                })
-              }
               canEdit={canEdit}
               canDelete={canDelete}
               currentPage={currentPage}

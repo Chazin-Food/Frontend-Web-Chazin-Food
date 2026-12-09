@@ -60,9 +60,16 @@ test("Arquitectura de dominio: Productos de Reventa gestionados en Producción, 
   const fichaInsSrc = readSrc("features/fichas-tecnicas/componentes/FichaTecnicaInsumo.jsx");
   const dashboardSrc = readSrc("features/panel-principal/paginas/Dashboard.jsx");
 
-  // 1. Regla de negocio: NO crear módulo nuevo ni mover Reventa a Ventas; Productos Terminados sigue bajo Producción
+  const productosTableSrc = readSrc("features/ventas/componentes/productos/ProductosTable.jsx");
+
+  // 1. Regla de negocio: NO crear módulo nuevo ni mover Reventa a Ventas; Productos sigue bajo Producción
   assert.match(layoutSrc, /Producción/);
-  assert.match(layoutSrc, /Productos Terminados/);
+  assert.match(layoutSrc, /label:\s*"Productos"/);
+  assert.doesNotMatch(layoutSrc, /Productos Terminados/);
+  assert.doesNotMatch(productoModalSrc, /Producto Base \(Terminado\)/);
+  assert.match(nuevaCompraSrc, /Guardar Compra/);
+  assert.doesNotMatch(nuevaCompraSrc, /Confirmar Compra/);
+  assert.doesNotMatch(productosTableSrc, /ShoppingCart|onReabastecer/);
 
   // 2. Insumos de Cocina aislados (no muestran productos de reventa)
   assert.match(useInsumosSrc, /tipoItem:\s*"INSUMO_COCINA"/);

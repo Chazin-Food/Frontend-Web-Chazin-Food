@@ -224,7 +224,7 @@ export function Layout() {
 
   const allProduccionItems = [
     { to: "/ventas/categoria-productos", label: "Categoría Productos", perm: "Categoría Productos" },
-    { to: "/ventas/productos", label: "Productos Terminados", perm: "Productos" },
+    { to: "/ventas/productos", label: "Productos", perm: "Productos" },
     { to: "/produccion/empleados", label: "Gestión de Empleados", perm: "Empleados" },
     { to: "/produccion/gestion", label: "Gestión de Producción", perm: "Gestión de Producción" }
   ];
@@ -263,7 +263,7 @@ export function Layout() {
     if (path.startsWith("/produccion/gestion")) return "Gestión de Producción";
     if (path.startsWith("/produccion/empleados")) return "Gestión de Empleados";
     if (path.startsWith("/ventas/categoria-productos")) return "Categoría Productos";
-    if (path.startsWith("/ventas/productos")) return "Productos Terminados";
+    if (path.startsWith("/ventas/productos")) return "Productos";
     if (path.startsWith("/compras/categoria-insumos")) return "Categoría Insumos";
     if (path.startsWith("/compras/insumos")) return "Insumos";
     if (path.startsWith("/compras/proveedores")) return "Proveedores";

@@ -3417,7 +3417,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                   {configCombo.esCombo 
                     ? "Platos incluidos" 
                     : tipoElaboracion === "base" 
-                    ? "Producto Base Terminado" 
+                    ? "Producto Base" 
                     : "Receta, insumos y proceso"}
                 </p>
               </div>
@@ -3662,7 +3662,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           Modalidad de Elaboración
                         </span>
                         <span className="text-[10.5px] px-2.5 py-0.5 rounded-full font-semibold bg-[#fff7f7] text-[#bf3742] border border-[#fbdce0] dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800/60">
-                          {tipoElaboracion === "preparado" ? "Cocina con Receta" : "Producto Terminado"}
+                          {tipoElaboracion === "preparado" ? "Cocina con Receta" : "Producto Base"}
                         </span>
                       </div>
 
@@ -3697,7 +3697,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                           }`}
                         >
                           <p className="text-xs font-bold text-gray-900 dark:text-gray-100">
-                            Producto Base (Terminado)
+                            Producto Base
                           </p>
                           <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
                             Elaborado por proveedor (gaseosas, salsas industriales, snacks). <strong>Sin adiciones</strong>.
@@ -4580,7 +4580,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                     <div className="space-y-1 text-xs">
                       <div className="flex items-center gap-2">
                         <h4 className="font-extrabold text-gray-900 dark:text-gray-100 text-sm">
-                          Ficha Técnica de Producto Base / Terminado
+                          Ficha Técnica de Producto Base
                         </h4>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-700 dark:bg-purple-900/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
                           Reventa / Sin Preparación en Cocina
@@ -5066,7 +5066,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                       Adiciones Desactivadas para Producto Base
                     </h4>
                     <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                      Al haber clasificado este ítem como <strong>Producto Base / Terminado</strong> (gaseosas embotelladas, salsas industriales, snacks empacados), el producto se comercializa tal como viene del fabricante y no admite adiciones ni extras en el pedido.
+                      Al haber clasificado este ítem como <strong>Producto Base</strong> (gaseosas embotelladas, salsas industriales, snacks empacados), el producto se comercializa tal como viene del fabricante y no admite adiciones ni extras en el pedido.
                     </p>
                   </div>
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-100/80 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-xs font-bold">
@@ -5373,7 +5373,7 @@ export function ProductoModal({ isOpen, onClose, onSave, producto = null, catego
                 <div className="flex justify-between py-1 border-b border-gray-200/60 dark:border-gray-700/60">
                   <span className="text-gray-500">Modalidad:</span>
                   <span className="font-semibold text-gray-800 dark:text-gray-200">
-                    {configCombo.esCombo ? "Combo Especial" : tipoElaboracion === "base" ? "Producto Base (Terminado)" : "Producto Preparado"}
+                    {configCombo.esCombo ? "Combo Especial" : tipoElaboracion === "base" ? "Producto Base" : "Producto Preparado"}
                   </span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-gray-200/60 dark:border-gray-700/60">

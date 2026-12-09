@@ -1670,7 +1670,7 @@ export function NuevaCompraModal({ isOpen, onClose, onCreated, initialInsumo, as
                     className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[#d2414c] hover:bg-[#bf3742] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    {saving ? "Confirmando..." : "Confirmar Compra"}
+                    {saving ? "Guardando..." : "Guardar Compra"}
                   </button>
                 </div>
               </div>

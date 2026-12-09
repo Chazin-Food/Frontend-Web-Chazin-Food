@@ -14,8 +14,7 @@ import {
   Lock,
   Copy,
   Layers,
-  Power,
-  ShoppingCart
+  Power
 } from "lucide-react";
 import { FoodIcon, EventoTag } from "@/shared/components/ui/FoodIcon";
 import { getProductVariantSummary, isVariantActive, isVariantFromEvent } from "@/shared/utils/productVariantUtils";
@@ -140,7 +139,6 @@ export function ProductosTable({
   onView,
   onDuplicate,
   onCreateEvento,
-  onReabastecer,
   canEdit = true,
   canDelete = true,
   currentPage: controlledPage,
@@ -324,21 +322,7 @@ export function ProductosTable({
                 <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
                   {canEdit && (() => {
                     const isReventaProd = resolveProductType(p) === "REVENTA";
-                    const stockVal = Number(p.stockVigente ?? p.stock ?? 0);
-                    const isAgotadoProd = Boolean(p.agotado || stockVal <= 0);
-                    if (isReventaProd) {
-                      if (!isAgotadoProd) return null;
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => onReabastecer && onReabastecer(p)}
-                          title="Reabastecer producto en Compras"
-                          className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
-                        >
-                          <ShoppingCart className="w-4 h-4" />
-                        </button>
-                      );
-                    }
+                    if (isReventaProd) return null;
                     return (
                       <button
                         type="button"
@@ -665,24 +649,10 @@ export function ProductosTable({
                   </td>
                   <td className="px-5 py-2.5">
                     <div className="flex items-center justify-center gap-1.5">
-                      {/* Evento para platos/combos; para Reventa agotado -> Reabastecer en Compras */}
+                      {/* Evento para platos/combos; reabastecimiento de Reventa solo desde Gestión de Compras */}
                       {canEdit && (() => {
                         const isReventaProd = resolveProductType(p) === "REVENTA";
-                        const stockVal = Number(p.stockVigente ?? p.stock ?? 0);
-                        const isAgotadoProd = Boolean(p.agotado || stockVal <= 0);
-                        if (isReventaProd) {
-                          if (!isAgotadoProd) return null;
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => onReabastecer && onReabastecer(p)}
-                              title="Reabastecer producto en Gestión de Compras"
-                              className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer"
-                            >
-                              <ShoppingCart className="w-4 h-4" />
-                            </button>
-                          );
-                        }
+                        if (isReventaProd) return null;
                         const activeEvt = getActiveProductEvent(p, eventos);
                         if (activeEvt) {
                           return (
